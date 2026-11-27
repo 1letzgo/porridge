@@ -89,7 +89,7 @@ final class MCPTests: XCTestCase {
         XCTAssertEqual(v2, ["search", "get_entry", "list_bowls", "list_inbox", "recent_entries"])
         let refused = try await call("create_note", ["text": "Hello"])
         XCTAssertEqual(refused["isError"], true)
-        XCTAssertTrue(try XCTUnwrap(refused["content"]?.arrayValue?.first?["text"]?.stringValue).contains("Allow changes"))
+        XCTAssertTrue(try XCTUnwrap(refused["content"]?.arrayValue?.first?["text"]?.stringValue).contains("Allowed Changes"))
         XCTAssertTrue(try context.fetch(FetchDescriptor<Note>()).isEmpty, "nothing was created")
 
         permissions.createNote = true

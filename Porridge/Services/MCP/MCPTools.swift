@@ -174,10 +174,10 @@ final class MCPToolbox: MCPToolProvider {
             case "list_inbox": return try listInbox(arguments)
             case "recent_entries": return try recentEntries(arguments)
             case "create_note":
-                guard permissions().createNote else { return .failure(Self.notAllowed("create_note", setting: "Create notes")) }
+                guard permissions().createNote else { return .failure(Self.notAllowed("create_note", setting: "Create Notes")) }
                 return try createNote(arguments)
             case "move_to_bowl":
-                guard permissions().moveToBowl else { return .failure(Self.notAllowed("move_to_bowl", setting: "Move entries to bowls")) }
+                guard permissions().moveToBowl else { return .failure(Self.notAllowed("move_to_bowl", setting: "Move Entries to Bowls")) }
                 return try moveToBowl(arguments)
             default: return nil
             }
@@ -189,7 +189,7 @@ final class MCPToolbox: MCPToolProvider {
     }
 
     static func notAllowed(_ tool: String, setting: String) -> String {
-        "\(tool) is turned off. The user can allow it in Porridge › Settings › MCP Server › Allow changes › \(setting)."
+        "\(tool) is turned off. The user can allow it in Porridge › Settings › MCP Server › Allowed Changes › \(setting)."
     }
 
     // MARK: Reading
