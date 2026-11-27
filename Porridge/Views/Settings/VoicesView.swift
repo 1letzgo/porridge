@@ -124,7 +124,8 @@ struct VoicesView: View {
         let isMe = voice.id.uuidString == myVoice
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(isMe ? "\(label(voice)) (me)" : label(voice)).font(.body)
+                // The name alone: the line below tells voices of one name apart by their speech.
+                Text(isMe ? "\(voice.name) (me)" : voice.name).font(.body)
                 Text("\(voice.seconds.clockString) of speech")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -162,7 +163,7 @@ struct VoicesView: View {
         .buttonStyle(.borderless)
     }
 
-    /// A voice's name, with its speech where another voice has the same name.
+    /// A voice's name, with its speech where another voice has the same name: the choices of "Merge with…".
     private func label(_ voice: VoiceProfile) -> String {
         let key = VoiceProfiles.nameKey(voice.name)
         let twins = voices.filter { VoiceProfiles.nameKey($0.name) == key }.count

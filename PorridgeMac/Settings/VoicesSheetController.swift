@@ -61,8 +61,8 @@ final class VoicesSheetController: NSViewController {
 
     private func row(_ voice: VoiceProfile, among voices: [VoiceProfile], width: CGFloat) -> NSView {
         let isMe = voice.id.uuidString == UserDefaults.standard.string(forKey: AppSettings.myVoiceKey)
-        let title = label(voice, among: voices)
-        let name = NSTextField.label(isMe ? "\(title) (me)" : title)
+        // The name alone: the line below tells voices of one name apart by their speech.
+        let name = NSTextField.label(isMe ? "\(voice.name) (me)" : voice.name)
         let detail = NSTextField.label("\(voice.seconds.clockString) of speech", font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
         let me = NSButton.symbolButton(
             isMe ? "person.crop.circle.fill" : "person.crop.circle", label: isMe ? "Not Me" : "This Is Me",
@@ -96,7 +96,7 @@ final class VoicesSheetController: NSViewController {
         }
     }
 
-    /// A voice's name, with its speech where another voice has the same name.
+    /// A voice's name, with its speech where another voice has the same name: the choices of "Merge With…".
     private func label(_ voice: VoiceProfile, among voices: [VoiceProfile]) -> String {
         let key = VoiceProfiles.nameKey(voice.name)
         let twins = voices.filter { VoiceProfiles.nameKey($0.name) == key }.count
