@@ -30,8 +30,9 @@ struct SettingsView: View {
     @AppStorage(AppSettings.voiceRecognitionKey) private var voiceRecognition = true
     @State private var showTemplates = false
     @State private var summaryTemplateCount = SummaryTemplate.custom.count
-    /// The area of the settings that shows; kept while the app runs, so coming back from a subpage finds it again.
-    @SceneStorage("settingsArea") private var area = SettingsArea.general
+    /// The area of the settings that shows. Every opening of Settings starts on General (owner decision of
+    /// 2026-11-27, nothing remembered between openings); a subpage or sheet pushed on top keeps the chosen one.
+    @State private var area = SettingsArea.general
     @AppStorage(AppSettings.myNameKey) private var myName = ""
 
     @State private var defaultModel = SummaryModel.current

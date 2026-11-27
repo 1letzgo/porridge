@@ -25,22 +25,32 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Opens the window on a tab: "general", "recording", "ai", "keyboard" (also "dictation", "shortcuts"), "mcp" (nil: where it was).
+    /// Opens the window on a tab: "general", "recording", "ai", "keyboard" (also "dictation", "shortcuts"), "mcp" (nil:
+    /// General when the window was closed, the tab that shows when it is open).
     func show(tab: String?) {
+        startOnGeneralIfClosed()
         // The former Dictation and Shortcuts tabs are the Keyboard tab now.
         let tab = tab == "dictation" || tab == "shortcuts" ? "keyboard" : tab
         if let tab, let index = tabs.tabViewItems.firstIndex(where: { ($0.identifier as? String) == tab }) {
             tabs.selectedTabViewItemIndex = index
         }
-        showWindow(nil)
+        super.showWindow(nil)
+        tabs.fitWindow(animated: false)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate()
         tabs.fitWindow(animated: false)
     }
 
     override func showWindow(_ sender: Any?) {
+        startOnGeneralIfClosed()
         super.showWindow(sender)
         tabs.fitWindow(animated: false)
+    }
+
+    /// Settings always open on General (owner decision of 2026-11-27); an open (or minimized) window keeps its tab.
+    private func startOnGeneralIfClosed() {
+        guard let window, !window.isVisible, !window.isMiniaturized else { return }
+        tabs.selectedTabViewItemIndex = 0
     }
 
     func windowWillClose(_ notification: Notification) {

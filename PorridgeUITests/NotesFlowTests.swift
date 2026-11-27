@@ -39,6 +39,26 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(app.reveal(app.switches["Record New Notes Automatically"].firstMatch), "switch missing")
     }
 
+    /// Settings always open on General (owner, 2026-11-27): the area chosen last time is not remembered.
+    func testSettingsAlwaysOpenOnGeneral() throws {
+        let app = launchApp()
+        app.openSettings()
+        XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 10), "settings did not open")
+        let general = app.buttons["General"].firstMatch
+        let recording = app.buttons["Recording"].firstMatch
+        XCTAssertTrue(general.waitForExistence(timeout: 5), "General pill missing")
+        XCTAssertTrue(general.isSelected, "settings did not open on General")
+        recording.tap()
+        XCTAssertTrue(recording.isSelected, "Recording was not chosen")
+        app.goBack()
+        XCTAssertTrue(app.buttons["PlaceSettings"].waitForExistence(timeout: 10), "Search missing after going back")
+        app.openSettings()
+        XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 10), "settings did not open again")
+        XCTAssertTrue(general.waitForExistence(timeout: 5), "General pill missing")
+        XCTAssertTrue(general.isSelected, "settings opened on the area chosen last time")
+        XCTAssertFalse(recording.isSelected, "Recording is still chosen")
+    }
+
     func testSettingsSubpageAndBack() throws {
         let app = launchApp()
         app.openSettings()
