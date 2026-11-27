@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Where the parts of the phone's tab bar go (owner revision 6: the app draws its own bar, the system's gave a big
 /// "+" no room; owner revision of 2026-11-27: five tabs and "+" beside the bar). A capsule of glass holds the five
-/// tabs Today · Inbox · To-dos · Bowls · Search in even slots; the round "+" stands on its own right of it, its middle
-/// level with the bar's.
+/// tabs Today · Inbox · To-dos · Bowls · Search in even slots; the round "+" stands on its own right of it, as tall as
+/// the bar and level with it.
 struct TabBarLayout: Equatable {
     /// The screen's width.
     let width: CGFloat
@@ -25,7 +25,8 @@ struct TabBarLayout: Equatable {
     var margin: CGFloat { width < 390 ? 14 : 20 }
     /// The bar, the gap and the circle together; in landscape no wider than on a large phone in portrait.
     var groupWidth: CGFloat { min(width - 2 * margin, 440) }
-    var diameter: CGFloat { TabBarAddButton.diameter(screenWidth: width) }
+    /// The circle of "+": as tall as the bar (same top and bottom edge).
+    var diameter: CGFloat { TabBarAddButton.diameter }
     /// The capsule with the tabs.
     var barWidth: CGFloat { groupWidth - Self.addGap - diameter }
     /// Each of the five tabs.
@@ -36,9 +37,9 @@ struct TabBarLayout: Equatable {
     }
     /// From the screen's bottom edge to the middle of the bar, and of the circle beside it.
     static var barCenterFromBottom: CGFloat { bottomGap + height / 2 }
-    /// From the screen's bottom edge to the top of the circle (a little above the bar's top edge where it is taller).
+    /// From the screen's bottom edge to the top of the circle: the bar's top edge.
     var circleTopFromBottom: CGFloat { Self.barCenterFromBottom + diameter / 2 }
-    /// What the pages keep free at the bottom: the bar, the circle and a small gap. Lists scroll under it.
+    /// What the pages keep free at the bottom: the bar (and the circle, as tall) and a small gap. Lists scroll under it.
     var contentInset: CGFloat { max(Self.bottomGap + Self.height, circleTopFromBottom) + Self.contentGap }
 
     /// The badge starts this far right of its tab's middle (over the symbol's top right corner).
@@ -88,7 +89,7 @@ struct PlaceTabBar: View {
             .accessibilityIdentifier("PlaceTabBar")
 
             TabBarAddButton(diameter: layout.diameter, onTap: onAdd, onLongPress: onAddLongPress)
-                .frame(width: layout.diameter, height: TabBarLayout.height)
+                .frame(width: layout.diameter, height: layout.diameter)
         }
         .frame(width: layout.groupWidth, height: TabBarLayout.height)
         // The bar's sizes do not follow the text size (as the system's tab bar).

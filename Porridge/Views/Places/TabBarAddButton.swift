@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// "+" right of the phone's tab bar (Today · Inbox · To-dos · Bowls · Search, then "+", `PlaceTabBar`; owner revision
-/// of 2026-11-27, before it was the bar's raised middle): a big round button of its own, its middle level with the
-/// bar's, in a deeper sky with a navy "+". A tap opens the Add
+/// of 2026-11-27, before it was the bar's raised middle): a round button of its own, exactly as tall as the bar and
+/// level with it (same top and bottom edge), in a deeper sky with a navy "+" as large as the tabs' symbols. A tap opens the Add
 /// sheet for where one is (in a bowl "Into: <bowl>", else the Inbox); a long press makes a note at once. Its size does
 /// not follow the text size, like the tab bar's symbols; with the largest text sizes a long press shows it in the
 /// large content viewer.
@@ -11,11 +11,11 @@ struct TabBarAddButton: View {
     var onTap: () -> Void
     var onLongPress: () -> Void
 
-    /// The circle: about 64 pt, 58 pt on screens narrower than 390 pt (the iPhone SE), so the five tabs keep their
-    /// room (`TabBarLayout`).
-    static func diameter(screenWidth: CGFloat) -> CGFloat {
-        screenWidth < 390 ? 58 : 64
-    }
+    /// The circle: as tall as the bar on every phone (`TabBarLayout.height`, 62 pt; owner, 2026-11-27: it was 64 pt,
+    /// 58 pt on the iPhone SE, and stood above the bar), at least 44 pt to tap.
+    static var diameter: CGFloat { max(TabBarLayout.height, 44) }
+    /// The "+": as large as the tabs' symbols (22 pt, `PlaceTabBar.item`), a little bolder to read on the sky.
+    static let symbolSize: CGFloat = 22
 
     /// The brand sky, deeper toward the bottom: stronger than the sky of the pills, the navy "+" stays readable.
     static let fill = LinearGradient(
@@ -25,12 +25,13 @@ struct TabBarAddButton: View {
     var body: some View {
         Button(action: onTap) {
             Image(systemName: "plus")
-                .font(.system(size: diameter * 0.42, weight: .bold))
+                .font(.system(size: Self.symbolSize, weight: .semibold))
                 .foregroundStyle(Color.brandSky.onFill)
                 .frame(width: diameter, height: diameter)
                 .background(Self.fill, in: Circle())
-                .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
-                .shadow(color: Color(red: 0.05, green: 0.45, blue: 0.7).opacity(0.35), radius: 10, y: 5)
+                .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5))
+                // A shadow as soft as the bar's, so the circle does not seem taller than the bar.
+                .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
                 .contentShape(Circle())
         }
         .buttonStyle(TabBarAddButtonStyle())

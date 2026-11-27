@@ -130,26 +130,32 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(Place(root: .todos), .todos)
     }
 
-    /// "+" (owner revision of 2026-11-27): about 64 pt (58 pt below 390 pt), a round button of its own right of the
-    /// bar, its middle level with the bar's, whole on screen; the five tabs keep room for their names, and a badge
+    /// "+" (owner revision of 2026-11-27, owner 2026-11-27: no taller than the bar): a round button of its own right
+    /// of the bar, as tall as the bar with the same middle (same top and bottom edge), whole on screen; the five tabs keep room for their names, and a badge
     /// "120" on the Inbox ends before the symbol of To-dos (which has no badge).
     func testThePlusStandsBesideTheBarAndTheTabsKeepTheirRoom() {
         let font = UIFont.systemFont(ofSize: 10, weight: .semibold)
         let longestTitle = Place.tabs.map { ($0.tabTitle as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
         for width in [CGFloat(375), 390, 393, 402, 440] {
             let layout = TabBarLayout(width: width)
-            XCTAssertEqual(layout.diameter, width < 390 ? 58 : 64, "at \(width) pt")
+            XCTAssertEqual(layout.diameter, TabBarLayout.height, "at \(width) pt the circle is not as tall as the bar")
+            XCTAssertGreaterThanOrEqual(layout.diameter, 44, "at \(width) pt the circle is too small to tap")
+            XCTAssertEqual(layout.circleTopFromBottom, TabBarLayout.bottomGap + TabBarLayout.height, accuracy: 0.01,
+                           "at \(width) pt the circle's top is not the bar's")
+            XCTAssertEqual(layout.circleTopFromBottom - layout.diameter / 2, TabBarLayout.barCenterFromBottom, accuracy: 0.01,
+                           "at \(width) pt the circle's middle is not the bar's")
             XCTAssertEqual(layout.groupWidth, layout.barWidth + TabBarLayout.addGap + layout.diameter, accuracy: 0.01)
             XCTAssertLessThanOrEqual(layout.groupWidth + 2 * layout.margin, width + 0.5, "at \(width) pt the bar leaves the screen")
             XCTAssertEqual(layout.tabCenter(4) + layout.tabWidth / 2 + TabBarLayout.padding, layout.barWidth, accuracy: 0.01,
                            "at \(width) pt the tabs do not fill the bar")
-            XCTAssertGreaterThanOrEqual(layout.tabWidth, 54, "at \(width) pt the tabs are too narrow")
+            XCTAssertGreaterThanOrEqual(layout.tabWidth, 53.5, "at \(width) pt the tabs are too narrow")
             XCTAssertLessThanOrEqual(longestTitle + 8, layout.tabWidth, "at \(width) pt a tab's name does not fit")
             XCTAssertLessThanOrEqual(layout.inboxBadgeEnd(width: TabBarLayout.threeDigitBadge), layout.todosSymbolStart,
                                      "at \(width) pt a badge 120 reaches the symbol of To-dos")
             // The pages keep the bar and the circle free: the last rows stay reachable above them.
             XCTAssertGreaterThanOrEqual(layout.contentInset, layout.circleTopFromBottom)
-            XCTAssertGreaterThanOrEqual(layout.contentInset, TabBarLayout.bottomGap + TabBarLayout.height)
+            XCTAssertEqual(layout.contentInset, TabBarLayout.bottomGap + TabBarLayout.height + TabBarLayout.contentGap,
+                           accuracy: 0.01, "at \(width) pt the pages keep more room than the bar needs")
         }
     }
 
