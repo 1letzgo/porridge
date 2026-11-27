@@ -34,6 +34,8 @@ struct InboxBundleCard: View {
             // The inbox changes in bursts (a sync, a share); it is looked at once things rest.
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled else { return }
+            // A bowl for single entries first (`BowlGuess`): an entry with one is left out of the groups.
+            BowlGuess.run(notes, bowls: projects, in: context)
             let next = InboxBundler.current(notes, projects: projects)
             if next != bundle { withAnimation(.snappy) { bundle = next } }
         }

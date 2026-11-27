@@ -71,6 +71,8 @@ final class InboxBundleBanner: NSView {
         pending = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(600))
             guard !Task.isCancelled, let self else { return }
+            // A bowl for single entries first (`BowlGuess`): an entry with one is left out of the groups.
+            BowlGuess.run(library.notes, bowls: library.projects, in: library.context)
             let next = InboxBundler.current(library.notes, projects: library.projects)
             if next != self.bundle {
                 self.bundle = next

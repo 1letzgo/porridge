@@ -133,7 +133,10 @@ enum SummaryService {
         if let document { Documents.apply(document, to: note) }
         // Only a suggestion: the note stays in the inbox until the user takes it on. Not when it was filed meanwhile.
         // Where documents of the same sender went before says more than the model's guess.
-        if note.isInInbox, let bowl = (isDocument ? Documents.suggestedBowl(for: note, in: note.modelContext) : nil) ?? bucket.map(Projects.key) {
+        // A suggestion the user dropped for this entry does not come back (`BowlRejections`).
+        let sender = isDocument ? Documents.suggestedBowl(for: note, in: note.modelContext) : nil
+        let modelBowl = bucket.map(Projects.key).flatMap { BowlRejections.shared.contains(note: note.id, bowl: $0) ? nil : $0 }
+        if note.isInInbox, let bowl = sender ?? modelBowl {
             note.suggestedProjectIDs = [bowl]
         }
         let body: String

@@ -221,9 +221,11 @@ enum Documents {
         return counts.max { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }?.key
     }
 
+    /// The same from the store; a bowl the user dropped as this entry's suggestion is not suggested again (`BowlRejections`).
     static func suggestedBowl(for note: Note, in context: ModelContext?) -> String? {
         guard let context, note.isInInbox, note.documentInfo?.correspondent != nil else { return nil }
         let bowls = Set(((try? context.fetch(FetchDescriptor<NoteFolder>())) ?? []).filter { !$0.isArchived }.map(Projects.key))
+            .filter { !BowlRejections.shared.contains(note: note.id, bowl: $0) }
         guard !bowls.isEmpty else { return nil }
         let notes = (try? context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.attachmentsData != nil && $0.deletedAt == nil }))) ?? []
         return suggestedBowl(for: note, among: notes, bowls: bowls)

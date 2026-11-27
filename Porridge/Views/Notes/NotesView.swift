@@ -595,6 +595,8 @@ struct NotesView: View {
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
             await NoteIndex.shared.refresh(notes)
+            // Inbox entries without a suggestion: a bowl guessed from where similar entries went (`BowlGuess`).
+            BowlGuess.run(notes, bowls: projects, in: context)
             // New entries and those from other devices: what came in gets its summary (`AutoSummary`).
             processing.summarizeIncoming()
         }

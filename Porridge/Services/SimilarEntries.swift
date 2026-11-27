@@ -120,18 +120,20 @@ enum SimilarEntries {
     /// The entries most like `note` among `notes`, from the index as it is now. Cheap after the first call for an
     /// index version: the profiles are kept until the index changes.
     static func similar(to note: Note, among notes: [Note], index: NoteIndex = .shared, limit: Int = 5) -> [Note] {
-        let profiles: [UUID: Profile]
-        if let cache, cache.version == index.version {
-            profiles = cache.profiles
-        } else {
-            profiles = Self.profiles(from: index.chunksByNote)
-            cache = (index.version, profiles)
-        }
+        let profiles = currentProfiles(index: index)
         guard profiles[note.id] != nil else { return [] }
         let byID = Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         // Entries the index still has but the store no longer does are skipped (asks for a few more).
         let matches = select(for: note.id, in: profiles, excluding: excluded(for: note, among: notes), limit: limit + 5)
         return matches.compactMap { byID[$0.id] }.prefix(limit).map { $0 }
+    }
+
+    /// Every entry's profile from the index as it is now, kept until the index changes (also for `BowlGuess`).
+    static func currentProfiles(index: NoteIndex = .shared) -> [UUID: Profile] {
+        if let cache, cache.version == index.version { return cache.profiles }
+        let profiles = Self.profiles(from: index.chunksByNote)
+        cache = (index.version, profiles)
+        return profiles
     }
 
     /// The trivial matches of `note`: entries in the trash, and those linked to it already (the note a to-do was

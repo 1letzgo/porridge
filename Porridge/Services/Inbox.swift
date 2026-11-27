@@ -32,8 +32,11 @@ enum Inbox {
         settle(note, in: context)
     }
 
-    static func dismissSuggestions(_ note: Note, in context: ModelContext) {
+    /// "Drop Suggestion": the suggestion goes, and is remembered (`BowlRejections`) so that it does not come back for
+    /// this entry.
+    static func dismissSuggestions(_ note: Note, in context: ModelContext, rejections: BowlRejections? = nil) {
         guard !note.suggestedProjectIDs.isEmpty else { return }
+        (rejections ?? .shared).remember(note)
         note.suggestedProjectIDs = []
         note.updatedAt = Date()
         try? context.save()
