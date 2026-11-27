@@ -29,6 +29,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.summarizeIncomingKey) private var summarizeIncoming = true
     @AppStorage(AppSettings.voiceRecognitionKey) private var voiceRecognition = true
     @State private var showTemplates = false
+    @State private var summaryTemplateCount = SummaryTemplate.custom.count
     /// The area of the settings that shows; kept while the app runs, so coming back from a subpage finds it again.
     @SceneStorage("settingsArea") private var area = SettingsArea.general
     @AppStorage(AppSettings.myNameKey) private var myName = ""
@@ -128,6 +129,7 @@ struct SettingsView: View {
             refreshInput()
             models.refreshLLM()
             refreshSummaryModels()
+            summaryTemplateCount = SummaryTemplate.custom.count
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { note in
             let reason = (note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt)
@@ -153,7 +155,9 @@ struct SettingsView: View {
         } message: {
             Text("You can download it again at any time.")
         }
-        .sheet(isPresented: $showTemplates) { SummaryTemplatesView() }
+        .sheet(isPresented: $showTemplates, onDismiss: { summaryTemplateCount = SummaryTemplate.custom.count }) {
+            SummaryTemplatesView()
+        }
         .sheet(isPresented: $showAddModel, onDismiss: refreshSummaryModels) {
             AddModelSheet(onChange: refreshSummaryModels)
         }
@@ -222,6 +226,7 @@ struct SettingsView: View {
                 .textContentType(.name)
                 .autocorrectionDisabled()
                 .brandField()
+            SettingsFootnote("Summaries call you by this name.")
         }
     }
 
@@ -267,9 +272,7 @@ struct SettingsView: View {
             CardDivider()
             ValueRow(title: "Microphone", value: inputDescription)
             CardDivider()
-            Toggle("Record New Notes Automatically", isOn: $recordsNewNotes)
-                .font(.body)
-                .tint(Color.brandSky)
+            SettingsToggle("Record New Notes Automatically", isOn: $recordsNewNotes)
         }
     }
 
@@ -283,14 +286,10 @@ struct SettingsView: View {
                 Task { try? await models.ensureDiarizer() }
             }
             CardDivider()
-            Toggle("Detect Speakers", isOn: $speakerDetection)
-                .font(.body)
-                .tint(Color.brandSky)
+            SettingsToggle("Detect Speakers", isOn: $speakerDetection)
             if speakerDetection {
                 CardDivider()
-                Toggle("Recognize Known Voices", isOn: $voiceRecognition)
-                    .font(.body)
-                    .tint(Color.brandSky)
+                SettingsToggle("Recognize Known Voices", isOn: $voiceRecognition)
                 CardDivider()
                 VoicesRow()
             }
@@ -300,13 +299,10 @@ struct SettingsView: View {
     private var summaryCard: some View {
         SettingsCard(title: "Summary") {
             // Links, images, files, shared text and imported audio are summarized as they come in (`AutoSummary`).
-            Toggle("Summarize Incoming Entries", isOn: $summarizeIncoming)
+            SettingsToggle("Summarize Incoming Entries", isOn: $summarizeIncoming)
             CardDivider()
-
-            HStack {
-                Text("Summary Templates").font(.body)
-                Spacer(minLength: 12)
-                Button("Edit") { showTemplates = true }.buttonStyle(PillButtonStyle())
+            SettingsActionRow(title: "Summary Templates", subtitle: settingsTemplateCount(summaryTemplateCount)) {
+                Button("Edit") { showTemplates = true }
             }
         }
     }
@@ -327,7 +323,7 @@ struct SettingsView: View {
                         + SummaryModel.available.map { (value: Optional($0), title: $0.name) }
                 )
                 if let hint = SummaryModel.chat.sendsHint("question and excerpts of your notes") {
-                    Text(hint).font(.footnote).foregroundStyle(.secondary)
+                    SettingsFootnote(hint)
                 }
             }
         }
@@ -386,10 +382,8 @@ struct SettingsView: View {
                 }
             }
             CardDivider()
-            HStack {
-                Text("Add Model").font(.body)
-                Spacer(minLength: 12)
-                Button("Add") { showAddModel = true }.buttonStyle(PillButtonStyle())
+            SettingsActionRow(title: "Add Model", subtitle: "On this device or from a cloud service") {
+                Button("Add") { showAddModel = true }
             }
         }
     }
@@ -449,7 +443,7 @@ struct SettingsView: View {
             let channels = isRecording && input.uid == current?.uid ? session.inputNumberOfChannels : (input.channels?.count ?? 1)
             inputDescription = channels > 1 ? "\(input.portName) · \(channels) channels" : input.portName
         } else {
-            inputDescription = "Built-in Microphone"
+            inputDescription = "Default Microphone"
         }
     }
 }
@@ -465,9 +459,7 @@ private struct SyncCard: View {
 
     var body: some View {
         SettingsCard(title: "Sync") {
-            Toggle("iCloud Sync", isOn: Binding(get: { mode == .iCloud }, set: { asking = $0 ? .iCloud : .off }))
-                .font(.body)
-                .tint(Color.brandSky)
+            SettingsToggle("iCloud Sync", isOn: Binding(get: { mode == .iCloud }, set: { asking = $0 ? .iCloud : .off }))
         }
         .alert(
             asking?.confirmTitle ?? "",
@@ -491,44 +483,32 @@ private struct RemindersCard: View {
 
     var body: some View {
         SettingsCard(title: "Reminders") {
-            Toggle("Sync To-dos with Reminders", isOn: Binding(get: { sync.isEnabled }, set: { on in Task { await sync.setEnabled(on) } }))
-                .font(.body)
-                .tint(Color.brandSky)
+            SettingsToggle("Sync To-dos with Reminders", isOn: Binding(get: { sync.isEnabled }, set: { on in Task { await sync.setEnabled(on) } }))
                 .disabled(sync.status == .unavailable)
+            // How the last run went, right under the switch; what to do next as a normal pill.
             if let line = sync.statusLine() {
-                Text(line)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                SettingsFootnote(line)
             }
-            if sync.canResume {
-                Button("Resume") { sync.resume() }
-                    .font(.body)
-            }
-            if sync.isImportPending {
-                Button("Review") { sync.reviewImport() }
-                    .font(.body)
+            if sync.canResume || sync.isImportPending {
+                HStack(spacing: 10) {
+                    if sync.canResume {
+                        Button("Resume") { sync.resume() }
+                    }
+                    if sync.isImportPending {
+                        Button("Review") { sync.reviewImport() }
+                    }
+                }
+                .buttonStyle(PillButtonStyle())
             }
             if sync.isEnabled, mode != .iCloud {
-                Text(ReminderSync.localOnlyNote)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                SettingsFootnote(ReminderSync.localOnlyNote)
             }
             if sync.isEnabled, !sync.listRows.isEmpty {
-                CardDivider()
-                Text("Lists")
-                    .font(.subheadline.weight(.semibold))
                 ForEach(sync.listRows) { row in
-                    Toggle(isOn: Binding(get: { row.isOn }, set: { sync.setList(row, on: $0) })) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(row.title).font(.body)
-                            Text(row.detail).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    .tint(Color.brandSky)
+                    CardDivider()
+                    SettingsToggle(row.title, subtitle: row.detail, isOn: Binding(get: { row.isOn }, set: { sync.setList(row, on: $0) }))
                 }
-                Text("A list switched off stays in Reminders: nothing of it comes into Porridge, and a bowl's to-dos no longer go there.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                SettingsFootnote("A list switched off stays in Reminders: nothing of it comes into Porridge, and a bowl's to-dos no longer go there.")
             }
         }
     }
@@ -545,9 +525,7 @@ private struct BowlsCard: View {
                 selection: $order,
                 options: HomeList.BowlOrder.allCases.map { (value: $0, title: $0.title) }
             )
-            Text("Pinned bowls are always shown first.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            SettingsFootnote("Pinned bowls are always shown first.")
         }
     }
 }
@@ -558,202 +536,8 @@ private struct HintCard: View {
 
     var body: some View {
         SettingsCard(title: "Hints") {
-            Toggle("Daily Hint in Today", isOn: $enabled)
-                .font(.body)
-                .tint(Color.brandSky)
-            Text("At most one a day, across your devices. Hints you leave alone go quiet for a while.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            SettingsToggle("Daily Hint in Today", isOn: $enabled)
+            SettingsFootnote("At most one a day, across your devices. Hints you leave alone go quiet for a while.")
         }
     }
 }
-
-/// Settings group in the style of the list: a section head with a hairline, rows on the white page.
-struct SettingsCard<Content: View>: View {
-    let title: String
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // The same section head as in the list: bold title over a hairline.
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Color.accentColor)
-                Rectangle().fill(Look.hairline).frame(height: 0.5)
-            }
-            .accessibilityAddTraits(.isHeader)
-
-            VStack(alignment: .leading, spacing: 14) {
-                content
-            }
-            .foregroundStyle(.primary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct CardDivider: View {
-    var body: some View {
-        Rectangle()
-            .fill(Look.hairline)
-            .frame(height: 0.5)
-    }
-}
-
-struct ValueRow: View {
-    let title: String
-    let value: String
-
-    var body: some View {
-        HStack {
-            Text(title).font(.body)
-            Spacer(minLength: 12)
-            Text(value)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.trailing)
-        }
-    }
-}
-
-struct MenuRow<Value: Hashable>: View {
-    let title: String
-    @Binding var selection: Value
-    let options: [(value: Value, title: String)]
-
-    /// The title stays outside the menu: a menu fades its whole label while it is open.
-    var body: some View {
-        HStack(spacing: 8) {
-            Text(title).font(.body)
-            Spacer(minLength: 12)
-            Menu {
-                ForEach(options, id: \.value) { option in
-                    Button {
-                        selection = option.value
-                    } label: {
-                        if option.value == selection {
-                            Label(option.title, systemImage: "checkmark")
-                        } else {
-                            Text(option.title)
-                        }
-                    }
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    Text(options.first { $0.value == selection }?.title ?? "")
-                        .lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption.weight(.bold))
-                }
-                .foregroundStyle(Color.accentColor)
-                .contentShape(Rectangle())
-            }
-        }
-        .foregroundStyle(.primary)
-    }
-}
-
-struct ModelRow: View {
-    let title: String
-    let subtitle: String
-    let state: ModelManager.State
-    /// Shown as a trash button once the model is on the device.
-    var onDelete: (() -> Void)?
-    /// A long press on the row stops the download while it runs, after asking.
-    var onCancel: (() -> Void)?
-    let action: () -> Void
-
-    @State private var confirmCancel = false
-
-    private var canCancel: Bool {
-        if case .downloading = state { onCancel != nil } else { false }
-    }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body)
-                Text(canCancel ? "Press and hold to cancel" : subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if case .failed(let message) = state {
-                    Text(message)
-                        .font(.caption)
-                        .foregroundStyle(Color.brandDangerText)
-                        .lineLimit(3)
-                }
-            }
-            Spacer(minLength: 8)
-            switch state {
-            case .notInstalled:
-                Button("Download", action: action).buttonStyle(PillButtonStyle())
-            case .installed, .ready, .loading:
-                // On the device. Whether it is in memory yet (loading, ready) is nothing to show here; it is not
-                // deleted while it loads.
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(Color.brandSkyText)
-                if let onDelete, state != .loading {
-                    Button(action: onDelete) {
-                        Image(systemName: "trash").foregroundStyle(Color.brandDangerText)
-                    }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("Delete")
-                }
-            case .downloading(let progress):
-                ProgressView(value: progress)
-                    .tint(Color.brandSky)
-                    .frame(width: 80)
-            case .failed:
-                Button("Retry", action: action).buttonStyle(PillButtonStyle(fill: Color.red))
-            }
-        }
-        .contentShape(Rectangle())
-        .gesture(
-            LongPressGesture(minimumDuration: 0.6).onEnded { _ in confirmCancel = true },
-            including: canCancel ? .all : .subviews
-        )
-        .accessibilityAction(named: "Cancel Download") { if canCancel { confirmCancel = true } }
-        .alert("Cancel Download of \(title)?", isPresented: $confirmCancel) {
-            Button("Keep Downloading", role: .cancel) {}
-            Button("Cancel Download", role: .destructive) {
-                // It may have finished while the question was open: then there is nothing to stop, and the model stays.
-                if canCancel { onCancel?() }
-            }
-        } message: {
-            Text("What has been downloaded so far will be deleted.")
-        }
-    }
-}
-
-/// Small capsule button: a wash of the color, like the main buttons.
-struct PillButtonStyle: ButtonStyle {
-    var fill: Color = .brandSky
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        let destructive = configuration.role == .destructive
-        configuration.label
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(destructive ? Color.brandDangerText : Color.brandNavy)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background((destructive ? Color.red : fill).opacity(pressed ? 0.3 : 0.18), in: Capsule())
-            .opacity(isEnabled ? 1 : 0.45)
-            .animation(.snappy(duration: 0.12), value: pressed)
-    }
-}
-
-extension View {
-    /// Text input with a hairline.
-    func brandField() -> some View {
-        self
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Look.hairline, lineWidth: Look.outline))
-    }
-}
-

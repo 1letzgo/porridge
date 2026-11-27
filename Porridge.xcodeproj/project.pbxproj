@@ -310,6 +310,7 @@
 		94412B0EBF6B5BAE3D163A85 /* SpeakerAssigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D6A4C0487D0D0E8668554D5 /* SpeakerAssigner.swift */; };
 		94CAC0B3AB374DEE2947117C /* AppointmentLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA3F6B2C0B65A3385DE7C4F /* AppointmentLinks.swift */; };
 		94E6AB7936FAC09907A7A595 /* EntryLinksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A192BB472C152BD07A3682A0 /* EntryLinksTests.swift */; };
+		956CA1E8AE1AB0DA3C29A6E1 /* SettingsRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 819815C360999DFF9C14ECEE /* SettingsRows.swift */; };
 		956EAF59C6A6F0136ABFD95F /* InboxBundler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 290A49FE86404918247E7F55 /* InboxBundler.swift */; };
 		95F5875400FE14916172B013 /* BowlSharingDeletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0762B11392FADC43B22F532 /* BowlSharingDeletionTests.swift */; };
 		960F80116CCB3F30A0084E05 /* WidgetSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A8EB36415B274BB114A672 /* WidgetSync.swift */; };
@@ -775,6 +776,7 @@
 		800A5A3CB6D64E088C615782 /* SummaryTasksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTasksTests.swift; sourceTree = "<group>"; };
 		803F8FA2ADF97C745A2BCDC1 /* TemplatesSheetController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesSheetController.swift; sourceTree = "<group>"; };
 		8041DFFA8D1BE6914E78F461 /* OnboardingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingController.swift; sourceTree = "<group>"; };
+		819815C360999DFF9C14ECEE /* SettingsRows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRows.swift; sourceTree = "<group>"; };
 		81A704D1CADCD8534C411F3B /* Porridge.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Porridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		81E0001424169CACB4764CB4 /* MeetingAlertScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingAlertScheduler.swift; sourceTree = "<group>"; };
 		8300DC273D8697A3CFE6EA33 /* ChatActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatActions.swift; sourceTree = "<group>"; };
@@ -1024,6 +1026,7 @@
 				18E02FDC85B30CF580A0C780 /* NoteTemplatesView.swift */,
 				A86BAAAE3A4C0F241F7470A7 /* PadSettingsSheet.swift */,
 				AD64850A160F32BE62BC2DE2 /* ReminderImportSheet.swift */,
+				819815C360999DFF9C14ECEE /* SettingsRows.swift */,
 				EB0384279FBB5C1A2424DD1B /* SettingsView.swift */,
 				60A0B43E6BF68BEF6D3BF395 /* SummaryTemplatesView.swift */,
 				56FD02EAB29161B15D0292BF /* VoicesView.swift */,
@@ -2086,6 +2089,7 @@
 				59F5596A81C875D183FFA518 /* RollingRecognizer.swift in Sources */,
 				15E6896507D8D184530CA9CA /* RootView.swift in Sources */,
 				66CA505264BF136DDD1881D5 /* SearchAsk.swift in Sources */,
+				956CA1E8AE1AB0DA3C29A6E1 /* SettingsRows.swift in Sources */,
 				0F13853AD161BFB70A9A0F07 /* SettingsView.swift in Sources */,
 				40D90D0FAC4CF6313B6F4197 /* ShareImport.swift in Sources */,
 				26F71D7964D4E41BDFBD2A3C /* ShareInbox.swift in Sources */,
