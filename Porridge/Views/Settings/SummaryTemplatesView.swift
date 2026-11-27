@@ -1,60 +1,65 @@
 import SwiftUI
 
-/// The user's own meeting templates: a name and what the summary should look at.
+/// The user's own meeting templates: a name and what the summary should look at. Built like the note templates
+/// (`NoteTemplatesView`): tap to edit, swipe to delete, "+" for a new one.
 struct SummaryTemplatesView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var templates = SummaryTemplate.custom
-    @State private var editing: SummaryTemplate?
+    @State private var editing: SummaryTemplateDraft?
     @State private var deleting: SummaryTemplate?
 
     var body: some View {
         NavigationStack {
             List {
-                if templates.isEmpty {
-                    Text("Your own templates tell the summary what to look at, for example “Note every price that is mentioned”.")
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(templates) { template in
-                    Button {
-                        editing = template
-                    } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(template.name).foregroundStyle(.primary)
-                            Text(template.focus).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                if !templates.isEmpty {
+                    Section {
+                        ForEach(templates) { template in
+                            row(template)
+                                .lastInSection(template.id == templates.last?.id)
                         }
+                    } header: {
+                        ListHeader(title: String(localized: "Summary Templates"), count: templates.count, tint: .brandNavy, isFirst: true)
                     }
                 }
-                .onDelete { offsets in
-                    deleting = offsets.first.map { templates[$0] }
+            }
+            .cardList()
+            .overlay {
+                if templates.isEmpty {
+                    EmptyStateView(
+                        title: "No Templates",
+                        message: "Your own templates tell the summary what to look at, for example “Note every price that is mentioned”. Tap + to make one."
+                    )
                 }
             }
             .alert(
-                "Delete \(deleting?.name ?? "Template")?",
-                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
-            ) {
+                "Delete “\(deleting?.name ?? "")”?",
+                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                presenting: deleting
+            ) { template in
                 Button("Cancel", role: .cancel) {}
                 Button("Delete", role: .destructive) {
-                    templates.removeAll { $0.id == deleting?.id }
+                    templates.removeAll { $0.id == template.id }
                     SummaryTemplate.custom = templates
                 }
-            } message: {
+            } message: { _ in
                 Text("This cannot be undone.")
             }
-            .navigationTitle("Summary Templates")
+            .brandNavigationTitle("Summary Templates")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Done") { dismiss() }.fontWeight(.semibold)
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        editing = SummaryTemplate(id: UUID().uuidString, name: "", focus: "", sections: nil)
+                        editing = SummaryTemplateDraft(template: SummaryTemplate(id: UUID().uuidString, name: "", focus: "", sections: nil), isNew: true)
                     } label: {
-                        Label("Add Template", systemImage: "plus")
+                        Label("New Template", systemImage: "plus")
                     }
+                    .accessibilityIdentifier("AddSummaryTemplate")
                 }
             }
-            .sheet(item: $editing) { template in
-                TemplateEditor(template: template) { saved in
+            .sheet(item: $editing) { draft in
+                TemplateEditor(draft: draft) { saved in
                     if let index = templates.firstIndex(where: { $0.id == saved.id }) {
                         templates[index] = saved
                     } else {
@@ -64,13 +69,59 @@ struct SummaryTemplatesView: View {
                 }
             }
         }
+        // A sheet: its empty view centers in the sheet, whatever page opened it.
+        .emptyStateSheet()
+    }
+
+    private func row(_ template: SummaryTemplate) -> some View {
+        Button { editing = SummaryTemplateDraft(template: template, isNew: false) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(template.name)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text(template.focus)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .cardListRow()
+        // No row icon here: the line between rows starts with the text.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) { deleting = template } label: { Label("Delete", systemImage: "trash") }
+        }
+        .contextMenu {
+            Button { editing = SummaryTemplateDraft(template: template, isNew: false) } label: { Label("Edit…", systemImage: "slider.horizontal.3") }
+            Divider()
+            Button(role: .destructive) { deleting = template } label: { Label("Delete", systemImage: "trash") }
+        }
+        .accessibilityIdentifier("SummaryTemplate-\(template.name)")
     }
 }
 
+/// What the editor works on: a new template or one that exists.
+private struct SummaryTemplateDraft: Identifiable {
+    let id = UUID()
+    var template: SummaryTemplate
+    var isNew: Bool
+}
+
+/// A summary template's name and what the summary should look at. Cancel throws the changes away, Save keeps them.
 private struct TemplateEditor: View {
-    @Environment(\.dismiss) private var dismiss
-    @State var template: SummaryTemplate
     let onSave: (SummaryTemplate) -> Void
+    private let isNew: Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var template: SummaryTemplate
+
+    init(draft: SummaryTemplateDraft, onSave: @escaping (SummaryTemplate) -> Void) {
+        self.onSave = onSave
+        isNew = draft.isNew
+        _template = State(initialValue: draft.template)
+    }
 
     private var canSave: Bool {
         !template.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -79,14 +130,40 @@ private struct TemplateEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                TextField("Name", text: $template.name)
-                Section("What should the summary look at?") {
-                    TextEditor(text: $template.focus)
-                        .frame(minHeight: 120)
+            ScrollView {
+                VStack(spacing: 32) {
+                    SettingsCard(title: "Template") {
+                        TextField("Name", text: $template.name)
+                            .brandField()
+                    }
+                    SettingsCard(title: "Focus") {
+                        TextEditor(text: $template.focus)
+                            .font(.body)
+                            .scrollContentBackground(.hidden)
+                            .frame(minHeight: 140)
+                            .overlay(alignment: .topLeading) {
+                                if template.focus.isEmpty {
+                                    Text("What should the summary look at?")
+                                        .foregroundStyle(.tertiary)
+                                        .padding(.top, 8)
+                                        .padding(.leading, 5)
+                                        .allowsHitTesting(false)
+                                }
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        SettingsFootnote("Told to the model in your words, for example “Note every price that is mentioned”.")
+                    }
                 }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
             }
-            .navigationTitle("Template")
+            .background(Color.appBackground)
+            .scrollDismissesKeyboard(.interactively)
+            .brandNavigationTitle(isNew ? "New Template" : "Edit Template")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -96,6 +173,7 @@ private struct TemplateEditor: View {
                         onSave(template)
                         dismiss()
                     }
+                    .fontWeight(.semibold)
                     .disabled(!canSave)
                 }
             }

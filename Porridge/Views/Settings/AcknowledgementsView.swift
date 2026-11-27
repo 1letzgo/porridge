@@ -6,19 +6,8 @@ struct AcknowledgementsRow: View {
     @Environment(\.openListPage) private var openListPage
 
     var body: some View {
-        Button { openListPage(.acknowledgements) } label: { label }
-            .buttonStyle(.plain)
-    }
-
-    private var label: some View {
-        HStack {
-            Text("Acknowledgements").font(.body)
-            Spacer(minLength: 12)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-        }
-        .contentShape(Rectangle())
+        SettingsLinkRow(title: "Acknowledgements") { openListPage(.acknowledgements) }
+            .accessibilityIdentifier("SettingsAcknowledgements")
     }
 }
 
@@ -33,9 +22,7 @@ struct AcknowledgementsView: View {
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 32) {
-                    Text("Porridge is built with these open source packages and models. Thank you to everyone who made them.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    SettingsFootnote("Porridge is built with these open source packages and models. Thank you to everyone who made them.")
                     ForEach(list.sections) { section in
                         sectionView(section)
                     }
@@ -53,21 +40,11 @@ struct AcknowledgementsView: View {
         .toolbar(usesSystemBars ? .automatic : .hidden, for: .navigationBar)
     }
 
-    /// A group in the look of the Settings cards: bold title over a hairline, rows separated by hairlines.
+    /// A group as a Settings section: bold title over a hairline, rows separated by hairlines.
     private func sectionView(_ section: Acknowledgements.Section) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(section.title)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Color.accentColor)
-                Rectangle().fill(Look.hairline).frame(height: 0.5)
-            }
-            .accessibilityAddTraits(.isHeader)
-
+        SettingsCard(title: section.title) {
             ForEach(Array(section.entries.enumerated()), id: \.element.id) { index, entry in
-                if index > 0 {
-                    Rectangle().fill(Look.hairline).frame(height: 0.5)
-                }
+                if index > 0 { CardDivider() }
                 entryView(entry)
             }
         }

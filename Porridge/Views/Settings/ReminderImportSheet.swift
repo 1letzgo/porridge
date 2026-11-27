@@ -31,38 +31,36 @@ struct ReminderImportSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Text(preview.summary(selected: selected))
-                        .font(.body)
-                } footer: {
-                    Text("Afterwards new lists and reminders come in by themselves. You can change this for each list in Settings › General › Reminders.")
-                }
-                Section {
-                    ForEach(preview.entries) { entry in
-                        Toggle(isOn: Binding(
-                            get: { selected.contains(entry.listID) },
-                            set: { on in
-                                if on { selected.insert(entry.listID) } else { selected.remove(entry.listID) }
-                            }
-                        )) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.title).font(.body)
-                                Text(ReminderImportPreview.detail(entry)).font(.caption).foregroundStyle(.secondary)
-                            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(preview.summary(selected: selected))
+                            .font(.body)
+                            .fixedSize(horizontal: false, vertical: true)
+                        SettingsFootnote("Afterwards new lists and reminders come in by themselves. You can change this for each list in Settings › General › Reminders.")
+                    }
+                    SettingsCard(title: "Lists") {
+                        ForEach(Array(preview.entries.enumerated()), id: \.element.id) { index, entry in
+                            if index > 0 { CardDivider() }
+                            SettingsToggle(entry.title, subtitle: ReminderImportPreview.detail(entry), isOn: Binding(
+                                get: { selected.contains(entry.listID) },
+                                set: { on in
+                                    if on { selected.insert(entry.listID) } else { selected.remove(entry.listID) }
+                                }
+                            ))
                         }
-                        .tint(Color.brandSky)
-                    }
-                } header: {
-                    Text("Lists")
-                } footer: {
-                    if preview.entries.contains(where: { $0.kind == .inbox && !selected.contains($0.listID) }) {
-                        Text("With the default list off, only reminders added there from now on come into the Inbox.")
+                        if preview.entries.contains(where: { $0.kind == .inbox && !selected.contains($0.listID) }) {
+                            SettingsFootnote("With the default list off, only reminders added there from now on come into the Inbox.")
+                        }
                     }
                 }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
             }
-            .navigationTitle("Bring Reminders into Porridge?")
-            .navigationBarTitleDisplayMode(.inline)
+            .background(Color.appBackground)
+            .brandNavigationTitle("Bring Reminders into Porridge?")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Not Now") { sync.declineImport() }
@@ -71,6 +69,7 @@ struct ReminderImportSheet: View {
                     Button("Import") {
                         sync.confirmImport(leavingOut: Set(preview.entries.map(\.listID)).subtracting(selected))
                     }
+                    .fontWeight(.semibold)
                 }
             }
         }

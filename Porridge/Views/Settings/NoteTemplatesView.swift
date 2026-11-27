@@ -11,28 +11,14 @@ struct NoteTemplatesCard: View {
 
     var body: some View {
         SettingsCard(title: "Note Templates") {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Note Templates").font(.body)
-                    Text(countText)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 12)
+            // The section says what they are; the row says how many.
+            SettingsActionRow(title: "Your Templates", subtitle: settingsTemplateCount(store.templates.count)) {
                 Button("Edit") { showList = true }
-                    .buttonStyle(PillButtonStyle())
                     .accessibilityIdentifier("EditNoteTemplates")
             }
-            Text("Start notes and to-dos from a template with “+”, or insert one into a note.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            SettingsFootnote("Start notes and to-dos from a template with “+”, or insert one into a note.")
         }
         .sheet(isPresented: $showList) { NoteTemplatesView() }
-    }
-
-    private var countText: String {
-        let count = store.templates.count
-        return count == 1 ? String(localized: "1 template") : String(localized: "\(count) templates")
     }
 }
 
@@ -72,8 +58,7 @@ struct NoteTemplatesView: View {
                 // The sheet covers the app's toast: deleting here shows it here.
                 UndoToastView().padding(.bottom, 16)
             }
-            .navigationTitle("Note Templates")
-            .navigationBarTitleDisplayMode(.inline)
+            .brandNavigationTitle("Note Templates")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.fontWeight(.semibold)
@@ -145,12 +130,12 @@ struct NoteTemplateRow: View {
         HStack(alignment: .top, spacing: 12) {
             ThingsRowIcon(systemImage: template.kind.symbol, tint: template.isTodo ? .brandTask : .brandSky)
                 .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(template.name)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
                 Text(NoteTemplates.summary(of: template, bowlName: bowlName))
-                    .font(.subheadline)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -203,10 +188,7 @@ struct NoteTemplateEditor: View {
                             .accessibilityIdentifier("NoteTemplateTitle")
                         textArea($template.body, placeholder: "Text in Markdown: # Heading, - [ ] Checklist, tables…")
                             .accessibilityIdentifier("NoteTemplateBody")
-                        Text("Placeholders: \(NoteTemplates.placeholderHelp). {{title}} is asked for when the entry is made.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        SettingsFootnote("Placeholders: \(NoteTemplates.placeholderHelp). {{title}} is asked for when the entry is made.")
                     }
                     if template.isTodo {
                         SettingsCard(title: "To-do") {
@@ -229,9 +211,7 @@ struct NoteTemplateEditor: View {
                     }
                     SettingsCard(title: "Bowl") {
                         MenuRow(title: "Goes Into", selection: $template.bowl, options: bowlChoices)
-                        Text("Without a bowl the entry goes into the bowl you are in, or the Inbox.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        SettingsFootnote("Without a bowl the entry goes into the bowl you are in, or the Inbox.")
                     }
                 }
                 .padding(.horizontal, 20)
@@ -242,8 +222,7 @@ struct NoteTemplateEditor: View {
             }
             .background(Color.appBackground)
             .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(draft.isNew ? "New Template" : "Edit Template")
-            .navigationBarTitleDisplayMode(.inline)
+            .brandNavigationTitle(draft.isNew ? "New Template" : "Edit Template")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -348,8 +327,7 @@ struct NoteTemplatePicker: View {
                     EmptyStateView(title: "No Templates", message: "Make one in Settings › General › Note Templates.")
                 }
             }
-            .navigationTitle("New from Template")
-            .navigationBarTitleDisplayMode(.inline)
+            .brandNavigationTitle("New from Template")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

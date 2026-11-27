@@ -19,10 +19,10 @@ struct AddModelSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 32) {
                     SettingsCard(title: "On This Device") {
                         if notDownloaded.isEmpty, AppleLLM.availability == .available {
-                            Text("All on-device models are added.").font(.subheadline).foregroundStyle(.secondary)
+                            SettingsFootnote("All on-device models are added.")
                         }
                         switch AppleLLM.availability {
                         case .available, .unsupported:
@@ -47,20 +47,16 @@ struct AddModelSheet: View {
                         ForEach(Array(AIProvider.allCases.enumerated()), id: \.element) { index, provider in
                             if index > 0 { CardDivider() }
                             NavigationLink(value: provider) {
-                                HStack {
-                                    Text(provider.label).font(.body).foregroundStyle(.primary)
-                                    Spacer(minLength: 12)
-                                    Image(systemName: "chevron.right")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.secondary)
-                                }
-                                .contentShape(Rectangle())
+                                SettingsLinkLabel(title: provider.label)
                             }
                             .buttonStyle(.plain)
                         }
                     }
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
             }
             .background(Color.appBackground)
             .brandNavigationTitle("Add Model")
@@ -72,7 +68,7 @@ struct AddModelSheet: View {
             }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Done") { dismiss() }.fontWeight(.semibold)
                 }
             }
         }
@@ -111,7 +107,7 @@ private struct AddCloudModelView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 32) {
                 SettingsCard(title: provider.label) {
                     if provider == .custom {
                         TextField("Server address, e.g. http://192.168.1.5:11434/v1", text: $customBaseURL)
@@ -130,14 +126,17 @@ private struct AddCloudModelView: View {
                         .plainFieldStyle()
                         .brandField()
                     if let loadError {
-                        Text(loadError).font(.footnote).foregroundStyle(Color.brandDangerText)
+                        SettingsFootnote(loadError, isError: true)
                     }
                 }
                 Button("Add Model", action: add)
                     .buttonStyle(ChunkyButtonStyle())
                     .disabled(!canAdd)
             }
-            .padding(20)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .frame(maxWidth: 700)
+            .frame(maxWidth: .infinity)
         }
         .background(Color.appBackground)
         .brandNavigationTitle("Add Model")

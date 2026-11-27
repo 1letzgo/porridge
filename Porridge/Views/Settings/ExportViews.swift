@@ -136,19 +136,13 @@ struct ExportCard: View {
 
     var body: some View {
         SettingsCard(title: "Export") {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Export Everything").font(.body)
-                    Text("A Markdown file for each entry with its attachments and recordings, and all data as JSON, in one .zip.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 12)
+            SettingsActionRow(
+                title: "Export Everything",
+                subtitle: "A Markdown file for each entry with its attachments and recordings, and all data as JSON, in one .zip."
+            ) {
                 Button("Export…") {
                     ExportPresenter.shared.export(.everything, title: String(localized: "Export Everything"), context: context)
                 }
-                .buttonStyle(PillButtonStyle())
             }
         }
     }

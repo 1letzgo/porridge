@@ -8,20 +8,8 @@ struct VoicesRow: View {
     @Environment(\.openListPage) private var openListPage
 
     var body: some View {
-        Button { openListPage(.voices) } label: { label }
-            .buttonStyle(.plain)
-    }
-
-    private var label: some View {
-        HStack {
-            Text("Known Voices").font(.body)
-            Spacer(minLength: 12)
-            Text("\(voices.count)").font(.body).foregroundStyle(.secondary)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-        }
-        .contentShape(Rectangle())
+        SettingsLinkRow(title: "Known Voices", value: "\(voices.count)") { openListPage(.voices) }
+            .accessibilityIdentifier("SettingsKnownVoices")
     }
 }
 
@@ -51,7 +39,7 @@ struct VoicesView: View {
             if voices.isEmpty {
                 // Without voices the page would otherwise be empty, with nothing to say how one gets there: the line
                 // in its middle.
-                EmptyStateView(title: "", message: "No voices yet. Naming a speaker in a meeting teaches Porridge the voice.", systemImage: "person.wave.2")
+                EmptyStateView(title: "No Voices", message: "Naming a speaker in a meeting teaches Porridge the voice.", systemImage: "person.wave.2")
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
@@ -61,12 +49,14 @@ struct VoicesView: View {
                         // By the object: copies of one voice (the sync brought it twice) share their `id`.
                         ForEach(sorted, id: \.persistentModelID) { voice in
                             row(voice)
-                            Rectangle().fill(Look.hairline).frame(height: 0.5)
+                            CardDivider()
                         }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 4)
                     .padding(.bottom, 32)
+                    .frame(maxWidth: 700)
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
@@ -181,16 +171,11 @@ struct VoicesView: View {
 
     /// "2 voices are named Anna · Merge": a quiet line above the list while two or more voices share a name.
     private func sameNameHint(_ group: [VoiceProfile]) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "person.2").foregroundStyle(.secondary).accessibilityHidden(true)
-            Text("\(group.count) voices are named \(group.first?.name ?? "")")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 8)
+        SettingsRowLayout {
+            SettingsFootnote("\(group.count) voices are named \(group.first?.name ?? "")")
+        } trailing: {
             Button("Merge") { mergingGroup = group }
-                .font(.footnote.weight(.semibold))
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .buttonStyle(PillButtonStyle())
         }
     }
 }
