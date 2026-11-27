@@ -171,14 +171,11 @@ extension XCUIApplication {
         all.tap()
     }
 
-    /// The side of the Inbox tab's switch (Inbox or To-dos, owner revision 13; each with its count only when there is
-    /// one): a segmented control, or capsules with the largest text sizes. Returns the segment.
+    /// The side of the Inbox tab's switch (Inbox or To-dos, owner revision 13; no counts): a segmented control, or
+    /// capsules with the largest text sizes. Returns the segment.
     @discardableResult
     func inboxSide(_ name: String) -> XCUIElement {
-        // "Inbox" / "To-dos" without a count when there is nothing (no "0"), "Inbox 3" / "To-dos 4" with one.
-        let predicate = NSPredicate(
-            format: "(label == %@ OR label BEGINSWITH %@) AND identifier != 'TabInbox'", name, name + " "
-        )
+        let predicate = NSPredicate(format: "label == %@ AND identifier != 'TabInbox'", name)
         let control = segmentedControls["InboxSide"]
         let barTop = placeTabBar.exists ? placeTabBar.frame.minY : .greatestFiniteMagnitude
         let side = control.waitForExistence(timeout: 5) ? control.buttons.matching(predicate).firstMatch

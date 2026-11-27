@@ -303,11 +303,11 @@ struct NotesView: View {
         let showsBar = !isSelecting
         let room = showsBar && !keyboardShown ? max(0, layout.contentInset - bottomSafeArea) : 0
         let selected = place.tab
-        // Each tab is named after the side it shows (To-dos, Chat), its badge counts that side: the Inbox tab on
-        // To-dos the open to-dos, as the iPad's sidebar row To-dos does.
+        // Each tab is named after the side it shows (To-dos, Chat). The Inbox tab's badge counts what waits in the
+        // Inbox; on its To-dos side it has none (owner: no count on To-dos).
         let sides = Dictionary(uniqueKeysWithValues: Place.tabs.map { ($0, shown(in: $0)) })
-        let inboxBadge = sides[.inbox] == .todos ? Todos.folder(notes).open : inboxCount
-        let badges: [Place: Int] = [.today: Places.todayCount(notes), .inbox: inboxBadge]
+        var badges: [Place: Int] = [.today: Places.todayCount(notes)]
+        if sides[.inbox] != .todos { badges[.inbox] = inboxCount }
         return TabView(selection: Binding(get: { place.tab }, set: { chooseTab($0) })) {
             ForEach(Place.tabs, id: \.self) { shown in
                 // The app's own bowl is an image, not an SF Symbol (`Places.bowlsSymbol`).
@@ -1034,15 +1034,15 @@ struct NotesView: View {
     }
 
     /// The switch on top of a phone's tab that shows two places (owner revision 13): the Inbox tab's "Inbox | To-dos"
-    /// and the Search tab's "Search | Chat". Each side carries its count only when there is one (`Places.countedTitle`,
-    /// as the tab's badge: no "0"). An iPad of regular width has the places side by side in its sidebar and no switch.
+    /// and the Search tab's "Search | Chat". The sides carry no counts (owner: no number on the switch). An iPad of
+    /// regular width has the places side by side in its sidebar and no switch.
     @ViewBuilder
     private func tabSwitcher(_ shown: ListPage) -> some View {
         switch shown {
         case .inbox, .todos:
             TabSwitcher(selection: Binding(get: { shown == .todos ? InboxSide.todos : .inbox }, set: { place = $0.place }), options: [
-                (value: InboxSide.inbox, title: Places.countedTitle(String(localized: "Inbox"), inboxCount)),
-                (value: InboxSide.todos, title: Places.countedTitle(String(localized: "To-dos"), Todos.folder(notes).open)),
+                (value: InboxSide.inbox, title: String(localized: "Inbox")),
+                (value: InboxSide.todos, title: String(localized: "To-dos")),
             ])
             .padding(.horizontal, 20)
             .padding(.bottom, 8)

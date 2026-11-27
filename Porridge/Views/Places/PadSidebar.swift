@@ -69,7 +69,7 @@ struct PadSidebar: View {
     }
 
     /// The count of a place: Today the to-dos due, the Inbox what waits (as the phone's tab badges), To-dos the open
-    /// ones (as the phone's Inbox | To-dos switch).
+    /// ones (the phone shows this count only in its list's section heads, not on its switch or tab).
     private func count(of shown: Place) -> Int {
         switch shown {
         case .today: Places.todayCount(notes)

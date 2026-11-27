@@ -76,7 +76,7 @@ final class TabBarFlowTests: XCTestCase {
     }
 
     /// The Inbox's entries are right under its switch Inbox | To-dos (owner revision 13: the To-dos side came back
-    /// from Bowls; Inbox chosen, with the count of what waits), and the last rows of the list still scroll clear of the
+    /// from Bowls; Inbox chosen, no count on the switch), and the last rows of the list still scroll clear of the
     /// raised "+".
     func testTheInboxEntriesAreOnTopAndTheLastRowClearsThePlus() {
         let app = launch(["-emptyStore", "YES", "-seedInboxCount", "30"])
@@ -84,7 +84,7 @@ final class TabBarFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["InboxWeeklyReview"].exists, "the card is still in the Inbox")
         let side = app.inboxSide("Inbox")
         XCTAssertTrue(side.isSelected, "the Inbox tab does not start on its Inbox side")
-        XCTAssertEqual(side.label, "Inbox 30", "the Inbox side does not count what waits")
+        XCTAssertEqual(side.label, "Inbox", "the Inbox side carries a count")
         let first = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Inbox note '")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5), "no entries")
         XCTAssertGreaterThan(first.frame.minY, app.buttons["InboxTriage"].frame.maxY, "the entries are not under the bar")
@@ -159,13 +159,15 @@ final class TabBarFlowTests: XCTestCase {
     }
 
     /// The Inbox tab's To-dos side lists the open to-dos (owner revision 13; owner revision 10 had them on the Bowls
-    /// tab), and the Weekly Review opens from Today's bar as a page with a back pill (no sheet).
+    /// tab) with no count on its switch or tab, and the Weekly Review opens from Today's bar as a page with a back pill (no sheet).
     func testInboxToDosSideAndWeeklyReviewPageInToday() {
         let app = launch(["-seedTodos", unique("Card")])
         let side = app.openTodos()
         XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 10), "the To-dos side shows no open to-dos")
         XCTAssertTrue(app.tab("Inbox").isSelected, "the To-dos side left the Inbox tab")
-        XCTAssertTrue(side.label.hasPrefix("To-dos "), "the To-dos side does not count the open to-dos: \(side.label)")
+        // Owner: no count on the switch, none on the tab; the list's section heads keep theirs.
+        XCTAssertEqual(side.label, "To-dos", "the To-dos side carries a count")
+        XCTAssertEqual(app.tab("Inbox").value as? String ?? "", "", "the tab has a badge on its To-dos side")
         XCTAssertFalse(app.buttons["TodosAdd"].exists, "the To-dos side still has its own New To-do")
         // The tab and the head are named after the side, as Search on its Chat side.
         XCTAssertTrue(app.headTitled("To-dos"), "the head is not named To-dos on the To-dos side")
