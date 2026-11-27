@@ -161,7 +161,7 @@ enum TodayDay {
 /// What the Today page shows of the to-dos: only what is open. On today the open ones due today or before (the late
 /// ones come along), on another day the open ones due on exactly that day. Done to-dos never show in Today (owner
 /// decision, 2026-11-24): a to-do ticked there leaves the list (with the undo toast); it stays in its bowl or the
-/// Inbox and in Open To-dos' "Done Today".
+/// Inbox.
 enum TodayTodos {
     static func open(_ notes: [Note], now: Date = Date(), calendar: Calendar = .current) -> [Note] {
         open(notes, on: now, now: now, calendar: calendar)

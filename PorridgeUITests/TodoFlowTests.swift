@@ -124,7 +124,7 @@ final class TodoFlowTests: XCTestCase {
     }
 
     /// The to-dos folder, the To-dos tab: every open to-do by due day, the longest overdue first; ticked there, it
-    /// stays for today under "Done Today".
+    /// leaves the page with the undo toast (only open to-dos, owner 2026-11-27).
     func testTodosFolderListsOpenTodosByDueDay() throws {
         let prefix = unique("Folder")
         let app = XCUIApplication()
@@ -143,11 +143,21 @@ final class TodoFlowTests: XCTestCase {
         XCTAssertEqual(row.label.components(separatedBy: prefix).count - 1, 2, "the row does not name its bowl: \(row.label)")
         screenshot("inbox-todos-folder", app)
 
-        // Ticked in the folder, it goes to Done Today.
-        let box = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Not Done'")).firstMatch
-        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        // Ticked in the folder, it leaves the page with Undo; Undo brings it back.
+        let open = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Not Done'"))
+        XCTAssertTrue(open.firstMatch.waitForExistence(timeout: 5))
+        let before = open.count
+        let box = app.cells.containing(.staticText, identifier: "\(prefix) long overdue").firstMatch.switches["To-do"].firstMatch
+        XCTAssertTrue(box.exists, "no box on the overdue to-do")
         box.tap()
-        XCTAssertTrue(app.reveal(app.staticTexts["Done Today"]), "no Done Today group after ticking")
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5), "ticking in To-dos offers no Undo")
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: first)
+        wait(for: [gone], timeout: 5)
+        XCTAssertFalse(app.staticTexts["Done Today"].exists, "the To-dos page still has Done Today")
+        XCTAssertEqual(app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Done'")).count, 0, "a done to-do is on the To-dos page")
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "Undo did not bring the to-do back")
+        XCTAssertEqual(open.count, before, "not every to-do is open again after Undo")
 
         // No own "+ To-do" in the bar: a new to-do comes from "+" › To-do of the tab bar.
         XCTAssertFalse(app.buttons["TodosAdd"].exists, "Open To-dos still has its own New To-do")

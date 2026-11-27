@@ -135,7 +135,7 @@ struct NoteListRow: View {
     }
 
     /// The swipe's "Mark as Done": the to-do is ticked only once the swipe has closed. Ticked at once, the row left its
-    /// place (into "Done Today", out of Today, further down a bowl) while the list was still closing the swipe, and it
+    /// place (out of To-dos and Today, further down a bowl) while the list was still closing the swipe, and it
     /// kept the swipe's offset: it lay half over its new neighbour, its box out at the edge, with gaps under it.
     private func tickAfterSwipe() {
         let (note, context, leaves, animation) = (note, context, ticksLeaveList, Todos.tickAnimation(reduceMotion: reduceMotion))

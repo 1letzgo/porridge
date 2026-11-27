@@ -175,7 +175,7 @@ struct NoteSnapshot: Equatable {
 
 @MainActor
 extension Todos {
-    /// The box of a list row: ticks or unticks the to-do. Where the list shows only open to-dos (Today) a to-do ticked
+    /// The box of a list row: ticks or unticks the to-do. Where the list shows only open to-dos (Today, To-dos) a to-do ticked
     /// done leaves the list, so it comes with the undo toast (`Undoable.done`).
     static func tick(_ note: Note, leavesList: Bool, in context: ModelContext) {
         if leavesList, !note.isDone {

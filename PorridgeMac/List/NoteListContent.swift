@@ -61,16 +61,12 @@ enum NoteListContent {
         case .bowls:
             return bowls(notes, library: library)
         case .todos:
-            // The place To-dos, a sidebar row of its own (owner revision 13; owner revision 10 had it as the To-dos side of a segment Bowls · To-dos): exactly the groups of the search's "Open To-dos", then those done today (`Todos.folder`).
+            // The place To-dos, a sidebar row of its own (owner revision 13; owner revision 10 had it as the To-dos side of a segment Bowls · To-dos): exactly the groups of the search's "Open To-dos" (`Todos.folder`), only open ones (owner, 2026-11-27): a to-do ticked done leaves it with Undo and stays in its bowl or the Inbox.
             let folder = Todos.folder(notes)
-            var sections = folder.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
+            let sections = folder.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
                 let late = group.notes.first.flatMap { TodoBridge.dueStatus(of: $0) } == .overdue
                 return (ListSection(id: "folder-\(index)-" + group.title, title: group.title, tint: late ? .red : .task, count: group.notes.count),
                         group.notes.map { .note($0.id) })
-            }
-            if !folder.doneToday.isEmpty {
-                sections.append((ListSection(id: "folder-done", title: String(localized: "Done Today"), tint: .navy, count: folder.doneToday.count),
-                                 folder.doneToday.map { .note($0.id) }))
             }
             return Built(
                 sections: sections, emptyTitle: "Nothing to Do",

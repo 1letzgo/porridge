@@ -143,9 +143,8 @@ final class TodosTests: XCTestCase {
         [filed, loose, open].forEach(context.insert)
         let all = [filed, loose, open]
 
-        // Done yesterday: out of the to-dos folder's "Done Today", but nowhere archived.
-        XCTAssertTrue(filed.isPutAway)
-        XCTAssertTrue(Todos.folder(all).doneToday.isEmpty)
+        // Done: not on the To-dos page (only open ones are), but nowhere archived.
+        XCTAssertEqual(Todos.folder(all).groups.flatMap(\.notes).map(\.id), [open.id])
         // In its bowl, like every note there, in every list of it.
         let content = ProjectContent(of: bucket, notes: all)
         XCTAssertEqual(Set(content.list(.all).map(\.id)), [filed.id, open.id])
@@ -432,7 +431,7 @@ extension TodosTests {
 // MARK: - The to-dos folder
 
 extension TodosTests {
-    func testFolderHoldsEveryOpenTodoByDueDayThenThoseDoneToday() {
+    func testFolderHoldsEveryOpenTodoByDueDayAndNoDoneOnes() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
         let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 10))!
@@ -460,19 +459,21 @@ extension TodosTests {
         let folder = Todos.folder([undated, later, plain, doneEarlier, today, deleted, late, doneToday, filed], now: now, calendar: calendar)
         XCTAssertEqual(folder.groups.map(\.title), ["Overdue", "Today", "Upcoming", "No Due Date"])
         XCTAssertEqual(folder.groups.map { $0.notes.map(\.title) }, [["filed in a bowl", "late"], ["today"], ["later"], ["undated"]])
-        XCTAssertEqual(folder.doneToday.map(\.title), ["done today"])
         XCTAssertEqual(folder.open, 5)
         XCTAssertEqual(folder.overdue, 2)
         XCTAssertFalse(folder.isEmpty)
 
-        // At midnight what was due today is late; yesterday's done one was gone already.
+        // Done ones are not on the page, also not those done today.
+        XCTAssertFalse(folder.groups.flatMap(\.notes).contains { $0.isDone })
+        // At midnight what was due today is late.
         let midnight = calendar.date(from: DateComponents(year: 2026, month: 11, day: 21))!
         let next = Todos.folder([late, today, later, doneToday], now: midnight, calendar: calendar)
         XCTAssertEqual(next.overdue, 2)
-        XCTAssertTrue(next.doneToday.isEmpty)
         XCTAssertEqual(next.groups.map(\.title), ["Overdue", "Upcoming"])
 
         XCTAssertTrue(Todos.folder([plain, doneEarlier], now: now, calendar: calendar).isEmpty)
+        // Only done ones, even done today: empty ("Nothing to Do", Select off).
+        XCTAssertTrue(Todos.folder([doneToday, doneEarlier], now: now, calendar: calendar).isEmpty)
 
         // `archivedAt` of earlier versions does not count: notes are never archived.
         let formerlyArchived = todo("formerly archived")

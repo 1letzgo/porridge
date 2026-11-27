@@ -557,9 +557,9 @@ enum DebugDriver {
             TestSeed.seedEntryKinds(library.context)
             library.setNeedsReload()
         case "tick":
-            // `tick <title>`: the box of that to-do's row, as a click on it does (in Today it leaves with Undo).
+            // `tick <title>`: the box of that to-do's row, as a click on it does (in Today and To-dos it leaves with Undo).
             guard let note = library.notes.first(where: { $0.title == argument }) else { log("tick: none"); return }
-            Todos.tick(note, leavesList: state.page == .today, in: library.context)
+            Todos.tick(note, leavesList: state.page == .today || state.page == .todos, in: library.context)
         case "seed-inbox":
             // The Inbox of the mockups (`TestSeed.seedInbox`); only on test data.
             guard DataLocation.testFolder != nil else { log("seed-inbox: test data only"); return }

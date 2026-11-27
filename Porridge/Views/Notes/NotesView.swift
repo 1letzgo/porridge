@@ -2422,7 +2422,7 @@ extension EnvironmentValues {
     @Entry var usesSystemBars = false
     /// Every note of the list, for views that look up others (the to-dos made from a summary).
     @Entry var allNotes: [Note] = []
-    /// The list shows only open to-dos (Today): a to-do ticked done leaves it, so the tick offers Undo.
+    /// The list shows only open to-dos (Today, To-dos): a to-do ticked done leaves it, so the tick offers Undo.
     @Entry var ticksLeaveList = false
 }
 

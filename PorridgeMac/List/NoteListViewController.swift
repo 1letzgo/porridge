@@ -228,9 +228,9 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             let cell = table.makeView(withIdentifier: NoteCellView.identifier, owner: nil) as? NoteCellView ?? NoteCellView()
             if let note = library.note(id) {
                 cell.show(note, buckets: library.activeProjects, showsSuggestions: state.page == .inbox, namesBuckets: state.page == .todos || state.page.smartFilterID != nil)
-                // Today shows only what is open: a to-do ticked there leaves the list, so it comes with Undo.
-                let isToday = state.page == .today
-                cell.onToggleDone = { [library] note in Todos.tick(note, leavesList: isToday, in: library.context) }
+                // Today and To-dos show only what is open: a to-do ticked there leaves the list, so it comes with Undo.
+                let leaves = state.page == .today || state.page == .todos
+                cell.onToggleDone = { [library] note in Todos.tick(note, leavesList: leaves, in: library.context) }
             }
             // Under the appointment it is linked to (Today, a bowl): moved in a little.
             cell.isIndented = indented.contains(id)

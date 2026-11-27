@@ -42,7 +42,7 @@ final class TodayFlowTests: XCTestCase {
     }
 
     /// Today shows only what is open: a to-do ticked there leaves the list with the undo toast, Undo brings it back,
-    /// and no other day shows done to-dos either. It stays in Open To-dos under "Done Today".
+    /// and no other day shows done to-dos either. The To-dos tab does not show it either (only open ones).
     func testTickedTodoLeavesToday() throws {
         let prefix = unique("Tick")
         let app = XCUIApplication()
@@ -79,8 +79,10 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertEqual(done.count, 0, "tomorrow shows a done to-do")
         app.buttons["TodayPreviousDay"].tap()
 
-        // The To-dos tab keeps it under Done Today.
+        // The To-dos tab shows only open ones: not it, no Done Today.
         app.openTodos()
-        XCTAssertTrue(app.reveal(app.staticTexts["Done Today"]), "the ticked to-do is not under Done Today in Open To-dos")
+        XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].waitForExistence(timeout: 10), "the To-dos page did not open")
+        XCTAssertFalse(app.staticTexts["Done Today"].exists, "the To-dos page still has Done Today")
+        XCTAssertEqual(done.count, 0, "the ticked to-do is on the To-dos page")
     }
 }

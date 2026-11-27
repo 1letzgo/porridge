@@ -154,13 +154,6 @@ enum Todos {
 
     // MARK: Lists
 
-    /// Done before today. Only the to-dos folder's "Done Today" section uses this; in bowls and the inbox a done
-    /// to-do stays like every note (notes are never archived).
-    static func isPutAway(doneAt: Date?, now: Date = Date(), calendar: Calendar = .current) -> Bool {
-        guard let doneAt else { return false }
-        return doneAt < calendar.startOfDay(for: now)
-    }
-
     // MARK: Due day
 
     /// `Note.todoDueDay` of a due date that was taken away: written so the other devices learn of it.
@@ -285,27 +278,23 @@ enum Todos {
         return open + todos.filter(\.isDone)
     }
 
-    /// The virtual folder "To-dos" in the "Up Next" section of the home list: every open to-do, wherever it is filed,
-    /// in the groups of `dueGroups`, then those done today. Only a view: nothing is moved or stored.
+    /// The page "To-dos": every open to-do, wherever it is filed, in the groups of `dueGroups`. Done ones are not on
+    /// it (owner, 2026-11-27); they stay in their bowl or the inbox. Only a view: nothing is moved or stored.
     struct Folder {
         var groups: [(title: String, notes: [Note])]
-        var doneToday: [Note]
         /// Open to-dos (not done, not deleted).
         var open: Int
         /// Of them, those due before today.
         var overdue: Int
 
-        var isEmpty: Bool { open == 0 && doneToday.isEmpty }
+        var isEmpty: Bool { open == 0 }
     }
 
     static func folder(_ notes: [Note], now: Date = Date(), calendar: Calendar = .current) -> Folder {
         let living = notes.filter { $0.isTodo && !$0.isDeleted }
         let open = living.filter { !$0.isDone }
-        // Done ones stay for the rest of the day they were done on, as in every list.
-        let done = living.filter { $0.isDone && !isPutAway(doneAt: $0.todoDoneAt, now: now, calendar: calendar) }
-            .sorted { ($0.todoDoneAt ?? .distantPast) > ($1.todoDoneAt ?? .distantPast) }
         let overdue = open.filter { $0.todoDue.flatMap { dueStatus($0, now: now, calendar: calendar) } == .overdue }.count
-        return Folder(groups: dueGroups(open, now: now, calendar: calendar), doneToday: done, open: open.count, overdue: overdue)
+        return Folder(groups: dueGroups(open, now: now, calendar: calendar), open: open.count, overdue: overdue)
     }
 
     /// Open to-dos in groups by their due day: Overdue, Today, Upcoming, No Due Date (empty groups left out),
@@ -341,9 +330,6 @@ extension Note {
     var isDone: Bool { todoState == .done }
 
     var todoProgress: Todos.Progress { isTodo ? Todos.progress(text) : Todos.Progress(done: 0, total: 0) }
-
-    /// A to-do done before today: no longer in the to-dos folder's "Done Today". It stays in its bowl or the inbox.
-    var isPutAway: Bool { isDone && Todos.isPutAway(doneAt: todoDoneAt) }
 
     /// Any note but a saved one (link, shared file) and a meeting can be a to-do.
     var canBeTodo: Bool { !isSaved && !isRecording }
