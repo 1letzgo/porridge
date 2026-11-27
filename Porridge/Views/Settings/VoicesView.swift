@@ -25,7 +25,8 @@ struct VoicesRow: View {
     }
 }
 
-/// The voices Porridge has learned: which one is yours, what they are called, and forgetting one.
+/// The voices Porridge has learned: which one is yours, what they are called, merging two that are one person, and
+/// forgetting one.
 struct VoicesView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -35,6 +36,10 @@ struct VoicesView: View {
     @State private var renaming: VoiceProfile?
     @State private var newName = ""
     @State private var forgetting: VoiceProfile?
+    /// The voice whose "Merge with…" is open, then the merge waiting for its confirmation.
+    @State private var mergingFrom: VoiceProfile?
+    @State private var merge: (source: VoiceProfile, target: VoiceProfile)?
+    @State private var mergingGroup: [VoiceProfile]?
 
     /// The user's own voice on top.
     private var sorted: [VoiceProfile] {
@@ -50,6 +55,9 @@ struct VoicesView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
+                        ForEach(VoiceProfiles.sameNameGroups(voices), id: \.first?.id) { group in
+                            sameNameHint(group)
+                        }
                         ForEach(sorted) { voice in
                             row(voice)
                             Rectangle().fill(Look.hairline).frame(height: 0.5)
@@ -76,6 +84,40 @@ struct VoicesView: View {
                 renaming = nil
             }
         }
+        .confirmationDialog(
+            mergingFrom.map { "Merge “\($0.name)” with…" } ?? "",
+            isPresented: Binding(get: { mergingFrom != nil }, set: { if !$0 { mergingFrom = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let source = mergingFrom {
+                ForEach(sorted.filter { $0.id != source.id }) { target in
+                    Button(label(target)) { merge = (source, target) }
+                }
+            }
+            Button("Cancel", role: .cancel) { mergingFrom = nil }
+        }
+        .alert("Merge Voices?", isPresented: Binding(get: { merge != nil }, set: { if !$0 { merge = nil } })) {
+            Button("Cancel", role: .cancel) { merge = nil }
+            Button("Merge") {
+                if let merge { VoiceProfiles.merge(merge.source, into: merge.target, context: context) }
+                merge = nil
+            }
+        } message: {
+            if let merge { Text(VoiceProfiles.mergeMessage(merge.source, into: merge.target, context: context)) }
+        }
+        .alert("Merge Voices?", isPresented: Binding(get: { mergingGroup != nil }, set: { if !$0 { mergingGroup = nil } })) {
+            Button("Cancel", role: .cancel) { mergingGroup = nil }
+            Button("Merge") {
+                if let mergingGroup { VoiceProfiles.mergeAll(mergingGroup, context: context) }
+                mergingGroup = nil
+            }
+        } message: {
+            if let group = mergingGroup, let name = group.first?.name {
+                Text("The \(group.count) voices named \(name) become one. Merge them only if they are the same person.")
+            }
+        }
+        // The same person taught on two devices becomes one where that is sure; the rest is offered above.
+        .task { VoiceProfiles.mergeDuplicates(context: context) }
         .alert("Forget Voice?", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } })) {
             Button("Cancel", role: .cancel) { forgetting = nil }
             Button("Forget Voice", role: .destructive) {
@@ -91,7 +133,7 @@ struct VoicesView: View {
         let isMe = voice.id.uuidString == myVoice
         return HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(isMe ? "\(voice.name) (me)" : voice.name).font(.body)
+                Text(isMe ? "\(label(voice)) (me)" : label(voice)).font(.body)
                 Text("\(voice.seconds.clockString) of speech")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -111,6 +153,14 @@ struct VoicesView: View {
                 Image(systemName: "pencil")
             }
             .accessibilityLabel("Rename")
+            if voices.count > 1 {
+                Button {
+                    mergingFrom = voice
+                } label: {
+                    Image(systemName: "arrow.triangle.merge")
+                }
+                .accessibilityLabel("Merge With…")
+            }
             Button {
                 forgetting = voice
             } label: {
@@ -119,5 +169,26 @@ struct VoicesView: View {
             .accessibilityLabel("Forget Voice")
         }
         .buttonStyle(.borderless)
+    }
+
+    /// A voice's name, with its speech where another voice has the same name.
+    private func label(_ voice: VoiceProfile) -> String {
+        let key = VoiceProfiles.nameKey(voice.name)
+        let twins = voices.filter { VoiceProfiles.nameKey($0.name) == key }.count
+        return twins > 1 ? "\(voice.name) · \(voice.seconds.clockString)" : voice.name
+    }
+
+    /// "2 voices are named Anna · Merge": a quiet line above the list while two or more voices share a name.
+    private func sameNameHint(_ group: [VoiceProfile]) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "person.2").foregroundStyle(.secondary).accessibilityHidden(true)
+            Text("\(group.count) voices are named \(group.first?.name ?? "")")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            Button("Merge") { mergingGroup = group }
+                .font(.footnote.weight(.semibold))
+                .buttonStyle(.borderless)
+        }
     }
 }

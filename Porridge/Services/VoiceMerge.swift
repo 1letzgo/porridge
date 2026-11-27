@@ -109,6 +109,15 @@ extension VoiceProfiles {
             ?? group.max { ($0.seconds, $1.id.uuidString) < ($1.seconds, $0.id.uuidString) }
     }
 
+    /// What a merge by hand does, said before it is done.
+    static func mergeMessage(_ source: VoiceProfile, into target: VoiceProfile, context: ModelContext) -> String {
+        var message = String(localized: "Merges \(source.name) into \(target.name). Recordings that name \(source.name) will show \(target.name).")
+        if isNamedInSharedEntries(source, context: context) {
+            message += " " + String(localized: "In shared bowls the names others gave stay.")
+        }
+        return message
+    }
+
     /// Whether entries of shared bowls name `profile` (they keep the name others gave when it is merged).
     static func isNamedInSharedEntries(_ profile: VoiceProfile, context: ModelContext) -> Bool {
         let keys = currentSharedBowlKeys()

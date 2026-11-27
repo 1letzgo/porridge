@@ -1,8 +1,8 @@
 import AppKit
 import SwiftData
 
-/// The voices Porridge has learned: which one is yours, what they are called, and forgetting one. The Mac form
-/// of `VoicesView`.
+/// The voices Porridge has learned: which one is yours, what they are called, merging two that are one person, and
+/// forgetting one. The Mac form of `VoicesView`.
 final class VoicesSheetController: NSViewController {
     private var list = NSStackView()
     private var libraryToken: UUID?
@@ -26,6 +26,8 @@ final class VoicesSheetController: NSViewController {
 
     override func viewDidAppear() {
         super.viewDidAppear()
+        // The same person taught on two devices becomes one where that is sure; the rest is offered on the page.
+        if VoiceProfiles.mergeDuplicates(context: context) > 0 { render() }
         libraryToken = Library.shared.observe { [weak self] in self?.render() }
     }
 
@@ -48,8 +50,11 @@ final class VoicesSheetController: NSViewController {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let width = Self.width - 40
         let voices = voices
+        for group in VoiceProfiles.sameNameGroups(voices) {
+            list.addArrangedSubview(sameNameHint(group, width: width))
+        }
         for voice in voices {
-            list.addArrangedSubview(row(voice, width: width))
+            list.addArrangedSubview(row(voice, among: voices, width: width))
             list.addArrangedSubview(SettingsSheet.hairline(width: width))
         }
         // Without voices the page would otherwise be empty, with nothing to say how one gets there.
@@ -58,9 +63,10 @@ final class VoicesSheetController: NSViewController {
         }
     }
 
-    private func row(_ voice: VoiceProfile, width: CGFloat) -> NSView {
+    private func row(_ voice: VoiceProfile, among voices: [VoiceProfile], width: CGFloat) -> NSView {
         let isMe = voice.id.uuidString == UserDefaults.standard.string(forKey: AppSettings.myVoiceKey)
-        let name = NSTextField.label(isMe ? "\(voice.name) (me)" : voice.name)
+        let title = label(voice, among: voices)
+        let name = NSTextField.label(isMe ? "\(title) (me)" : title)
         let detail = NSTextField.label("\(voice.seconds.clockString) of speech", font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
         let text = NSStackView.vertical([name, detail], spacing: 2)
         text.setContentHuggingPriority(.init(1), for: .horizontal)
@@ -73,7 +79,17 @@ final class VoicesSheetController: NSViewController {
         }
         let rename = NSButton.symbolButton("pencil", label: "Rename") { [weak self] in self?.rename(voice) }
         let forget = NSButton.symbolButton("trash", label: "Forget Voice", tint: .brandDangerText) { [weak self] in self?.forget(voice) }
-        let row = NSStackView.horizontal([text, me, rename, forget], spacing: 12)
+        var buttons: [NSView] = [text, me, rename]
+        if voices.count > 1 {
+            weak var mergeButton: NSButton?
+            let merge = NSButton.symbolButton("arrow.triangle.merge", label: "Merge With…") { [weak self] in
+                guard let self, let mergeButton else { return }
+                self.offerMerge(voice, among: voices, at: mergeButton)
+            }
+            mergeButton = merge
+            buttons.append(merge)
+        }
+        let row = NSStackView.horizontal(buttons + [forget], spacing: 12)
         row.widthAnchor.constraint(equalToConstant: width).isActive = true
         return row
     }
@@ -84,6 +100,57 @@ final class VoicesSheetController: NSViewController {
             let name = text.trimmingCharacters(in: .whitespaces)
             guard !name.isEmpty else { return }
             VoiceProfiles.rename(voice, to: name, context: self.context)
+            self.render()
+        }
+    }
+
+    /// A voice's name, with its speech where another voice has the same name.
+    private func label(_ voice: VoiceProfile, among voices: [VoiceProfile]) -> String {
+        let key = VoiceProfiles.nameKey(voice.name)
+        let twins = voices.filter { VoiceProfiles.nameKey($0.name) == key }.count
+        return twins > 1 ? "\(voice.name) · \(voice.seconds.clockString)" : voice.name
+    }
+
+    /// "2 voices are named Anna · Merge": a quiet line above the list while two or more voices share a name.
+    private func sameNameHint(_ group: [VoiceProfile], width: CGFloat) -> NSView {
+        let text = NSTextField.label(
+            String(localized: "\(group.count) voices are named \(group.first?.name ?? "")"),
+            font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
+        text.setContentHuggingPriority(.init(1), for: .horizontal)
+        let merge = NSButton.push("Merge") { [weak self] in self?.mergeAll(group) }
+        merge.controlSize = .small
+        let row = NSStackView.horizontal([text, merge], spacing: 12)
+        row.widthAnchor.constraint(equalToConstant: width).isActive = true
+        return row
+    }
+
+    /// "Merge With…": the other voices as a menu under the button.
+    private func offerMerge(_ source: VoiceProfile, among voices: [VoiceProfile], at button: NSView) {
+        let menu = NSMenu()
+        let head = NSMenuItem(title: String(localized: "Merge “\(source.name)” With"), action: nil, keyEquivalent: "")
+        head.isEnabled = false
+        menu.addItem(head)
+        for target in voices where target.id != source.id {
+            menu.add(label(target, among: voices)) { [weak self] in self?.confirmMerge(source, into: target) }
+        }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 2), in: button)
+    }
+
+    private func confirmMerge(_ source: VoiceProfile, into target: VoiceProfile) {
+        let message = VoiceProfiles.mergeMessage(source, into: target, context: context)
+        Alerts.confirm("Merge Voices?", message: message, action: "Merge", isDestructive: false, in: view.window) { [weak self] in
+            guard let self else { return }
+            VoiceProfiles.merge(source, into: target, context: self.context)
+            self.render()
+        }
+    }
+
+    private func mergeAll(_ group: [VoiceProfile]) {
+        guard let name = group.first?.name else { return }
+        let message = String(localized: "The \(group.count) voices named \(name) become one. Merge them only if they are the same person.")
+        Alerts.confirm("Merge Voices?", message: message, action: "Merge", isDestructive: false, in: view.window) { [weak self] in
+            guard let self else { return }
+            VoiceProfiles.mergeAll(group, context: self.context)
             self.render()
         }
     }
