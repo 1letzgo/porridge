@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// "+" right of the phone's tab bar (Today · Inbox · To-dos · Bowls · Search, then "+", `PlaceTabBar`; owner revision
+/// "+" right of the phone's tab bar (Today · Bowls · To-dos · Inbox · Search, then "+", `PlaceTabBar`; owner revision
 /// of 2026-11-27, before it was the bar's raised middle): a round button of its own, exactly as tall as the bar and
 /// level with it (same top and bottom edge), in a deeper sky with a navy "+" as large as the tabs' symbols. A tap opens the Add
 /// sheet for where one is (in a bowl "Into: <bowl>", else the Inbox); a long press makes a note at once. Its size does

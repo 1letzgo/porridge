@@ -3,7 +3,7 @@ import XCTest
 @testable import Porridge
 
 /// The places: the counts on Today's and the Inbox's tab (and the Mac's sidebar rows), where Today's former "Up Next"
-/// to-dos are now, the links and shortcuts that open a place, and where a page belongs.
+/// to-dos are now, the tab order, the links and shortcuts that open a place, and where a page belongs.
 @MainActor
 final class PlacesTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_795_000_000)
@@ -107,7 +107,9 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(Place.allCases, [.today, .inbox, .todos, .bowls, .search, .chat])
         XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "To-dos", "Bowls", "Search", "Chat"])
         XCTAssertEqual(Place.allCases.map(\.tab), [.today, .inbox, .todos, .bowls, .search, .search])
-        XCTAssertEqual(Place.tabs, [.today, .inbox, .todos, .bowls, .search])
+        // The tabs' order (owner, 2026-11-27): Today · Bowls · To-dos · Inbox · Search; the sidebar keeps `allCases`.
+        XCTAssertEqual(Place.tabs, [.today, .bowls, .todos, .inbox, .search])
+        XCTAssertEqual(Place.tabs.map(\.tabTitle), ["Today", "Bowls", "To-dos", "Inbox", "Search"])
         XCTAssertFalse(Place.tabs.contains(.chat), "Chat is a tab")
         for place in Place.tabs { XCTAssertEqual(place.tab, place, "\(place) is not a tab of its own") }
         XCTAssertEqual(Place.todos.tabSymbol, "checklist", "To-dos wears the to-do's symbol")
@@ -124,7 +126,7 @@ final class PlacesTests: XCTestCase {
         XCTAssertNil(EntryLinkRouter.waiting)
     }
 
-    /// The tab bar (owner revision of 2026-11-27): Today · Inbox · To-dos · Bowls · Search, "+" right of them and no
+    /// The tab bar (owner revision of 2026-11-27): Today · Bowls · To-dos · Inbox · Search, "+" right of them and no
     /// tab; the chat is a page pushed onto Search's stack, the open to-dos a tab of their own.
     func testTheTabBarIsFivePlacesWithPlusBeside() {
         XCTAssertEqual(ListPage.chat.place.tab, .search, "the chat is not on Search's stack on a phone")
@@ -137,7 +139,8 @@ final class PlacesTests: XCTestCase {
 
     /// "+" (owner revision of 2026-11-27, owner 2026-11-27: no taller than the bar): a round button of its own right
     /// of the bar, as tall as the bar with the same middle (same top and bottom edge), whole on screen; the five tabs keep room for their names, and a badge
-    /// "120" on the Inbox ends before the symbol of To-dos (which has no badge).
+    /// "120" on the Inbox ends before the symbol of its right neighbour Search (which has no badge), before its name
+    /// too, and inside the capsule.
     func testThePlusStandsBesideTheBarAndTheTabsKeepTheirRoom() {
         let font = UIFont.systemFont(ofSize: 10, weight: .semibold)
         let longestTitle = Place.tabs.map { ($0.tabTitle as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
@@ -155,8 +158,15 @@ final class PlacesTests: XCTestCase {
                            "at \(width) pt the tabs do not fill the bar")
             XCTAssertGreaterThanOrEqual(layout.tabWidth, 53.5, "at \(width) pt the tabs are too narrow")
             XCTAssertLessThanOrEqual(longestTitle + 8, layout.tabWidth, "at \(width) pt a tab's name does not fit")
-            XCTAssertLessThanOrEqual(layout.inboxBadgeEnd(width: TabBarLayout.threeDigitBadge), layout.todosSymbolStart,
-                                     "at \(width) pt a badge 120 reaches the symbol of To-dos")
+            XCTAssertEqual(Place.tabs[TabBarLayout.inboxIndex + 1], .search, "Search is not right of the Inbox")
+            let badgeEnd = layout.inboxBadgeEnd(width: TabBarLayout.threeDigitBadge)
+            XCTAssertLessThanOrEqual(badgeEnd, layout.inboxNeighbourSymbolStart,
+                                     "at \(width) pt a badge 120 reaches the symbol of Search")
+            // Search's name: the badge ends before it, or stands wholly above it.
+            let searchTitle = (Place.search.tabTitle as NSString).size(withAttributes: [.font: font]).width
+            XCTAssertTrue(badgeEnd <= layout.inboxNeighbourTitleStart(width: searchTitle) || TabBarLayout.badgeBottom < TabBarLayout.titleTop,
+                          "at \(width) pt a badge 120 reaches Search's name")
+            XCTAssertLessThanOrEqual(badgeEnd, layout.barInnerEnd, "at \(width) pt a badge 120 leaves the capsule")
             // The pages keep the bar and the circle free: the last rows stay reachable above them.
             XCTAssertGreaterThanOrEqual(layout.contentInset, layout.circleTopFromBottom)
             XCTAssertEqual(layout.contentInset, TabBarLayout.bottomGap + TabBarLayout.height + TabBarLayout.contentGap,
@@ -242,7 +252,8 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(mac.contains("Today, Inbox, To-dos and Bowls lead the sidebar (⌘1–4)"), "the Mac's sidebar keys are named")
         XCTAssertFalse(phone.contains("Chat tab"), "Chat has no tab of its own any more")
         // The onboarding's last page: the tab bar from left to right.
-        XCTAssertEqual(WhatsNew.places(mac: false).map(\.title), ["Today", "Inbox", "To-dos", "Bowls", "Search and Chat", "Add"])
+        XCTAssertEqual(WhatsNew.places(mac: false).map(\.title), ["Today", "Bowls", "To-dos", "Inbox", "Search and Chat", "Add"])
+        XCTAssertTrue(phone.contains("Today, Bowls, To-dos, Inbox and Search are the tabs"), "the tabs are not named in their order")
         XCTAssertEqual(WhatsNew.places(mac: true).map(\.title), ["Today", "Inbox", "To-dos", "Bowls", "Chat", "Search or Ask (⌘K)"])
         XCTAssertTrue(phone.contains("Swipe"), "the Inbox swipes are named")
         XCTAssertTrue(phone.contains("Move · Done · More"), "the selection bar is named")

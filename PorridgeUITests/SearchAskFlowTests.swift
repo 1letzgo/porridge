@@ -31,12 +31,12 @@ final class SearchAskFlowTests: XCTestCase {
     /// pushes the chat page onto Search's stack, and its back pill returns to Search. The tab says Search all the way.
     func testTheChatButtonInSearchOpensTheChatPage() throws {
         let app = launch()
-        let tabs = ["Today", "Inbox", "To-dos", "Bowls", "Search", "Add"]
+        let tabs = ["Today", "Bowls", "To-dos", "Inbox", "Search", "Add"]
         for tab in tabs {
             XCTAssertTrue(app.tab(tab).waitForExistence(timeout: 30), "tab \(tab) missing")
         }
         let order = tabs.map { app.tab($0).frame.midX }
-        XCTAssertEqual(order, order.sorted(), "the tabs are not in the order Today · Inbox · To-dos · Bowls · Search · +")
+        XCTAssertEqual(order, order.sorted(), "the tabs are not in the order Today · Bowls · To-dos · Inbox · Search · +")
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
         app.openTab("Search")
         XCTAssertFalse(app.segmentedControls["SearchSide"].exists, "Search still has its switch")

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Where the parts of the phone's tab bar go (owner revision 6: the app draws its own bar, the system's gave a big
 /// "+" no room; owner revision of 2026-11-27: five tabs and "+" beside the bar). A capsule of glass holds the five
-/// tabs Today · Inbox · To-dos · Bowls · Search in even slots; the round "+" stands on its own right of it, as tall as
+/// tabs Today · Bowls · To-dos · Inbox · Search (`Place.tabs`) in even slots; the round "+" stands on its own right of it, as tall as
 /// the bar and level with it.
 struct TabBarLayout: Equatable {
     /// The screen's width.
@@ -46,20 +46,38 @@ struct TabBarLayout: Equatable {
     static let badgeLead: CGFloat = 2
     /// The symbol's frame in a tab (`PlaceTabBar.item`).
     static let symbolWidth: CGFloat = 30
+    static let symbolHeight: CGFloat = 27
+    /// Between the symbol and the tab's name.
+    static let titleGap: CGFloat = 3
+    /// The badge stands this far above the symbol's top edge, and is this tall.
+    static let badgeRise: CGFloat = 7
+    static let badgeHeight: CGFloat = 18
+    /// The badge's bottom edge and the name's top edge, from the symbol's top edge: the badge stays above every name.
+    static var badgeBottom: CGFloat { badgeHeight - badgeRise }
+    static var titleTop: CGFloat { symbolHeight + titleGap }
+
+    /// The Inbox's slot in the bar (`Place.tabs`).
+    static var inboxIndex: Int { Place.tabs.firstIndex(of: .inbox) ?? 0 }
 
     /// Where a badge of `width` on the Inbox ends, from the bar's leading edge.
     func inboxBadgeEnd(width badge: CGFloat) -> CGFloat {
-        tabCenter(1) + Self.badgeLead + badge
+        tabCenter(Self.inboxIndex) + Self.badgeLead + badge
     }
 
-    /// Where the symbol of the tab right of the Inbox (To-dos, no badge) starts, from the bar's leading edge.
-    var todosSymbolStart: CGFloat { tabCenter(2) - Self.symbolWidth / 2 }
+    /// Where the symbol of the tab right of the Inbox (Search, no badge) starts, from the bar's leading edge.
+    var inboxNeighbourSymbolStart: CGFloat { tabCenter(Self.inboxIndex + 1) - Self.symbolWidth / 2 }
+
+    /// Where the name of the tab right of the Inbox starts, for a name `width` wide (centered in its slot).
+    func inboxNeighbourTitleStart(width title: CGFloat) -> CGFloat { tabCenter(Self.inboxIndex + 1) - title / 2 }
+
+    /// Where the capsule's inside ends (its rounded edge), from the bar's leading edge.
+    var barInnerEnd: CGFloat { barWidth - Self.padding }
 
     /// A badge "120": three digits of the badge font and its padding.
     static let threeDigitBadge: CGFloat = 36
 }
 
-/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Inbox · To-dos · Bowls · Search on a
+/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Bowls · To-dos · Inbox · Search on a
 /// floating capsule of glass, and the round "+" (`TabBarAddButton`) on its own right of it. Every tab has one page:
 /// its name and symbol never change. The selected tab sits in a soft capsule; Today and the Inbox carry badges,
 /// To-dos none (owner). Its symbols and words keep their size at every text size (a long press shows them in the
@@ -112,10 +130,10 @@ struct PlaceTabBar: View {
         let count = badges[place] ?? 0
         let title = place.tabTitle
         return Button { onSelect(place) } label: {
-            VStack(spacing: 3) {
+            VStack(spacing: TabBarLayout.titleGap) {
                 place.tabIcon(chosen: chosen)
                     .font(.system(size: 22, weight: .medium))
-                    .frame(width: TabBarLayout.symbolWidth, height: 27)
+                    .frame(width: TabBarLayout.symbolWidth, height: TabBarLayout.symbolHeight)
                     .overlay(alignment: .topLeading) {
                         if count > 0 { badge(count) }
                     }
@@ -147,18 +165,18 @@ struct PlaceTabBar: View {
     }
 
     /// A red badge over the symbol's top right corner; it grows to the right, over the next tab's edge: a badge "120"
-    /// on the Inbox ends before the symbol of To-dos (`TabBarLayout.inboxBadgeEnd`).
+    /// on the Inbox ends before the symbol of Search (`TabBarLayout.inboxBadgeEnd`), above Search's name.
     private func badge(_ count: Int) -> some View {
         Text(count > 999 ? "999+" : "\(count)")
             .font(.system(size: 13, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(.white)
             .padding(.horizontal, 5)
-            .frame(minWidth: 18, minHeight: 18)
+            .frame(minWidth: TabBarLayout.badgeHeight, minHeight: TabBarLayout.badgeHeight)
             .background(Color.red, in: Capsule())
             .fixedSize()
             // From the symbol's middle (its frame is 30 pt wide) a little to the right, and above its top edge.
-            .offset(x: TabBarLayout.symbolWidth / 2 + TabBarLayout.badgeLead, y: -7)
+            .offset(x: TabBarLayout.symbolWidth / 2 + TabBarLayout.badgeLead, y: -TabBarLayout.badgeRise)
             .accessibilityHidden(true)
     }
 }

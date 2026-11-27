@@ -3,8 +3,9 @@ import XCTest
 /// Owner revision 5: "+" in the middle of the tab bar, Search | Chat in one tab, Open To-dos and the Weekly Review at
 /// the end of the Inbox, the gear (now in Search), the app always starting on Today, and a chat keyboard that goes away.
 /// Owner revision 6: "+" raised and bigger, in a middle slot of its own (`PlaceTabBar`). Owner revision 13: the open
-/// to-dos are the Inbox tab's To-dos side. Owner revision of 2026-11-27: five tabs (Today · Inbox · To-dos · Bowls ·
-/// Search) without switches, "+" a round button of its own right of the bar, Chat a button in Search's bar.
+/// to-dos are the Inbox tab's To-dos side. Owner revision of 2026-11-27: five tabs without switches (their order the
+/// owner's of 2026-11-27: Today · Bowls · To-dos · Inbox · Search), "+" a round button of its own right of the bar, Chat
+/// a button in Search's bar.
 final class TabBarFlowTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -24,18 +25,18 @@ final class TabBarFlowTests: XCTestCase {
         add(attachment)
     }
 
-    /// Five tabs, Today · Inbox · To-dos · Bowls · Search, and the big "+" on its own right of them, its middle level
+    /// Five tabs, Today · Bowls · To-dos · Inbox · Search, and the big "+" on its own right of them, its middle level
     /// with the bar's (owner revision of 2026-11-27); every tab keeps its name and symbol.
     func testPlusStandsRightOfFiveTabs() {
         let app = launch()
         let plus = app.addButton
         XCTAssertTrue(plus.waitForExistence(timeout: 30) && plus.isHittable, "+ is not on screen")
-        let names = ["Today", "Inbox", "To-dos", "Bowls", "Search"]
+        let names = ["Today", "Bowls", "To-dos", "Inbox", "Search"]
         let tabs = names.map { app.tab($0) }
         XCTAssertTrue(tabs.allSatisfy(\.exists), "a tab is missing")
         XCTAssertFalse(app.buttons["TabChat"].exists, "Chat is a tab")
         let order = tabs.map(\.frame.midX)
-        XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Inbox · To-dos · Bowls · Search")
+        XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Bowls · To-dos · Inbox · Search")
         XCTAssertEqual(tabs.map(\.label), names, "a tab is not named after its place")
         let search = app.tab("Search").frame
         XCTAssertGreaterThanOrEqual(plus.frame.minX, search.maxX + 4, "+ is not right of the bar")
@@ -62,7 +63,8 @@ final class TabBarFlowTests: XCTestCase {
     }
 
     /// With a badge of three digits on the Inbox (and each tab chosen once, its selection capsule drawn) the badge
-    /// ends before the symbol of To-dos, which has no badge: pictures of the bar to look at (`SHOTS_DIR`).
+    /// ends before the symbol of Search, its right neighbour without a badge, stays above Search's name and inside the
+    /// bar: pictures of the bar to look at (`SHOTS_DIR`).
     func testTheInboxHasRoomForAThreeDigitBadge() {
         let app = launch(["-emptyStore", "YES", "-seedInboxCount", "120", "-seedTodos", unique("Badge")])
         app.openTab("Inbox")
@@ -71,10 +73,13 @@ final class TabBarFlowTests: XCTestCase {
         // 120 notes and the seeded to-dos in no bowl.
         XCTAssertEqual(badge.count, 3, "the Inbox has no three-digit badge: \(badge)")
         XCTAssertEqual(app.tab("To-dos").value as? String ?? "", "", "To-dos has a badge")
+        XCTAssertEqual(app.tab("Search").value as? String ?? "", "", "Search has a badge")
+        let inbox = app.tab("Inbox").frame, search = app.tab("Search").frame
+        XCTAssertLessThanOrEqual(inbox.maxX, search.minX + 0.5, "the Inbox is not left of Search")
         XCTAssertTrue(app.addButton.isHittable)
         let folder = shotsFolder(default: "/tmp/porridge-s11-shots")
         let suffix = ProcessInfo.processInfo.environment["SHOTS_SUFFIX"] ?? ""
-        for tab in ["Today", "Inbox", "To-dos", "Bowls", "Search"] {
+        for tab in ["Today", "Bowls", "To-dos", "Inbox", "Search"] {
             app.openTab(tab)
             XCTAssertTrue(app.tab(tab).isSelected, "\(tab) is not chosen")
             sleep(1)

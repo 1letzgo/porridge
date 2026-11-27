@@ -22,7 +22,7 @@ enum WhatsNew {
                 symbol: "square.grid.2x2", title: String(localized: "Three Places"),
                 text: mac
                     ? String(localized: "Today, Inbox, To-dos and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5).")
-                    : String(localized: "Today, Inbox, To-dos, Bowls and Search are the tabs, with the big “+” beside them to add anything. Chat and the gear for Settings are in Search’s bar.")
+                    : String(localized: "Today, Bowls, To-dos, Inbox and Search are the tabs, with the big “+” beside them to add anything. Chat and the gear for Settings are in Search’s bar.")
             ),
             Item(
                 symbol: "info.circle", title: String(localized: "Details"),
@@ -64,7 +64,7 @@ enum WhatsNew {
     }
 
     /// The last page of the onboarding: the places and what each is for. iPhone: the tab bar from left to right
-    /// (Today, Inbox, To-dos, Bowls, Search with Chat in its bar, then "+"; owner revision of 2026-11-27); Mac: the
+    /// (Today, Bowls, To-dos, Inbox, Search with Chat in its bar, then "+"; owner, 2026-11-27); Mac: the
     /// sidebar (To-dos and Chat have their own rows) and the field.
     static func places(mac: Bool) -> [Item] {
         let today = Item(symbol: "calendar", title: String(localized: "Today"), text: String(localized: "Appointments and the to-dos that are due."))
@@ -81,7 +81,7 @@ enum WhatsNew {
             ]
         }
         return [
-            today, inbox, todos, bowls,
+            today, bowls, todos, inbox,
             Item(symbol: "magnifyingglass", title: String(localized: "Search and Chat"),
                  text: String(localized: "Find any entry or go to a bowl; Chat in its bar asks about your notes, with sources.")),
             Item(symbol: "plus.circle.fill", title: String(localized: "Add"), text: String(localized: "The big “+” right of the tabs adds a note, to-do, meeting, link or file where you are.")),

@@ -93,7 +93,7 @@ extension XCUIApplication {
         gear.tap()
     }
 
-    /// One of the places' tabs: Today, Inbox, To-dos, Bowls, Search. "Chat" is the chat page on Search's stack, from the
+    /// One of the places' tabs: Today, Bowls, To-dos, Inbox, Search. "Chat" is the chat page on Search's stack, from the
     /// chat button in Search's bar (owner revision of 2026-11-27: no Search | Chat switch).
     func openTab(_ name: String) {
         if name == "Chat" {
@@ -110,7 +110,7 @@ extension XCUIApplication {
         descendants(matching: .any).matching(identifier: "PlaceTabBar").firstMatch
     }
 
-    /// A tab of the app's tab bar by its place: Today, Inbox, To-dos, Bowls, Search ("Add" is "+" right of the bar).
+    /// A tab of the app's tab bar by its place: Today, Bowls, To-dos, Inbox, Search ("Add" is "+" right of the bar).
     /// Found by its identifier ("TabTo-dos"); there is no "TabChat".
     func tab(_ name: String) -> XCUIElement {
         name == "Add" ? buttons["PlaceAdd"] : buttons["Tab" + name]
