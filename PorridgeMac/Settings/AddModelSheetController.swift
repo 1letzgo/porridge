@@ -25,7 +25,8 @@ final class AddModelSheetController: NSViewController {
     private var fetched: [String] = []
     private var loadTask: Task<Void, Never>?
 
-    private static let width: CGFloat = 480
+    private static let width = SettingsMetrics.sheetWidth.regular
+    private static let height: CGFloat = 540
 
     init(onChange: @escaping () -> Void) {
         self.onChange = onChange
@@ -38,10 +39,6 @@ final class AddModelSheetController: NSViewController {
 
     override func loadView() {
         container.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            container.widthAnchor.constraint(equalToConstant: Self.width),
-            container.heightAnchor.constraint(equalToConstant: 540),
-        ])
         view = container
         showList()
     }
@@ -53,10 +50,21 @@ final class AddModelSheetController: NSViewController {
         onChange()
     }
 
+    /// Shows a page; the open sheet takes its height (the list is fixed, a service's form as high as it is).
     private func setPage(_ page: NSView) {
         container.subviews.forEach { $0.removeFromSuperview() }
         container.addSubview(page)
         page.pinEdges(to: container)
+        guard let window = view.window else {
+            container.setFrameSize(page.fittingSize)
+            return
+        }
+        let target = window.frameRect(forContentRect: NSRect(origin: .zero, size: page.fittingSize))
+        guard abs(target.height - window.frame.height) > 0.5 else { return }
+        var frame = window.frame
+        frame.origin.y += frame.height - target.height
+        frame.size = target.size
+        window.setFrame(frame, display: true, animate: true)
     }
 
     // MARK: - List
@@ -74,7 +82,7 @@ final class AddModelSheetController: NSViewController {
         observers.cancelAll()
         provider = nil
         loadTask?.cancel()
-        let contentWidth = Self.width - 40
+        let contentWidth = SettingsSheet.contentWidth(Self.width)
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 14)
         stack.addArrangedSubview(SettingsSheet.sectionHead("On This Device", width: contentWidth))
         switch AppleLLM.availability {
@@ -106,10 +114,9 @@ final class AddModelSheetController: NSViewController {
         }
 
         let done = SettingsSheet.defaultButton("Done") { [weak self] in self?.dismiss(nil) }
-        let page = NSStackView.vertical([header("Add Model"), scroll, SettingsSheet.footer(right: [done])], spacing: 0, alignment: .leading)
-        scroll.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true
-        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
-        setPage(page)
+        setPage(SettingsSheet.page(
+            title: "Add Model", content: scroll, footer: SettingsSheet.footer(right: [done]), width: Self.width, height: Self.height
+        ))
         observers.append(Observing { [weak self] in self?.renderList() })
     }
 
@@ -123,7 +130,7 @@ final class AddModelSheetController: NSViewController {
                 let row = localRows[model] ?? ModelStateRow(
                     title: model.displayName,
                     subtitle: (model == .recommended ? "Recommended for this device · " : "") + model.sizeText,
-                    width: Self.width - 40,
+                    width: SettingsSheet.contentWidth(Self.width),
                     onCancel: { Task { await ModelManager.shared.deleteLLM(model) } }
                 ) { [weak self] in
                     Task {
@@ -151,24 +158,15 @@ final class AddModelSheetController: NSViewController {
         return row
     }
 
-    private func header(_ text: String) -> NSView {
-        let title = SettingsSheet.title(text)
-        let bar = NSStackView.horizontal([title])
-        bar.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 10, right: 20)
-        return bar
-    }
-
     // MARK: - A cloud service
 
     private func showProvider(_ provider: AIProvider) {
         observers.cancelAll()
         self.provider = provider
         fetched = []
-        let form = SettingsForm()
-        form.grid.column(at: 0).width = 90
-        form.grid.column(at: 1).width = 320
+        let (form, fieldWidth) = SettingsSheet.form(width: Self.width)
         if provider == .custom {
-            let field = SettingsTextField(placeholder: "Server address, e.g. http://192.168.1.5:11434/v1", width: 320) { [weak self] text in
+            let field = SettingsTextField(placeholder: "Server address, e.g. http://192.168.1.5:11434/v1", width: fieldWidth) { [weak self] text in
                 UserDefaults.standard.set(text, forKey: AppSettings.customBaseURLKey)
                 self?.renderProvider()
             }
@@ -179,7 +177,7 @@ final class AddModelSheetController: NSViewController {
             customURLField = nil
         }
         let key = SettingsSecureField(
-            placeholder: provider.requiresKey ? "\(provider.label) API Key" : "API Key (optional)", width: 320
+            placeholder: provider.requiresKey ? "\(provider.label) API Key" : "API Key (optional)", width: fieldWidth
         ) { [weak self] _ in
             self?.keyChanged()
         }
@@ -195,34 +193,37 @@ final class AddModelSheetController: NSViewController {
         }
         modelPopUp = popUp
         modelPopUpRow = form.row("Model", popUp)
-        let modelID = SettingsTextField(placeholder: "Model ID", width: 320) { [weak self] _ in self?.renderProvider() }
+        let modelID = SettingsTextField(placeholder: "Model ID", width: fieldWidth) { [weak self] _ in self?.renderProvider() }
         modelID.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
         modelID.stringValue = provider.suggestedModels.first?.id ?? ""
         modelField = modelID
         form.row("Model ID", modelID)
         let error = form.note(color: .brandDangerText)
-        error.label.preferredMaxLayoutWidth = 320
+        error.label.preferredMaxLayoutWidth = fieldWidth
         errorLabel = error.label
 
         let back = SettingsSheet.cancelButton("Back") { [weak self] in self?.showList() }
         let add = SettingsSheet.defaultButton("Add Model") { [weak self] in self?.add() }
         addButton = add
 
-        let body = NSView()
-        body.translatesAutoresizingMaskIntoConstraints = false
-        body.addSubview(form.grid)
-        NSLayoutConstraint.activate([
-            form.grid.topAnchor.constraint(equalTo: body.topAnchor, constant: 8),
-            form.grid.leadingAnchor.constraint(equalTo: body.leadingAnchor, constant: 20),
-        ])
-        let page = NSStackView.vertical([header(provider.label), body, SettingsSheet.footer(left: [back], right: [add])], spacing: 0, alignment: .leading)
-        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
-        body.setContentHuggingPriority(.init(1), for: .vertical)
-        setPage(page)
+        setPage(SettingsSheet.page(
+            title: provider.label, content: SettingsSheet.formBody(form), footer: SettingsSheet.footer(left: [back], right: [add]),
+            width: Self.width
+        ))
         view.window?.makeFirstResponder(provider == .custom ? customURLField : key)
         renderProvider()
         keyChanged()
     }
+
+    #if DEBUG
+    /// The sheet open on the page of a service (`DebugDriver`'s `settings-sheet add-model-<provider>`).
+    static func debugProvider(_ provider: AIProvider) -> AddModelSheetController {
+        let controller = AddModelSheetController {}
+        _ = controller.view
+        controller.showProvider(provider)
+        return controller
+    }
+    #endif
 
     private var trimmedKey: String { (keyField?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
     private var trimmedModel: String { (modelField?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }

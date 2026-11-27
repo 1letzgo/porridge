@@ -3,11 +3,17 @@ import AppKit
 // Building blocks of the Settings window: a two-column form (labels right-aligned, controls left, as in the
 // macOS settings), closure-driven controls and the row of an on-device model with its download state.
 
-/// The width of the label column and of the control column; the same in every tab so they line up.
+/// The width of the label column and of the control column; the same in every tab so they line up. Sheets come in
+/// three widths (`sheetWidth`) with the same margin (`sheetInset`) on every side.
 enum SettingsMetrics {
     static let labelWidth: CGFloat = 150
     static let controlWidth: CGFloat = 360
     static let inset: CGFloat = 30
+    /// compact: a question or a progress; regular: a list or an editor; wide: long texts (licenses).
+    static let sheetWidth = (compact: CGFloat(440), regular: CGFloat(520), wide: CGFloat(600))
+    static let sheetInset: CGFloat = 20
+    /// The label column of the forms in sheets (an editor's Name, Kind, API Key).
+    static let sheetLabelWidth: CGFloat = 80
 }
 
 /// A two-column `NSGridView`: a right-aligned label ("Language:") and a control to its right.
@@ -49,6 +55,14 @@ final class SettingsForm {
         let row = grid.addRow(with: [NSGridCell.emptyContentView, label])
         row.topPadding = -4
         return (row, label)
+    }
+
+    /// A section: a hairline after the rows before it (none before the first), then its title. The label column then
+    /// names the rows, not the group.
+    @discardableResult
+    func section(_ title: String) -> NSGridRow {
+        if grid.numberOfRows > 0 { separator() }
+        return header(title)
     }
 
     /// A bold section title across both columns, over the rows of its group.
@@ -324,7 +338,11 @@ final class ModelStateRow: NSView {
         text.setContentHuggingPriority(.defaultLow, for: .horizontal)
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         subtitleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let row = NSStackView.horizontal([text, trailing], spacing: 10)
+        // The state sits at the right edge, the same in every row whatever the length of the text.
+        let spacer = NSView()
+        spacer.translatesAutoresizingMaskIntoConstraints = false
+        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        let row = NSStackView.horizontal([text, spacer, trailing], spacing: 10)
         row.distribution = .fill
         trailing.setContentHuggingPriority(.required, for: .horizontal)
         addSubview(row)
@@ -448,8 +466,83 @@ final class SettingsFlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
+/// The pieces of the sheets of Settings (and of the note templates), all laid out by `page`: the title on top, the
+/// content, the bar of buttons at the bottom, with the same margins everywhere.
 @MainActor
 enum SettingsSheet {
+    /// The one layout of a sheet. `header`: lines under the title (a question's explanation); `content`: a scroll view
+    /// from `scrollingStack`, or a form from `formBody`; `width`: one of `SettingsMetrics.sheetWidth`; `height`: fixed
+    /// for a sheet with a list (the content takes what is left), nil for one as high as its content.
+    static func page(
+        title: String, header: [NSView] = [], content: NSView, footer: NSView, width: CGFloat, height: CGFloat? = nil
+    ) -> NSStackView {
+        let inset = SettingsMetrics.sheetInset
+        let titleLabel = Self.title(title)
+        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        titleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: width - inset * 2).isActive = true
+        let top = NSStackView.vertical([titleLabel] + header, spacing: 8)
+        top.edgeInsets = NSEdgeInsets(top: 16, left: inset, bottom: 10, right: inset)
+        let page = NSStackView.vertical([top, content, footer], spacing: 0, alignment: .leading)
+        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
+        page.widthAnchor.constraint(equalToConstant: width).isActive = true
+        if let height {
+            page.heightAnchor.constraint(equalToConstant: height).isActive = true
+            content.setContentHuggingPriority(.init(1), for: .vertical)
+        }
+        // The sheet opens at this size: left at zero, it came out a little lower than its content and cut the margin
+        // under the buttons.
+        page.setFrameSize(page.fittingSize)
+        return page
+    }
+
+    /// A form in a sheet, with the sheet's margins at the sides.
+    static func formBody(_ form: SettingsForm) -> NSView {
+        let inset = SettingsMetrics.sheetInset
+        let body = NSView()
+        body.translatesAutoresizingMaskIntoConstraints = false
+        body.addSubview(form.grid)
+        // In a sheet of fixed height the form stays on top and the room below it stays empty.
+        let bottom = form.grid.bottomAnchor.constraint(equalTo: body.bottomAnchor, constant: -8)
+        bottom.priority = .defaultLow
+        NSLayoutConstraint.activate([
+            form.grid.topAnchor.constraint(equalTo: body.topAnchor),
+            form.grid.leadingAnchor.constraint(equalTo: body.leadingAnchor, constant: inset),
+            form.grid.trailingAnchor.constraint(lessThanOrEqualTo: body.trailingAnchor, constant: -inset),
+            form.grid.bottomAnchor.constraint(lessThanOrEqualTo: body.bottomAnchor, constant: -8),
+            bottom,
+        ])
+        return body
+    }
+
+    /// A form for a sheet `width` wide: the label column of the sheets, the control column what is left. Returns the
+    /// form and the width of its controls.
+    static func form(width: CGFloat) -> (SettingsForm, CGFloat) {
+        let form = SettingsForm()
+        let controls = controlWidth(width)
+        form.grid.column(at: 0).width = SettingsMetrics.sheetLabelWidth
+        form.grid.column(at: 1).width = controls
+        return (form, controls)
+    }
+
+    /// The control column of `form(width:)`.
+    nonisolated static func controlWidth(_ width: CGFloat) -> CGFloat {
+        width - SettingsMetrics.sheetInset * 2 - SettingsMetrics.sheetLabelWidth - 8
+    }
+
+    /// The width of the rows in a list of a sheet `width` wide (from `scrollingStack`).
+    nonisolated static func contentWidth(_ width: CGFloat) -> CGFloat {
+        width - SettingsMetrics.sheetInset * 2
+    }
+
+    /// A whole list that is empty: the Mac's empty message in place of the rows.
+    static func addEmptyMessage(to stack: NSStackView, title: String, message: String, symbol: String) {
+        let empty = EmptyMessageView()
+        empty.show(title: title, message: message, symbol: symbol)
+        stack.addArrangedSubview(empty)
+        empty.heightAnchor.constraint(equalToConstant: 220).isActive = true
+        empty.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -(stack.edgeInsets.left + stack.edgeInsets.right)).isActive = true
+    }
+
     /// A scroll view whose document is a vertical stack as wide as the view.
     static func scrollingStack(spacing: CGFloat = 12, insets: NSEdgeInsets = NSEdgeInsets(top: 4, left: 20, bottom: 20, right: 20)) -> (NSScrollView, NSStackView) {
         let scroll = NSScrollView()
@@ -461,6 +554,12 @@ enum SettingsSheet {
         document.translatesAutoresizingMaskIntoConstraints = false
         let stack = NSStackView.vertical([], spacing: spacing)
         document.addSubview(stack)
+        // The rows have fixed widths (`contentWidth`): a scroller that takes room (when scroll bars always show) comes
+        // out of the right margin, so the rows still fit and end where the buttons below end.
+        var insets = insets
+        if NSScroller.preferredScrollerStyle == .legacy {
+            insets.right = max(0, insets.right - NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy))
+        }
         stack.pinEdges(to: document, insets: insets)
         scroll.documentView = document
         NSLayoutConstraint.activate([
@@ -517,7 +616,8 @@ enum SettingsSheet {
         spacer.translatesAutoresizingMaskIntoConstraints = false
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let bar = NSStackView.horizontal(left + [spacer] + right, spacing: 10)
-        bar.edgeInsets = NSEdgeInsets(top: 12, left: 20, bottom: 16, right: 20)
+        let inset = SettingsMetrics.sheetInset
+        bar.edgeInsets = NSEdgeInsets(top: 12, left: inset, bottom: 16, right: inset)
         return bar
     }
 }

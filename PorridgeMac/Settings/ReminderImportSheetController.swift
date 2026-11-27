@@ -6,9 +6,11 @@ import AppKit
 final class ReminderImportSheetController: NSViewController {
     private let preview: ReminderImportPreview
     private var selected: Set<String>
-    private let summary = SettingsForm.footnote("", color: .labelColor, width: 420)
+    private static let width = SettingsMetrics.sheetWidth.compact
+    private let summary = SettingsForm.footnote("", color: .labelColor, width: SettingsSheet.contentWidth(ReminderImportSheetController.width))
     private let inboxNote = SettingsForm.footnote(
-        String(localized: "With the default list off, only reminders added there from now on come into the Inbox."), width: 420
+        String(localized: "With the default list off, only reminders added there from now on come into the Inbox."),
+        width: SettingsSheet.contentWidth(ReminderImportSheetController.width)
     )
     private var answered = false
 
@@ -51,21 +53,19 @@ final class ReminderImportSheetController: NSViewController {
                 update()
             }
             box.isOn = true
-            let detail = SettingsForm.footnote(ReminderImportPreview.detail(entry), width: 400)
+            let detail = SettingsForm.footnote(ReminderImportPreview.detail(entry), width: SettingsSheet.contentWidth(Self.width) - 20)
             let item = NSStackView.vertical([box, detail], spacing: 2)
             item.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 4, right: 0)
             stack.addArrangedSubview(item)
         }
-        let header = NSStackView.vertical([
-            SettingsSheet.title(String(localized: "Bring Reminders into Porridge?")),
+        let header: [NSView] = [
             summary,
             inboxNote,
             SettingsForm.footnote(
-                String(localized: "Afterwards new lists and reminders come in by themselves. You can change this for each list in Settings › General."),
-                width: 420
+                String(localized: "Afterwards new lists and reminders come in by themselves. You can change this for each list in Settings › General › Reminders."),
+                width: SettingsSheet.contentWidth(Self.width)
             ),
-        ], spacing: 8)
-        header.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 10, right: 20)
+        ]
         let notNow = SettingsSheet.cancelButton(String(localized: "Not Now")) { [weak self] in
             self?.answered = true
             ReminderSync.shared.declineImport()
@@ -77,13 +77,11 @@ final class ReminderImportSheetController: NSViewController {
             ReminderSync.shared.confirmImport(leavingOut: Set(preview.entries.map(\.listID)).subtracting(selected))
             close()
         }
-        let page = NSStackView.vertical([header, scroll, SettingsSheet.footer(right: [notNow, importButton])], spacing: 0, alignment: .leading)
-        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
-        NSLayoutConstraint.activate([
-            page.widthAnchor.constraint(equalToConstant: 460),
-            page.heightAnchor.constraint(equalToConstant: min(560, 230 + CGFloat(preview.entries.count) * 46)),
-        ])
-        view = page
+        view = SettingsSheet.page(
+            title: String(localized: "Bring Reminders into Porridge?"), header: header, content: scroll,
+            footer: SettingsSheet.footer(right: [notNow, importButton]), width: Self.width,
+            height: min(560, 190 + CGFloat(preview.entries.count) * 46)
+        )
         update()
     }
 

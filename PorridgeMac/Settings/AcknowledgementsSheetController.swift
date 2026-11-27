@@ -4,11 +4,11 @@ import AppKit
 /// license text, which opens with the disclosure button. The Mac form of `AcknowledgementsView`.
 final class AcknowledgementsSheetController: NSViewController {
     private let list = Acknowledgements.bundled
-    private static let width: CGFloat = 600
+    private static let width = SettingsMetrics.sheetWidth.wide
 
     override func loadView() {
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 14)
-        let width = Self.width - 40
+        let width = SettingsSheet.contentWidth(Self.width)
         stack.addArrangedSubview(SettingsForm.footnote(
             "Porridge is built with these open source packages and models. Thank you to everyone who made them.", width: width
         ))
@@ -21,15 +21,9 @@ final class AcknowledgementsSheetController: NSViewController {
             }
         }
         let done = SettingsSheet.defaultButton("Done") { [weak self] in self?.dismiss(nil) }
-        let header = NSStackView.horizontal([SettingsSheet.title("Acknowledgements")])
-        header.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 10, right: 20)
-        let page = NSStackView.vertical([header, scroll, SettingsSheet.footer(right: [done])], spacing: 0, alignment: .leading)
-        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
-        NSLayoutConstraint.activate([
-            page.widthAnchor.constraint(equalToConstant: Self.width),
-            page.heightAnchor.constraint(equalToConstant: 640),
-        ])
-        view = page
+        view = SettingsSheet.page(
+            title: "Acknowledgements", content: scroll, footer: SettingsSheet.footer(right: [done]), width: Self.width, height: 600
+        )
     }
 }
 

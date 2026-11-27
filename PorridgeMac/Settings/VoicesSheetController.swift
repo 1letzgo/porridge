@@ -6,21 +6,15 @@ import SwiftData
 final class VoicesSheetController: NSViewController {
     private var list = NSStackView()
     private var libraryToken: UUID?
-    private static let width: CGFloat = 520
+    private static let width = SettingsMetrics.sheetWidth.regular
 
     override func loadView() {
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 12)
         list = stack
         let done = SettingsSheet.defaultButton("Done") { [weak self] in self?.dismiss(nil) }
-        let header = NSStackView.horizontal([SettingsSheet.title("Known Voices")])
-        header.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 10, right: 20)
-        let page = NSStackView.vertical([header, scroll, SettingsSheet.footer(right: [done])], spacing: 0, alignment: .leading)
-        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
-        NSLayoutConstraint.activate([
-            page.widthAnchor.constraint(equalToConstant: Self.width),
-            page.heightAnchor.constraint(equalToConstant: 520),
-        ])
-        view = page
+        view = SettingsSheet.page(
+            title: "Known Voices", content: scroll, footer: SettingsSheet.footer(right: [done]), width: Self.width, height: 480
+        )
         render()
     }
 
@@ -48,7 +42,7 @@ final class VoicesSheetController: NSViewController {
 
     private func render() {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let width = Self.width - 40
+        let width = SettingsSheet.contentWidth(Self.width)
         let voices = voices
         for group in VoiceProfiles.sameNameGroups(voices) {
             list.addArrangedSubview(sameNameHint(group, width: width))
@@ -59,7 +53,9 @@ final class VoicesSheetController: NSViewController {
         }
         // Without voices the page would otherwise be empty, with nothing to say how one gets there.
         if voices.isEmpty {
-            list.addArrangedSubview(SettingsForm.footnote("No voices yet. Naming a speaker in a meeting teaches Porridge the voice.", width: width))
+            SettingsSheet.addEmptyMessage(
+                to: list, title: "No Voices", message: "Naming a speaker in a meeting teaches Porridge the voice.", symbol: "person.wave.2"
+            )
         }
     }
 

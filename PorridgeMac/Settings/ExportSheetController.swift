@@ -63,20 +63,18 @@ final class ExportSheetController: NSViewController {
         progress.maxValue = 1
         progress.style = .bar
         progress.translatesAutoresizingMaskIntoConstraints = false
-        let title = SettingsSheet.title(run.title)
-        title.lineBreakMode = .byTruncatingTail
-        let body = NSStackView.vertical([title, progress, status], spacing: 12)
-        body.edgeInsets = NSEdgeInsets(top: 18, left: 20, bottom: 4, right: 20)
+        let body = NSStackView.vertical([progress, status], spacing: 12)
+        body.edgeInsets = NSEdgeInsets(top: 4, left: SettingsMetrics.sheetInset, bottom: 8, right: SettingsMetrics.sheetInset)
         revealButton.isHidden = true
         doneButton.isHidden = true
-        let page = NSStackView.vertical([body, SettingsSheet.footer(right: [cancelButton, revealButton, doneButton])], spacing: 0, alignment: .leading)
-        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
+        let width = SettingsMetrics.sheetWidth.compact
+        view = SettingsSheet.page(
+            title: run.title, content: body, footer: SettingsSheet.footer(right: [cancelButton, revealButton, doneButton]), width: width
+        )
         NSLayoutConstraint.activate([
-            page.widthAnchor.constraint(equalToConstant: 420),
-            progress.widthAnchor.constraint(equalTo: body.widthAnchor, constant: -40),
-            status.widthAnchor.constraint(equalTo: body.widthAnchor, constant: -40),
+            progress.widthAnchor.constraint(equalToConstant: SettingsSheet.contentWidth(width)),
+            status.widthAnchor.constraint(equalToConstant: SettingsSheet.contentWidth(width)),
         ])
-        view = page
         render()
     }
 

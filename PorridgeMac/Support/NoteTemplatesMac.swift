@@ -106,24 +106,19 @@ enum NoteTemplateActions {
 final class NoteTemplatesSheetController: NSViewController {
     private var list = NSStackView()
     private var observing: Observing?
-    private static let width: CGFloat = 500
+    private static let width = SettingsMetrics.sheetWidth.regular
 
     override func loadView() {
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 10)
         list = stack
-        let add = ActionButton(title: String(localized: "New Template…"), symbol: "plus") { [weak self] in
+        let add = NSButton.push(String(localized: "New Template…")) { [weak self] in
             self?.edit(NoteTemplate(name: ""), isNew: true)
         }
         let done = SettingsSheet.defaultButton(String(localized: "Done")) { [weak self] in self?.close() }
-        let header = NSStackView.horizontal([SettingsSheet.title(String(localized: "Note Templates"))])
-        header.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 10, right: 20)
-        let page = NSStackView.vertical([header, scroll, SettingsSheet.footer(left: [add], right: [done])], spacing: 0, alignment: .leading)
-        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
-        NSLayoutConstraint.activate([
-            page.widthAnchor.constraint(equalToConstant: Self.width),
-            page.heightAnchor.constraint(equalToConstant: 420),
-        ])
-        view = page
+        view = SettingsSheet.page(
+            title: String(localized: "Note Templates"), content: scroll, footer: SettingsSheet.footer(left: [add], right: [done]),
+            width: Self.width, height: 420
+        )
         observing = Observing { [weak self] in
             _ = NoteTemplateStore.shared.templates
             self?.render()
@@ -136,13 +131,14 @@ final class NoteTemplatesSheetController: NSViewController {
 
     private func render() {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let width = Self.width - 40
+        let width = SettingsSheet.contentWidth(Self.width)
         let templates = NoteTemplateStore.shared.templates
         if templates.isEmpty {
-            list.addArrangedSubview(SettingsForm.footnote(
-                String(localized: "A template starts a note or a to-do with your headings, checklists and tables. Make one with “New Template…”."),
-                width: width
-            ))
+            SettingsSheet.addEmptyMessage(
+                to: list, title: String(localized: "No Note Templates"),
+                message: String(localized: "A template starts a note or a to-do with your headings, checklists and tables. Make one with “New Template…”."),
+                symbol: "doc.on.doc"
+            )
         }
         for (index, template) in templates.enumerated() {
             if index > 0 { list.addArrangedSubview(SettingsSheet.hairline(width: width)) }
@@ -202,7 +198,9 @@ final class NoteTemplateEditorController: NSViewController, NSTextViewDelegate {
     private var subtasksView: NSTextView!
     private var todoRows: [NSGridRow] = []
     private var bowlKeys: [String?] = []
-    private static let fieldWidth: CGFloat = 380
+    private static let width = SettingsMetrics.sheetWidth.regular
+    /// The control column of the editor's form.
+    private static let fieldWidth = SettingsSheet.controlWidth(width)
 
     init(template: NoteTemplate, isNew: Bool) {
         self.template = template
@@ -264,9 +262,7 @@ final class NoteTemplateEditorController: NSViewController, NSTextViewDelegate {
         }
         bowl.set(bowls.map(\.name), selected: bowlKeys.firstIndex(of: template.bowl) ?? 0)
 
-        let form = SettingsForm()
-        form.grid.column(at: 0).width = 80
-        form.grid.column(at: 1).width = width
+        let (form, _) = SettingsSheet.form(width: Self.width)
         form.row(String(localized: "Name"), nameField)
         form.row(String(localized: "Kind"), kind)
         form.separator()
@@ -287,14 +283,12 @@ final class NoteTemplateEditorController: NSViewController, NSTextViewDelegate {
 
         let cancel = SettingsSheet.cancelButton { [weak self] in self?.dismiss(nil) }
         saveButton = SettingsSheet.defaultButton(String(localized: "Save")) { [weak self] in self?.save() }
-        let header = NSStackView.horizontal([SettingsSheet.title(isNew ? String(localized: "New Template") : String(localized: "Edit Template"))])
-        header.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 12, right: 20)
-        let body2 = NSStackView.horizontal([form.grid])
-        body2.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 20)
-        let page = NSStackView.vertical([header, body2, SettingsSheet.footer(left: [cancel], right: [saveButton])], spacing: 0, alignment: .leading)
-        page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
-        view = page
+        // Before the page is measured: the sheet opens as high as the kind needs.
         showTodoRows()
+        view = SettingsSheet.page(
+            title: isNew ? String(localized: "New Template") : String(localized: "Edit Template"), content: SettingsSheet.formBody(form),
+            footer: SettingsSheet.footer(left: [cancel], right: [saveButton]), width: Self.width
+        )
         validate()
     }
 
