@@ -403,6 +403,7 @@
 		C40DEB5C1AADA1AB8D0A6DBB /* CalendarAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2291E7D9FBD16F3E4B079817 /* CalendarAccess.swift */; };
 		C46A615FBC056FDEFDD0691F /* SummaryTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56347D6DCA553B0BFCD0F0A3 /* SummaryTasks.swift */; };
 		C4E10CCEFC65F264710F1627 /* CloudLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F68F49429875E63DC4CCB6 /* CloudLLM.swift */; };
+		C6AB4ED5D3A9FEC606BADEC7 /* VoiceMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D74F218F6CC5A0F64636A0 /* VoiceMerge.swift */; };
 		C7AB1B933FD3CA7B65591D62 /* AppleLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236BD23C611F762C19EEB990 /* AppleLLM.swift */; };
 		C7D25663412A03B1523BE592 /* InboxSnoozeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C85FCD600A36406718B4076B /* InboxSnoozeTests.swift */; };
 		C8271BE12DCDD62705D5A7B8 /* LiveTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC34B2F819480B429CF98E03 /* LiveTranscriber.swift */; };
@@ -509,6 +510,7 @@
 		EFE71E2A885E671A6C01EE88 /* SummaryTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B340339B5F4B0D022E9A042 /* SummaryTemplate.swift */; };
 		F0A0104F34791531AF4C87F1 /* BowlChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47D1D74A7C21A5FD11592990 /* BowlChange.swift */; };
 		F16711786BE4C4DB571B4282 /* LegacyMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7794E23DA38BED1951839EF /* LegacyMigration.swift */; };
+		F31D1123948BAB70291FB58D /* VoiceMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08D74F218F6CC5A0F64636A0 /* VoiceMerge.swift */; };
 		F34498E125CFF47AF36C1A09 /* SharedBowlModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC296020C938729637BFBCC8 /* SharedBowlModel.swift */; };
 		F44B31FED0F2DCEC6482D359 /* SettingsForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50396E878D361D57D9F258E3 /* SettingsForm.swift */; };
 		F4A89213800D2081F8F81E9A /* VoicesSheetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 094EB23DBD700297500BB823 /* VoicesSheetController.swift */; };
@@ -531,6 +533,7 @@
 		FA2A4DC4238B9DA075556788 /* ListHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2289A720E28E5BBD9740B6C /* ListHeaderView.swift */; };
 		FA990843B0A896E21C75A45F /* InboxBundleBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E41824215B6D02EAAC042EE /* InboxBundleBanner.swift */; };
 		FB8121476EABC6F81B093C1E /* Controls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D7C628FC99158C189CF6117 /* Controls.swift */; };
+		FC0BD50B958A369D3DD21319 /* VoiceMergeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 837EE898CA67E349383A9149 /* VoiceMergeTests.swift */; };
 		FC7AD6FC0DF7BC1F7AF4D062 /* MailImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA10EB1DEAF9F7CAE7D2BED6 /* MailImport.swift */; };
 		FCAF1163B93D9F066722A15F /* DictationController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DBACE83C4AC1FD231B7AC2F /* DictationController.swift */; };
 		FCBCDFDB0DA7E384227DD169 /* Todos.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F6629672192B55C1E9445B /* Todos.swift */; };
@@ -607,6 +610,7 @@
 		083A5EA9DC62D07B9150CDAB /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		0869C4A238279B40B4F7C189 /* PorridgeWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PorridgeWidgets.entitlements; sourceTree = "<group>"; };
 		08CEA65413426393941A1ADA /* SystemAudioMixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAudioMixTests.swift; sourceTree = "<group>"; };
+		08D74F218F6CC5A0F64636A0 /* VoiceMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMerge.swift; sourceTree = "<group>"; };
 		08E1FEBE76E106C0631553E4 /* DocumentScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentScanner.swift; sourceTree = "<group>"; };
 		08FE388D83F96FD390B1DE68 /* NoteBlockAttachment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteBlockAttachment.swift; sourceTree = "<group>"; };
 		094EB23DBD700297500BB823 /* VoicesSheetController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicesSheetController.swift; sourceTree = "<group>"; };
@@ -775,6 +779,7 @@
 		81E0001424169CACB4764CB4 /* MeetingAlertScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingAlertScheduler.swift; sourceTree = "<group>"; };
 		8300DC273D8697A3CFE6EA33 /* ChatActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatActions.swift; sourceTree = "<group>"; };
 		8349B8784801A4FEBFF4EB4D /* NoteOperations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteOperations.swift; sourceTree = "<group>"; };
+		837EE898CA67E349383A9149 /* VoiceMergeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceMergeTests.swift; sourceTree = "<group>"; };
 		847F8F3128826304C911021E /* EntryLinkAttachment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryLinkAttachment.swift; sourceTree = "<group>"; };
 		84ACD4E1ED51AA2311A08EC4 /* SummaryTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTextView.swift; sourceTree = "<group>"; };
 		855EAA46381AC2FD7FB0137C /* MCPProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPProtocol.swift; sourceTree = "<group>"; };
@@ -1283,6 +1288,7 @@
 				C7FF1452B4C9F52060E78DA1 /* TodoSuggestionsDateGuessTests.swift */,
 				0D153A7F0D4CF14B20EC47A7 /* TodoSuggestionsTests.swift */,
 				060D4608E7335F781D010754 /* UXFeaturesTests.swift */,
+				837EE898CA67E349383A9149 /* VoiceMergeTests.swift */,
 				7D4A19DBA891AB053C8D0472 /* WidgetDataTests.swift */,
 			);
 			path = PorridgeTests;
@@ -1566,6 +1572,7 @@
 				F603062552FA679247B6D656 /* TranscriptBubbles.swift */,
 				CCDB3BA98ABE11334BB0297F /* TranscriptionEngine.swift */,
 				3DB7874ED41B4B4186A3AD50 /* UndoToast.swift */,
+				08D74F218F6CC5A0F64636A0 /* VoiceMerge.swift */,
 				6DF66A6CA32B03260699EFDE /* VoiceProfiles.swift */,
 				D66AED9E112E4E54031D7851 /* WeeklyReview.swift */,
 				C9AE753970E77CE313E889FE /* WhatsNew.swift */,
@@ -2122,6 +2129,7 @@
 				4E9C91D552EEE4026A02136F /* TriageView.swift in Sources */,
 				7E253188CF388148E97211ED /* UndoToast.swift in Sources */,
 				4782549F5459191BC5320F6E /* UndoToastView.swift in Sources */,
+				C6AB4ED5D3A9FEC606BADEC7 /* VoiceMerge.swift in Sources */,
 				7D5BF7C631178ECD1A777639 /* VoiceProfile.swift in Sources */,
 				55BD322552C76DB7E3EE3C58 /* VoiceProfiles.swift in Sources */,
 				64D44D1EE6EC0B68371FC937 /* VoicesView.swift in Sources */,
@@ -2378,6 +2386,7 @@
 				57BC0DECFDF9627F90CE0CD9 /* TranscriptionEngine.swift in Sources */,
 				D1504B795E08843B6C3DF44A /* UndoToast.swift in Sources */,
 				CB7FDEB4D3FA8DD0F202AD70 /* UndoToastPanel.swift in Sources */,
+				F31D1123948BAB70291FB58D /* VoiceMerge.swift in Sources */,
 				27D5D1AEFB9768FB080A333A /* VoiceProfile.swift in Sources */,
 				A09D17E28DD0230E04FBC0BE /* VoiceProfiles.swift in Sources */,
 				F4A89213800D2081F8F81E9A /* VoicesSheetController.swift in Sources */,
@@ -2484,6 +2493,7 @@
 				A174D2303CB962C9FB697F41 /* TodoSuggestionsTests.swift in Sources */,
 				DBCA064696CE66063F093599 /* TodosTests.swift in Sources */,
 				D69162E3893FCFEB70E54031 /* UXFeaturesTests.swift in Sources */,
+				FC0BD50B958A369D3DD21319 /* VoiceMergeTests.swift in Sources */,
 				9300CE763295B7BFA5B82B36 /* WidgetDataTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -227,7 +227,11 @@ final class BowlSharing {
         scanSoon(after: .seconds(3))
         Task { await refreshPeople() }
         // Meetings shared with me: their speakers linked to the people known here (also those that synced since).
-        if let context { VoiceProfiles.linkSharedMeetings(context: context) }
+        // The same person taught on two devices (or under a name typed elsewhere) becomes one first, where that is sure.
+        if let context {
+            VoiceProfiles.mergeDuplicates(context: context)
+            VoiceProfiles.linkSharedMeetings(context: context)
+        }
     }
 
     private func makeEngines() {
@@ -726,6 +730,9 @@ final class BowlSharing {
     private func scan() {
         guard let context, !bowls.isEmpty else { return }
         retryEndings()
+        // A person another device taught too, synced in meanwhile: one again where that is sure (only links change,
+        // which are never shared, so nothing is sent for it).
+        VoiceProfiles.mergeDuplicates(context: context)
         var notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
         let folders = (try? context.fetch(FetchDescriptor<NoteFolder>())) ?? []
         var changed = false

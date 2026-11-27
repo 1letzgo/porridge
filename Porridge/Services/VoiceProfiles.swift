@@ -217,7 +217,9 @@ enum VoiceProfiles {
         let voice = VoiceMath.floats(from: data)
         let seconds = speaker.voiceSeconds ?? 0
         let profiles = (try? context.fetch(FetchDescriptor<VoiceProfile>())) ?? []
-        if let profile = profiles.first(where: { $0.name.caseInsensitiveCompare(speaker.name) == .orderedSame }) {
+        // The name as compared (`nameKey`: spaces, case and accents aside), so a name typed by someone else in a
+        // shared bowl finds the person known here instead of making a second one.
+        if let profile = person(named: speaker.name, voice: voice, linked: speaker.profileID, among: profiles) {
             // Same person already known: only add this voice if it really is the profile's voice.
             if speaker.profileID == profile.id.uuidString || VoiceMath.cosine(voice, profile.voice) >= 0.45 {
                 absorb(voice, seconds: seconds, into: profile)
@@ -265,7 +267,7 @@ enum VoiceProfiles {
                let id = before.profileID, known[id] != nil {
                 result[index].profileID = id
             } else if !speaker.name.hasPrefix(defaultNamePrefix),
-                      let person = profiles.first(where: { $0.name.caseInsensitiveCompare(speaker.name) == .orderedSame }) {
+                      let person = person(named: speaker.name, voice: speaker.voice.map(VoiceMath.floats(from:)), linked: nil, among: profiles) {
                 result[index].profileID = person.id.uuidString
             }
         }
