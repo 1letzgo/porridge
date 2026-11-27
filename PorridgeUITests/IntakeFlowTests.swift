@@ -147,6 +147,19 @@ final class IntakeFlowTests: XCTestCase {
         screenshot("inbox-swipe-delete", app)
     }
 
+    /// A link nobody suggested a bowl for, whose page could not be read, gets the bowl two links of its site were filed
+    /// into ("✦ Reading", `BowlGuess`), by itself after launch (`-seedDomainLinks`).
+    func testALinkGetsTheBowlOfItsSite() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-seedDomainLinks", "YES", "-quietNotifications", "YES"]
+        app.launch()
+        app.openTab("Inbox")
+        XCTAssertTrue(app.staticTexts["On Ridgeline"].waitForExistence(timeout: 10), "seeded link missing")
+        XCTAssertTrue(app.buttons["File into Reading"].firstMatch.waitForExistence(timeout: 10), "the link got no bowl suggested by its site")
+        screenshot("inbox-suggestion-by-site", app)
+    }
+
     /// Triage goes through the Inbox one entry at a time: File into the suggestion, then Skip; the counter follows.
     func testTriageTwoEntries() throws {
         let app = launchSeededInbox()

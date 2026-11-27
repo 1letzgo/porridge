@@ -21,6 +21,7 @@ enum TestSeed {
         if UserDefaults.standard.bool(forKey: "seedEntryKinds") { seedEntryKinds(container.mainContext) }
         // Only on the store in memory: added on every launch, it would pile up in a real one.
         if UserDefaults.standard.bool(forKey: "seedInbox"), UserDefaults.standard.bool(forKey: "emptyStore") { seedInbox(container.mainContext) }
+        if UserDefaults.standard.bool(forKey: "seedDomainLinks"), UserDefaults.standard.bool(forKey: "emptyStore") { seedDomainLinks(container.mainContext) }
         // `-seedInboxCount <n>` (with `-emptyStore YES`): n plain notes in the Inbox, for a badge with three digits.
         let count = UserDefaults.standard.integer(forKey: "seedInboxCount")
         if count > 0, UserDefaults.standard.bool(forKey: "emptyStore") {
@@ -327,6 +328,40 @@ enum TestSeed {
         add("Call the insurance about the window") { note in
             note.todoState = .open
         }
+        try? context.save()
+    }
+
+    /// `-seedDomainLinks YES` (with `-emptyStore YES`): two links of craigmod.com filed into "Reading" and, in the Inbox,
+    /// a third of that site whose page could not be read, with nothing suggested: `BowlGuess` suggests "Reading" by
+    /// the site.
+    @MainActor
+    static func seedDomainLinks(_ context: ModelContext) {
+        let existing = (try? context.fetch(FetchDescriptor<NoteFolder>())) ?? []
+        let reading = existing.first { $0.name == "Reading" } ?? {
+            let bowl = NoteFolder(name: "Reading")
+            context.insert(bowl)
+            return bowl
+        }()
+        let now = Date()
+        func link(_ title: String, _ url: String, filed: Bool, minutes: Double) {
+            let note = Note()
+            note.title = title
+            note.titleIsCustom = true
+            note.source = .link
+            note.url = url
+            note.pageText = ""
+            note.createdAt = now.addingTimeInterval(-60 * minutes)
+            note.updatedAt = note.createdAt
+            note.statusRaw = ProcessingStatus.ready.rawValue
+            if filed {
+                note.projectIDs = [Projects.key(reading)]
+                note.filedAt = note.createdAt
+            }
+            context.insert(note)
+        }
+        link("Fewer, Better Tools", "https://craigmod.com/essays/fewer_better/", filed: true, minutes: 600)
+        link("Walking Japan", "https://www.craigmod.com/essays/walking/", filed: true, minutes: 500)
+        link("On Ridgeline", "https://craigmod.com/ridgeline/", filed: false, minutes: 5)
         try? context.save()
     }
 
