@@ -99,7 +99,8 @@ enum InboxBundler {
         }
     }
 
-    /// Groups of at least `minimumSize` entries sharing a tag, the largest first; each entry in one group at most.
+    /// Groups of at least `minimumSize` entries sharing a tag worth a bowl's name, the largest first; each entry in one
+    /// group at most.
     static func tagGroups(_ notes: [(id: UUID, tags: [String])]) -> [(tag: String, ids: [UUID])] {
         var byTag: [String: (tag: String, ids: [UUID])] = [:]
         for note in notes {
@@ -112,7 +113,8 @@ enum InboxBundler {
         var result: [(String, [UUID])] = []
         for group in byTag.values.sorted(by: { $0.ids.count != $1.ids.count ? $0.ids.count > $1.ids.count : $0.tag < $1.tag }) {
             let ids = group.ids.filter { !used.contains($0) }
-            guard ids.count >= minimumSize else { continue }
+            // A tag such as "todo" or "imported" is no bowl's name: its entries stay free for other tags.
+            guard ids.count >= minimumSize, isUsableName(group.tag) else { continue }
             let chosen = Array(ids.prefix(maximumSize))
             used.formUnion(chosen)
             result.append((group.tag, chosen))
@@ -129,8 +131,28 @@ enum InboxBundler {
         "morgen", "notiz", "termin", "empty", "new",
     ]
 
-    /// A name for the group: a tag most of them share; else a word most of their titles share; else "New Bowl".
-    static func name(for notes: [(title: String, tags: [String])]) -> String {
+    /// Names that say nothing about what the entries share: a bowl called so would be no place of its own. Compared
+    /// without case and diacritics, "-" and "_" read as spaces.
+    static let meaninglessNames: Set<String> = [
+        "new bowl", "bowl", "bowls", "new", "untitled", "unnamed", "no name", "misc", "miscellaneous", "other", "others",
+        "stuff", "things", "general", "various", "inbox", "entry", "entries", "note", "notes", "todo", "todos", "to do",
+        "to dos", "task", "tasks", "reminder", "reminders", "import", "imported", "neu", "neue", "unbenannt", "ohne titel",
+        "sonstiges", "sonstige", "diverses", "verschiedenes", "allgemein", "eingang", "eintrag", "eintrage", "aufgabe",
+        "aufgaben", "erinnerung", "erinnerungen", "importiert",
+    ]
+
+    /// A name worth a bowl: letters in it, not only a placeholder or a word for "anything" (`meaninglessNames`).
+    static func isUsableName(_ name: String) -> Bool {
+        let folded = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard folded.unicodeScalars.filter(CharacterSet.letters.contains).count >= 2 else { return false }
+        return !meaninglessNames.contains(folded)
+    }
+
+    /// A name for the group: a tag most of them share; else a word most of their titles share; else none, and then
+    /// the group is not offered (a bowl called "New Bowl" for entries that share nothing nameable is no suggestion).
+    static func name(for notes: [(title: String, tags: [String])]) -> String? {
         let half = max(2, (notes.count + 1) / 2)
         var tagCount: [String: (String, Int)] = [:]
         for note in notes {
@@ -139,8 +161,10 @@ enum InboxBundler {
                 tagCount[tag, default: (original, 0)].1 += 1
             }
         }
-        if let best = tagCount.values.filter({ $0.1 >= half }).max(by: { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0 > $1.0 }) {
-            return capitalized(best.0.replacingOccurrences(of: "-", with: " "))
+        let tags = tagCount.values.map { (capitalized($0.0.replacingOccurrences(of: "-", with: " ")), $0.1) }
+            .filter { $0.1 >= half && isUsableName($0.0) }
+        if let best = tags.max(by: { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0 > $1.0 }) {
+            return best.0
         }
         var wordCount: [String: Int] = [:]
         for note in notes {
@@ -149,10 +173,11 @@ enum InboxBundler {
                 .filter { $0.count >= 3 && !stopwords.contains($0) })
             for word in words { wordCount[word, default: 0] += 1 }
         }
-        if let best = wordCount.filter({ $0.value >= half }).max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) {
+        if let best = wordCount.filter({ $0.value >= half && isUsableName($0.key) })
+            .max(by: { $0.value != $1.value ? $0.value < $1.value : $0.key > $1.key }) {
             return capitalized(best.key)
         }
-        return "New Bowl"
+        return nil
     }
 
     private static func capitalized(_ text: String) -> String {
@@ -196,7 +221,8 @@ enum InboxBundler {
             .prefix(maximumLookedAt))
     }
 
-    /// The one suggestion to show: the first group by meaning, else by tag, that was not dismissed.
+    /// The one suggestion to show: the first group by meaning, else by tag, that was not dismissed and has a name
+    /// worth a bowl. A group whose entries share no tag or title word is not offered.
     static func suggestion(inbox notes: [Note], vectors: [UUID: [Float]], dismissed: [[String]], existingNames: [String] = []) -> InboxBundle? {
         let candidates = eligible(notes)
         guard candidates.count >= minimumSize else { return nil }
@@ -205,11 +231,15 @@ enum InboxBundler {
         for group in clusters(usable) where !isDismissed(group, dismissed: dismissed) {
             let members = group.compactMap { byID[$0] }
             let ordered = members.sorted { $0.createdAt > $1.createdAt }
-            return bundle(ordered.map(\.id), name: name(for: ordered.map { ($0.displayTitle, $0.tags) }), existingNames: existingNames)
+            // Close vectors alone are no reason: without a tag or title word most of them share, no suggestion.
+            guard let name = name(for: ordered.map { ($0.displayTitle, $0.tags) }) else { continue }
+            return bundle(ordered.map(\.id), name: name, existingNames: existingNames)
         }
         for group in tagGroups(candidates.map { ($0.id, $0.tags) }) where !isDismissed(group.ids, dismissed: dismissed) {
+            let name = capitalized(group.tag.replacingOccurrences(of: "-", with: " "))
+            guard isUsableName(name) else { continue }
             let ordered = group.ids.compactMap { byID[$0] }.sorted { $0.createdAt > $1.createdAt }
-            return bundle(ordered.map(\.id), name: capitalized(group.tag.replacingOccurrences(of: "-", with: " ")), existingNames: existingNames)
+            return bundle(ordered.map(\.id), name: name, existingNames: existingNames)
         }
         return nil
     }

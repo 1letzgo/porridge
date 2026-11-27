@@ -264,7 +264,60 @@ final class AICaptureTests: XCTestCase {
     func testNamesTheGroupByASharedTagOrTitleWord() {
         XCTAssertEqual(InboxBundler.name(for: [("Roses", ["garden"]), ("Lawn", ["garden"]), ("Fence", ["home"])]), "Garden")
         XCTAssertEqual(InboxBundler.name(for: [("Tyres for the car", []), ("Car insurance", []), ("Car wash", [])]), "Car")
-        XCTAssertEqual(InboxBundler.name(for: [("A", []), ("B", []), ("C", [])]), "New Bowl")
+        XCTAssertNil(InboxBundler.name(for: [("A", []), ("B", []), ("C", [])]))
+    }
+
+    func testPlaceholderAndEmptyNamesAreNeverOffered() {
+        for name in ["New Bowl", "new-bowl", "Untitled", "Bowl", "Misc", "  ", "", "To-do", "Reminders", "Sonstiges", "X"] {
+            XCTAssertFalse(InboxBundler.isUsableName(name), name)
+        }
+        for name in ["Garden", "Car", "Lego", "Berlin Trip"] {
+            XCTAssertTrue(InboxBundler.isUsableName(name), name)
+        }
+        // A shared tag or title word that says nothing is passed over; nothing else shared: no name.
+        XCTAssertNil(InboxBundler.name(for: [("Bowl A", ["misc"]), ("Bowl B", ["misc"]), ("Bowl C", [])]))
+        XCTAssertEqual(InboxBundler.name(for: [("Garden roses", ["misc"]), ("Garden lawn", ["misc"]), ("Fence", [])]), "Garden")
+    }
+
+    func testTagGroupWithAPlaceholderTagIsNotOffered() throws {
+        let context = try TestStore.context()
+        var notes: [Note] = []
+        for title in ["Roses", "Lawn", "Hedge"] {
+            let note = Note()
+            note.title = title
+            note.labels = ["untitled"]
+            context.insert(note)
+            notes.append(note)
+        }
+        XCTAssertNil(InboxBundler.suggestion(inbox: notes, vectors: [:], dismissed: []))
+    }
+
+    /// To-dos just imported from Reminders (`@fromReminder`, `@unoffered`), close in their vectors (as one-word to-dos
+    /// whose passage is mostly "To-do, open: …" can be) but sharing no tag or title word: no "New Bowl" suggestion.
+    func testFreshlyImportedTodosWithNothingInCommonGetNoSuggestion() throws {
+        let context = try TestStore.context()
+        let now = Date()
+        var notes: [Note] = []
+        var vectors: [UUID: [Float]] = [:]
+        for (i, title) in ["Tedi", "Bargeld", "Spülmaschine", "Furby", "Acrylstifte", "Musicalkarten", "Lego Weltraum", "Mikroskop"].enumerated() {
+            let note = ReminderImport.makeTodo(
+                from: ReminderItem(
+                    localID: "loc-\(i)", externalID: "ext-\(i)", listID: "L", title: title, notes: "", isDone: false,
+                    due: nil, url: nil, created: now, repeatRule: nil
+                ),
+                now: now
+            )
+            context.insert(note)
+            notes.append(note)
+            // The first four nearly the same, the rest apart: the vectors alone would make a group of four.
+            var v = [Float](repeating: 0, count: 12)
+            v[0] = 5
+            if i < 4 { v[1] = 2; v[2 + i] = 0.1 } else { v[2 + i] = 3 }
+            vectors[note.id] = vector(v)
+        }
+        XCTAssertNotNil(notes[0].fromReminder)
+        XCTAssertEqual(Set(InboxBundler.clusters(vectors).flatMap { $0 }), Set(notes[0...3].map(\.id)))
+        XCTAssertNil(InboxBundler.suggestion(inbox: notes, vectors: vectors, dismissed: []))
     }
 
     func testDismissedGroupsStayAwayAlsoWhenSlightlyDifferent() {
