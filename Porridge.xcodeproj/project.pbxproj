@@ -282,6 +282,7 @@
 		85E6B23E43152A25B309EAA0 /* BrandContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B2A18F9D126F4EDB31CE827 /* BrandContrastTests.swift */; };
 		861B45A7070D11F6513926F4 /* Projects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E639258A983029655F3B803 /* Projects.swift */; };
 		873F9EBACC604C735DBF379F /* InboxShotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A1362FC34DA61393DC649D2 /* InboxShotsTests.swift */; };
+		877C84A4CC5C49209E5C4242 /* FiveTabsShotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F9EC138B45754A4B252DDE5 /* FiveTabsShotsTests.swift */; };
 		8841CC30D96B478ABE813C11 /* Acknowledgements.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD72827A43DFA3EBA4B8546F /* Acknowledgements.swift */; };
 		897B01E43B820618B85B33F3 /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD64A62FDE8417BAD912CC6E /* Attachment.swift */; };
 		8AA27980DB9CB7C62EAFC09C /* TextEmbedder.swift in Sources */ = {isa = PBXBuildFile; fileRef = F348E2B8078890EB52DF60B6 /* TextEmbedder.swift */; };
@@ -675,6 +676,7 @@
 		2B1CE0B6CCEDF3BFEB9D27B4 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		2C0B032D3D8A75CD30063473 /* SplitNoteViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitNoteViewController.swift; sourceTree = "<group>"; };
 		2D494821C350D92EA37951EB /* MailMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailMessage.swift; sourceTree = "<group>"; };
+		2F9EC138B45754A4B252DDE5 /* FiveTabsShotsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FiveTabsShotsTests.swift; sourceTree = "<group>"; };
 		30A3283911FDEDADF5689EB3 /* DictationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationOverlay.swift; sourceTree = "<group>"; };
 		31CDE32503880C8843DE642D /* SplitNoteSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitNoteSheet.swift; sourceTree = "<group>"; };
 		32414C3CEEA797EEFFA6BDA4 /* InlineDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineDictation.swift; sourceTree = "<group>"; };
@@ -1590,6 +1592,7 @@
 			isa = PBXGroup;
 			children = (
 				EEC6A4EE051E358B40481C6B /* AppHelpers.swift */,
+				2F9EC138B45754A4B252DDE5 /* FiveTabsShotsTests.swift */,
 				9A1362FC34DA61393DC649D2 /* InboxShotsTests.swift */,
 				5EFA3D813FB2B49041B87A57 /* IntakeFlowTests.swift */,
 				4C9AA7BE3FF0CEDF2C2BDF86 /* NotesFeaturesTests.swift */,
@@ -2152,6 +2155,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9EEB552B31A2CAB96CA6D452 /* AppHelpers.swift in Sources */,
+				877C84A4CC5C49209E5C4242 /* FiveTabsShotsTests.swift in Sources */,
 				873F9EBACC604C735DBF379F /* InboxShotsTests.swift in Sources */,
 				C9F95F733DE237C7E08369AE /* IntakeFlowTests.swift in Sources */,
 				9F30118C94310D8B5444C267 /* NotesFeaturesTests.swift in Sources */,
