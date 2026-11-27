@@ -19,7 +19,7 @@ final class AISettingsPane: SettingsPane {
         SummaryModel.chatChoice = index > 0 && index <= available.count ? available[index - 1] : nil
         self?.render()
     }
-    private let chatHint = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 0)
+    private var chatHint = NSTextField()
     private let chatNoneLabel = NSTextField.label("None added", color: .secondaryLabelColor)
     private var chatRows: [NSGridRow] = []
     private var chatNoneRow: NSGridRow?
@@ -30,28 +30,32 @@ final class AISettingsPane: SettingsPane {
     private var popUpRow: NSGridRow?
     private var noneRow: NSGridRow?
     private let list = NSStackView.vertical([], spacing: 12)
+    /// Hidden while there is no model: the Default Model row says "None added" then.
+    private var listRow: NSGridRow?
     private var rows: [String: ModelStateRow] = [:]
-    /// nil until the list is first drawn, so an empty list also gets its footnote.
+    /// nil until the list is first drawn, so an empty list also hides its row.
     private var listIDs: [String]?
     private var lastLLM: [LocalModel: ModelManager.State] = [:]
 
     override func build() {
-        form.header("Summary")
+        // The sections of the iPhone's AI: Summary, Chat, Models.
+        form.section("Summary")
         form.row("", summarizeIncoming)
-        form.row("Summary Templates", NSButton.push("Edit Summary Templates…") { [weak self] in
+        form.row("Summary Templates", NSButton.push("Edit…") { [weak self] in
             self?.presentSheet(TemplatesSheetController())
         })
-        form.separator()
 
-        form.header("Chat")
-        chatRows = [form.row("Chat Model", chatPopUp), form.row("", chatHint)]
+        form.section("Chat")
+        chatRows = [form.row("Chat Model", chatPopUp)]
+        let hint = form.note()
+        chatHint = hint.label
+        chatRows.append(hint.row)
         chatNoneRow = form.row("Chat Model", chatNoneLabel)
-        form.separator()
 
-        form.header("Models")
+        form.section("Models")
         popUpRow = form.row("Default Model", defaultPopUp)
         noneRow = form.row("Default Model", noneLabel)
-        form.row("Models", list, top: true)
+        listRow = form.row("Models", list, top: true)
         form.row("", NSButton.push("Add Model…") { [weak self] in
             self?.presentSheet(AddModelSheetController { self?.refreshSummaryModels() })
         })
@@ -140,9 +144,7 @@ final class AISettingsPane: SettingsPane {
                 list.addArrangedSubview(row)
             }
             rows = kept
-            if entries.isEmpty {
-                list.addArrangedSubview(SettingsForm.footnote("No models added yet."))
-            }
+            listRow?.isHidden = entries.isEmpty
             contentChanged()
         }
         for entry in entries { rows[entry.id]?.update(entry.state) }

@@ -10,7 +10,7 @@ import Carbon.HIToolbox
 final class KeyboardSettingsPane: SettingsPane {
     private let controller = DictationController.shared
 
-    private lazy var enabled = SettingsCheckbox("Dictate with a shortcut") { [weak self] on in
+    private lazy var enabled = SettingsCheckbox("Dictate with a Shortcut") { [weak self] on in
         UserDefaults.standard.set(on, forKey: DictationSettings.enabledKey)
         DictationController.shared.reloadShortcut()
         self?.render()
@@ -23,10 +23,10 @@ final class KeyboardSettingsPane: SettingsPane {
         UserDefaults.standard.set(modes[index].rawValue, forKey: DictationSettings.modeKey)
         DictationController.shared.reloadShortcut()
     }
-    private lazy var sounds = SettingsCheckbox("Play sounds") {
+    private lazy var sounds = SettingsCheckbox("Play Sounds") {
         UserDefaults.standard.set($0, forKey: DictationSettings.soundsKey)
     }
-    private lazy var keepClipboard = SettingsCheckbox("Restore the clipboard after pasting") {
+    private lazy var keepClipboard = SettingsCheckbox("Restore the Clipboard After Pasting") {
         UserDefaults.standard.set($0, forKey: DictationSettings.keepClipboardKey)
     }
     private let microphone = PermissionControl()
@@ -41,13 +41,15 @@ final class KeyboardSettingsPane: SettingsPane {
     private var activeObserver: NSObjectProtocol?
 
     override func build() {
+        form.section("Dictation")
         form.row("", enabled)
-        form.row("Dictation", recorder)
+        form.row("Shortcut", recorder)
         hint = form.note().label
         form.row("Mode", modePopUp)
         form.row("", sounds)
         form.row("", keepClipboard)
-        form.separator()
+
+        form.section("Permissions")
         form.row("Microphone", microphone)
         form.row("Accessibility", accessibility)
         let note = form.note(
@@ -55,8 +57,8 @@ final class KeyboardSettingsPane: SettingsPane {
         )
         accessibilityHintRow = note.row
 
+        form.section("Shortcuts")
         for action in Self.otherShortcuts {
-            form.separator()
             let recorder = ShortcutRecorderControl(action: action) { [weak self] in self?.render() }
             shortcutRecorders[action] = recorder
             let clear = NSButton.push("Clear") { [weak self] in
@@ -69,8 +71,6 @@ final class KeyboardSettingsPane: SettingsPane {
             form.row(action.title, NSStackView.horizontal([recorder, clear], spacing: 8))
             shortcutNotes[action] = form.note().label
         }
-        form.separator()
-        form.note("Search or Ask also opens with ⌘K while Porridge is in front.")
 
         microphone.onAllow = { [weak self] in
             if AVAudioApplication.shared.recordPermission == .undetermined {
@@ -175,7 +175,7 @@ final class KeyboardSettingsPane: SettingsPane {
                 note.stringValue = switch action {
                 case .dictation: ""
                 case .recordMeeting: String(localized: "Starts recording a meeting at once, from any app. It lands in the Inbox.")
-                case .commandBar: String(localized: "Opens Search or Ask from any app.")
+                case .commandBar: String(localized: "Opens Search or Ask from any app. While Porridge is in front, ⌘K does too.")
                 }
                 note.textColor = .secondaryLabelColor
             }
@@ -189,10 +189,9 @@ final class KeyboardSettingsPane: SettingsPane {
     }
 }
 
-/// A permission: a checkmark when it is given, otherwise an "Allow…" button.
+/// A permission: "Allowed" when it is given, otherwise an "Allow…" button.
 private final class PermissionControl: NSStackView {
     var onAllow: (() -> Void)?
-    private let check = NSImageView()
     private let status = NSTextField.label(color: .secondaryLabelColor)
     private lazy var allow = NSButton.push("Allow…") { [weak self] in self?.onAllow?() }
 
@@ -200,10 +199,7 @@ private final class PermissionControl: NSStackView {
         super.init(frame: .zero)
         orientation = .horizontal
         spacing = 6
-        check.image = .symbol("checkmark.circle.fill", size: 15, label: "Allowed")
-        check.contentTintColor = .brandSkyText
         status.stringValue = "Allowed"
-        addArrangedSubview(check)
         addArrangedSubview(status)
         addArrangedSubview(allow)
     }
@@ -212,7 +208,6 @@ private final class PermissionControl: NSStackView {
     required init?(coder: NSCoder) { fatalError() }
 
     func show(granted: Bool, name: String) {
-        check.isHidden = !granted
         status.isHidden = !granted
         allow.isHidden = granted
         allow.setAccessibilityLabel("Allow \(name)")

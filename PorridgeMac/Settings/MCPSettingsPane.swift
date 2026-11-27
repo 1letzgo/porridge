@@ -1,18 +1,18 @@
 import AppKit
 
 /// MCP Server: lets Claude Desktop, Claude Code and other MCP clients on this Mac search and read the notes
-/// (`MCPService`). Off by default; each change a client may make is allowed on its own. The configuration for the
-/// clients is copied from here.
+/// (`MCPService`). Off by default; each change a client may make is allowed on its own. Sections: Server, Allowed
+/// Changes, Clients (the configuration for each, copied from here).
 final class MCPSettingsPane: SettingsPane {
     private lazy var enabled = SettingsCheckbox("Enable MCP Server") { [weak self] on in
         MCPService.shared.setEnabled(on)
         self?.render()
     }
-    private let status = NSTextField.label()
-    private lazy var allowCreate = SettingsCheckbox("Create notes") {
+    private let status = NSTextField.label(color: .secondaryLabelColor)
+    private lazy var allowCreate = SettingsCheckbox("Create Notes") {
         UserDefaults.standard.set($0, forKey: MCPSettings.allowCreateKey)
     }
-    private lazy var allowMove = SettingsCheckbox("Move entries to bowls") {
+    private lazy var allowMove = SettingsCheckbox("Move Entries to Bowls") {
         UserDefaults.standard.set($0, forKey: MCPSettings.allowMoveKey)
     }
     private let desktopSnippet = MCPSettingsPane.snippetLabel()
@@ -20,16 +20,17 @@ final class MCPSettingsPane: SettingsPane {
     private let httpSnippet = MCPSettingsPane.snippetLabel()
 
     override func build() {
+        form.section("Server")
         form.row("", enabled)
         form.row("Status", status)
         form.note("Lets Claude Desktop, Claude Code and other MCP clients on this Mac search and read your notes. The server only listens on this Mac. What a client reads goes to its AI model.")
-        form.separator()
 
-        form.row("Allow changes", allowCreate)
+        form.section("Allowed Changes")
+        form.row("", allowCreate)
         form.row("", allowMove)
         form.note("New notes land in the Inbox or in the bowl the client names. Nothing can be deleted.")
-        form.separator()
 
+        form.section("Clients")
         form.row("Claude Desktop", NSButton.push("Copy Configuration") { MCPService.copy(MCPService.desktopConfig) })
         form.row("", desktopSnippet)
         form.note("In Claude Desktop, open Settings › Developer › Edit Config, add this to claude_desktop_config.json and restart Claude Desktop.")
@@ -38,7 +39,7 @@ final class MCPSettingsPane: SettingsPane {
         form.note("Run it once in Terminal.")
         form.row("Other Clients", NSStackView.horizontal([
             NSButton.push("Copy URL and Token") { MCPService.copy(MCPService.httpCommand(token: MCPService.token)) },
-            NSButton.push("New Token") { [weak self] in self?.resetToken() },
+            NSButton.push("New Token…") { [weak self] in self?.resetToken() },
         ], spacing: 8))
         form.row("", httpSnippet)
         form.note("For clients that speak Streamable HTTP. Every request needs the token.")
@@ -58,7 +59,7 @@ final class MCPSettingsPane: SettingsPane {
             status.textColor = .secondaryLabelColor
         case .ready(let port):
             status.stringValue = "Running on 127.0.0.1:\(port)"
-            status.textColor = .labelColor
+            status.textColor = .secondaryLabelColor
         case .failed(let message):
             status.stringValue = "Not running: \(message)"
             status.textColor = .brandDangerText

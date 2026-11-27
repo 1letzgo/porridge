@@ -1,7 +1,8 @@
 import AppKit
 
-/// General: who the user is (the summaries name them), iCloud sync, to-dos in Reminders, Sort Bowls By, note templates, hints,
-/// export and the version with the acknowledgements. Switching sync takes effect at the next launch; updates come through TestFlight.
+/// General, in the sections of the iPhone's: You (the summaries name the user), Sync (iCloud), Reminders (to-dos in
+/// Apple's Reminders), Bowls (their order), Note Templates, Hints, Export and About (the version, the
+/// acknowledgements). Switching sync takes effect at the next launch; updates come through TestFlight.
 final class GeneralSettingsPane: SettingsPane {
     private lazy var nameField = SettingsTextField(placeholder: "Your Name") { name in
         UserDefaults.standard.set(name, forKey: AppSettings.myNameKey)
@@ -37,44 +38,45 @@ final class GeneralSettingsPane: SettingsPane {
     }
 
     override func build() {
-        // The order of the iPhone's General: who you are, sync, how bowls are sorted, note templates, hints, export,
-        // the version.
+        // The sections of the iPhone's General, in its order and with its titles: You, Sync, Reminders, Bowls, Note
+        // Templates, Hints, Export, About.
+        form.section("You")
         form.row("Your Name", nameField)
         form.note("Summaries call you by this name.")
-        form.separator()
 
+        form.section("Sync")
         form.row("", iCloudSync)
-        form.separator()
 
-        form.row("Reminders", reminders)
+        form.section("Reminders")
+        form.row("", reminders)
         reminderStatus = form.note()
         resumeRow = form.row("", NSButton.push("Resume") { ReminderSync.shared.resume() })
         reviewRow = form.row("", NSButton.push("Review…") { ReminderSync.shared.reviewImport() })
         localOnlyRow = form.note(ReminderSync.localOnlyNote).row
         reminderListRows.append(form.row("Lists", reminderLists, top: true))
         reminderListRows.append(form.note("A list switched off stays in Reminders: nothing of it comes into Porridge, and a bowl's to-dos no longer go there.").row)
-        form.separator()
 
+        form.section("Bowls")
         form.row("Sort Bowls By", bowlOrder)
-        form.note("The order of the bowls in the sidebar and the Bowls place. Pinned bowls are always shown first.")
-        form.separator()
+        form.note("Pinned bowls are always shown first.")
 
-        form.row("Note Templates", NSButton.push("Edit Note Templates…") { [weak self] in
+        form.section("Note Templates")
+        form.row("Note Templates", NSButton.push("Edit…") { [weak self] in
             self?.presentSheet(NoteTemplatesSheetController())
         })
         form.note("Start notes and to-dos from a template, or insert one into a note.")
-        form.separator()
 
-        form.row("Hints", dailyHint)
+        form.section("Hints")
+        form.row("", dailyHint)
         form.note("At most one a day, across your devices. Hints you leave alone go quiet for a while.")
-        form.separator()
 
-        form.row("Export", NSButton.push("Export Everything…") { [weak self] in
+        form.section("Export")
+        form.row("Export Everything", NSButton.push("Export…") { [weak self] in
             ExportSheetController.export(.everything, title: String(localized: "Export Everything"), in: self?.view.window)
         })
         form.note("A Markdown file for each entry with its attachments and recordings next to it, and all data as JSON, in a folder.")
-        form.separator()
 
+        form.section("About")
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
         form.row("Version", NSTextField.label(version, color: .secondaryLabelColor))
         form.row("Acknowledgements", NSButton.push("Show…") { [weak self] in

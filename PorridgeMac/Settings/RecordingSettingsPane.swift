@@ -2,8 +2,8 @@ import AppKit
 import AVFoundation
 import SwiftData
 
-/// Recording: the speech model and language (transcription always runs on this Mac), the microphone, and who said
-/// what: speaker detection with its model, then the known voices; last the alert before meetings.
+/// Recording, in the sections of the iPhone's: Transcription (the speech model and language, always on this Mac, the
+/// microphone), Speakers (detection with its model, then the known voices) and Meeting Alerts.
 final class RecordingSettingsPane: SettingsPane {
     private let models = ModelManager.shared
     private let failures = FailureWatch()
@@ -15,7 +15,7 @@ final class RecordingSettingsPane: SettingsPane {
         UserDefaults.standard.set(engines[index].rawValue, forKey: AppSettings.speechEngineKey)
         self?.refreshASR()
     }
-    private let engineLabel = NSTextField.label()
+    private let engineLabel = NSTextField.label(color: .secondaryLabelColor)
     private lazy var appleRow = ModelStateRow(title: "Apple Speech", subtitle: "On this device · built into the system") { [weak self] in
         Task { try? await self?.models.ensureLocalASR() }
     }
@@ -35,7 +35,7 @@ final class RecordingSettingsPane: SettingsPane {
         UserDefaults.standard.set(languages[index].code, forKey: AppSettings.languageKey)
         self?.refreshASR()
     }
-    private let microphoneLabel = NSTextField.label()
+    private let microphoneLabel = NSTextField.label(color: .secondaryLabelColor)
     private lazy var recordsNewNotes = SettingsCheckbox("Record New Notes Automatically") {
         UserDefaults.standard.set($0, forKey: AppSettings.recordsNewNotesKey)
     }
@@ -89,6 +89,8 @@ final class RecordingSettingsPane: SettingsPane {
     private var voiceRows: [NSGridRow] = []
 
     override func build() {
+        // The sections of the iPhone's Recording: Transcription, Speakers, Meeting Alerts.
+        form.section("Transcription")
         let available = SpeechEngine.available
         engineRow = form.row("Default Model", enginePopUp)
         engineLabelRow = form.row("Default Model", engineLabel)
@@ -102,13 +104,15 @@ final class RecordingSettingsPane: SettingsPane {
         form.row("Language", languagePopUp)
         form.row("Microphone", microphoneLabel)
         form.row("", recordsNewNotes)
-        form.separator()
-        form.row("Speakers", speakerRow, top: true)
+
+        form.section("Speakers")
+        form.row("Model", speakerRow, top: true)
         form.row("", detectSpeakers)
         voiceRows.append(form.row("", recognizeVoices))
         voiceRows.append(form.row("Known Voices", NSStackView.horizontal([voiceCount, voicesButton], spacing: 12)))
-        form.separator()
-        form.row("Meetings", meetingAlerts)
+
+        form.section("Meeting Alerts")
+        form.row("", meetingAlerts)
         form.note("A small window a minute before an appointment with other people or a video call, with Record and Join. Porridge only reads your calendars.")
         meetingRows.append(form.row("Calendars", calendarList, top: true))
         meetingRows.append(form.row("", countdown))
