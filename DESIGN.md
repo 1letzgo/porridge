@@ -52,6 +52,24 @@ Sky, orange and green are for surfaces. As text or a symbol on a white page they
 - **Native controls first.** Custom ones only where the system has no equivalent.
 - **Wording:** English Title Case for buttons and titles, "…" without a space before it.
 
+## Settings
+
+One system on iPhone, iPad and Mac: the same sections, the same kinds of rows, the same words. The iOS building blocks live in `Porridge/Views/Settings/SettingsRows.swift` (`SettingsCard`, `SettingsToggle`, `MenuRow`, `ValueRow`, `SettingsLinkRow`, `SettingsActionRow`, `ModelRow`, `SettingsFootnote`); the sheets and pages that settings open use them too.
+
+- **Areas and sections:** three areas, General · Recording · AI, each a list of sections in this order and with these words: General: You · Sync · Reminders · Bowls · Note Templates · Hints · Export · About. Recording: Transcription · Speakers · Meeting Alerts. AI: Summary · Chat · Models.
+- **Section titles:** on iOS only `SettingsCard`, in the look of the list's section heads (small, bold, over a hairline); never a title built by hand, never a system section header. The Mac draws them as `form.header` in every pane.
+- **Kinds of rows:** a switch (Title Case, sky when on, body text); a choice (`MenuRow`: the title outside the menu, the chosen option in the accent color with ⌃⌄); a value (secondary); a row that leads somewhere (title, an optional value, the chevron in footnote size, tertiary); an action (title, an optional second line, a pill on the right); a destructive one (only the trash symbol in the danger red, always with a confirmation); a status (footnote, secondary, right under the control it is about; an error in the danger red; what to do next as a normal pill, never a red one: "Retry", "Resume", "Review").
+- **Second lines** of a row are caption size, secondary, 2 pt under the title.
+- **Footnotes:** footnote size, secondary; at most one that explains per section, as the last line under the control it explains ("Summaries call you by this name." under You).
+- **No leading symbols** in rows; only symbols that say a state: check mark, trash, chevron, progress.
+- **Confirmations:** the title says "Verb Object?" ("Forget Voice?", "Merge Voices?", "Delete “Weekly”?"), one sentence says what happens, then Cancel and one verb; `.destructive` where something is lost.
+- **Sheets:** an inline title, Cancel on the left, Done and Save semibold on the right.
+- **Templates:** note templates and summary templates are both a row with their count ("3 templates", "None added") and the pill "Edit", which opens a sheet built the same way: the list with its section head and count, "+" New Template, an empty view with a title, the editor with Cancel and Save.
+- **Empty:** a page that is empty as a whole shows `EmptyStateView` with a title ("No Voices", "No Templates"); inside a section a missing value says "None added". A missing microphone name says "Default Microphone".
+- **Spacing:** 32 pt between sections everywhere; the content is at most 700 pt wide, centered.
+- **Large text:** with the accessibility text sizes a row's title and its control or pill stand one under the other, never cut.
+- **Mac:** every pane builds its sections with `SettingsForm.section` (the title as `form.header`); the label column names the row; buttons that open a sheet say "Edit…" or "Show…"; check boxes are in Title Case ("Create Notes", "Move Entries to Bowls" under Allowed Changes in MCP Server); sheets are built with `SettingsSheet.page` in one of three widths, 440, 520 and 600 pt.
+
 ## To-dos
 
 A to-do is a note like any other, not a list of its own: it lives in the timeline, the Inbox, bowls, Recently Deleted, the search, the chat and the export the same way. What makes it a to-do is a done state; its subtasks are the checklist lines of its text. (The to-dos removed in 1.1 were items of their own with a tab of their own; that parallel world does not come back.)
