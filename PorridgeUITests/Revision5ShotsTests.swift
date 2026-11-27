@@ -1,7 +1,7 @@
 import XCTest
 
 /// Pictures of owner revision 5 to look at: the tab bar with "+" in the middle, Today with its gear (and no Open
-/// To-dos rows at its end), the Inbox's end card, Search | Chat on both sides, the chat with the keyboard open and put
+/// To-dos rows at its end), the Inbox's end card, Search and the chat page on its stack, the chat with the keyboard open and put
 /// away, the Add sheet from the Inbox and from a bowl. They go to /tmp/porridge-s10-shots (or `SHOTS_DIR`,
 /// `TEST_RUNNER_SHOTS_DIR` for xcodebuild) when that folder exists; dark mode and the text size are switched from
 /// outside (`xcrun simctl ui …`) and named by `SHOTS_SUFFIX`.
@@ -33,8 +33,8 @@ final class Revision5ShotsTests: XCTestCase {
         app.openTab("Inbox")
         shoot("inbox")
         app.openTodos()
-        shoot("inbox-todos")
-        app.inboxSide("Inbox")
+        shoot("todos")
+        app.openTab("Inbox")
         app.tapAddWhenHittable()
         shoot("add-sheet-inbox")
         app.buttons["Close"].tap()
@@ -52,7 +52,6 @@ final class Revision5ShotsTests: XCTestCase {
         }
 
         app.openTab("Search")
-        app.searchSide("Search")
         shoot("search-empty")
         let field = app.textFields["SearchField"]
         field.tap()
@@ -60,7 +59,7 @@ final class Revision5ShotsTests: XCTestCase {
         shoot("search-typed")
         app.buttons["Clear Text"].tap()
 
-        app.searchSide("Chat")
+        app.openChat()
         if app.buttons["New Chat"].firstMatch.exists { app.buttons["New Chat"].firstMatch.tap() }
         shoot("chat")
         let chat = app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
@@ -70,7 +69,7 @@ final class Revision5ShotsTests: XCTestCase {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 6, dy: chat.frame.minY - 30)).tap()
         _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
         shoot("chat-keyboard-dismissed")
-        app.searchSide("Search")
+        app.openTab("Search")
         app.openTab("Today")
     }
 }

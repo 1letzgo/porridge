@@ -114,8 +114,9 @@ struct BowlsPlace: View {
     }
 }
 
-/// The place To-dos (owner revision 13): on a phone the Inbox tab's To-dos side, on an iPad of regular width a place of
-/// its own in the sidebar, on the Mac a sidebar row (owner revision 10 had it as the Bowls tab's To-dos side): every
+/// The place To-dos (owner revision 13): on a phone a tab of its own, without a badge (owner revision of 2026-11-27;
+/// before, the Inbox tab's To-dos side), on an iPad of regular width a place of its own in the sidebar, on the Mac a
+/// sidebar row (owner revision 10 had it as the Bowls tab's To-dos side): every
 /// open to-do by due day, grouped as the search's "Open To-dos", then those done today. Each row names its bowl. Only
 /// a view: the to-dos stay where they are.
 struct OpenTodosList: View {

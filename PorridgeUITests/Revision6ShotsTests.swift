@@ -1,7 +1,7 @@
 import XCTest
 
 /// Pictures of owner revision 6 to look at: the tab bar with the raised "+" (a badge "120" on the Inbox, each tab
-/// chosen once), the Bowls tab, the Inbox tab's To-dos side, the Search tab's Search and Chat sides (start, an open conversation,
+/// chosen once), the Bowls tab, the To-dos tab, Search and the chat page on its stack (start, an open conversation,
 /// All Chats) and the Inbox's card on top (owner revision 7). They go to /tmp/porridge-s11-shots (or `SHOTS_DIR`,
 /// `TEST_RUNNER_SHOTS_DIR` for xcodebuild) when that folder exists; dark mode and the text size are switched from
 /// outside (`xcrun simctl ui …`) and named by `SHOTS_SUFFIX`.
@@ -30,7 +30,7 @@ final class Revision6ShotsTests: XCTestCase {
 
     func testTabBarWithABadgeOf120() throws {
         let app = launch(["-emptyStore", "YES", "-seedInboxCount", "120"])
-        for tab in ["Today", "Inbox", "Bowls", "Search"] {
+        for tab in ["Today", "Inbox", "To-dos", "Bowls", "Search"] {
             app.openTab(tab)
             shoot("tabbar-120-\(tab.lowercased())")
         }
@@ -79,8 +79,7 @@ final class Revision6ShotsTests: XCTestCase {
         app.openTab("Bowls")
         shoot("bowls-bowls")
         app.openTodos()
-        shoot("inbox-todos")
-        app.inboxSide("Inbox")
+        shoot("todos")
         app.openArchive()
         shoot("bowls-archive")
         app.goBack()
@@ -90,9 +89,8 @@ final class Revision6ShotsTests: XCTestCase {
 
         // Search and Chat.
         app.openTab("Search")
-        app.searchSide("Search")
         shoot("search")
-        app.searchSide("Chat")
+        app.openChat()
         if app.buttons["ChatNewChat"].exists { app.buttons["ChatNewChat"].tap() }
         shoot("chat-start")
         let field = app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]

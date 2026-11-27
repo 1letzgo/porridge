@@ -1,8 +1,8 @@
 import XCTest
 
-/// Search & Ask and the chat (stage 5; since owner revision 5 the two sides of the Search tab): the search offers "Ask
-/// Porridge: …" first, then where to go, then the entries; asking switches the tab to Chat and asks there; Ask About
-/// This Bowl opens the Chat side about the bowl; a chat's changes are confirmed on one card and undone from the toast; Delete Chat asks and can be undone.
+/// Search & Ask and the chat (stage 5; since the owner revision of 2026-11-27 the chat is a page pushed onto Search's
+/// stack from the chat button in its bar): the search offers "Ask Porridge: …" first, then where to go, then the
+/// entries; asking opens the chat page and asks there; Ask About This Bowl opens the chat page about the bowl; a chat's changes are confirmed on one card and undone from the toast; Delete Chat asks and can be undone.
 /// The model is the Debug stand-in (`-chatStub YES`): no model and no network.
 final class SearchAskFlowTests: XCTestCase {
     override func setUp() {
@@ -27,45 +27,57 @@ final class SearchAskFlowTests: XCTestCase {
         app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
     }
 
-    /// The Search tab has two sides, Search and Chat, switched at its top; the side chosen last comes back, also after
-    /// a new launch.
-    func testSearchAndChatShareTheLastTab() throws {
+    /// The Search tab is one page: no Search | Chat switch, no Chat tab; the chat button beside the gear in its bar
+    /// pushes the chat page onto Search's stack, and its back pill returns to Search. The tab says Search all the way.
+    func testTheChatButtonInSearchOpensTheChatPage() throws {
         let app = launch()
-        let tabs = ["Today", "Inbox", "Add", "Bowls", "Search"]
+        let tabs = ["Today", "Inbox", "To-dos", "Bowls", "Search", "Add"]
         for tab in tabs {
             XCTAssertTrue(app.tab(tab).waitForExistence(timeout: 30), "tab \(tab) missing")
         }
         let order = tabs.map { app.tab($0).frame.midX }
-        XCTAssertEqual(order, order.sorted(), "the tabs are not in the order Today · Inbox · + · Bowls · Search")
+        XCTAssertEqual(order, order.sorted(), "the tabs are not in the order Today · Inbox · To-dos · Bowls · Search · +")
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
         app.openTab("Search")
-        XCTAssertEqual(app.tab("Search").label, "Search", "the last tab is not named Search on the Search side")
-        XCTAssertTrue(app.headTitled("Search"), "the Search side's head is not titled Search")
-        app.searchSide("Chat")
-        XCTAssertTrue(app.buttons["Chat About"].waitForExistence(timeout: 5), "the Chat side shows no chat")
-        XCTAssertTrue(chatField(app).exists, "the Chat side has no field")
-        XCTAssertFalse(app.textFields["SearchField"].exists, "the Chat side still shows the search field")
-        // The place is named after its side: head and tab say "Chat".
-        XCTAssertTrue(app.headTitled("Chat"), "the Chat side's head is not titled Chat")
-        XCTAssertFalse(app.headTitled("Search", timeout: 1), "the Chat side's head still says Search")
-        XCTAssertEqual(app.tab("Search").label, "Chat", "the last tab does not say Chat on the Chat side")
-        // Away and back: the side stays, and the tab keeps its name while another one is in front.
+        XCTAssertFalse(app.segmentedControls["SearchSide"].exists, "Search still has its switch")
+        XCTAssertTrue(app.headTitled("Search"), "the Search page's head is not titled Search")
+        let chat = app.buttons["PlaceChat"]
+        let gear = app.buttons["PlaceSettings"]
+        XCTAssertTrue(chat.waitForExistence(timeout: 5), "Search has no Chat button")
+        XCTAssertTrue(gear.exists, "Search has no gear")
+        XCTAssertLessThan(chat.frame.maxX, gear.frame.minX, "Chat is not left of the gear")
+        XCTAssertEqual(chat.frame.midY, gear.frame.midY, accuracy: 2, "Chat and the gear are not in one row")
+        screenshot("search-bar-chat-gear", app)
+        chat.tap()
+        XCTAssertTrue(app.chatPageShown(), "the chat page did not open")
+        XCTAssertTrue(app.buttons["Chat About"].waitForExistence(timeout: 5), "the chat page shows no chat")
+        XCTAssertTrue(chatField(app).exists, "the chat page has no field")
+        XCTAssertFalse(app.textFields["SearchField"].exists, "the chat page still shows the search field")
+        XCTAssertTrue(app.buttons["Back"].firstMatch.exists, "the chat page has no back pill")
+        XCTAssertTrue(app.tab("Search").isSelected, "the chat left the Search tab")
+        XCTAssertEqual(app.tab("Search").label, "Search", "the last tab changed its name on the chat page")
+        screenshot("chat-page-pushed", app)
+        // Away and back: the Search tab keeps its stack, the chat page on it.
         app.openTab("Inbox")
-        XCTAssertEqual(app.tab("Search").label, "Chat", "the last tab changed its name while another tab is in front")
         app.openTab("Search")
-        XCTAssertEqual(app.searchSideShown, "Chat", "the Search tab forgot its side")
-        // A new launch comes back to the side chosen last.
+        XCTAssertTrue(app.chatPageShown(), "the Search tab forgot the chat page on its stack")
+        // Back: Search.
+        if app.buttons["ChatNewChat"].exists { app.buttons["ChatNewChat"].tap() }
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 5), "back from the chat is not Search")
+        XCTAssertFalse(chatField(app).exists, "Search still shows the chat")
+        XCTAssertTrue(app.headTitled("Search"), "back on Search the head is not titled Search")
+        // The tab in front takes the chat page off its stack too.
+        chat.tap()
+        XCTAssertTrue(app.chatPageShown())
+        app.tab("Search").tap()
+        XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 5), "the Search tab did not take the chat page off")
+        // A new launch: an old "searchSide" kept by an earlier version changes nothing.
         app.terminate()
+        app.launchArguments += ["-searchSide", "chat"]
         app.launch()
         app.openTab("Search")
-        XCTAssertTrue(app.segmentedControls["SearchSide"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.searchSideShown, "Chat", "the side chosen last was not kept")
-        XCTAssertEqual(app.tab("Search").label, "Chat", "the last tab forgot its Chat side after a new launch")
-        app.searchSide("Search")
-        XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 5), "the Search side has no field")
-        XCTAssertFalse(chatField(app).exists, "the Search side still shows the chat")
-        XCTAssertTrue(app.headTitled("Search"), "back on the Search side the head is not titled Search")
-        XCTAssertEqual(app.tab("Search").label, "Search", "back on the Search side the last tab does not say Search")
+        XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 10), "Search does not open on Search")
         XCTAssertFalse(app.buttons["SearchChat"].exists, "the search still has the old Chat row")
     }
 
@@ -81,14 +93,14 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertLessThan(ask.frame.minY, goTo.frame.minY, "Ask Porridge is not the first row")
         screenshot("search-ask-kitchen", app)
 
-        // Typing never asks by itself: the Chat side has no chat about "kitchen".
-        app.searchSide("Chat")
+        // Typing never asks by itself: the chat has no chat about "kitchen".
+        app.openChat()
         XCTAssertFalse(app.staticTexts["kitchen"].exists, "typing started a chat")
 
-        // The second door to Settings. The Search side kept its query, like every tab keeps its place.
+        // The second door to Settings. Search kept its query, like every tab keeps its place.
         app.openTab("Inbox")
         app.openTab("Search")
-        app.searchSide("Search")
+        app.openTab("Search")
         let field = app.textFields["SearchField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, "kitchen", "the Search tab did not keep its query")
@@ -116,7 +128,7 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertTrue(ask.waitForExistence(timeout: 10), "no Ask Porridge row")
         ask.tap()
         XCTAssertTrue(app.tab("Search").isSelected, "the question left the Search tab")
-        XCTAssertEqual(app.searchSideShown, "Chat", "the question did not go to the Chat side")
+        XCTAssertTrue(app.chatPageShown(), "the question did not open the chat page")
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 10), "the question is not in the chat")
         let answer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'From your notes'")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 90), "no answer")
@@ -135,9 +147,15 @@ final class SearchAskFlowTests: XCTestCase {
         let undo = app.buttons["Undo"].firstMatch
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "no undo toast after confirming")
         undo.tap()
+
+        // Back from the conversation the question opened: Search, with the question still in the field.
+        app.buttons["Back"].firstMatch.tap()
+        let search = app.textFields["SearchField"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "back from the asked chat is not Search")
+        XCTAssertEqual(search.value as? String, question, "Search lost the question")
     }
 
-    func testAskAboutThisBowlOpensTheChatSide() throws {
+    func testAskAboutThisBowlOpensTheChatPage() throws {
         let app = launch()
         app.openTab("Bowls")
         let bowl = app.staticTexts["Kitchen Renovation"].firstMatch
@@ -148,7 +166,7 @@ final class SearchAskFlowTests: XCTestCase {
         menu.tap()
         app.buttons["Ask About This Bowl"].tap()
         XCTAssertTrue(app.tab("Search").isSelected, "Ask About This Bowl did not open the Search tab")
-        XCTAssertEqual(app.searchSideShown, "Chat", "Ask About This Bowl did not open the Chat side")
+        XCTAssertTrue(app.chatPageShown(), "Ask About This Bowl did not open the chat page")
         let about = app.buttons["Chat About"]
         XCTAssertTrue(about.waitForExistence(timeout: 5))
         XCTAssertEqual(about.value as? String, "Kitchen Renovation", "the chat is not about the bowl")
@@ -186,8 +204,8 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 5), "undo did not bring the chat back")
     }
 
-    /// `porridge://chat` and `porridge://search` select the Search tab on the right side.
-    func testTheChatAndSearchLinksOpenTheirSide() throws {
+    /// `porridge://chat` opens the chat page on the Search tab, `porridge://search` Search itself.
+    func testTheChatAndSearchLinksOpenTheirPages() throws {
         let app = launch()
         app.openTab("Today")
         app.open(URL(string: "porridge://chat")!)
@@ -195,13 +213,13 @@ final class SearchAskFlowTests: XCTestCase {
         expectation(for: selected, evaluatedWith: app.tab("Search"))
         waitForExpectations(timeout: 10)
         XCTAssertTrue(app.buttons["Chat About"].waitForExistence(timeout: 5), "porridge://chat shows no chat")
-        XCTAssertEqual(app.searchSideShown, "Chat")
+        XCTAssertTrue(app.chatPageShown())
         app.openTab("Today")
         app.open(URL(string: "porridge://search?q=kitchen")!)
         let field = app.textFields["SearchField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "porridge://search did not open the Search side")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "porridge://search did not open Search")
         XCTAssertTrue(app.tab("Search").isSelected)
-        XCTAssertEqual(app.searchSideShown, "Search")
+        XCTAssertFalse(app.chatPageShown(timeout: 1), "porridge://search left the chat page on top")
         XCTAssertEqual(field.value as? String, "kitchen", "the link's query is not in the field")
     }
 }

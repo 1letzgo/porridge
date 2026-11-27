@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// "+" in the middle of the phone's tab bar (Today · Inbox · + · Bowls · Search, `PlaceTabBar`): a big round raised
-/// button, taller than the bar and rising above its top edge, in a deeper sky with a navy "+". A tap opens the Add
+/// "+" right of the phone's tab bar (Today · Inbox · To-dos · Bowls · Search, then "+", `PlaceTabBar`; owner revision
+/// of 2026-11-27, before it was the bar's raised middle): a big round button of its own, its middle level with the
+/// bar's, in a deeper sky with a navy "+". A tap opens the Add
 /// sheet for where one is (in a bowl "Into: <bowl>", else the Inbox); a long press makes a note at once. Its size does
 /// not follow the text size, like the tab bar's symbols; with the largest text sizes a long press shows it in the
 /// large content viewer.
@@ -10,9 +11,8 @@ struct TabBarAddButton: View {
     var onTap: () -> Void
     var onLongPress: () -> Void
 
-    /// The circle: about 64 pt, 58 pt on screens narrower than 390 pt (the iPhone SE), clearly the bar's middle. The
-    /// bar gives it a slot of its own (`TabBarLayout.middleWidth`), so the Inbox's badge and selection capsule end
-    /// before it.
+    /// The circle: about 64 pt, 58 pt on screens narrower than 390 pt (the iPhone SE), so the five tabs keep their
+    /// room (`TabBarLayout`).
     static func diameter(screenWidth: CGFloat) -> CGFloat {
         screenWidth < 390 ? 58 : 64
     }

@@ -841,7 +841,7 @@ enum PadPageBar {
     case over
 }
 
-/// A bar between a page's head and its list: a switch (Inbox | To-dos, Search | Chat, phone), chips, the hint of the day, a
+/// A bar between a page's head and its list: chips, the hint of the day, a
 /// selection header, the week's head. On a phone it stands above the list (the app's own head is no navigation bar).
 /// On an iPad of regular width where `PadPageBar` says.
 struct PageTopBar<Bar: View>: ViewModifier {

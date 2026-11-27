@@ -39,7 +39,7 @@ final class ChatNavigation {
         returnsToList = true
     }
 
-    /// The back pill on the Chat side: from a chat picked in All Chats back to the list, from any other chat and
+    /// The back pill on the chat page: from a chat picked in All Chats back to the list, from any other chat and
     /// from All Chats to the chat's start (a new chat with the recent ones).
     func back() {
         if openID != nil, !showsList, returnsToList {
@@ -51,7 +51,7 @@ final class ChatNavigation {
     }
 }
 
-/// The chat, the Search tab's Chat side: one chat, or the list of all of them. Chats are kept; a new chat
+/// The chat, on a phone a page pushed onto Search's stack (its chat button): one chat, or the list of all of them. Chats are kept; a new chat
 /// offers the recent ones to take up again.
 struct ChatPage: View {
     /// What of the chat page shows: all of it in one place (phone), or on an iPad of regular width the chats in the
@@ -205,7 +205,7 @@ struct ChatView: View {
     @State private var visibleHeight: CGFloat = 0
     @State private var headHeight: CGFloat = 0
     @State private var introHeight: CGFloat = 0
-    /// The bars between the page's head and the chat (the Search | Chat switch).
+    /// The bars between the page's head and the chat, if any.
     @Environment(\.emptyStateLift) private var lift
 
     private var service: ChatService { ChatService.shared }
@@ -244,7 +244,7 @@ struct ChatView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 if centersIntro {
-                    // The intro in the middle of the room from the page's head (above the Search | Chat switch,
+                    // The intro in the middle of the room from the page's head (above any bar between them,
                     // `emptyStateLift`) to the field, where the empty views of every page stand; never up under the
                     // scope row: below it, scrolling, when the words need more (the largest text sizes).
                     VStack(spacing: 14) {

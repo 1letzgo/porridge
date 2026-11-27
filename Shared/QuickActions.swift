@@ -11,12 +11,11 @@ enum QuickAction: Equatable {
     case openToday
     case openInbox
     case openBowls
-    /// The chat (the Search tab on its Chat side on the iPhone, a sidebar row on the Mac).
+    /// The chat (on the iPhone the chat page on Search's stack, a sidebar row on the iPad and the Mac).
     case openChat
-    /// "Open To-dos" (every open to-do by due day): the place To-dos (iPad and Mac), on the iPhone the Inbox tab on its
-    /// To-dos side.
+    /// "Open To-dos" (every open to-do by due day): the place To-dos (its tab on the iPhone).
     case openTodos
-    /// The search page with this query (on the iPhone the Search tab on its Search side).
+    /// The search page with this query (on the iPhone the Search tab).
     case search(String)
     /// One entry (`Note.id`): `porridge://entry/<id>`, the form of the links between entries.
     case openNote(UUID)

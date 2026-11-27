@@ -22,7 +22,7 @@ enum WhatsNew {
                 symbol: "square.grid.2x2", title: String(localized: "Three Places"),
                 text: mac
                     ? String(localized: "Today, Inbox, To-dos and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5).")
-                    : String(localized: "Today, Inbox, Bowls and Search are the tabs, with the big “+” in the middle to add anything. Settings is the gear in Search.")
+                    : String(localized: "Today, Inbox, To-dos, Bowls and Search are the tabs, with the big “+” beside them to add anything. Chat and the gear for Settings are in Search’s bar.")
             ),
             Item(
                 symbol: "info.circle", title: String(localized: "Details"),
@@ -34,7 +34,7 @@ enum WhatsNew {
                 symbol: "magnifyingglass", title: String(localized: "Search or Ask"),
                 text: mac
                     ? String(localized: "One field (⌘K) searches, goes to a bowl or runs a command; ⌘↩ asks Porridge in the Chat.")
-                    : String(localized: "One field searches and goes to a bowl or place. Switch the Search tab to Chat to ask Porridge, or tap “Ask Porridge”.")
+                    : String(localized: "One field searches and goes to a bowl or place. Tap Chat in Search’s bar to ask Porridge, or tap “Ask Porridge”.")
             ),
             Item(
                 symbol: "bolt.fill", title: String(localized: "Triage"),
@@ -58,19 +58,17 @@ enum WhatsNew {
                 symbol: "calendar", title: String(localized: "Today Shows What Is Open"),
                 text: mac
                     ? String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is in To-dos, the row after the Inbox; the Weekly Review is a button in Today’s head.")
-                    : String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is on the To-dos side of the Inbox; the Weekly Review opens from Today’s bar.")
+                    : String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is in the To-dos tab; the Weekly Review opens from Today’s bar.")
             ),
         ]
     }
 
     /// The last page of the onboarding: the places and what each is for. iPhone: the tab bar from left to right
-    /// (Today, Inbox with To-dos, "+", Bowls, Search with Chat); Mac: the sidebar (To-dos and Chat have their own rows)
-    /// and the field.
+    /// (Today, Inbox, To-dos, Bowls, Search with Chat in its bar, then "+"; owner revision of 2026-11-27); Mac: the
+    /// sidebar (To-dos and Chat have their own rows) and the field.
     static func places(mac: Bool) -> [Item] {
         let today = Item(symbol: "calendar", title: String(localized: "Today"), text: String(localized: "Appointments and the to-dos that are due."))
-        let inbox = Item(symbol: "tray.fill", title: String(localized: "Inbox"), text: mac
-            ? String(localized: "Everything new lands here first and stays until it is filed into a bowl.")
-            : String(localized: "Everything new lands here first and stays until it is filed into a bowl; the switch on top shows every open to-do."))
+        let inbox = Item(symbol: "tray.fill", title: String(localized: "Inbox"), text: String(localized: "Everything new lands here first and stays until it is filed into a bowl."))
         let todos = Item(symbol: "checklist", title: String(localized: "To-dos"), text: String(localized: "Every open to-do, from the Inbox and every bowl, by when it is due."))
         let bowls = Item(symbol: Places.bowlsSymbol, title: String(localized: "Bowls"), text: mac
             ? String(localized: "One bowl per topic and the smart filters; Archive and Recently Deleted have their own rows.")
@@ -83,11 +81,10 @@ enum WhatsNew {
             ]
         }
         return [
-            today, inbox,
-            Item(symbol: "plus.circle.fill", title: String(localized: "Add"), text: String(localized: "The big “+” in the middle of the tab bar adds a note, to-do, meeting, link or file where you are.")),
-            bowls,
+            today, inbox, todos, bowls,
             Item(symbol: "magnifyingglass", title: String(localized: "Search and Chat"),
-                 text: String(localized: "Find any entry or go to a bowl; switch to Chat to ask about your notes, with sources.")),
+                 text: String(localized: "Find any entry or go to a bowl; Chat in its bar asks about your notes, with sources.")),
+            Item(symbol: "plus.circle.fill", title: String(localized: "Add"), text: String(localized: "The big “+” right of the tabs adds a note, to-do, meeting, link or file where you are.")),
         ]
     }
 

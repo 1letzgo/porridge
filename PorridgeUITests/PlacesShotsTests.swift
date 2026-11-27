@@ -35,8 +35,7 @@ final class PlacesShotsTests: XCTestCase {
             app.openTab("Inbox")
             shoot("inbox\(suffix)")
             app.openTodos()
-            shoot("inbox-todos\(suffix)")
-            app.inboxSide("Inbox")
+            shoot("todos\(suffix)")
             app.openTab("Bowls")
             shoot("bowls\(suffix)")
             app.swipeUp()
@@ -64,7 +63,6 @@ final class PlacesShotsTests: XCTestCase {
                 app.buttons["Back"].firstMatch.tap()
             }
             app.openTab("Search")
-            app.searchSide("Search")
             shoot("search")
             app.openSettings()
             shoot("settings")

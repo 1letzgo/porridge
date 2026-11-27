@@ -1,7 +1,8 @@
 import XCTest
 
-/// Owner revision 6, as changed by owner revisions 10 and 13: the Bowls tab without a switch (its To-dos side moved
-/// to the Inbox tab), the trash pill and the Archive row, and the Search tab's Chat side without a page title of its own or a list pill in the bar.
+/// Owner revision 6, as changed by owner revisions 10 and 13 and the owner revision of 2026-11-27: the Bowls tab
+/// without a switch (To-dos is a tab of its own), the trash pill and the Archive row, and the chat page (pushed onto
+/// Search's stack from its chat button) without a list pill in the bar.
 final class Revision6FlowTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -19,9 +20,9 @@ final class Revision6FlowTests: XCTestCase {
         NSPredicate(format: "label BEGINSWITH 'Notes are deleted after' OR label == 'Nothing Deleted'")
     }
 
-    /// Owner revision 13: Bowls has no switch (the open to-dos are the Inbox tab's To-dos side); the trash pill in the
+    /// Owner revision 13: Bowls has no switch (the open to-dos are the To-dos tab); the trash pill in the
     /// bar opens Recently Deleted as a page with Delete All (when something is there); the Archive row at the end
-    /// opens the archived bowls as a page; Sort and the trash pill are Bowls'; the To-dos side has no "+ To-do" of its own ("+" › To-do).
+    /// opens the archived bowls as a page; Sort and the trash pill are Bowls'; To-dos has no "+ To-do" of its own ("+" › To-do).
     func testBowlsWithoutSwitchTrashPillAndArchiveRow() throws {
         let app = launch()
         app.openTab("Bowls")
@@ -35,11 +36,10 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertGreaterThan(app.buttons["BowlsArchive"].frame.minY, app.buttons["NewSmartFilter"].frame.maxY, "Archive is not the last section")
 
         app.openTodos()
-        XCTAssertTrue(app.tab("Inbox").isSelected, "the To-dos side left the Inbox tab")
-        XCTAssertFalse(app.buttons["BowlSort"].exists, "Sort shows on the To-dos side")
-        XCTAssertFalse(app.buttons["BowlsTrash"].exists, "the trash pill shows on the To-dos side")
-        XCTAssertFalse(app.buttons["TodosAdd"].exists, "the To-dos side still has its own New To-do")
-        app.inboxSide("Inbox")
+        XCTAssertTrue(app.tab("To-dos").isSelected, "To-dos is not chosen")
+        XCTAssertFalse(app.buttons["BowlSort"].exists, "Sort shows in To-dos")
+        XCTAssertFalse(app.buttons["BowlsTrash"].exists, "the trash pill shows in To-dos")
+        XCTAssertFalse(app.buttons["TodosAdd"].exists, "To-dos still has its own New To-do")
         app.openTab("Bowls")
 
         // The Archive, a page with a back pill.
@@ -67,17 +67,6 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["BowlSort"].exists, "Sort shows in Recently Deleted")
         app.goBack()
         XCTAssertTrue(app.buttons["BowlSort"].waitForExistence(timeout: 5), "Back did not return to Bowls")
-
-        // The Inbox tab comes back on the side it was left on while the app runs; a cold launch starts on Inbox.
-        app.openTodos()
-        app.openTab("Today")
-        app.openTab("Inbox")
-        XCTAssertTrue(app.inboxSide("To-dos").isSelected, "the Inbox tab did not come back on To-dos")
-        app.terminate()
-        let again = launch()
-        again.openTab("Inbox")
-        XCTAssertTrue(again.buttons["InboxTriage"].waitForExistence(timeout: 10), "a cold launch did not start on Inbox")
-        XCTAssertTrue(again.inboxSide("Inbox").isSelected, "a cold launch did not start on Inbox")
     }
 
     /// Go To rows of the search open Recently Deleted and the Archive as pages of the Bowls tab, with a back pill.
@@ -102,20 +91,20 @@ final class Revision6FlowTests: XCTestCase {
         expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: app.tab("Bowls"))
         waitForExpectations(timeout: 10)
         XCTAssertTrue(app.buttons["Back"].firstMatch.waitForExistence(timeout: 5), "Archive was not pushed as a page")
-        XCTAssertFalse(app.segmentedControls["InboxSide"].exists, "Go To Archive shows the Inbox's switch")
     }
 
-    /// The Chat side: no list pill in the bar; a conversation has New Chat and a back pill to the chat's start; All
-    /// Chats is in the Recent Chats card, and its back pill returns to the chat's start; a chat picked there goes back
-    /// to the list. The tab stays on its Chat side all the way.
-    func testChatSideNavigation() throws {
+    /// The chat page (owner revision of 2026-11-27: pushed onto Search's stack from the chat button): no list pill in
+    /// the bar; a conversation has New Chat and a back pill to the chat's start; All Chats is in the Recent Chats card,
+    /// and its back pill returns to the chat's start; a chat picked there goes back to the list; the chat's start goes
+    /// back to Search. The Search tab stays chosen and named Search all the way.
+    func testChatPageNavigation() throws {
         let app = launch()
         app.openTab("Chat")
         if app.buttons["ChatNewChat"].exists { app.buttons["ChatNewChat"].tap() }
         XCTAssertFalse(app.buttons["All Chats"].exists && app.buttons["All Chats"].identifier != "RecentAllChats",
-                       "the bar has a list pill on the Chat side")
+                       "the bar has a list pill on the chat page")
         XCTAssertFalse(app.buttons["ChatNewChat"].exists, "New Chat shows at the chat's start")
-        XCTAssertFalse(app.buttons["Back"].exists, "a back pill at the chat's start")
+        XCTAssertTrue(app.buttons["Back"].exists, "no back pill to Search at the chat's start")
 
         let field = app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "no chat field")
@@ -129,14 +118,14 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 90), "question missing")
         XCTAssertTrue(app.buttons["ChatNewChat"].waitForExistence(timeout: 5), "no New Chat while a conversation is open")
         XCTAssertTrue(app.buttons["Back"].exists, "no back pill while a conversation is open")
-        XCTAssertEqual(app.searchSideShown, "Chat")
+        XCTAssertTrue(app.chatPageShown())
         XCTAssertTrue(app.headTitled("Chat"), "an open conversation's head is not titled Chat")
-        XCTAssertEqual(app.tab("Search").label, "Chat", "the last tab does not say Chat in a conversation")
+        XCTAssertEqual(app.tab("Search").label, "Search", "the last tab changed its name in a conversation")
 
         // Back: the chat's start, with this chat among the recent ones.
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.buttons["RecentAllChats"].waitForExistence(timeout: 5), "back did not go to the chat's start")
-        XCTAssertEqual(app.searchSideShown, "Chat", "back left the Chat side")
+        XCTAssertTrue(app.chatPageShown(), "back left the chat page")
         XCTAssertTrue(app.tab("Search").isSelected)
 
         // All Chats: a chat picked there goes back to the list, the list back to the start.
@@ -149,15 +138,21 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["ChatNewChat"].waitForExistence(timeout: 5), "the chat did not open from All Chats")
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5), "back from a chat picked in All Chats did not return to the list")
-        XCTAssertEqual(app.searchSideShown, "Chat")
+        XCTAssertTrue(app.chatPageShown())
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.buttons["RecentAllChats"].waitForExistence(timeout: 5), "back from All Chats did not go to the chat's start")
-        XCTAssertEqual(app.searchSideShown, "Chat", "back from All Chats left the Chat side")
+        XCTAssertTrue(app.chatPageShown(), "back from All Chats left the chat page")
 
         // New Chat from an open conversation: an empty chat.
         app.buttons.matching(identifier: "RecentChat").firstMatch.tap()
         XCTAssertTrue(app.buttons["ChatNewChat"].waitForExistence(timeout: 5))
         app.buttons["ChatNewChat"].tap()
         XCTAssertTrue(app.staticTexts["Ask Your Bowls"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
+
+        // Back from the chat's start: Search, with its chat button and gear.
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["PlaceChat"].waitForExistence(timeout: 5), "back from the chat's start did not return to Search")
+        XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Search has no gear beside Chat")
+        XCTAssertTrue(app.textFields["SearchField"].exists, "back from the chat is not Search")
     }
 }

@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Where the parts of the phone's tab bar go (owner revision 6). The system's floating tab bar gives its five slots
-/// the same width and draws the selection capsule wider than a slot, so a big "+" in the middle ran into the Inbox's
-/// badge and capsule. This bar is drawn by the app: the middle slot is as wide as the circle and a gap on each side,
-/// the four tabs share the rest, and the circle rises above the bar's top edge.
+/// Where the parts of the phone's tab bar go (owner revision 6: the app draws its own bar, the system's gave a big
+/// "+" no room; owner revision of 2026-11-27: five tabs and "+" beside the bar). A capsule of glass holds the five
+/// tabs Today · Inbox · To-dos · Bowls · Search in even slots; the round "+" stands on its own right of it, its middle
+/// level with the bar's.
 struct TabBarLayout: Equatable {
     /// The screen's width.
     let width: CGFloat
@@ -14,98 +14,85 @@ struct TabBarLayout: Equatable {
     static let bottomGap: CGFloat = 21
     /// Inside the bar, before the first and after the last tab.
     static let padding: CGFloat = 4
-    /// Room above the circle for the last row of a list.
+    /// Room above the bar (or the circle) for the last row of a list.
     static let contentGap: CGFloat = 6
+    /// Between the bar and the circle of "+".
+    static let addGap: CGFloat = 8
+    /// The tabs of the bar.
+    static let tabCount = Place.tabs.count
 
-    /// Beside the bar; narrower on the iPhone SE so the tabs keep their room.
+    /// Beside the bar and the circle; narrower on the iPhone SE so the tabs keep their room.
     var margin: CGFloat { width < 390 ? 14 : 20 }
-    /// The whole bar; in landscape no wider than a phone's portrait bar.
-    var barWidth: CGFloat { min(width - 2 * margin, 420) }
+    /// The bar, the gap and the circle together; in landscape no wider than on a large phone in portrait.
+    var groupWidth: CGFloat { min(width - 2 * margin, 440) }
     var diameter: CGFloat { TabBarAddButton.diameter(screenWidth: width) }
-    /// The middle slot: the circle and a gap on each side, so a neighbour's badge and selection capsule end before it.
-    var middleWidth: CGFloat { diameter + (width < 390 ? 26 : 28) }
-    /// Each of the four tabs.
-    var tabWidth: CGFloat { (barWidth - 2 * Self.padding - middleWidth) / 4 }
-    /// How far the circle reaches above the bar's top edge.
-    var rise: CGFloat { width < 390 ? 10 : 12 }
-    /// From the screen's bottom edge to the middle of the bar.
-    static var barCenterFromBottom: CGFloat { bottomGap + height / 2 }
-    /// From the screen's bottom edge to the middle of the circle.
-    var circleCenterFromBottom: CGFloat { Self.bottomGap + Self.height + rise - diameter / 2 }
-    /// From the screen's bottom edge to the top of the circle.
-    var circleTopFromBottom: CGFloat { Self.bottomGap + Self.height + rise }
-    /// What the pages keep free at the bottom: the bar, the circle above it and a small gap. Lists scroll under it.
-    var contentInset: CGFloat { circleTopFromBottom + Self.contentGap }
-
-    /// The middle of slot `index` (0…4, "+" is 2) from the bar's middle; negative is left of it.
-    func slotCenter(_ index: Int) -> CGFloat {
-        switch index {
-        case 0: -(middleWidth / 2 + tabWidth * 1.5)
-        case 1: -(middleWidth / 2 + tabWidth / 2)
-        case 3: middleWidth / 2 + tabWidth / 2
-        case 4: middleWidth / 2 + tabWidth * 1.5
-        default: 0
-        }
+    /// The capsule with the tabs.
+    var barWidth: CGFloat { groupWidth - Self.addGap - diameter }
+    /// Each of the five tabs.
+    var tabWidth: CGFloat { (barWidth - 2 * Self.padding) / CGFloat(Self.tabCount) }
+    /// The middle of tab `index` (0…4), from the bar's leading edge.
+    func tabCenter(_ index: Int) -> CGFloat {
+        Self.padding + tabWidth * (CGFloat(index) + 0.5)
     }
-
-    /// Where the Inbox's selection capsule ends, from the bar's middle (its slot's inner edge).
-    var capsuleEndFromCenter: CGFloat { middleWidth / 2 }
+    /// From the screen's bottom edge to the middle of the bar, and of the circle beside it.
+    static var barCenterFromBottom: CGFloat { bottomGap + height / 2 }
+    /// From the screen's bottom edge to the top of the circle (a little above the bar's top edge where it is taller).
+    var circleTopFromBottom: CGFloat { Self.barCenterFromBottom + diameter / 2 }
+    /// What the pages keep free at the bottom: the bar, the circle and a small gap. Lists scroll under it.
+    var contentInset: CGFloat { max(Self.bottomGap + Self.height, circleTopFromBottom) + Self.contentGap }
 
     /// The badge starts this far right of its tab's middle (over the symbol's top right corner).
     static let badgeLead: CGFloat = 2
+    /// The symbol's frame in a tab (`PlaceTabBar.item`).
+    static let symbolWidth: CGFloat = 30
 
-    /// Where a badge of `width` on the Inbox ends, from the bar's middle.
+    /// Where a badge of `width` on the Inbox ends, from the bar's leading edge.
     func inboxBadgeEnd(width badge: CGFloat) -> CGFloat {
-        -(slotCenter(1) + Self.badgeLead + badge)
+        tabCenter(1) + Self.badgeLead + badge
     }
+
+    /// Where the symbol of the tab right of the Inbox (To-dos, no badge) starts, from the bar's leading edge.
+    var todosSymbolStart: CGFloat { tabCenter(2) - Self.symbolWidth / 2 }
 
     /// A badge "120": three digits of the badge font and its padding.
     static let threeDigitBadge: CGFloat = 36
 }
 
-/// The phone's tab bar, drawn by the app: Today · Inbox (To-dos on its To-dos side) · + · Bowls · Search (Chat on its
-/// Chat side) on a floating bar of glass, the selected
-/// tab in a soft capsule, badges on Today and the Inbox, and the raised "+" (`TabBarAddButton`) in a wide middle
-/// slot. Its symbols and words keep their size at every text size (a long press shows them in the large content
-/// viewer), as in the system's tab bar. Tapping the tab in front takes its stack back to its start.
+/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Inbox · To-dos · Bowls · Search on a
+/// floating capsule of glass, and the round "+" (`TabBarAddButton`) on its own right of it. Every tab has one page:
+/// its name and symbol never change. The selected tab sits in a soft capsule; Today and the Inbox carry badges,
+/// To-dos none (owner). Its symbols and words keep their size at every text size (a long press shows them in the
+/// large content viewer), as in the system's tab bar. Tapping the tab in front takes its stack back to its start.
 struct PlaceTabBar: View {
     let layout: TabBarLayout
     let selection: Place
     var badges: [Place: Int] = [:]
-    /// The side each tab shows (`Place.tab`): the Inbox tab on its To-dos side says "To-dos" with the to-do's symbol,
-    /// the Search tab on its Chat side "Chat" with the chat's; also while another tab is in front, so the tab does not
-    /// change on coming back. A tab not in here shows its own place.
-    var sides: [Place: Place] = [:]
     var onSelect: (Place) -> Void
     var onAdd: () -> Void
     var onAddLongPress: () -> Void
 
     var body: some View {
-        ZStack {
+        HStack(spacing: TabBarLayout.addGap) {
             HStack(spacing: 0) {
-                ForEach(TabSlot.bar, id: \.self) { slot in
-                    switch slot {
-                    case .place(let place):
-                        item(place)
-                    case .add:
-                        Spacer(minLength: 0).frame(width: layout.middleWidth)
-                            .accessibilityHidden(true)
-                    }
+                ForEach(Place.tabs, id: \.self) { place in
+                    item(place)
+                        // A badge reaches over the next tab's edge: it is drawn above that tab's capsule.
+                        .zIndex((badges[place] ?? 0) > 0 ? 1 : 0)
                 }
             }
             .padding(.horizontal, TabBarLayout.padding)
             .frame(width: layout.barWidth, height: TabBarLayout.height)
             .background { barBackground }
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isTabBar)
+            .accessibilityIdentifier("PlaceTabBar")
 
             TabBarAddButton(diameter: layout.diameter, onTap: onAdd, onLongPress: onAddLongPress)
-                .offset(y: -(layout.circleCenterFromBottom - TabBarLayout.barCenterFromBottom))
+                .frame(width: layout.diameter, height: TabBarLayout.height)
         }
-        .frame(width: layout.barWidth, height: TabBarLayout.height)
+        .frame(width: layout.groupWidth, height: TabBarLayout.height)
         // The bar's sizes do not follow the text size (as the system's tab bar).
         .dynamicTypeSize(.large)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isTabBar)
-        .accessibilityIdentifier("PlaceTabBar")
     }
 
     @ViewBuilder
@@ -122,13 +109,12 @@ struct PlaceTabBar: View {
     private func item(_ place: Place) -> some View {
         let chosen = place == selection
         let count = badges[place] ?? 0
-        let side = sides[place] ?? place
-        let title = side.tabTitle
+        let title = place.tabTitle
         return Button { onSelect(place) } label: {
             VStack(spacing: 3) {
-                side.tabIcon(chosen: chosen)
+                place.tabIcon(chosen: chosen)
                     .font(.system(size: 22, weight: .medium))
-                    .frame(width: 30, height: 27)
+                    .frame(width: TabBarLayout.symbolWidth, height: 27)
                     .overlay(alignment: .topLeading) {
                         if count > 0 { badge(count) }
                     }
@@ -153,15 +139,14 @@ struct PlaceTabBar: View {
         .accessibilityLabel(title)
         .accessibilityValue(count > 0 ? "\(count)" : "")
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
-        // The identifier keeps the place's own name ("TabInbox" on the To-dos side, "TabSearch" on the Chat side).
         .accessibilityIdentifier("Tab" + place.tabTitle)
         .accessibilityShowsLargeContentViewer {
-            Label { Text(title) } icon: { side.tabIcon(chosen: true) }
+            Label { Text(title) } icon: { place.tabIcon(chosen: true) }
         }
     }
 
-    /// A red badge over the symbol's top right corner; it grows to the right, toward the middle slot, which has room
-    /// for three digits before the circle.
+    /// A red badge over the symbol's top right corner; it grows to the right, over the next tab's edge: a badge "120"
+    /// on the Inbox ends before the symbol of To-dos (`TabBarLayout.inboxBadgeEnd`).
     private func badge(_ count: Int) -> some View {
         Text(count > 999 ? "999+" : "\(count)")
             .font(.system(size: 13, weight: .semibold))
@@ -172,7 +157,7 @@ struct PlaceTabBar: View {
             .background(Color.red, in: Capsule())
             .fixedSize()
             // From the symbol's middle (its frame is 30 pt wide) a little to the right, and above its top edge.
-            .offset(x: 15 + TabBarLayout.badgeLead, y: -7)
+            .offset(x: TabBarLayout.symbolWidth / 2 + TabBarLayout.badgeLead, y: -7)
             .accessibilityHidden(true)
     }
 }

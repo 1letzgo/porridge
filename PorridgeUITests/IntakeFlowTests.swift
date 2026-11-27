@@ -77,19 +77,19 @@ final class IntakeFlowTests: XCTestCase {
         // (documents lost their payment state), that takes a while on a simulator full of earlier test entries.
         XCTAssertTrue(app.staticTexts["There is nothing in this bowl yet."].waitForExistence(timeout: 90), "answer missing")
 
-        // Asking about a bowl opens the Search tab on its Chat side.
+        // Asking about a bowl opens the chat page on the Search tab's stack.
         XCTAssertTrue(app.tab("Search").isSelected, "the chat did not open in the Search tab")
-        XCTAssertEqual(app.searchSideShown, "Chat", "the chat did not open on the Chat side")
+        XCTAssertTrue(app.chatPageShown(), "the chat did not open on the chat page")
         // Kept: it is in the list of chats, and asking about the bowl again shows it.
         // The bar: no list pill; New Chat while the conversation is open, the back pill to the chat's start.
         XCTAssertFalse(app.buttons["All Chats"].exists, "the bar still has an All Chats pill")
         XCTAssertTrue(app.buttons["ChatNewChat"].exists, "no New Chat while a conversation is open")
         app.openAllChats()
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 5), "chat missing in the list of chats")
-        XCTAssertEqual(app.searchSideShown, "Chat", "All Chats left the Chat side")
+        XCTAssertTrue(app.chatPageShown(), "All Chats left the chat page")
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Ask Your Bowls"].waitForExistence(timeout: 5), "back from All Chats did not go to the chat's start")
-        XCTAssertEqual(app.searchSideShown, "Chat", "back from All Chats left the Chat side")
+        XCTAssertTrue(app.chatPageShown(), "back from All Chats left the chat page")
         XCTAssertTrue(app.buttons.matching(identifier: "RecentChat").firstMatch.exists, "a new chat offers no recent chats")
         app.openTab("Bowls")
         askAboutTheBowl()

@@ -39,12 +39,12 @@ extension XCUIApplication {
         XCTAssertFalse(alert.exists, "alert did not close")
     }
 
-    /// Every open to-do: the Inbox tab on its To-dos side (owner revision 13; owner revision 10 had them on the Bowls
-    /// tab). Returns the switch's To-dos segment.
+    /// Every open to-do: the To-dos tab (owner revision of 2026-11-27; before, the Inbox tab's To-dos side). Returns
+    /// the tab.
     @discardableResult
     func openTodos() -> XCUIElement {
-        openTab("Inbox")
-        return inboxSide("To-dos")
+        openTab("To-dos")
+        return tab("To-dos")
     }
 
     /// Recently Deleted: the trash pill in the Bowls bar pushes it as a page with a back pill (owner revision 10).
@@ -66,7 +66,7 @@ extension XCUIApplication {
         XCTAssertTrue(buttons["Back"].firstMatch.waitForExistence(timeout: 5), "Archive did not open as a page")
     }
 
-    /// "+" in the middle of the tab bar (on an iPad the last pill of the bar).
+    /// "+" right of the tab bar (on an iPad the last pill of the bar).
     var addButton: XCUIElement {
         buttons.matching(identifier: "PlaceAdd").allElementsBoundByIndex.first { $0.exists && $0.isHittable }
             ?? buttons.matching(identifier: "PlaceAdd").firstMatch
@@ -88,17 +88,16 @@ extension XCUIApplication {
     /// Settings: the gear in Search's bar (iPhone, iPad of compact width); it opens on Search's own stack.
     func openSettings() {
         openTab("Search")
-        searchSide("Search")
         let gear = buttons["PlaceSettings"]
         XCTAssertTrue(gear.waitForExistence(timeout: 30), "Search has no Settings gear")
         gear.tap()
     }
 
-    /// One of the places' tabs: Today, Inbox, Bowls, Search. "Chat" is the Search tab on its Chat side.
+    /// One of the places' tabs: Today, Inbox, To-dos, Bowls, Search. "Chat" is the chat page on Search's stack, from the
+    /// chat button in Search's bar (owner revision of 2026-11-27: no Search | Chat switch).
     func openTab(_ name: String) {
         if name == "Chat" {
-            openTab("Search")
-            searchSide("Chat")
+            openChat()
             return
         }
         let button = tab(name)
@@ -111,22 +110,39 @@ extension XCUIApplication {
         descendants(matching: .any).matching(identifier: "PlaceTabBar").firstMatch
     }
 
-    /// A tab of the app's tab bar by its place: Today, Inbox, Bowls, Search ("Add" is "+" in its middle). Found by its
-    /// identifier, not its words: the Search tab says "Chat" while its Chat side is chosen (its identifier stays
-    /// "TabSearch", so there is never a "TabChat"), the Inbox tab "To-dos" on its To-dos side ("TabInbox").
+    /// A tab of the app's tab bar by its place: Today, Inbox, To-dos, Bowls, Search ("Add" is "+" right of the bar).
+    /// Found by its identifier ("TabTo-dos"); there is no "TabChat".
     func tab(_ name: String) -> XCUIElement {
         name == "Add" ? buttons["PlaceAdd"] : buttons["Tab" + name]
     }
 
-    /// Whether the page's head is titled `name`: the phone's bar (`ChromeBar`, above the page's switch and the tab
-    /// bar), on an iPad of regular width the list column's navigation bar.
+    /// The chat page: the chat button in Search's bar pushes it onto Search's stack. From the chat page itself (the
+    /// Search tab in front with the chat on it) the tab takes it back to Search first.
+    func openChat() {
+        openTab("Search")
+        let chat = buttons["PlaceChat"]
+        XCTAssertTrue(chat.waitForExistence(timeout: 30), "Search has no Chat button")
+        chat.tap()
+        XCTAssertTrue(chatPageShown(), "the chat page did not open")
+    }
+
+    /// Whether the chat page is in front (phone): its head says Chat or All Chats, Search's chat button is gone.
+    func chatPageShown(timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if !buttons["PlaceChat"].exists, headTitled("Chat", timeout: 0) || headTitled("All Chats", timeout: 0) { return true }
+            usleep(200_000)
+        } while Date() < deadline
+        return false
+    }
+
+    /// Whether the page's head is titled `name`: the phone's bar (`ChromeBar`, above the tab bar), on an iPad of
+    /// regular width the list column's navigation bar.
     func headTitled(_ name: String, timeout: TimeInterval = 5) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
             if navigationBars[name].exists { return true }
-            let search = segmentedControls["SearchSide"]
-            let control = search.exists ? search : segmentedControls["InboxSide"]
-            let top = control.exists ? control.frame.minY : placeTabBar.exists ? placeTabBar.frame.minY : .greatestFiniteMagnitude
+            let top = placeTabBar.exists ? placeTabBar.frame.minY : .greatestFiniteMagnitude
             let texts = staticTexts.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
             if texts.contains(where: { $0.exists && $0.frame.maxY <= top + 1 }) { return true }
             usleep(200_000)
@@ -159,7 +175,7 @@ extension XCUIApplication {
         }
     }
 
-    /// All Chats on the Chat side: from an open conversation the bar's back pill goes to the chat's start, whose
+    /// All Chats on the chat page: from an open conversation the bar's back pill goes to the chat's start, whose
     /// Recent Chats card leads to All Chats (owner revision 6: no list pill in the bar any more).
     func openAllChats() {
         let all = buttons["RecentAllChats"]
@@ -171,51 +187,12 @@ extension XCUIApplication {
         all.tap()
     }
 
-    /// The side of the Inbox tab's switch (Inbox or To-dos, owner revision 13; no counts): a segmented control, or
-    /// capsules with the largest text sizes. Returns the segment.
-    @discardableResult
-    func inboxSide(_ name: String) -> XCUIElement {
-        let predicate = NSPredicate(format: "label == %@ AND identifier != 'TabInbox'", name)
-        let control = segmentedControls["InboxSide"]
-        let barTop = placeTabBar.exists ? placeTabBar.frame.minY : .greatestFiniteMagnitude
-        let side = control.waitForExistence(timeout: 5) ? control.buttons.matching(predicate).firstMatch
-            : buttons.matching(predicate).allElementsBoundByIndex.first { $0.exists && $0.isHittable && $0.frame.maxY < barTop }
-                ?? buttons.matching(predicate).firstMatch
-        XCTAssertTrue(side.waitForExistence(timeout: 10), "Inbox | To-dos has no \(name)")
-        if !side.isSelected { side.tap() }
-        return side
-    }
-
-    /// The side of the Search tab's switch (Search or Chat): a segmented control, or capsules with the largest text
-    /// sizes.
-    func searchSide(_ name: String) {
-        let control = segmentedControls["SearchSide"]
-        // With the largest text sizes: capsules, above the tab bar (whose last tab is named "Search" or "Chat" after
-        // the side, and the iPad's sidebar row too: never those).
-        let barTop = placeTabBar.exists ? placeTabBar.frame.minY : .greatestFiniteMagnitude
-        let capsules = buttons.matching(NSPredicate(
-            format: "label == %@ AND identifier != 'TabSearch' AND identifier != 'SidebarSearch'", name
-        ))
-        let side = control.waitForExistence(timeout: 5) ? control.buttons[name]
-            : capsules.allElementsBoundByIndex.first { $0.exists && $0.isHittable && $0.frame.maxY < barTop }
-                ?? capsules.firstMatch
-        XCTAssertTrue(side.waitForExistence(timeout: 10), "Search | Chat has no \(name)")
-        if !side.isSelected { side.tap() }
-    }
-
-    /// The side of the Search tab that shows.
-    var searchSideShown: String? {
-        let control = segmentedControls["SearchSide"]
-        guard control.exists else { return nil }
-        return ["Search", "Chat"].first { control.buttons[$0].isSelected }
-    }
-
     /// One of the choices of the Add sheet ("+" in the bar): Note, To-do, Meeting, Link, Photo or File, New Bowl…
     /// ("Bowl" stands for New Bowl…).
     func create(_ option: String) {
         // An alert that is still going away has a "Create" of its own.
         _ = alerts.firstMatch.waitForNonExistence(timeout: 5)
-        // "+" is the middle of the tab bar on every tab (it hides only while choosing several).
+        // "+" is right of the tab bar on every tab (it hides only while choosing several).
         var plus = addButton
         if !(plus.waitForExistence(timeout: 5) && plus.isHittable) {
             openTab("Today")
@@ -304,7 +281,6 @@ extension XCUIApplication {
 
     func search(for text: String) {
         openTab("Search")
-        searchSide("Search")
         let field = textFields["SearchField"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "search field missing")
         field.tap()

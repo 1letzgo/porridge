@@ -25,7 +25,7 @@ extension FocusedValues {
 
 /// The menus of the iPad's menu bar: File (New Note ⌘N, New To-do ⇧⌘N, Record Meeting ⌘R), the app's Settings… ⌘,,
 /// View (Show/Hide Sidebar ⌃⌘S, through the split view's column visibility, the six places Today ⌘1, Inbox ⌘2, To-dos ⌘3,
-/// Bowls ⌘4, Search ⌘5, Chat ⌘6 (on a phone To-dos and Chat are the other sides of the Inbox and Search tabs), Search or
+/// Bowls ⌘4, Search ⌘5, Chat ⌘6 (on a phone Chat is the chat page on the Search tab's stack), Search or
 /// Ask… ⌘F, Weekly Review) and Entry (Delete, without
 /// a shortcut: ⌘⌫ belongs to the text being typed, it deletes to the line's start in a title, a text or the search field;
 /// a menu shortcut took that key from the text field and could cost an entry).

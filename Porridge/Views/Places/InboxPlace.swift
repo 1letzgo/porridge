@@ -1,8 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// The Inbox, the second place: everything in no bowl (it stays there until it is filed). On a phone the Inbox tab's
-/// Inbox side (its switch Inbox | To-dos stands above, owner revision 13). No appointments (owner: not even today's;
+/// The Inbox, the second place: everything in no bowl (it stays there until it is filed). On a phone the Inbox tab, one
+/// page (owner revision of 2026-11-27: no switch, To-dos is a tab of its own). No appointments (owner: not even today's;
 /// they are in Today, and once filed into a bowl in their bowl). The bundle suggestion (one line) stands over the list.
 /// Each entry names its suggested bowl ("✦ Bowl") and swipes to file. While choosing several, "N Selected · Select All"
 /// is the first row and the selection bar takes the tab bar's place.

@@ -81,7 +81,7 @@ enum Places {
     /// (template images `BowlPlaceFill`, `BowlPlace` outlined; SF Symbols has no bowl). A single bowl keeps the folder.
     static let bowlsSymbol = "BowlPlaceFill"
 
-    /// The chat (Recent Chats, All Chats, the Search place on its Chat side: head, tab, iPad sidebar row).
+    /// The chat (Recent Chats, All Chats, the chat page on Search's stack: head, Search's chat button, iPad sidebar row).
     static let chatSymbol = "bubble.left.and.bubble.right.fill"
 
     static func todayCount(_ notes: [Note], now: Date = Date()) -> Int {

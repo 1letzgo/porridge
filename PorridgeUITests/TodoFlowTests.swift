@@ -123,7 +123,7 @@ final class TodoFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["3 suggested to-dos"].exists, "the row still says that to-dos wait")
     }
 
-    /// The to-dos folder, the Inbox tab's To-dos side: every open to-do by due day, the longest overdue first; ticked there, it
+    /// The to-dos folder, the To-dos tab: every open to-do by due day, the longest overdue first; ticked there, it
     /// stays for today under "Done Today".
     func testTodosFolderListsOpenTodosByDueDay() throws {
         let prefix = unique("Folder")
@@ -131,7 +131,7 @@ final class TodoFlowTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedTodos", prefix]
         app.launch()
 
-        // Open To-dos is the Inbox tab's To-dos side (owner revision 13).
+        // Open To-dos is the To-dos tab (owner revision of 2026-11-27).
         app.openTodos()
 
         XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 10), "no Overdue group")

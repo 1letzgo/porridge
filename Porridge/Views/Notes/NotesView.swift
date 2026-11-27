@@ -3,8 +3,9 @@ import SwiftUI
 import UserNotifications
 
 /// The app's root on iPhone and iPad: the places Today · Inbox · To-dos · Bowls · Search · Chat (`Place`). On a phone
-/// (and an iPad window of compact width) four tabs with a stack each (an entry opens on top of it): To-dos is the Inbox
-/// tab's other side, Chat the Search tab's. On an iPad of regular width a split view: the sidebar lists the six places
+/// (and an iPad window of compact width) five tabs with a stack each (an entry opens on top of it), one page per tab;
+/// Chat is a page pushed onto Search's stack from the chat button in its bar (owner revision of 2026-11-27). On an
+/// iPad of regular width a split view: the sidebar lists the six places
 /// (`PadSidebar`); right of it the place's own stack with
 /// the same pages as on the phone (bowls and smart filters open from the Bowls page there), and, where the width
 /// allows and the page lists entries, the open entry in a column beside the list (else it is pushed onto the stack, as
@@ -21,16 +22,11 @@ struct NotesView: View {
 
     @State private var selection: UUID?
     /// The place in front, the one state both layouts are drawn from: the sidebar's row on an iPad of regular width,
-    /// on a phone its tab and side (`Place.tab`: To-dos is the Inbox tab on To-dos, Chat the Search tab on Chat). So
+    /// on a phone its tab (`Place.tab`; never Chat there: the chat is a page on Search's stack, `fitChatToWidth`). So
     /// turning an iPad or resizing its window keeps it. Every launch starts on Today (owner revision 5), whatever was
     /// used last; a link, a widget, a shortcut or a notification that opened the app moves on from there. Kept while
     /// the app runs, so coming back from the background keeps the tab.
     @State private var place: Place = .today
-    /// The Search tab's side last chosen (Search or Chat, on this device): the tab comes back on it.
-    @AppStorage(SearchSide.key) private var searchSide = SearchSide.search
-    /// The Inbox tab's side last chosen while the app runs (Inbox or To-dos): the tab comes back on it. Every launch
-    /// starts on Inbox.
-    @State private var inboxSide = InboxSide.inbox
     /// The pages on each stack: those of the list column, and on a phone the open note on top. A phone has a stack
     /// per tab, an iPad of regular width one per place (`stackKey`).
     @State private var paths: [Place: [ListRoute]] = [:]
@@ -73,6 +69,9 @@ struct NotesView: View {
     @AppStorage(HomeList.bowlOrderKey) private var bowlOrder = HomeList.BowlOrder.lastChange
     /// The chat page: which chat shows, kept while the app runs.
     @State private var chatNavigation = ChatNavigation()
+    /// Phone: where the chat page was when it was pushed onto Search's stack; its back pill leaves the page from there
+    /// (back to Search), and steps back inside the chat from anywhere else (`barBack`).
+    @State private var chatEntry = ChatSpot()
     @Query(sort: \ChatThread.updatedAt, order: .reverse) private var chatThreads: [ChatThread]
     @State private var confirmEmptyTrash = false
     /// A `porridge://meeting` link (any app or website can open one) asks first before recording starts.
@@ -131,8 +130,7 @@ struct NotesView: View {
         return notes.first { $0.id == selection } ?? (draft?.id == selection ? draft : nil)
     }
 
-    /// The stack a place is on: its tab's on a phone (To-dos and the Inbox share one, Chat and Search), its own on an
-    /// iPad of regular width.
+    /// The stack a place is on: its tab's on a phone (Chat is a page of Search's), its own on an iPad of regular width.
     private func stackKey(_ shown: Place) -> Place {
         usesSystemBars ? shown : shown.tab
     }
@@ -145,34 +143,13 @@ struct NotesView: View {
     /// What the list column shows in front: the top page of the stack, else the place itself.
     private var page: ListPage { currentPath.compactMap(\.page).last ?? place.root }
 
-    /// The place a phone's tab shows: the place in front for its own tab, else the side the tab was left on.
-    private func shown(in tab: Place) -> Place {
-        if place.tab == tab { return place }
-        switch tab {
-        case .inbox: return inboxSide.place
-        case .search: return searchSide.place
-        default: return tab
-        }
-    }
-
-    /// Keeps the side of a phone's tab the place is on, for coming back to the tab.
-    private func remember(_ shown: Place) {
-        switch shown {
-        case .inbox: inboxSide = .inbox
-        case .todos: inboxSide = .todos
-        case .search: searchSide = .search
-        case .chat: searchSide = .chat
-        default: break
-        }
-    }
-
     private func pathBinding(_ place: Place) -> Binding<[ListRoute]> {
         Binding(get: { paths[place] ?? [] }, set: { paths[place] = $0 })
     }
 
     /// iPad, regular width: the system's split view with three columns, as Notes, Reminders and Mail. The sidebar lists
     /// the places (`PadSidebar`); the list column holds the place's own stack with its pages (`placeStack`); the entry
-    /// column shows the open entry, on the Chat side the conversation (`padDetail`). Every column has the system's
+    /// column shows the open entry, on the place Chat the conversation (`padDetail`). Every column has the system's
     /// navigation bar: titles, back button, sidebar button and the pages' actions as toolbar items. The columns lie
     /// side by side (`.balanced`): a wide window shows all three, a narrower one (portrait, a smaller window) the list
     /// and the entry, the sidebar coming in on its button and going again once a place is chosen. The system's
@@ -242,7 +219,7 @@ struct NotesView: View {
         sizeClass != .compact && page == .chat
     }
 
-    /// iPad: the entry column. The open entry, else what the list column invites to; on the Chat side the conversation,
+    /// iPad: the entry column. The open entry, else what the list column invites to; on the place Chat the conversation,
     /// with an entry opened from it (a source of an answer) pushed over it.
     private var padDetail: some View {
         NavigationStack(path: padDetailPath) {
@@ -270,7 +247,7 @@ struct NotesView: View {
         }
     }
 
-    /// iPad, Chat side: an entry opened from the conversation is pushed over it; going back lets go of it.
+    /// iPad, the place Chat: an entry opened from the conversation is pushed over it; going back lets go of it.
     private var padDetailPath: Binding<[DetailRoute]> {
         Binding(
             get: { padShowsChat ? selection.map { [DetailRoute(id: $0)] } ?? [] : [] },
@@ -292,22 +269,19 @@ struct NotesView: View {
     private var usesSystemBars: Bool { sizeClass != .compact }
 
 
-    /// The places and the search as tabs, "+" in the middle: Today · Inbox · + · Bowls · Search. Each place has its own
+    /// The five places as tabs, "+" right of them: Today · Inbox · To-dos · Bowls · Search (+). Each place has its own
     /// stack, so it keeps where it was. "+" is no tab: it opens the Add sheet and the tab in front stays.
     private var tabs: some View {
-        // The system's tab bar is hidden: its five even slots left no room for a big "+" (owner revision 6). The
-        // app's own bar (`PlaceTabBar`) lies over the bottom, and the pages keep its height free (lists scroll under
-        // it). While choosing several the selection bar takes its place; with the keyboard up the pages lose the
-        // room, and the keyboard covers the bar.
+        // The system's tab bar is hidden: it gave a big "+" no room (owner revision 6). The app's own bar
+        // (`PlaceTabBar`) lies over the bottom, and the pages keep its height free (lists scroll under it). While
+        // choosing several the selection bar takes its place; with the keyboard up the pages lose the room, and the
+        // keyboard covers the bar.
         let layout = TabBarLayout(width: screenWidth)
         let showsBar = !isSelecting
         let room = showsBar && !keyboardShown ? max(0, layout.contentInset - bottomSafeArea) : 0
         let selected = place.tab
-        // Each tab is named after the side it shows (To-dos, Chat). The Inbox tab's badge counts what waits in the
-        // Inbox; on its To-dos side it has none (owner: no count on To-dos).
-        let sides = Dictionary(uniqueKeysWithValues: Place.tabs.map { ($0, shown(in: $0)) })
-        var badges: [Place: Int] = [.today: Places.todayCount(notes)]
-        if sides[.inbox] != .todos { badges[.inbox] = inboxCount }
+        // Today and the Inbox count what waits there; To-dos has no badge (owner).
+        let badges: [Place: Int] = [.today: Places.todayCount(notes), .inbox: inboxCount]
         return TabView(selection: Binding(get: { place.tab }, set: { chooseTab($0) })) {
             ForEach(Place.tabs, id: \.self) { shown in
                 // The app's own bowl is an image, not an SF Symbol (`Places.bowlsSymbol`).
@@ -317,7 +291,7 @@ struct NotesView: View {
                             .toolbar(.hidden, for: .tabBar)
                     }
                 } else {
-                    Tab(sides[shown, default: shown].tabTitle, systemImage: sides[shown, default: shown].tabSymbol, value: shown) {
+                    Tab(shown.tabTitle, systemImage: shown.tabSymbol, value: shown) {
                         placeStack(shown)
                             .toolbar(.hidden, for: .tabBar)
                     }
@@ -337,7 +311,7 @@ struct NotesView: View {
             // Counted from the screen's bottom edge; the keyboard covers the bar instead of lifting it.
             if showsBar {
                 PlaceTabBar(
-                    layout: layout, selection: selected, badges: badges, sides: sides,
+                    layout: layout, selection: selected, badges: badges,
                     onSelect: { chooseTab($0) },
                     onAdd: { tapAdd() },
                     onAddLongPress: { longPressAdd() }
@@ -359,13 +333,13 @@ struct NotesView: View {
         }
     }
 
-    /// A tab of the bar: its place comes to the front on the side it was left on (Inbox or To-dos, Search or Chat);
-    /// the one in front goes back to its start (as with the system's tab bar).
+    /// A tab of the bar: its place comes to the front where it was left; the one in front goes back to its start (as
+    /// with the system's tab bar: Search's tab takes the chat page off its stack).
     private func chooseTab(_ tab: Place) {
         if tab == place.tab {
             if !(paths[tab] ?? []).isEmpty { paths[tab] = [] }
         } else {
-            place = shown(in: tab)
+            place = tab
         }
     }
 
@@ -382,10 +356,10 @@ struct NotesView: View {
 
     /// Every page is a real page of the system's stack: it slides in, the swipe from the edge follows the finger,
     /// and what lies below keeps its scroll position.
-    /// `shown` is a phone's tab (its root is the side it shows) or an iPad's place.
+    /// `shown` is a phone's tab or an iPad's place.
     private func placeStack(_ shown: Place) -> some View {
         NavigationStack(path: pathBinding(shown)) {
-            listColumn(usesSystemBars ? shown.root : self.shown(in: shown).root)
+            listColumn(shown.root)
                 .navigationDestination(for: ListRoute.self) { route in
                     switch route {
                     case .page(let next):
@@ -422,12 +396,16 @@ struct NotesView: View {
         if routes != currentPath { paths[activeStack] = routes }
     }
 
-    /// Goes to a page: a place's own page brings it to the front at its start (on a phone its tab on that side: To-dos
-    /// the Inbox tab on To-dos, Chat the Search tab on Chat; on an iPad its row of the sidebar); any other page is
-    /// pushed onto the stack it belongs to (a bowl, a smart filter, Archive, Recently Deleted and Settings onto Bowls;
-    /// the Weekly Review onto Today; Settings onto Today when Today is in front, from its gear), or the stack is taken
-    /// back to it when it is on it already. On an iPad of regular width Settings opens as a sheet.
+    /// Goes to a page: a place's own page brings it to the front at its start (on a phone its tab, on an iPad its row
+    /// of the sidebar); any other page is pushed onto the stack it belongs to (a bowl, a smart filter, Archive and
+    /// Recently Deleted onto Bowls; the Weekly Review onto Today; Settings onto Search), or the stack is taken back to
+    /// it when it is on it already. On a phone Chat is such a page: it lies right on Search (`showChatPage`). On an
+    /// iPad of regular width Settings opens as a sheet.
     private func go(_ target: ListPage) {
+        if target == .chat, !usesSystemBars {
+            showChatPage()
+            return
+        }
         if let root = Place(root: target) {
             place = root
             paths[stackKey(root)] = []
@@ -442,6 +420,26 @@ struct NotesView: View {
         let owner = currentPath.contains(.page(target)) ? place : target.place
         place = owner
         push(target, on: owner)
+    }
+
+    /// Phone: the chat as a page right on Search (owner revision of 2026-11-27: no Chat tab, no Search | Chat
+    /// switch), from the chat button in Search's bar, "Ask Porridge: …", Ask About This Bowl, Go To All Chats, the chat
+    /// link, a widget or ⌘6. Back leaves it for Search from where it opened.
+    private func showChatPage() {
+        place = .search
+        paths[.search] = [.page(.chat)]
+        chatEntry = ChatSpot(chatNavigation)
+    }
+
+    /// iPad: a window made narrow on the place Chat shows Search with the chat on it; made wide again on the chat
+    /// page, the place Chat.
+    private func fitChatToWidth() {
+        if !usesSystemBars, place == .chat {
+            showChatPage()
+        } else if usesSystemBars, place == .search, let index = paths[.search]?.firstIndex(of: .page(.chat)) {
+            paths[.search] = Array(paths[.search, default: []][..<index])
+            place = .chat
+        }
     }
 
     private func push(_ target: ListPage, on owner: Place) {
@@ -470,7 +468,10 @@ struct NotesView: View {
         }
         .onAppear(perform: syncNoteRoute)
         .onChange(of: selection) { syncNoteRoute() }
-        .onChange(of: sizeClass) { syncNoteRoute() }
+        .onChange(of: sizeClass) {
+            fitChatToWidth()
+            syncNoteRoute()
+        }
         .onChange(of: currentPath) {
             // Swiped back from the note.
             if entriesOnStack, selection != nil, currentPath.last?.isPage != false { selection = nil }
@@ -482,8 +483,6 @@ struct NotesView: View {
             syncNoteRoute()
         }
         .onChange(of: place) { old, new in
-            // The phone's tabs remember their side: the Inbox tab comes back on To-dos, Search on Chat.
-            remember(new)
             let (oldKey, newKey) = (stackKey(old), stackKey(new))
             // A new note left empty in the tab that was left goes with it.
             if let draft, draft.modelContext == nil, paths[oldKey]?.last == .note(draft.id) { paths[oldKey]?.removeLast() }
@@ -782,13 +781,8 @@ struct NotesView: View {
                 .padding(.bottom, Look.headerGap)
 
                 // The room of empty views: from here (the head's lower edge) to the tab bar, bars or not.
-                VStack(spacing: 0) {
-                    // The switch of a tab with two places (Inbox | To-dos, Search | Chat): it stays while the side
-                    // below it changes.
-                    tabSwitcher(shown)
-                    pageContent(shown)
-                }
-                .emptyStateArea()
+                pageContent(shown)
+                    .emptyStateArea()
             }
             .background(Color.appBackground)
             .keepsTabBarRoom()
@@ -1033,40 +1027,8 @@ struct NotesView: View {
         }
     }
 
-    /// The switch on top of a phone's tab that shows two places (owner revision 13): the Inbox tab's "Inbox | To-dos"
-    /// and the Search tab's "Search | Chat". The sides carry no counts (owner: no number on the switch). An iPad of
-    /// regular width has the places side by side in its sidebar and no switch.
-    @ViewBuilder
-    private func tabSwitcher(_ shown: ListPage) -> some View {
-        switch shown {
-        case .inbox, .todos:
-            TabSwitcher(selection: Binding(get: { shown == .todos ? InboxSide.todos : .inbox }, set: { place = $0.place }), options: [
-                (value: InboxSide.inbox, title: String(localized: "Inbox")),
-                (value: InboxSide.todos, title: String(localized: "To-dos")),
-            ])
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
-            .emptyStateBar()
-            .accessibilityIdentifier("InboxSide")
-            // While choosing several the selection bar stands for the tab bar: the side stays.
-            .disabled(isSelecting)
-        case .search, .chat:
-            TabSwitcher(selection: Binding(get: { shown == .chat ? SearchSide.chat : .search }, set: { place = $0.place }), options: [
-                (value: SearchSide.search, title: String(localized: "Search")),
-                (value: SearchSide.chat, title: String(localized: "Chat")),
-            ])
-            .padding(.horizontal, 20)
-            .padding(.bottom, 10)
-            .emptyStateBar()
-            .accessibilityIdentifier("SearchSide")
-        default:
-            EmptyView()
-        }
-    }
-
-    /// The bowls with the smart filters and the Archive row (owner revision 13: no switch; the open to-dos are the
-    /// Inbox tab's To-dos side on a phone, a place of their own on an iPad). Archive and Recently Deleted are pages
-    /// pushed from here.
+    /// The bowls with the smart filters and the Archive row (owner revision 13: no switch; the open to-dos are a place
+    /// of their own). Archive and Recently Deleted are pages pushed from here.
     private var bowlsList: some View {
         BowlsPlace(
             notes: notes, projects: projects, order: bowlOrder,
@@ -1130,17 +1092,19 @@ struct NotesView: View {
         recentSearches = SearchAsk.RecentSearches.all()
     }
 
-    /// ✦ AI › Ask About This Bowl on an entry, or the bowl's ⋯: the Search tab opens on Chat with the chat about the bowl.
+    /// ✦ AI › Ask About This Bowl on an entry, or the bowl's ⋯: the chat about the bowl (on a phone the chat page on
+    /// Search's stack).
     private func askAbout(_ bowl: String) {
         selection = nil
         chatNavigation.open(from: bowl, threads: chatThreads)
         go(.chat)
     }
 
-    /// "Ask Porridge: …" in the search: the tab switches to its Chat side, a new chat about the search's scope opens
-    /// and the question is asked there. Asking is always this choice; typing never starts a chat.
+    /// "Ask Porridge: …" in the search: the chat page is pushed onto Search's stack (iPad: the place Chat), a new chat
+    /// about the search's scope opens and the question is asked there. Asking is always this choice; typing never
+    /// starts a chat.
     private func handOver(_ question: String) {
-        // A question is kept as a chat (the Chat side's Recent Chats), not as a recent search.
+        // A question is kept as a chat (the chat's Recent Chats), not as a recent search.
         dismissKeyboard()
         selection = nil
         let thread = ChatService.startChat(about: searchScope, in: context)
@@ -1176,9 +1140,8 @@ struct NotesView: View {
         }
     }
 
-    /// Every open to-do: the place To-dos (owner revision 13), on a phone the Inbox tab on its To-dos side (owner
-    /// revision 10 had them on the Bowls tab). Search's Go To, the hint about overdue to-dos, the quick action and the
-    /// widgets come here.
+    /// Every open to-do: the place To-dos (owner revision 13; on a phone its own tab since the owner revision of
+    /// 2026-11-27). Search's Go To, the hint about overdue to-dos, the quick action and the widgets come here.
     private func goToTodos() {
         go(.todos)
     }
@@ -1397,8 +1360,8 @@ struct NotesView: View {
 
     // MARK: - The bar
 
-    /// The actions of the one-row bar of each page (iOS), "+" last: what does not fit the row is the first row of
-    /// the content (the Inbox tab's Inbox | To-dos, a bowl's sharing line) or in a menu (a bowl's ⋯).
+    /// The actions of the one-row bar of each page (iOS): what does not fit the row is the first row of the content (a
+    /// bowl's sharing line) or in a menu (a bowl's ⋯).
     @ViewBuilder
     private func listActions(_ shown: ListPage) -> some View {
         switch shown {
@@ -1506,7 +1469,8 @@ struct NotesView: View {
                 .help("Save as Smart Filter")
                 .accessibilityIdentifier("SaveAsSmartFilter")
             }
-            // The gear: Settings, pushed onto Search's own stack.
+            // The chat (a page pushed onto Search's stack) and the gear (Settings, pushed there too).
+            chatButton
             settingsButton
         case .smartFilter(let id):
             if let filter = SmartFilterStore.shared.filter(id) {
@@ -1541,7 +1505,10 @@ struct NotesView: View {
                 if usesSystemBars { Task { searchFieldFocused = true } }
             },
             showPlace: { shown in
-                if place != shown {
+                if shown == .chat, !usesSystemBars {
+                    // Phone: Chat is the page on Search's stack, no tab of its own.
+                    go(.chat)
+                } else if place != shown {
                     place = shown
                 } else if shown == .today, todayDay != nil {
                     // ⌘1 on another day: back to today (in a narrow window "Today" is not in the bar).
@@ -1646,6 +1613,21 @@ struct NotesView: View {
         .help("Weekly Review")
         .accessibilityLabel("Weekly Review")
         .accessibilityIdentifier("TodayWeeklyReview")
+    }
+
+    /// Phone: Chat in Search's bar, beside the gear (owner revision of 2026-11-27, as the Weekly Review in Today's): the
+    /// chat page pushed onto Search's stack, with the back pill to Search. On an iPad of regular width the sidebar has
+    /// the place Chat.
+    @ViewBuilder
+    private var chatButton: some View {
+        if sizeClass == .compact {
+            Button { go(.chat) } label: {
+                Label("Chat", systemImage: Places.chatSymbol)
+            }
+            .help("Chat")
+            .accessibilityLabel("Chat")
+            .accessibilityIdentifier("PlaceChat")
+        }
     }
 
     /// The gear: Settings (Search's bar). On an iPad of regular width the sidebar has it.
@@ -1810,7 +1792,6 @@ struct NotesView: View {
         case .bowls: "Bowls"
         case .project: project(on: shown)?.name ?? "Bowl"
         case .inbox: "Inbox"
-        // The phone's Inbox tab on its To-dos side is named after it (the tab says "To-dos" too), as Chat.
         case .todos: "To-dos"
         case .today: todayDay.map { TodayDay.title($0) } ?? "Today"
         case .smartFilter(let id): SmartFilterStore.shared.filter(id)?.name ?? "Smart Filter"
@@ -1825,7 +1806,7 @@ struct NotesView: View {
         }
     }
 
-    /// The head on the Chat side: "Chat" at the chat's start and in an open conversation (its question is the first
+    /// The head of the chat page: "Chat" at the chat's start and in an open conversation (its question is the first
     /// bubble right below, the chat's title would only repeat it); on a phone All Chats is a page of its own. The iPad's
     /// list column always lists the chats ("Chat"), the conversation has the entry column with its own title.
     private var chatPageTitle: String {
@@ -1845,14 +1826,16 @@ struct NotesView: View {
         }
     }
 
-    /// The back pill of the bar: on every page above the place's own.
-    /// On the Chat side an open conversation and All Chats have one too: back to All Chats when the conversation was
-    /// opened from it, else to the chat's start.
+    /// The back pill of the bar: on every page above the place's own, the phone's chat page included.
+    /// On the chat page it steps back inside the chat first (to All Chats when the conversation was opened from it,
+    /// else to the chat's start), and leaves the page for Search from where the page opened (`chatEntry`): from the
+    /// conversation "Ask Porridge: …" asked in, from All Chats when Go To opened it, from the chat's start.
     private func barBack(_ shown: ListPage) -> (() -> Void)? {
-        if shown == .chat, chatNavigation.openID != nil || chatNavigation.showsList {
+        if shown == .chat, chatNavigation.openID != nil || chatNavigation.showsList,
+           usesSystemBars || ChatSpot(chatNavigation) != chatEntry {
             return { withAnimation(.snappy) { chatNavigation.back() } }
         }
-        guard Place(root: shown) == nil else { return nil }
+        guard Place(root: shown) == nil || (shown == .chat && !usesSystemBars) else { return nil }
         return { if !currentPath.isEmpty { paths[activeStack]?.removeLast() } }
     }
 
@@ -2281,7 +2264,7 @@ extension View {
     }
 }
 
-/// iPad: an entry pushed over the conversation in the entry column (Chat side).
+/// iPad: an entry pushed over the conversation in the entry column (the place Chat).
 struct DetailRoute: Hashable {
     let id: UUID
 }
@@ -2300,22 +2283,19 @@ enum ListRoute: Hashable {
 
 /// The places (owner revision 13: places per platform), the one state both layouts are drawn from. An iPad of regular
 /// width lists all six in its sidebar, each with a stack of its own: Today · Inbox · To-dos · Bowls · Search · Chat. A
-/// phone (and an iPad window of compact width) has room for four tabs (Today · Inbox · + · Bowls · Search, `TabSlot`):
-/// To-dos is the Inbox tab on its To-dos side, Chat the Search tab on its Chat side (`tab`, `InboxSide`, `SearchSide`).
-/// So a window made narrow on To-dos shows the Inbox tab on To-dos, and made wide again the sidebar's To-dos.
+/// phone (and an iPad window of compact width) has five tabs, one page each (owner revision of 2026-11-27: no
+/// switches): Today · Inbox · To-dos · Bowls · Search, and "+" right of them, which is no tab. Chat is a page pushed
+/// onto Search's stack from the chat button in its bar (`tab`). So a window made narrow on Chat shows Search with
+/// the chat page on it, and made wide again the sidebar's Chat.
 enum Place: String, CaseIterable {
     case today, inbox, todos, bowls, search, chat
 
-    /// The phone's tabs, from left to right ("+" between Inbox and Bowls is no tab).
-    static let tabs: [Place] = [.today, .inbox, .bowls, .search]
+    /// The phone's tabs, from left to right ("+" right of them is no tab).
+    static let tabs: [Place] = [.today, .inbox, .todos, .bowls, .search]
 
-    /// The phone's tab that shows the place: To-dos is a side of the Inbox, Chat a side of Search.
+    /// The phone's tab that shows the place: Chat is a page of Search's stack, every other place its own tab.
     var tab: Place {
-        switch self {
-        case .todos: .inbox
-        case .chat: .search
-        default: self
-        }
+        self == .chat ? .search : self
     }
 
     /// The page at the start of the place's stack.
@@ -2337,34 +2317,20 @@ enum Place: String, CaseIterable {
     }
 }
 
-/// A slot of the phone's tab bar: a place, or "+" in the middle, which is no tab (it opens the Add sheet).
-enum TabSlot: Hashable {
-    case place(Place)
-    case add
+/// Phone: where the chat page is (`ChatNavigation`): the conversation open and whether All Chats shows. The back pill
+/// leaves the page from where it opened (`NotesView.chatEntry`).
+struct ChatSpot: Equatable {
+    var openID: UUID?
+    var showsList = false
 
-    /// The tab bar from left to right: Today · Inbox · + · Bowls · Search.
-    static let bar: [TabSlot] = [.place(.today), .place(.inbox), .add, .place(.bowls), .place(.search)]
-}
+    init() {}
 
-/// The two sides of the Search tab (phone), switched at its top; the last one chosen is kept on this device. An iPad
-/// of regular width has Search and Chat as places of their own.
-enum SearchSide: String, CaseIterable {
-    case search, chat
-
-    static let key = "searchSide"
-
-    /// The place the side shows.
-    var place: Place { self == .chat ? .chat : .search }
-}
-
-/// The two sides of the Inbox tab (phone, owner revision 13; before, the Bowls tab's Bowls · To-dos): what is in no
-/// bowl, and every open to-do. Not kept: every launch starts on Inbox. An iPad of regular width has To-dos as a place
-/// of its own.
-enum InboxSide: String, CaseIterable {
-    case inbox, todos
-
-    /// The place the side shows.
-    var place: Place { self == .todos ? .todos : .inbox }
+    @MainActor
+    init(_ navigation: ChatNavigation) {
+        // All Chats is one spot, whichever chat was open before it.
+        showsList = navigation.showsList
+        openID = showsList ? nil : navigation.openID
+    }
 }
 
 /// What the list column shows.
@@ -2373,19 +2339,19 @@ enum ListPage: Hashable {
     case today
     /// The inbox: what is new or in no bowl. A place.
     case inbox
-    /// Every open to-do (`OpenTodosList`): a place on an iPad, the Inbox tab's To-dos side on a phone (`InboxSide`).
+    /// Every open to-do (`OpenTodosList`). A place.
     case todos
     /// Every bowl, the smart filters and the Archive row (`BowlsPlace`). A place.
     case bowls
     /// Search & Ask: the search through everything, the places, smart filters and bowls to go to, and "Ask
-    /// Porridge: …", which hands the question over to the chat. The last tab.
+    /// Porridge: …", which hands the question over to the chat. The last tab; its bar has Chat and the gear.
     case search
     /// One project with everything in it.
     case project(UUID)
     /// A saved search (`SmartFilter`): the entries that fit it, wherever they are.
     case smartFilter(UUID)
-    /// The chat with the notes: a place on an iPad, the Search tab's Chat side on a phone (`SearchSide`), also reached
-    /// by Ask About This Bowl and the search's "Ask Porridge: …".
+    /// The chat with the notes: a place on an iPad, on a phone a page pushed onto Search's stack (the chat button in
+    /// its bar), also reached by Ask About This Bowl and the search's "Ask Porridge: …".
     case chat
     /// The archived bowls, pushed onto the Bowls stack from the Archive row.
     case archive

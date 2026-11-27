@@ -160,12 +160,12 @@ final class NotesFlowTests: XCTestCase {
         return count
     }
 
-    /// The three places and the search are tabs with "+" in the middle; neither Today nor Bowls has the gear, the Inbox no switch, Bowls
-    /// switches to To-dos, ends in Smart Filters and the Archive row and has the trash pill (both open pages, also
-    /// when empty); the Search tab switches to Chat.
+    /// The places and the search are five tabs with "+" right of them; neither Today nor Bowls has the gear, the Inbox
+    /// no switch, To-dos is a tab, Bowls ends in Smart Filters and the Archive row and has the trash pill (both open
+    /// pages, also when empty); Search's chat button opens the chat page.
     func testThreePlacesAsTabs() throws {
         let app = launchApp()
-        for tab in ["Today", "Inbox", "Add", "Bowls", "Search"] {
+        for tab in ["Today", "Inbox", "To-dos", "Bowls", "Search", "Add"] {
             XCTAssertTrue(app.tab(tab).waitForExistence(timeout: 30), "tab \(tab) missing")
         }
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
@@ -176,11 +176,10 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["TodayOpenTodos"].exists, "Open To-dos still hangs at the end of Today")
         app.openTab("Inbox")
         XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "Inbox has no Select")
-        // The open to-dos are the To-dos side of the Inbox tab (owner revision 13).
+        // The open to-dos are a tab of their own (owner revision of 2026-11-27; before, the Inbox tab's To-dos side).
         app.openTodos()
-        XCTAssertTrue(app.tab("Inbox").waitForExistence(timeout: 5) && app.tab("Inbox").isSelected, "the To-dos side left the Inbox")
-        XCTAssertFalse(app.buttons["TodosAdd"].exists, "the To-dos side still has its own New To-do")
-        app.inboxSide("Inbox")
+        XCTAssertTrue(app.tab("To-dos").waitForExistence(timeout: 5) && app.tab("To-dos").isSelected, "To-dos is not chosen")
+        XCTAssertFalse(app.buttons["TodosAdd"].exists, "To-dos still has its own New To-do")
         app.openTab("Bowls")
         XCTAssertTrue(app.buttons["BowlSort"].waitForExistence(timeout: 5), "Bowls has no sort menu")
         XCTAssertFalse(app.segmentedControls["BowlsSide"].exists, "Bowls still has a switch")
@@ -196,11 +195,10 @@ final class NotesFlowTests: XCTestCase {
         app.goBack()
         XCTAssertTrue(app.buttons["BowlSort"].waitForExistence(timeout: 5), "Sort did not come back in Bowls")
         app.openTab("Search")
-        app.searchSide("Search")
         XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 5), "the search tab has no field")
-        app.searchSide("Chat")
-        XCTAssertTrue(app.buttons["Chat About"].waitForExistence(timeout: 5), "the Chat side shows no chat")
-        app.searchSide("Search")
+        app.openChat()
+        XCTAssertTrue(app.buttons["Chat About"].waitForExistence(timeout: 5), "the chat page shows no chat")
+        app.openTab("Search")
     }
 
     /// "+" in a bowl: the Add sheet puts new things into that bowl ("Into:"); its ⋯ holds the bowl's management.
