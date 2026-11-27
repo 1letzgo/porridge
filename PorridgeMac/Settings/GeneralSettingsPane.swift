@@ -1,7 +1,7 @@
 import AppKit
 
-/// General, in the sections of the iPhone's: You (the summaries name the user), Sync (iCloud), Reminders (to-dos in
-/// Apple's Reminders), Bowls (their order), Note Templates, Hints, Export and About (the version, the
+/// General, in the sections of the iPhone's: You (the summaries name the user), Sync (iCloud), Reminders (a one-time
+/// import of open reminders into the Inbox), Bowls (their order), Note Templates, Hints, Export and About (the version, the
 /// acknowledgements). Switching sync takes effect at the next launch; updates come through TestFlight.
 final class GeneralSettingsPane: SettingsPane {
     private lazy var nameField = SettingsTextField(placeholder: "Your Name") { name in
@@ -11,21 +11,10 @@ final class GeneralSettingsPane: SettingsPane {
     private lazy var iCloudSync = SettingsCheckbox("iCloud Sync") { [weak self] on in
         self?.syncTapped(on ? .iCloud : .off)
     }
-    /// To-dos in Apple's Reminders (`ReminderSync`), on this Mac, with how the last run went.
-    private lazy var reminders = SettingsCheckbox("Sync To-dos with Reminders") { [weak self] on in
-        Task { @MainActor in
-            await ReminderSync.shared.setEnabled(on)
-            self?.render()
-        }
-    }
+    /// "Import from Reminders" (`ReminderImporter`): open reminders Porridge does not have become to-dos in the Inbox,
+    /// once; under it how the last run went, the progress, or why it cannot run.
+    private lazy var importReminders = NSButton.push("Import") { [weak self] in self?.importTapped() }
     private var reminderStatus: (row: NSGridRow, label: NSTextField)?
-    private var resumeRow: NSGridRow?
-    private var reviewRow: NSGridRow?
-    private var localOnlyRow: NSGridRow?
-    /// The lists of Reminders with what each is to Porridge, each with its switch.
-    private let reminderLists = NSStackView.vertical([], spacing: 6)
-    private var reminderListRows: [NSGridRow] = []
-    private var shownListRows: [ReminderListRow] = []
     /// Sort Bowls By: the order of the sidebar's bowls and the Bowls place (the iPhone has the same setting).
     private lazy var bowlOrder = SettingsPopUp { index in
         guard HomeList.BowlOrder.allCases.indices.contains(index) else { return }
@@ -48,13 +37,8 @@ final class GeneralSettingsPane: SettingsPane {
         form.row("", iCloudSync)
 
         form.section("Reminders")
-        form.row("", reminders)
+        form.row("Import from Reminders", importReminders)
         reminderStatus = form.note()
-        resumeRow = form.row("", NSButton.push("Resume") { ReminderSync.shared.resume() })
-        reviewRow = form.row("", NSButton.push("Review…") { ReminderSync.shared.reviewImport() })
-        localOnlyRow = form.note(ReminderSync.localOnlyNote).row
-        reminderListRows.append(form.row("Lists", reminderLists, top: true))
-        reminderListRows.append(form.note("A list switched off stays in Reminders: nothing of it comes into Porridge, and a bowl's to-dos no longer go there.").row)
 
         form.section("Bowls")
         form.row("Sort Bowls By", bowlOrder)
@@ -87,35 +71,29 @@ final class GeneralSettingsPane: SettingsPane {
     override func render() {
         nameField.show(UserDefaults.standard.string(forKey: AppSettings.myNameKey) ?? "")
         iCloudSync.isOn = SyncMode.chosen == .iCloud
-        let sync = ReminderSync.shared
-        reminders.isOn = sync.isEnabled
-        reminders.isEnabled = sync.status != .unavailable
-        let line = sync.statusLine()
-        let hidden = (
-            status: line == nil, resume: !sync.canResume, review: !sync.isImportPending,
-            localOnly: !(sync.isEnabled && SyncMode.chosen != .iCloud), lists: !(sync.isEnabled && !sync.listRows.isEmpty)
-        )
-        var changed = reminderStatus?.row.isHidden != hidden.status || resumeRow?.isHidden != hidden.resume
-            || reviewRow?.isHidden != hidden.review || localOnlyRow?.isHidden != hidden.localOnly
-            || reminderListRows.first?.isHidden != hidden.lists
+        let importer = ReminderImporter.shared
+        importReminders.isEnabled = importer.canImport
+        let line = importer.statusLine
+        let changed = reminderStatus?.row.isHidden != (line == nil) || reminderStatus?.label.stringValue != (line ?? "")
         reminderStatus?.label.stringValue = line ?? ""
-        reminderStatus?.row.isHidden = hidden.status
-        resumeRow?.isHidden = hidden.resume
-        reviewRow?.isHidden = hidden.review
-        localOnlyRow?.isHidden = hidden.localOnly
-        reminderListRows.forEach { $0.isHidden = hidden.lists }
-        if sync.listRows != shownListRows {
-            shownListRows = sync.listRows
-            reminderLists.setViews(sync.listRows.map { row in
-                let box = SettingsCheckbox("\(row.title) · \(row.detail)") { on in ReminderSync.shared.setList(row, on: on) }
-                box.isOn = row.isOn
-                return box
-            }, in: .top)
-            changed = true
-        }
+        reminderStatus?.label.textColor = importer.statusIsError ? .brandDangerText : .secondaryLabelColor
+        reminderStatus?.row.isHidden = line == nil
         if changed { contentChanged() }
         dailyHint.isOn = DailyHint.isEnabled
         bowlOrder.set(HomeList.BowlOrder.allCases.map(\.title), selected: HomeList.BowlOrder.allCases.firstIndex(of: HomeList.bowlOrder))
+    }
+
+    /// "Import": runs at once, or after "Import N Reminders?" when there are many.
+    private func importTapped() {
+        Task { @MainActor [weak self] in
+            guard case .confirm(let count) = await ReminderImporter.shared.prepare() else { return }
+            Alerts.confirm(
+                ReminderImporter.confirmTitle(count), message: ReminderImporter.confirmMessage, action: String(localized: "Import"),
+                isDestructive: false, in: self?.view.window
+            ) {
+                Task { await ReminderImporter.shared.confirm() }
+            }
+        }
     }
 
     /// Asks before switching sync; the checkbox shows the stored mode until the user confirms.

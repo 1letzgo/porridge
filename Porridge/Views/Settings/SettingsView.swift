@@ -474,42 +474,42 @@ private struct SyncCard: View {
     }
 }
 
-/// To-dos in Apple's Reminders (`ReminderSync`), on this device: the switch, how the last run went (with "Resume"
-/// after a pause, "Review" while the first import waits), a word when iCloud Sync is off, and the lists with what
-/// each is to Porridge (a bowl's, the Inbox's, one left out), each with its switch.
+/// "Import from Reminders" (`ReminderImporter`): one press brings the open reminders Porridge does not have into the
+/// Inbox as to-dos, once; under it how the last run went (or the progress, or why it cannot run). Many ask first.
 private struct RemindersCard: View {
-    @AppStorage(SyncMode.key) private var mode: SyncMode = .iCloud
-    private let sync = ReminderSync.shared
+    private let importer = ReminderImporter.shared
+    /// "Import N Reminders?" is up.
+    @State private var asking: Int?
 
     var body: some View {
         SettingsCard(title: "Reminders") {
-            SettingsToggle("Sync To-dos with Reminders", isOn: Binding(get: { sync.isEnabled }, set: { on in Task { await sync.setEnabled(on) } }))
-                .disabled(sync.status == .unavailable)
-            // How the last run went, right under the switch; what to do next as a normal pill.
-            if let line = sync.statusLine() {
-                SettingsFootnote(line)
-            }
-            if sync.canResume || sync.isImportPending {
-                HStack(spacing: 10) {
-                    if sync.canResume {
-                        Button("Resume") { sync.resume() }
+            SettingsActionRow(title: "Import from Reminders", subtitle: "Open reminders become to-dos in the Inbox") {
+                Button {
+                    Task {
+                        if case .confirm(let count) = await importer.prepare() { asking = count }
                     }
-                    if sync.isImportPending {
-                        Button("Review") { sync.reviewImport() }
+                } label: {
+                    if importer.isRunning {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Text("Import")
                     }
                 }
-                .buttonStyle(PillButtonStyle())
+                .disabled(!importer.canImport)
             }
-            if sync.isEnabled, mode != .iCloud {
-                SettingsFootnote(ReminderSync.localOnlyNote)
+            if let line = importer.statusLine {
+                SettingsFootnote(line, isError: importer.statusIsError)
             }
-            if sync.isEnabled, !sync.listRows.isEmpty {
-                ForEach(sync.listRows) { row in
-                    CardDivider()
-                    SettingsToggle(row.title, subtitle: row.detail, isOn: Binding(get: { row.isOn }, set: { sync.setList(row, on: $0) }))
-                }
-                SettingsFootnote("A list switched off stays in Reminders: nothing of it comes into Porridge, and a bowl's to-dos no longer go there.")
-            }
+        }
+        .alert(
+            ReminderImporter.confirmTitle(asking ?? 0),
+            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
+            presenting: asking
+        ) { _ in
+            Button("Cancel", role: .cancel) { importer.cancel() }
+            Button("Import") { Task { await importer.confirm() } }
+        } message: { _ in
+            Text(ReminderImporter.confirmMessage)
         }
     }
 }

@@ -97,7 +97,6 @@ enum BowlMaking {
             let bowls = (try? context.fetch(FetchDescriptor<NoteFolder>())) ?? []
             if !stillUsed, let bowl = bowls.first(where: { $0.id == change.bowlID }) {
                 context.delete(bowl)
-                ReminderLists.shared.bowlWasDeleted(key)
             }
         }
         try? context.save()

@@ -346,11 +346,6 @@ enum DebugDriver {
             case "add-model": AddModelSheetController {}
             case "acknowledgements": AcknowledgementsSheetController()
             case "export": ExportSheetController(run: ExportRun(scope: .everything, title: String(localized: "Export Everything")))
-            case "reminder-import": ReminderImportSheetController(preview: ReminderImportPreview(entries: [
-                .init(listID: "debug-1", title: "Reminders", kind: .inbox, openCount: 12),
-                .init(listID: "debug-2", title: "Garden", kind: .newBowl, openCount: 5),
-                .init(listID: "debug-3", title: "Work", kind: .newBowl, openCount: 20),
-            ]))
             default:
                 if argument.hasPrefix("add-model-"), let provider = AIProvider.allCases.first(where: { "add-model-\($0.rawValue)" == argument }) {
                     AddModelSheetController.debugProvider(provider)

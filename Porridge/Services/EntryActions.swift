@@ -311,7 +311,6 @@ enum EntryActions {
                 let used = ((try? context.fetch(FetchDescriptor<Note>())) ?? []).contains { $0.projectIDs.contains(key) }
                 if !used {
                     context.delete(bowl)
-                    ReminderLists.shared.bowlWasDeleted(key)
                 }
             }
         }

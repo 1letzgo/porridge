@@ -69,6 +69,6 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Porridge records meetings and notes with the microphone and transcribes them on your Mac. For dictation it listens while you hold the shortcut.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>When you turn on Sync To-dos with Reminders in Settings, Porridge writes your to-dos into Reminders, one list for each bowl, and keeps them up to date. It does not touch your other reminders.</string>
+	<string>Porridge reads your reminders only when you choose Import from Reminders in Settings, to bring the open ones into your Inbox as to-dos once. It never changes your reminders.</string>
 </dict>
 </plist>

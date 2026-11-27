@@ -1,188 +1,191 @@
 import Foundation
+import Observation
 import SwiftData
 
-// MARK: - What the first import would bring
+// MARK: - The reminders imported before
 
-/// What a first import from Reminders would bring (shown before it, once per device: "Bring Reminders into Porridge?").
-struct ReminderImportPreview: Equatable {
-    struct Entry: Equatable, Identifiable {
-        enum Kind: Equatable {
-            /// The default list: its reminders go to the Inbox.
-            case inbox
-            /// The list of a bowl that is there.
-            case bowl(key: String, name: String)
-            /// A list that becomes a bowl.
-            case newBowl
-        }
+/// The reminders the import has made to-dos of (their `calendarItemExternalIdentifier`, or the local identifier while
+/// there is none), so that one whose to-do was deleted in Porridge does not come back with the next import, on this
+/// device or another. Kept in iCloud key-value storage (key `remindersImported`, with a copy in this device's settings)
+/// and merged with what other devices wrote; at most `limit` identifiers, the oldest go first. Test runs keep it in
+/// memory only, never in the real storage.
+@MainActor
+final class ImportedReminders {
+    static let shared = ImportedReminders(
+        defaults: ReminderImporter.isHardDisabled ? nil : .standard,
+        cloud: ReminderImporter.isHardDisabled ? nil : .default
+    )
+    static let storageKey = "remindersImported"
+    /// About 45 bytes each: some 90 KB of the 1 MB of key-value storage at most.
+    static let limit = 2000
 
-        /// The list (`calendarIdentifier`).
-        var listID: String
-        var title: String
-        var kind: Kind
-        /// Open reminders in it that no to-do has yet.
-        var openCount: Int
+    private(set) var ids: [String] = []
+    private var lookup: Set<String> = []
 
-        var id: String { listID }
-    }
+    private let defaults: UserDefaults?
+    private let cloud: NSUbiquitousKeyValueStore?
+    private var observer: NSObjectProtocol?
 
-    var entries: [Entry]
-
-    /// "Creates 4 bowls from your lists and adds 37 open reminders as to-dos. 12 of them go to the Inbox." for the
-    /// lists chosen.
-    func summary(selected: Set<String>) -> String {
-        let chosen = entries.filter { selected.contains($0.listID) }
-        let bowls = chosen.filter { $0.kind == .newBowl }.count
-        let todos = chosen.reduce(0) { $0 + $1.openCount }
-        let inbox = chosen.filter { $0.kind == .inbox }.reduce(0) { $0 + $1.openCount }
-        guard !chosen.isEmpty else { return String(localized: "Nothing is brought in. Your to-dos still go into Reminders.") }
-        let reminderWords = todos == 1 ? String(localized: "1 open reminder") : String(localized: "\(todos) open reminders")
-        var line: String
-        if bowls > 0 {
-            let bowlWords = bowls == 1 ? String(localized: "1 bowl") : String(localized: "\(bowls) bowls")
-            line = todos > 0
-                ? String(localized: "Creates \(bowlWords) from your lists and adds \(reminderWords) as to-dos.")
-                : String(localized: "Creates \(bowlWords) from your lists.")
-        } else {
-            line = todos > 0 ? String(localized: "Adds \(reminderWords) as to-dos.") : String(localized: "Nothing to add yet.")
-        }
-        if inbox > 0 {
-            line += " " + (inbox == todos
-                ? String(localized: "They go to the Inbox.")
-                : inbox == 1 ? String(localized: "1 of them goes to the Inbox.") : String(localized: "\(inbox) of them go to the Inbox."))
-        }
-        return line
-    }
-
-    /// The line under a list's switch: "12 open reminders · Inbox", "New bowl · 3 open reminders".
-    static func detail(_ entry: Entry) -> String {
-        let count = entry.openCount == 1 ? String(localized: "1 open reminder") : String(localized: "\(entry.openCount) open reminders")
-        switch entry.kind {
-        case .inbox: return String(localized: "To the Inbox") + " · " + count
-        case .bowl(_, let name): return String(localized: "Into the bowl “\(name)”") + " · " + count
-        case .newBowl: return String(localized: "New bowl") + " · " + count
+    init(defaults: UserDefaults? = nil, cloud: NSUbiquitousKeyValueStore? = nil) {
+        self.defaults = defaults
+        self.cloud = cloud
+        set(Self.decode(defaults?.array(forKey: Self.storageKey)))
+        if let cloud {
+            observer = NotificationCenter.default.addObserver(
+                forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: cloud, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.followCloud() }
+            }
+            cloud.synchronize()
+            followCloud()
         }
     }
-}
 
-/// A list in Settings › Reminders › Lists: what it is to Porridge, with its switch.
-struct ReminderListRow: Equatable, Identifiable {
-    enum Target: Equatable {
-        /// The default list (the Inbox).
-        case inbox
-        /// A bowl's list.
-        case bowl(String)
-        /// A list that is no bowl (by its title).
-        case list(String)
+    func contains(_ id: String) -> Bool { lookup.contains(id) }
+
+    /// Adds identifiers (after the ones known).
+    func remember(_ new: [String]) {
+        let merged = Self.merged(ids, new)
+        guard merged != ids else { return }
+        set(merged)
+        save()
     }
 
-    /// The list (`calendarIdentifier`).
-    var id: String
-    var title: String
-    /// "Inbox", "Bowl “Work”", "Becomes a bowl", "Not synced".
-    var detail: String
-    var isOn: Bool
-    var target: Target
+    /// Takes on another device's list (what `followCloud` does; tests hand it over themselves).
+    func receive(_ other: [String]) {
+        remember(other)
+    }
+
+    /// `a`, then what only `b` has; the newest `limit`.
+    static func merged(_ a: [String], _ b: [String]) -> [String] {
+        var seen = Set(a)
+        var all = a
+        for id in b where !id.isEmpty && !seen.contains(id) {
+            seen.insert(id)
+            all.append(id)
+        }
+        return all.count > limit ? Array(all.suffix(limit)) : all
+    }
+
+    private func set(_ list: [String]) {
+        ids = list
+        lookup = Set(list)
+    }
+
+    private static func decode(_ value: [Any]?) -> [String] {
+        (value ?? []).compactMap { $0 as? String }
+    }
+
+    private func save() {
+        defaults?.set(ids, forKey: Self.storageKey)
+        cloud?.set(ids, forKey: Self.storageKey)
+    }
+
+    private func followCloud() {
+        receive(Self.decode(cloud?.array(forKey: Self.storageKey)))
+    }
 }
 
 // MARK: - The mark of an imported to-do
 
 extension Note {
     /// The reminder an imported to-do was made from (its `calendarItemExternalIdentifier`), kept in
-    /// `todoSuggestionsRaw` under `@fromReminder` (no field of its own). Two devices that made a to-do of the same
-    /// reminder at once find each other's by it (`ReminderPull.duplicates`).
+    /// `todoSuggestionsRaw` under `@fromReminder` (no field of its own). The import skips a reminder an entry names.
     var fromReminder: String? {
         get {
-            guard let raw = todoSuggestionsRaw, raw.contains(ReminderPull.fromKey) else { return nil }
-            return TodoSuggestions.states(raw)[ReminderPull.fromKey]
+            guard let raw = todoSuggestionsRaw, raw.contains(ReminderImport.fromKey) else { return nil }
+            return TodoSuggestions.states(raw)[ReminderImport.fromKey]
         }
         set {
             guard fromReminder != newValue else { return }
             let wasNil = todoSuggestionsRaw == nil
             var all = TodoSuggestions.states(todoSuggestionsRaw)
-            all[ReminderPull.fromKey] = newValue
-            // No summary suggestions count as offered (as `reminderLink`).
+            all[ReminderImport.fromKey] = newValue
+            // No summary suggestions count as offered.
             if newValue != nil, wasNil { all[InboxSnooze.unofferedKey] = "1" }
             todoSuggestionsRaw = all.isEmpty ? nil : TodoSuggestions.encode(all)
         }
     }
 }
 
-// MARK: - Into Porridge
+// MARK: - One import
 
-/// The way back: what changed in Reminders taken into a to-do (through the same calls as an edit in the app), and new
-/// reminders made into to-dos.
+/// One import from Reminders (the button in Settings › General): every open reminder of every list that Porridge does
+/// not have yet becomes a to-do in the Inbox. Reads Reminders only, never writes into it.
 @MainActor
-enum ReminderPull {
+final class ReminderImport {
     nonisolated static let fromKey = "@fromReminder"
+    /// To-dos made between two saves (and a look at the screen).
+    static let batch = 50
 
-    /// Takes what changed in Reminders into the to-do. Order: title, text (or the ticks), due day, done (done ticks
-    /// every subtask; a repeating to-do moves on, but only when the reminder ticked is the round it is on now), bowl.
-    /// `reminderDue`: the due day the reminder has now.
-    static func apply(_ change: ReminderSyncPlan.PorridgeChange, reminderDue: String?, to note: Note, in context: ModelContext, now: Date = Date()) {
-        if change.title != nil || change.text != nil || change.ticks != nil { splitTitle(note) }
-        var edited = false
-        if let title = change.title {
-            let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmed.isEmpty, note.title != trimmed {
-                note.title = trimmed
-                note.titleIsCustom = true
-                edited = true
-            }
+    let store: ReminderStore
+    let memory: ImportedReminders
+
+    init(store: ReminderStore, memory: ImportedReminders) {
+        self.store = store
+        self.memory = memory
+    }
+
+    /// The reminders Porridge has: those an entry names (`@reminder` of the former sync or `@fromReminder` of an
+    /// import, done, in a bowl or in Recently Deleted alike) and those imported before (`ImportedReminders`).
+    static func known(notes: [Note], memory: ImportedReminders) -> (Set<String>) -> Bool {
+        var named = Set<String>()
+        for note in notes {
+            if let link = note.reminderLink, !link.isEmpty { named.insert(link) }
+            if let from = note.fromReminder, !from.isEmpty { named.insert(from) }
         }
-        if let text = change.text, note.text != text {
-            note.text = text
-            edited = true
-        } else if let ticks = change.ticks {
-            let merged = Todos.mergeTicks(base: ticks.base, winner: note.text, loser: ticks.theirs)
-            if merged != note.text {
-                note.text = merged
-                edited = true
+        return { ids in ids.contains { named.contains($0) || memory.contains($0) } }
+    }
+
+    /// What an import brings, oldest first: open reminders without an entry's link (`porridge://entry/…`: made by
+    /// Porridge's former sync or brought in by it) that Porridge does not have.
+    static func pending(_ reminders: [ReminderItem], notes: [Note], memory: ImportedReminders) -> [ReminderItem] {
+        let isKnown = known(notes: notes, memory: memory)
+        var seen = Set<String>()
+        return reminders
+            .filter { item in
+                guard !item.isDone, ReminderMapping.noteID(from: item.url) == nil else { return false }
+                let ids = Set([item.stableID, item.localID] + (item.externalID.map { [$0] } ?? []))
+                guard !isKnown(ids), !seen.contains(item.stableID) else { return false }
+                seen.insert(item.stableID)
+                return true
             }
-        }
-        if edited {
-            note.updatedAt = now
+            .sorted { ($0.created ?? .distantPast, $0.localID) < ($1.created ?? .distantPast, $1.localID) }
+    }
+
+    /// Reads Reminders (access must be there) and works out what an import brings.
+    func pending(context: ModelContext) async -> [ReminderItem] {
+        let reminders = await store.openReminders()
+        let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
+        return Self.pending(reminders, notes: notes, memory: memory)
+    }
+
+    /// Makes the to-dos, in batches with a save each; `progress` hears how many are made. Looks again first at what
+    /// Porridge has (the other device's import may have come in since). Returns how many were made.
+    @discardableResult
+    func run(_ items: [ReminderItem], context: ModelContext, now: Date = Date(), progress: (Int) -> Void = { _ in }) async -> Int {
+        let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
+        let items = Self.pending(items, notes: notes, memory: memory)
+        var made = 0
+        for start in stride(from: 0, to: items.count, by: Self.batch) {
+            let chunk = items[start..<min(start + Self.batch, items.count)]
+            for item in chunk {
+                context.insert(Self.makeTodo(from: item, now: now))
+            }
+            memory.remember(chunk.map(\.stableID))
             try? context.save()
+            made += chunk.count
+            progress(made)
+            await Task.yield()
         }
-        if change.dueChanged { Todos.setDue(change.dueDay, note, in: context) }
-        if let done = change.isDone {
-            if done, note.todoRepeat != nil {
-                // Another device moved it on already: the reminder of the round before is not this round.
-                if note.todoDue == reminderDue { Todos.setDone(true, note, in: context) }
-            } else {
-                Todos.setDone(done, note, in: context)
-            }
-        }
-        if let key = change.listKey, key != ReminderMapping.listKey(of: note) {
-            if key == ReminderMapping.inboxKey {
-                note.projectIDs = []
-                note.updatedAt = now
-                try? context.save()
-            } else {
-                Inbox.file(note, into: key, in: context)
-            }
-        }
+        return made
     }
 
-    /// A to-do without a title of its own shows its first line as title (`ReminderMapping.fields`): before a change
-    /// from Reminders that line becomes the title, so that the text the reminder has is the rest.
-    static func splitTitle(_ note: Note) {
-        guard note.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        let fields = ReminderMapping.fields(of: note)
-        var lines = note.text.components(separatedBy: "\n")
-        // A first line that is a subtask stays a subtask (as in `ReminderMapping.fields`).
-        if let first = lines.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }),
-           !ReminderMapping.notes(fromText: lines[first]).hasPrefix("☐"), !ReminderMapping.notes(fromText: lines[first]).hasPrefix("☑") {
-            lines.remove(at: first)
-            note.text = lines.joined(separator: "\n").trimmingCharacters(in: .newlines)
-        }
-        note.title = fields.title
-        note.titleIsCustom = true
-    }
-
-    /// A new to-do of a reminder (not inserted yet): an ordinary entry as the app makes a to-do (channel note, open),
-    /// with the reminder's title, notes (checklist lines become subtasks; a web address the reminder had is kept at
-    /// the end) and due day, created when the reminder was, in `bowl` or the Inbox. It gets no suggestions.
-    static func makeTodo(id: UUID, from item: ReminderItem, bowl: String?, now: Date = Date()) -> Note {
+    /// A new to-do of a reminder (not inserted yet): an ordinary entry as the app makes a to-do (channel note, open, in
+    /// the Inbox), with the reminder's title, notes (checklist lines become subtasks; a web address the reminder had
+    /// is kept at the end), due day and simple repeat rule, created when the reminder was. It gets no suggestions and
+    /// `@fromReminder`.
+    static func makeTodo(id: UUID = UUID(), from item: ReminderItem, now: Date = Date()) -> Note {
         let note = Note()
         note.id = id
         let title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -198,26 +201,173 @@ enum ReminderPull {
         note.todoDueDay = ReminderMapping.dueDay(from: item.due)
         note.createdAt = min(item.created ?? now, now)
         note.updatedAt = now
-        if let bowl {
-            note.projectIDs = [bowl]
-            note.filedAt = now
-        }
+        note.fromReminder = item.stableID
+        if note.todoDueDay != nil, let rule = item.repeatRule { note.todoRepeat = rule }
         return note
     }
+}
 
-    /// Several to-dos made of one reminder (two devices took it in at the same time): the oldest stays (then the
-    /// smallest id), the others go. The same on every device. Groups by `fromReminder`.
-    static func duplicates(_ notes: [Note]) -> [(keep: Note, remove: [Note])] {
-        var groups: [String: [Note]] = [:]
-        for note in notes where !note.isDeleted && note.isTodo {
-            guard let from = note.fromReminder, !from.isEmpty else { continue }
-            groups[from, default: []].append(note)
+// MARK: - The button
+
+/// "Import from Reminders" in Settings › General (iPhone, iPad, Mac): asks for access, reads every open reminder and
+/// makes to-dos in the Inbox of those Porridge does not have (`ReminderImport`). A run at a time; more than
+/// `confirmAbove` asks first. Never in a test run (test data, an empty store, unit and UI tests): there the button is
+/// off and the real Reminders are never read.
+@MainActor
+@Observable
+final class ReminderImporter {
+    static let shared = ReminderImporter()
+    /// How the last run on this device ended: the number of to-dos it made (0: nothing new).
+    static let lastCountKey = "remindersImportLastCount"
+    /// More reminders than this are imported only after "Import N Reminders?".
+    static let confirmAbove = 200
+
+    /// Test runs never read the real Reminders: test data, an empty store, unit tests, and (Debug) UI tests, which
+    /// start the app with settings as launch arguments (`-onboardingDone`).
+    nonisolated static let isHardDisabled: Bool = {
+        if DataLocation.testFolder != nil || UserDefaults.standard.bool(forKey: "emptyStore")
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            return true
         }
-        return groups.keys.sorted().compactMap { key in
-            let group = groups[key]!
-            guard group.count > 1 else { return nil }
-            let keep = group.min { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }!
-            return (keep, group.filter { $0.id != keep.id })
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-onboardingDone") { return true }
+        #endif
+        return false
+    }()
+
+    enum Status: Equatable {
+        /// Ready; the footnote tells how the last run went.
+        case idle
+        /// A test run.
+        case unavailable
+        case reading
+        case importing(done: Int, total: Int)
+        case denied
+        /// The notes could not be opened: nothing is imported.
+        case storeUnavailable
+    }
+
+    /// What `prepare` found.
+    enum Prepared: Equatable {
+        case started
+        /// Many: "Import N Reminders?" first (`confirm`, `cancel`).
+        case confirm(Int)
+        case stopped
+    }
+
+    private(set) var status: Status
+    /// How the last run here ended (`lastCountKey`); nil before the first.
+    private(set) var lastCount: Int?
+
+    @ObservationIgnored private var container: ModelContainer?
+    @ObservationIgnored private let store = EventKitReminderStore()
+    @ObservationIgnored private var waiting: [ReminderItem] = []
+
+    private init() {
+        status = Self.isHardDisabled ? .unavailable : .idle
+        if !Self.isHardDisabled, UserDefaults.standard.object(forKey: Self.lastCountKey) != nil {
+            lastCount = UserDefaults.standard.integer(forKey: Self.lastCountKey)
         }
     }
+
+    /// At launch (both apps): the store the to-dos go into.
+    func attach(_ container: ModelContainer) {
+        self.container = container
+    }
+
+    var isRunning: Bool {
+        switch status {
+        case .reading, .importing: true
+        default: false
+        }
+    }
+
+    var canImport: Bool { !isRunning && status != .unavailable }
+
+    /// The button: access, then what Reminders has that Porridge has not; up to `confirmAbove` are imported right
+    /// away, more wait for `confirm`.
+    @discardableResult
+    func prepare() async -> Prepared {
+        guard canImport, let container else { return .stopped }
+        waiting = []
+        guard AppContainer.storeError == nil else {
+            status = .storeUnavailable
+            return .stopped
+        }
+        status = .reading
+        if store.access != .granted {
+            guard await store.requestAccess() else {
+                status = .denied
+                return .stopped
+            }
+        }
+        let engine = ReminderImport(store: store, memory: .shared)
+        let items = await engine.pending(context: container.mainContext)
+        if items.count > Self.confirmAbove {
+            waiting = items
+            status = .idle
+            return .confirm(items.count)
+        }
+        await run(items)
+        return .started
+    }
+
+    /// "Import" after "Import N Reminders?".
+    func confirm() async {
+        let items = waiting
+        waiting = []
+        guard canImport, !items.isEmpty else { return }
+        await run(items)
+    }
+
+    func cancel() {
+        waiting = []
+    }
+
+    private func run(_ items: [ReminderItem]) async {
+        guard let container else { return }
+        status = .importing(done: 0, total: items.count)
+        let engine = ReminderImport(store: store, memory: .shared)
+        let made = await engine.run(items, context: container.mainContext) { [weak self] done in
+            self?.status = .importing(done: done, total: items.count)
+        }
+        lastCount = made
+        UserDefaults.standard.set(made, forKey: Self.lastCountKey)
+        status = .idle
+    }
+
+    // MARK: Words
+
+    /// The status under the button: how the last run went, the progress, or why it cannot run; nil before the first.
+    var statusLine: String? {
+        switch status {
+        case .unavailable: return String(localized: "Not available in test runs.")
+        case .reading: return String(localized: "Reading Reminders…")
+        case .importing(let done, let total): return String(localized: "Importing \(done) of \(total)…")
+        case .denied: return Self.deniedText
+        case .storeUnavailable: return String(localized: "Your notes could not be opened, so nothing was imported.")
+        case .idle:
+            guard let lastCount else { return nil }
+            switch lastCount {
+            case 0: return String(localized: "Nothing new to import.")
+            case 1: return String(localized: "Imported 1 to-do.")
+            default: return String(localized: "Imported \(lastCount) to-dos.")
+            }
+        }
+    }
+
+    /// The status is an error (shown in red).
+    var statusIsError: Bool { status == .denied || status == .storeUnavailable }
+
+    static var deniedText: String {
+        #if os(macOS)
+        String(localized: "Porridge has no access to Reminders. Allow it in System Settings › Privacy & Security › Reminders.")
+        #else
+        String(localized: "Porridge has no access to Reminders. Allow it in Settings › Apps › Porridge.")
+        #endif
+    }
+
+    /// The question before many.
+    static func confirmTitle(_ count: Int) -> String { String(localized: "Import \(count) Reminders?") }
+    static let confirmMessage = String(localized: "Each becomes a to-do in the Inbox. Nothing changes in Reminders.")
 }
