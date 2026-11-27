@@ -156,9 +156,6 @@ final class NoteTemplatesSheetController: NSViewController {
             font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor
         )
         summary.lineBreakMode = .byTruncatingTail
-        let text = NSStackView.vertical([name, summary], spacing: 2)
-        text.setContentHuggingPriority(.init(1), for: .horizontal)
-        text.setContentCompressionResistancePriority(.init(1), for: .horizontal)
         let edit = NSButton.symbolButton("pencil", label: String(localized: "Edit \(template.name)")) { [weak self] in
             self?.edit(template, isNew: false)
         }
@@ -168,9 +165,7 @@ final class NoteTemplatesSheetController: NSViewController {
         let delete = NSButton.symbolButton("trash", label: String(localized: "Delete \(template.name)"), tint: .brandDangerText) {
             Self.delete(template)
         }
-        let row = NSStackView.horizontal([icon, text, edit, duplicate, delete], spacing: 10)
-        row.widthAnchor.constraint(equalToConstant: width).isActive = true
-        return row
+        return SettingsSheet.listRow(leading: [icon], text: [name, summary], trailing: [edit, duplicate, delete], width: width)
     }
 
     private func edit(_ template: NoteTemplate, isNew: Bool) {

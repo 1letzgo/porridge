@@ -64,8 +64,6 @@ final class VoicesSheetController: NSViewController {
         let title = label(voice, among: voices)
         let name = NSTextField.label(isMe ? "\(title) (me)" : title)
         let detail = NSTextField.label("\(voice.seconds.clockString) of speech", font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
-        let text = NSStackView.vertical([name, detail], spacing: 2)
-        text.setContentHuggingPriority(.init(1), for: .horizontal)
         let me = NSButton.symbolButton(
             isMe ? "person.crop.circle.fill" : "person.crop.circle", label: isMe ? "Not Me" : "This Is Me",
             tint: isMe ? .brandTaskText : .controlAccentColor
@@ -75,7 +73,7 @@ final class VoicesSheetController: NSViewController {
         }
         let rename = NSButton.symbolButton("pencil", label: "Rename") { [weak self] in self?.rename(voice) }
         let forget = NSButton.symbolButton("trash", label: "Forget Voice", tint: .brandDangerText) { [weak self] in self?.forget(voice) }
-        var buttons: [NSView] = [text, me, rename]
+        var buttons: [NSView] = [me, rename]
         if voices.count > 1 {
             weak var mergeButton: NSButton?
             let merge = NSButton.symbolButton("arrow.triangle.merge", label: "Merge With…") { [weak self] in
@@ -85,9 +83,7 @@ final class VoicesSheetController: NSViewController {
             mergeButton = merge
             buttons.append(merge)
         }
-        let row = NSStackView.horizontal(buttons + [forget], spacing: 12)
-        row.widthAnchor.constraint(equalToConstant: width).isActive = true
-        return row
+        return SettingsSheet.listRow(text: [name, detail], trailing: buttons + [forget], width: width, spacing: 12)
     }
 
     private func rename(_ voice: VoiceProfile) {

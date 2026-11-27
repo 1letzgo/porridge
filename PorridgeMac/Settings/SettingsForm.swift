@@ -534,6 +534,28 @@ enum SettingsSheet {
         width - SettingsMetrics.sheetInset * 2
     }
 
+    /// A row of a list in a sheet, `width` wide: `leading` (an icon), the lines of `text` under each other, and the
+    /// `trailing` buttons at the right edge, the same in every row whatever the length of the text (as in
+    /// `ModelStateRow`). A spacer takes the room between them: a vertical stack keeps the width of its lines whatever
+    /// content hugging is set on it, so without it the buttons followed the text. Text too long is cut with "…".
+    static func listRow(
+        leading: [NSView] = [], text: [NSView], trailing: [NSView], width: CGFloat, spacing: CGFloat = 10
+    ) -> NSStackView {
+        let lines = NSStackView.vertical(text, spacing: 2)
+        text.forEach { $0.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
+        lines.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let spacer = NSView()
+        spacer.translatesAutoresizingMaskIntoConstraints = false
+        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        spacer.setContentCompressionResistancePriority(.init(1), for: .horizontal)
+        trailing.forEach { $0.setContentHuggingPriority(.required, for: .horizontal) }
+        let row = NSStackView.horizontal(leading + [lines, spacer] + trailing, spacing: spacing)
+        row.distribution = .fill
+        row.setCustomSpacing(0, after: lines)
+        row.widthAnchor.constraint(equalToConstant: width).isActive = true
+        return row
+    }
+
     /// A whole list that is empty: the Mac's empty message in place of the rows.
     static func addEmptyMessage(to stack: NSStackView, title: String, message: String, symbol: String) {
         let empty = EmptyMessageView()

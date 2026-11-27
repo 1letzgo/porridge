@@ -41,15 +41,11 @@ final class TemplatesSheetController: NSViewController {
         let name = NSTextField.label(template.name)
         let focus = NSTextField.label(template.focus, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2)
         focus.preferredMaxLayoutWidth = width - 70
-        let text = NSStackView.vertical([name, focus], spacing: 2)
-        text.setContentHuggingPriority(.init(1), for: .horizontal)
         let edit = NSButton.symbolButton("pencil", label: "Edit \(template.name)") { [weak self] in self?.edit(template, isNew: false) }
         let delete = NSButton.symbolButton("trash", label: "Delete \(template.name)", tint: .brandDangerText) { [weak self] in
             self?.confirmDelete(template)
         }
-        let row = NSStackView.horizontal([text, edit, delete], spacing: 10)
-        row.widthAnchor.constraint(equalToConstant: width).isActive = true
-        return row
+        return SettingsSheet.listRow(text: [name, focus], trailing: [edit, delete], width: width)
     }
 
     private func edit(_ template: SummaryTemplate, isNew: Bool) {
