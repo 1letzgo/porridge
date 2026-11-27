@@ -55,10 +55,11 @@ struct VoicesView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        ForEach(VoiceProfiles.sameNameGroups(voices), id: \.first?.id) { group in
+                        ForEach(VoiceProfiles.sameNameGroups(voices), id: \.first?.persistentModelID) { group in
                             sameNameHint(group)
                         }
-                        ForEach(sorted) { voice in
+                        // By the object: copies of one voice (the sync brought it twice) share their `id`.
+                        ForEach(sorted, id: \.persistentModelID) { voice in
                             row(voice)
                             Rectangle().fill(Look.hairline).frame(height: 0.5)
                         }
@@ -90,31 +91,31 @@ struct VoicesView: View {
             titleVisibility: .visible
         ) {
             if let source = mergingFrom {
-                ForEach(sorted.filter { $0.id != source.id }) { target in
+                ForEach(sorted.filter { $0.persistentModelID != source.persistentModelID }, id: \.persistentModelID) { target in
                     Button(label(target)) { merge = (source, target) }
                 }
             }
             Button("Cancel", role: .cancel) { mergingFrom = nil }
         }
-        .alert("Merge Voices?", isPresented: Binding(get: { merge != nil }, set: { if !$0 { merge = nil } })) {
+        // The voices to merge go into the buttons with the alert (`presenting`): the state is cleared when the alert
+        // closes, which may come before the button's action runs.
+        .alert("Merge Voices?", isPresented: Binding(get: { merge != nil }, set: { if !$0 { merge = nil } }), presenting: merge) { pair in
             Button("Cancel", role: .cancel) { merge = nil }
             Button("Merge") {
-                if let merge { VoiceProfiles.merge(merge.source, into: merge.target, context: context) }
+                VoiceProfiles.merge(pair.source, into: pair.target, context: context)
                 merge = nil
             }
-        } message: {
-            if let merge { Text(VoiceProfiles.mergeMessage(merge.source, into: merge.target, context: context)) }
+        } message: { pair in
+            Text(VoiceProfiles.mergeMessage(pair.source, into: pair.target, context: context))
         }
-        .alert("Merge Voices?", isPresented: Binding(get: { mergingGroup != nil }, set: { if !$0 { mergingGroup = nil } })) {
+        .alert("Merge Voices?", isPresented: Binding(get: { mergingGroup != nil }, set: { if !$0 { mergingGroup = nil } }), presenting: mergingGroup) { group in
             Button("Cancel", role: .cancel) { mergingGroup = nil }
             Button("Merge") {
-                if let mergingGroup { VoiceProfiles.mergeAll(mergingGroup, context: context) }
+                VoiceProfiles.mergeAll(group, context: context)
                 mergingGroup = nil
             }
-        } message: {
-            if let group = mergingGroup, let name = group.first?.name {
-                Text("The \(group.count) voices named \(name) become one. Merge them only if they are the same person.")
-            }
+        } message: { group in
+            Text("The \(group.count) voices named \(group.first?.name ?? "") become one. Merge them only if they are the same person.")
         }
         // The same person taught on two devices becomes one where that is sure; the rest is offered above.
         .task { VoiceProfiles.mergeDuplicates(context: context) }
@@ -188,7 +189,8 @@ struct VoicesView: View {
             Spacer(minLength: 8)
             Button("Merge") { mergingGroup = group }
                 .font(.footnote.weight(.semibold))
-                .buttonStyle(.borderless)
+                .buttonStyle(.bordered)
+                .controlSize(.small)
         }
     }
 }

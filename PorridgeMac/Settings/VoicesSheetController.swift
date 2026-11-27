@@ -130,7 +130,8 @@ final class VoicesSheetController: NSViewController {
         let head = NSMenuItem(title: String(localized: "Merge “\(source.name)” With"), action: nil, keyEquivalent: "")
         head.isEnabled = false
         menu.addItem(head)
-        for target in voices where target.id != source.id {
+        // By the object: copies of one voice (the sync brought it twice) share their `id`.
+        for target in voices where target.persistentModelID != source.persistentModelID {
             menu.add(label(target, among: voices)) { [weak self] in self?.confirmMerge(source, into: target) }
         }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 2), in: button)

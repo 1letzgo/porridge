@@ -41,9 +41,20 @@ extension VoiceProfiles {
     }
 
     /// Which of two twins stays: the smaller id. Every device picks the same one, so two devices folding the same
-    /// twins at once never delete both.
+    /// twins at once never delete both. Copies of one voice (the same id twice: the sync brought one record as
+    /// several) by what every device sees alike: most speech, then the print's bytes, then the name. Not by
+    /// `updatedAt`, which the sync may round on one device and not on the other.
     nonisolated static func survives(_ a: VoiceProfile, _ b: VoiceProfile) -> Bool {
-        a.id.uuidString < b.id.uuidString
+        if a.id != b.id { return a.id.uuidString < b.id.uuidString }
+        if a.seconds != b.seconds { return a.seconds > b.seconds }
+        if a.voiceData != b.voiceData { return a.voiceData.lexicographicallyPrecedes(b.voiceData) }
+        return a.name < b.name
+    }
+
+    /// Two copies of one voice that no device can tell apart (`survives` either way): which one stays would differ
+    /// from device to device, and two devices at once could delete both. Left to the user, who merges on one.
+    nonisolated static func isExactCopy(_ a: VoiceProfile, _ b: VoiceProfile) -> Bool {
+        a.id == b.id && !survives(a, b) && !survives(b, a)
     }
 
     /// Voices that share a name (`nameKey`), two or more each: what the Voices page offers to merge.
@@ -72,16 +83,36 @@ extension VoiceProfiles {
     }
 
     /// Folds every person that is surely the same as another of its name into the one that stays (`survives`):
-    /// voices blended, seconds added, links in all entries moved. Names in entries stay as they are. Safe to run
-    /// again and on several devices at once. Returns how many people were folded.
+    /// voices blended, seconds added, links in all entries moved. Names in entries stay as they are. Copies of one
+    /// voice (the same id more than once) are folded first, whatever their names, unless two are exact copies
+    /// (`isExactCopy`). Safe to run again and on several devices at once. Returns how many people were folded.
     @discardableResult
     static func mergeDuplicates(context: ModelContext, sharedBowlKeys: Set<String>? = nil) -> Int {
-        let profiles = (try? context.fetch(FetchDescriptor<VoiceProfile>())) ?? []
-        let groups = sameNameGroups(profiles)
-        guard !groups.isEmpty else { return 0 }
+        var profiles = (try? context.fetch(FetchDescriptor<VoiceProfile>())) ?? []
+        guard profiles.count > 1 else { return 0 }
         let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
-        let origins = self.origins(of: notes, sharedBowlKeys: sharedBowlKeys ?? currentSharedBowlKeys())
         var merged = 0
+
+        // The same id more than once: one voice the sync brought as several records. Its links already name it.
+        var gone = Set<PersistentIdentifier>()
+        for copies in Dictionary(grouping: profiles, by: \.id).values where copies.count > 1 {
+            let ordered = copies.sorted(by: survives)
+            guard !zip(ordered, ordered.dropFirst()).contains(where: isExactCopy) else { continue }
+            for copy in ordered.dropFirst() {
+                fold(copy, into: ordered[0], notes: notes, renaming: false, sharedBowlKeys: [])
+                context.delete(copy)
+                gone.insert(copy.persistentModelID)
+                merged += 1
+            }
+        }
+        profiles.removeAll { gone.contains($0.persistentModelID) }
+
+        let groups = sameNameGroups(profiles)
+        guard !groups.isEmpty else {
+            if merged > 0 { try? context.save() }
+            return merged
+        }
+        let origins = self.origins(of: notes, sharedBowlKeys: sharedBowlKeys ?? currentSharedBowlKeys())
         for group in groups {
             var stays: [VoiceProfile] = []
             for person in group {
@@ -100,8 +131,9 @@ extension VoiceProfiles {
 
     /// Merges `source` into `target` by hand: the voice and the seconds join, every entry that names `source`
     /// names `target`. Entries of shared bowls only get the link: their speaker names are what the others see.
+    /// Works on the objects, not their ids: copies of one voice (the same id twice) merge too.
     static func merge(_ source: VoiceProfile, into target: VoiceProfile, context: ModelContext, sharedBowlKeys: Set<String>? = nil) {
-        guard source.id != target.id else { return }
+        guard source.persistentModelID != target.persistentModelID else { return }
         let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
         fold(source, into: target, notes: notes, renaming: true, sharedBowlKeys: sharedBowlKeys ?? currentSharedBowlKeys())
         context.delete(source)
@@ -109,9 +141,13 @@ extension VoiceProfiles {
     }
 
     /// Merges all voices of one name into the one with most speech (the user's own voice first).
+    /// Voices gone meanwhile (folded at the start, or deleted by the sync while the confirmation was open) are left out.
     static func mergeAll(_ group: [VoiceProfile], context: ModelContext) {
+        let group = group.filter { !$0.isDeleted && $0.modelContext != nil }
         guard let target = mainOf(group) else { return }
-        for person in group where person.id != target.id { merge(person, into: target, context: context) }
+        for person in group where person.persistentModelID != target.persistentModelID {
+            merge(person, into: target, context: context)
+        }
     }
 
     /// The one of a group that takes the others in, merged by hand: the user's own voice, else the one with most speech.
@@ -145,11 +181,16 @@ extension VoiceProfiles {
         } else if !from.isEmpty, from.count == into.count {
             target.voice = VoiceMath.blend(into, weight: min(target.seconds, 120), from, weight: min(source.seconds, 120))
         }
-        target.seconds = min(target.seconds + source.seconds, 300)
+        // Copies of one voice hold the same speech once: their seconds do not add up.
+        target.seconds = source.id == target.id
+            ? max(target.seconds, source.seconds)
+            : min(target.seconds + source.seconds, 300)
         target.updatedAt = Date()
         if UserDefaults.standard.string(forKey: AppSettings.myVoiceKey) == source.id.uuidString { AppSettings.setMyVoice(target) }
 
         let old = source.id.uuidString, new = target.id.uuidString
+        // Copies of one voice: the links already name the one that stays; touching the entries would only resend them.
+        guard old != new else { return }
         for note in notes where note.speakersData != nil {
             var speakers = note.speakers
             var changed = false

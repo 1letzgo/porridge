@@ -157,6 +157,109 @@ final class VoiceMergeTests: XCTestCase {
         XCTAssertEqual(SharedNotePayload(before).speakersData, SharedNotePayload(copy).speakersData)
     }
 
+    // MARK: - Five of one name (the report: "Daniel G." five times, merging did nothing)
+
+    /// Copies of one voice: the sync brought one record as several, all with the same `id`. Before, merging compared
+    /// ids, so Merge, Merge With… (no other voice to choose) and the folding at the start all did nothing.
+    func testCopiesOfOneVoiceMergeByHandInOneStep() throws {
+        let context = try TestStore.context()
+        let original = VoiceProfile(name: "Daniel G.", voice: voice(2), seconds: 80)
+        context.insert(original)
+        for _ in 0..<4 {
+            let copy = VoiceProfile(name: original.name, voice: original.voice, seconds: original.seconds)
+            copy.id = original.id
+            context.insert(copy)
+        }
+        let meeting = Note()
+        meeting.speakers = [speaker("1", "Daniel G.", profile: original.id.uuidString)]
+        context.insert(meeting)
+        try context.save()
+        XCTAssertEqual(profiles(context).count, 5)
+
+        // Exact copies no device can tell apart are left to the hand (two devices could delete both).
+        XCTAssertEqual(VoiceProfiles.mergeDuplicates(context: context, sharedBowlKeys: []), 0)
+        let groups = VoiceProfiles.sameNameGroups(profiles(context))
+        XCTAssertEqual(groups.map(\.count), [5], "the page offers the five as one group")
+
+        VoiceProfiles.mergeAll(groups[0], context: context)
+        let left = profiles(context)
+        XCTAssertEqual(left.count, 1)
+        XCTAssertEqual(left.first?.id, original.id)
+        XCTAssertEqual(meeting.speakers[0].profileID, original.id.uuidString)
+        XCTAssertEqual(meeting.speakers[0].name, "Daniel G.")
+    }
+
+    /// Merge With… between two copies of one voice merges them too.
+    func testMergeWithACopyOfTheSameVoice() throws {
+        let context = try TestStore.context()
+        let a = VoiceProfile(name: "Daniel G.", voice: voice(2), seconds: 80)
+        let b = VoiceProfile(name: "Daniel G.", voice: voice(2), seconds: 80)
+        b.id = a.id
+        [a, b].forEach(context.insert)
+        VoiceProfiles.merge(b, into: a, context: context)
+        XCTAssertEqual(profiles(context).count, 1)
+        // The same object is no merge.
+        VoiceProfiles.merge(a, into: a, context: context)
+        XCTAssertEqual(profiles(context).count, 1)
+    }
+
+    /// Copies that differ (one was renamed or learned more since) fold by themselves, whatever their names, into the
+    /// one every device picks: most speech.
+    func testCopiesThatDifferFoldAtTheStart() throws {
+        let context = try TestStore.context()
+        let a = VoiceProfile(name: "Daniel G.", voice: voice(2), seconds: 30)
+        let b = VoiceProfile(name: "Daniel", voice: voice(2), seconds: 90)
+        let c = VoiceProfile(name: "Daniel G", voice: voice(4), seconds: 60)
+        b.id = a.id
+        c.id = a.id
+        [a, b, c].forEach(context.insert)
+        XCTAssertEqual(VoiceProfiles.mergeDuplicates(context: context, sharedBowlKeys: []), 2)
+        let left = profiles(context)
+        XCTAssertEqual(left.count, 1)
+        XCTAssertEqual(left.first?.name, "Daniel")
+        XCTAssertEqual(left.first?.seconds ?? 0, 90, accuracy: 0.01, "copies hold the same speech once")
+        XCTAssertEqual(VoiceProfiles.mergeDuplicates(context: context, sharedBowlKeys: []), 0)
+    }
+
+    /// Five people of one name whose prints do not fit (other microphones, other rooms) and whose names differ only
+    /// by a dot or an invisible character: one group on the page, merged in one step, every link moved.
+    func testFiveOfOneNameWithDotsAndInvisibleCharactersMergeInOneStep() throws {
+        let context = try TestStore.context()
+        let names = ["Daniel G.", "Daniel G", "daniel g.", "Daniel\u{200B} G.", "Daniel  G. "]
+        let people = names.enumerated().map { VoiceProfile(name: $1, voice: voice($0), seconds: Double(10 + $0)) }
+        people.forEach(context.insert)
+        let meetings = people.map { person -> Note in
+            let note = Note()
+            note.speakers = [speaker("1", person.name, profile: person.id.uuidString)]
+            context.insert(note)
+            return note
+        }
+        try context.save()
+        XCTAssertEqual(VoiceProfiles.mergeDuplicates(context: context, sharedBowlKeys: []), 0, "prints that do not fit stay apart")
+        let groups = VoiceProfiles.sameNameGroups(profiles(context))
+        XCTAssertEqual(groups.map(\.count), [5])
+
+        VoiceProfiles.mergeAll(groups[0], context: context)
+        let left = profiles(context)
+        XCTAssertEqual(left.count, 1)
+        let survivor = try XCTUnwrap(left.first)
+        XCTAssertEqual(survivor.name, "Daniel  G. ", "the one with most speech stays")
+        for meeting in meetings { XCTAssertEqual(meeting.speakers[0].profileID, survivor.id.uuidString) }
+    }
+
+    /// A voice of the offered group that went meanwhile (folded at the start, deleted by the sync) is left out.
+    func testMergeAllSkipsAVoiceGoneMeanwhile() throws {
+        let context = try TestStore.context()
+        let people = (0..<3).map { VoiceProfile(name: "Daniel G.", voice: voice($0), seconds: Double(10 + $0)) }
+        people.forEach(context.insert)
+        try context.save()
+        let group = try XCTUnwrap(VoiceProfiles.sameNameGroups(profiles(context)).first)
+        context.delete(people[0])
+        try context.save()
+        VoiceProfiles.mergeAll(group, context: context)
+        XCTAssertEqual(profiles(context).count, 1)
+    }
+
     func testNameKey() {
         XCTAssertEqual(VoiceProfiles.nameKey("  Zoë   Müller "), VoiceProfiles.nameKey("zoe muller"))
         XCTAssertNotEqual(VoiceProfiles.nameKey("Anna"), VoiceProfiles.nameKey("Anne"))
