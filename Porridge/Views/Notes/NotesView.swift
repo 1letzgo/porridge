@@ -2110,6 +2110,7 @@ struct NoteRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var context
     @Environment(\.ticksLeaveList) private var ticksLeaveList
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.editMode) private var editMode
 
     /// The list is choosing several entries (`List(selection:)` in edit mode).
@@ -2181,7 +2182,7 @@ struct NoteRow: View {
             if note.isTodo {
                 Spacer(minLength: 0)
                 TodoCheckbox(isDone: note.isDone, size: 26) {
-                    withAnimation(.snappy) { Todos.tick(note, leavesList: ticksLeaveList, in: context) }
+                    withAnimation(Todos.tickAnimation(reduceMotion: reduceMotion)) { Todos.tick(note, leavesList: ticksLeaveList, in: context) }
                 }
                 .disabled(note.isDeleted || BowlSharing.shared.isReadOnly(note))
                 // While choosing several (Inbox, To-dos, a bowl) the box only shows the state: a tap chooses the row,

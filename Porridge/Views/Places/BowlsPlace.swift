@@ -129,6 +129,15 @@ struct OpenTodosList: View {
     var onRemove: (Note) -> Void
     @Environment(\.usesSystemBars) private var usesSystemBars
 
+    /// A row of the list. An open to-do and a done one are different rows (`id`): ticked, the row goes out where it
+    /// was and comes in under "Done Today" (and back), instead of one row being moved across the sections. A moved row
+    /// kept the state of the swipe that ticked it: it lay half over its new neighbour, shifted by the swipe, and
+    /// "Done Today" showed gaps (iPhone, 2026-11-27).
+    private struct Row: Identifiable {
+        let note: Note
+        var id: String { (note.isDone ? "done-" : "open-") + note.id.uuidString }
+    }
+
     var body: some View {
         let folder = Todos.folder(notes)
         let listed = folder.groups.flatMap(\.notes) + folder.doneToday
@@ -194,9 +203,11 @@ struct OpenTodosList: View {
     }
 
     private func rows(_ notes: [Note], names: [String: String]) -> some View {
-        ForEach(notes) { note in
-            NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                .lastInSection(note.id == notes.last?.id)
+        ForEach(notes.map(Row.init)) { row in
+            NoteListRow(note: row.note, buckets: row.note.projectIDs.compactMap { names[$0] }) { onRemove(row.note) }
+                // The entry is what the list chooses and opens, whichever row shows it.
+                .tag(row.note.id)
+                .lastInSection(row.note.id == notes.last?.id)
         }
     }
 }

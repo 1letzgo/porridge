@@ -442,3 +442,14 @@ struct MadeTodosList: View {
         }
     }
 }
+
+extension Todos {
+    /// How a ticked to-do leaves its place in a list and comes in at the new one (To-dos: into "Done Today" and back;
+    /// Today: out of the list): a short, calm fade. With Reduce Motion it changes places without any movement.
+    static func tickAnimation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeInOut(duration: 0.25)
+    }
+
+    /// How long a row's swipe takes to close (ms) before its "Mark as Done" ticks the to-do.
+    static let swipeCloseDelay = 350
+}

@@ -17,6 +17,7 @@ struct NoteListRow: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.ticksLeaveList) private var ticksLeaveList
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ProcessingService.self) private var processing
     @State private var pickingDue = false
     @State private var choosingBowl = false
@@ -46,7 +47,11 @@ struct NoteListRow: View {
                     .tint(.brandSky)
             } else {
                 if note.isTodo, !readOnly {
-                    doneButton.tint(.brandTask)
+                    // Ticked once the swipe has closed (`tickAfterSwipe`).
+                    Button(action: tickAfterSwipe) {
+                        Label(note.isDone ? "Mark as Not Done" : "Mark as Done", systemImage: note.isDone ? "square" : "checkmark.square")
+                    }
+                    .tint(.brandTask)
                 }
                 Button { togglePin() } label: { Label(note.isPinned ? "Unpin" : "Pin", systemImage: note.isPinned ? "pin.slash" : "pin") }
                     .tint(.brandNavy)
@@ -123,9 +128,21 @@ struct NoteListRow: View {
 
     private var doneButton: some View {
         Button {
-            withAnimation(.snappy) { Todos.tick(note, leavesList: ticksLeaveList, in: context) }
+            withAnimation(Todos.tickAnimation(reduceMotion: reduceMotion)) { Todos.tick(note, leavesList: ticksLeaveList, in: context) }
         } label: {
             Label(note.isDone ? "Mark as Not Done" : "Mark as Done", systemImage: note.isDone ? "square" : "checkmark.square")
+        }
+    }
+
+    /// The swipe's "Mark as Done": the to-do is ticked only once the swipe has closed. Ticked at once, the row left its
+    /// place (into "Done Today", out of Today, further down a bowl) while the list was still closing the swipe, and it
+    /// kept the swipe's offset: it lay half over its new neighbour, its box out at the edge, with gaps under it.
+    private func tickAfterSwipe() {
+        let (note, context, leaves, animation) = (note, context, ticksLeaveList, Todos.tickAnimation(reduceMotion: reduceMotion))
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Todos.swipeCloseDelay))
+            guard note.modelContext != nil, !note.isDeleted else { return }
+            withAnimation(animation) { Todos.tick(note, leavesList: leaves, in: context) }
         }
     }
 
