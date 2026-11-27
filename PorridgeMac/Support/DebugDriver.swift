@@ -8,8 +8,9 @@ import SwiftData
 /// Commands: `page today|inbox|bowls|todos|chat|archive|trash|search`, `search-ask <text>`, `search-ask-key …`,
 /// `shot-ask <path.png>`, `shot-settings <path.png>`, `bucket <name>`, `select <row>`, `menu <Top>/<Item>[/<Sub>]`,
 /// `search <text>`, `dump`, `shot <path.png>`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
-/// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `rewrite-bar` (✦ of the format bar,
-/// logging what it showed), `dismiss`, `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
+/// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
+/// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
+/// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
 /// `live-dump`, `stop-recording`, `discard-recording`. Commands also run while a menu or a modal alert is open.
 @MainActor
@@ -318,6 +319,54 @@ enum DebugDriver {
             content.cacheDisplay(in: content.bounds, to: bitmap)
             try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: argument))
             log("shot-settings: \(argument)")
+            // An open sheet (and a sheet on it) goes to `<path>-sheet.png` (`-sheet2.png`).
+            var sheet = window?.attachedSheet
+            var suffix = "-sheet"
+            while let current = sheet, let view = current.contentView?.superview ?? current.contentView,
+                  let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                view.cacheDisplay(in: view.bounds, to: image)
+                let path = (argument as NSString).deletingPathExtension + suffix + ".png"
+                try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                log("shot-settings: \(path) \(current.frame.size) fitting=\(current.contentViewController?.view.fittingSize ?? .zero)")
+                sheet = current.attachedSheet
+                suffix = "-sheet2"
+            }
+        case "settings-sheet":
+            // `settings-sheet <name>`: a sheet of Settings over the Settings window (open it first): voices, templates,
+            // template-editor, note-templates, note-template-editor, add-model, add-model-<provider>, acknowledgements,
+            // export, reminder-import. A sheet already open gets the new one on top of it.
+            guard let window = SettingsWindowController.shared.window else { log("settings-sheet: no window"); break }
+            let host = window.attachedSheet?.contentViewController ?? window.contentViewController
+            let sheet: NSViewController? = switch argument {
+            case "voices": VoicesSheetController()
+            case "templates": TemplatesSheetController()
+            case "template-editor": TemplateEditorController(template: SummaryTemplate(id: UUID().uuidString, name: "", focus: "", sections: nil), isNew: true) { _ in }
+            case "note-templates": NoteTemplatesSheetController()
+            case "note-template-editor": NoteTemplateEditorController(template: NoteTemplate(name: ""), isNew: true)
+            case "add-model": AddModelSheetController {}
+            case "acknowledgements": AcknowledgementsSheetController()
+            case "export": ExportSheetController(run: ExportRun(scope: .everything, title: String(localized: "Export Everything")))
+            case "reminder-import": ReminderImportSheetController(preview: ReminderImportPreview(entries: [
+                .init(listID: "debug-1", title: "Reminders", kind: .inbox, openCount: 12),
+                .init(listID: "debug-2", title: "Garden", kind: .newBowl, openCount: 5),
+                .init(listID: "debug-3", title: "Work", kind: .newBowl, openCount: 20),
+            ]))
+            default:
+                if argument.hasPrefix("add-model-"), let provider = AIProvider.allCases.first(where: { "add-model-\($0.rawValue)" == argument }) {
+                    AddModelSheetController.debugProvider(provider)
+                } else {
+                    nil
+                }
+            }
+            guard let sheet, let host else { log("settings-sheet: unknown \(argument)"); break }
+            host.presentAsSheet(sheet)
+            log("settings-sheet: \(argument)")
+        case "settings-sheet-close":
+            // Closes the top sheet over the Settings window.
+            guard var top = SettingsWindowController.shared.window?.attachedSheet else { break }
+            while let next = top.attachedSheet { top = next }
+            top.contentViewController?.dismiss(nil)
+            log("settings-sheet-close")
         case "settings-rows":
             // The open Settings tab's form: every row's frame (hidden ones marked), to check its spacing.
             guard let pane = (SettingsWindowController.shared.contentViewController as? NSTabViewController).flatMap({
