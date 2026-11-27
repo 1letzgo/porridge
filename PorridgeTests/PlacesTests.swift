@@ -2,8 +2,8 @@ import UIKit
 import XCTest
 @testable import Porridge
 
-/// The three places: the counts on Today's and the Inbox's tab (and the Mac's sidebar rows), Today's Up Next and its
-/// Weekly Review row, the links and shortcuts that open a place, and where a page belongs.
+/// The places: the counts on Today's and the Inbox's tab (and the Mac's sidebar rows), where Today's former "Up Next"
+/// to-dos are now, the links and shortcuts that open a place, and where a page belongs.
 @MainActor
 final class PlacesTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_795_000_000)
@@ -43,16 +43,21 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(Places.inboxCount([waiting, filed, deleted]), 1)
     }
 
-    func testUpNextIsTheNextSevenDaysByDue() {
+    /// Today has no "Up Next" (owner decision of 2026-11-27): today shows only what is due today or before; the open
+    /// to-dos of the next days are on the To-dos page under "Upcoming" and on their own day when Today is paged.
+    func testLaterTodosAreUnderUpcomingAndOnTheirDay() {
         let notes = [
             todo("in eight", due: day(8)),
             todo("in two", due: day(2)),
             todo("today", due: day(0)),
-            todo("in seven", due: day(7)),
             todo("tomorrow", due: day(1)),
             todo("done", due: day(3), done: true),
         ]
-        XCTAssertEqual(TodayTodos.upcoming(notes, now: now).map(\.title), ["tomorrow", "in two", "in seven"])
+        XCTAssertEqual(TodayTodos.open(notes, now: now).map(\.title), ["today"])
+        let upcoming = Todos.dueGroups(notes.filter { !$0.isDone }, now: now).first { $0.title == "Upcoming" }
+        XCTAssertEqual(upcoming?.notes.map(\.title), ["tomorrow", "in two", "in eight"])
+        let inTwo = Calendar.current.date(byAdding: .day, value: 2, to: now)!
+        XCTAssertEqual(TodayTodos.open(notes, on: inTwo, now: now).map(\.title), ["in two"])
     }
 
     func testNewThisWeekCountsEntriesOfTheWeek() {

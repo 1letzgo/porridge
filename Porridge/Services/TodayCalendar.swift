@@ -177,16 +177,6 @@ enum TodayTodos {
         })
     }
 
-    /// "Up Next" in Today: open to-dos due on one of the next `days` days (after today), by due day.
-    static func upcoming(_ notes: [Note], days: Int = 7, now: Date = Date(), calendar: Calendar = .current) -> [Note] {
-        let today = Todos.dueKey(now, calendar: calendar)
-        let last = Todos.dueKey(calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: now)) ?? now, calendar: calendar)
-        return Todos.byDue(notes.filter { note in
-            guard note.isTodo, !note.isDone, !note.isDeleted, let due = note.todoDue else { return false }
-            return due > today && due <= last
-        })
-    }
-
     /// The entries linked to an appointment as Today lists them under it: done to-dos left out like everywhere in Today.
     static func shown(_ linked: [Note]) -> [Note] {
         linked.filter { !($0.isTodo && $0.isDone) }

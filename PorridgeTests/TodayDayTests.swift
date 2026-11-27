@@ -134,7 +134,6 @@ final class TodayDayTests: XCTestCase {
         let all = [doneToday, doneYesterday, open]
         XCTAssertEqual(TodayTodos.open(all, now: now, calendar: calendar).map(\.id), [open.id])
         XCTAssertTrue(TodayTodos.open(all, on: yesterday, now: now, calendar: calendar).isEmpty)
-        XCTAssertTrue(TodayTodos.upcoming(all, now: yesterday, calendar: calendar).allSatisfy { !$0.isDone })
 
         // Under an appointment too: a done to-do leaves, other entries stay.
         let meeting = Note()

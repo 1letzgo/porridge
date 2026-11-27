@@ -175,7 +175,8 @@ enum NoteListContent {
     }
 
     /// Today (or the day paged to): each appointment with the entries linked to it, then the open to-dos due (on today
-    /// those due before too; those under an appointment not twice). Done to-dos never show in Today.
+    /// those due before too; those under an appointment not twice). Done to-dos never show in Today, and there is no
+    /// "Up Next" (owner decision of 2026-11-27): later to-dos are under To-dos and on their day.
     static func today(_ notes: [Note], day: Date) -> Built {
         let calendar = TodayCalendar.shared
         let links = AppointmentLinks.shared
@@ -205,13 +206,6 @@ enum NoteListContent {
                 id: "today-todos", title: overdue > 0 ? String(localized: "Due · \(overdue) overdue") : String(localized: "Due"),
                 tint: overdue > 0 ? .red : .task, count: open.count
             ), open.map { .note($0.id) }))
-        }
-        if isToday {
-            // The next seven days, a few rows. (Open To-dos and the Weekly Review are the Inbox's top card.)
-            let upcoming = TodayTodos.upcoming(notes).filter { !shown.contains($0.id) }.prefix(5)
-            if !upcoming.isEmpty {
-                sections.append((ListSection(id: "today-upnext", title: String(localized: "Up Next"), tint: .navy), upcoming.map { .note($0.id) }))
-            }
         }
         return Built(
             sections: sections, emptyTitle: isToday ? "Nothing Today" : "Nothing on This Day",

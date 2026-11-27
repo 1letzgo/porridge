@@ -41,6 +41,29 @@ final class TodayFlowTests: XCTestCase {
         app.buttons["Cancel"].tap()
     }
 
+    /// Today has no "Up Next" (owner decision of 2026-11-27): a to-do due in five days is not on today's page but
+    /// under "Upcoming" on the To-dos tab, and on its own day when Today is paged forward.
+    func testTodayHasNoUpNext() throws {
+        let prefix = unique("Next")
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-emptyStore", "YES", "-seedTodos", prefix]
+        app.launch()
+        app.openTab("Today")
+        XCTAssertTrue(app.staticTexts["\(prefix) today"].waitForExistence(timeout: 10), "the to-do due today is missing")
+        XCTAssertFalse(app.staticTexts["Up Next"].exists, "Today still shows Up Next")
+        XCTAssertFalse(app.buttons["Up Next"].exists, "Today still shows Up Next")
+        XCTAssertFalse(app.staticTexts["\(prefix) upcoming"].exists, "a to-do due in five days is on today's page")
+        screenshot("today-no-up-next", app)
+        // Five days ahead it is there.
+        let next = app.buttons["TodayNextDay"]
+        for _ in 0..<5 { next.tap() }
+        XCTAssertTrue(app.staticTexts["\(prefix) upcoming"].waitForExistence(timeout: 5), "the to-do is not on its day")
+        // And on the To-dos tab under "Upcoming".
+        app.openTab("To-dos")
+        XCTAssertTrue(app.staticTexts["\(prefix) upcoming"].waitForExistence(timeout: 5), "the to-do is not on the To-dos tab")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Upcoming'")).firstMatch.exists, "To-dos has no Upcoming")
+    }
+
     /// Today shows only what is open: a to-do ticked there leaves the list with the undo toast, Undo brings it back,
     /// and no other day shows done to-dos either. The To-dos tab does not show it either (only open ones).
     func testTickedTodoLeavesToday() throws {
@@ -81,7 +104,8 @@ final class TodayFlowTests: XCTestCase {
 
         // The To-dos tab shows only open ones: not it, no Done Today.
         app.openTodos()
-        XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].waitForExistence(timeout: 10), "the To-dos page did not open")
+        // (The first box ticked above is "long overdue", due first; "no date" is never ticked.)
+        XCTAssertTrue(app.staticTexts["\(prefix) no date"].waitForExistence(timeout: 10), "the To-dos page did not open")
         XCTAssertFalse(app.staticTexts["Done Today"].exists, "the To-dos page still has Done Today")
         XCTAssertEqual(done.count, 0, "the ticked to-do is on the To-dos page")
     }

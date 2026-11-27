@@ -4,7 +4,8 @@ import SwiftUI
 // MARK: - The Today page
 
 /// Today: the hint of the day, the day's appointments, each with what is linked to it, then the open to-dos due today
-/// or before and Up Next (the next seven days, at most five rows, foldable). Open To-dos and Weekly Review are the
+/// or before (no "Up Next": owner decision of 2026-11-27; later to-dos are on the To-dos page under "Upcoming" and on
+/// their day when Today is paged forward). Open To-dos and Weekly Review are the
 /// card at the end of the Inbox (owner revision 5). Paged a day at a time (`TodayDay`): another day shows its appointments and the open to-dos due on it,
 /// nothing else. Only what is open: done to-dos never show, one ticked here leaves with the undo toast.
 struct TodayPage: View {
@@ -24,16 +25,11 @@ struct TodayPage: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.usesSystemBars) private var usesSystemBars
     @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
-    /// Up Next folded (on this device).
-    @AppStorage("todayUpNextFolded") private var upNextFolded = false
     /// The one-time "What's New" card was put away (`WhatsNew`).
     @AppStorage(WhatsNew.seenKey) private var whatsNewSeen = false
     @AppStorage(AppSettings.onboardingDoneKey) private var onboardingDone = false
     /// The appointment opened with a tap on its row.
     @State private var opened: CalendarAppointment?
-
-    /// Up Next shows this many rows at most.
-    static let upNextLimit = 5
 
     var body: some View {
         let calendar = TodayCalendar.shared
@@ -80,14 +76,13 @@ struct TodayPage: View {
         let underAppointments = calendar.status == .granted ? Set(appointments.flatMap { TodayTodos.shown(links.notes(for: $0, among: notes)).map(\.id) }) : []
         let open = TodayTodos.open(notes, on: shown).filter { !underAppointments.contains($0.id) }
         let overdue = open.filter { $0.todoDue.flatMap { Todos.dueStatus($0) } == .overdue }.count
-        let upcoming = isToday ? Array(TodayTodos.upcoming(notes).prefix(Self.upNextLimit)) : []
         let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
         func buckets(_ note: Note) -> [String] { note.projectIDs.compactMap { names[$0] } }
-        // Nothing at all on the day (the calendar read, no appointment, nothing due, nothing up next, no card): one
+        // Nothing at all on the day (the calendar read, no appointment, nothing due, no card): one
         // message in the middle of the page instead of two sections that each say so (as on the Mac). With something
         // in one section the other keeps its own short line.
         let showsWhatsNew = isToday && onboardingDone && !whatsNewSeen
-        if calendar.status == .granted, appointments.isEmpty, open.isEmpty, upcoming.isEmpty, !showsWhatsNew {
+        if calendar.status == .granted, appointments.isEmpty, open.isEmpty, !showsWhatsNew {
             return AnyView(
                 VStack(spacing: 0) {
                     // iPad: the hint above the empty view (on a phone it stands above the page already).
@@ -179,24 +174,6 @@ struct TodayPage: View {
                     title: overdue > 0 ? String(localized: "Due \(open.count) · \(overdue) overdue") : String(localized: "Due"),
                     count: open.isEmpty || overdue > 0 ? nil : open.count, tint: overdue > 0 ? .red : .brandTask
                 )
-            }
-            if isToday {
-                // The next seven days, a few rows, foldable.
-                if !upcoming.isEmpty {
-                    Section {
-                        if !upNextFolded {
-                            ForEach(upcoming) { note in
-                                NoteListRow(note: note, buckets: buckets(note)) { onRemove(note) }
-                                    .lastInSection(note.id == upcoming.last?.id)
-                            }
-                        }
-                    } header: {
-                        ListHeaderButton(title: String(localized: "Up Next"), count: upcoming.count, tint: .brandNavy, isOpen: !upNextFolded) {
-                            withAnimation(.snappy) { upNextFolded.toggle() }
-                        }
-                        .accessibilityHint(upNextFolded ? "Shows the to-dos of the next seven days" : "Hides the to-dos of the next seven days")
-                    }
-                }
             }
         }
         .cardList()
