@@ -118,47 +118,85 @@ struct BowlsPlace: View {
 /// before, the Inbox tab's To-dos side), on an iPad of regular width a place of its own in the sidebar, on the Mac a
 /// sidebar row (owner revision 10 had it as the Bowls tab's To-dos side): every
 /// open to-do by due day, grouped as the search's "Open To-dos", then those done today. Each row names its bowl. Only
-/// a view: the to-dos stay where they are.
+/// a view: the to-dos stay where they are. "Select" in the bar chooses several (as in the Inbox): the groups stay,
+/// "N Selected · Select All" is the first row and the selection bar takes the tab bar's place.
 struct OpenTodosList: View {
     let notes: [Note]
     let projects: [NoteFolder]
     @Binding var selection: UUID?
+    @Binding var isSelecting: Bool
+    @Binding var chosen: Set<UUID>
     var onRemove: (Note) -> Void
+    @Environment(\.usesSystemBars) private var usesSystemBars
 
     var body: some View {
         let folder = Todos.folder(notes)
-        let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
-        func buckets(_ note: Note) -> [String] { note.projectIDs.compactMap { names[$0] } }
-        return List(selection: $selection) {
-            ForEach(Array(folder.groups.enumerated()), id: \.element.title) { index, group in
-                Section {
-                    ForEach(group.notes) { note in
-                        NoteListRow(note: note, buckets: buckets(note)) { onRemove(note) }
-                            .lastInSection(note.id == group.notes.last?.id)
+        let listed = folder.groups.flatMap(\.notes) + folder.doneToday
+        return Group {
+            if isSelecting {
+                List(selection: $chosen) {
+                    if usesSystemBars {
+                        // iPad: "N Selected · Select All" as the list's pinned header (`PadPageBar.inList`).
+                        Section {} header: {
+                            NoteSelectionHeader(notes: listed, chosen: $chosen)
+                                .padding(.top, 4)
+                                .padPinnedHeader()
+                        }
                     }
-                } header: {
-                    ListHeader(
-                        title: group.title, count: group.notes.count,
-                        tint: group.title == String(localized: "Overdue") ? .red : .brandTask, isFirst: index == 0
-                    )
+                    sections(folder)
                 }
-            }
-            if !folder.doneToday.isEmpty {
-                Section {
-                    ForEach(folder.doneToday) { note in
-                        NoteListRow(note: note, buckets: buckets(note)) { onRemove(note) }
-                            .lastInSection(note.id == folder.doneToday.last?.id)
-                    }
-                } header: {
-                    ListHeader(title: String(localized: "Done Today"), count: folder.doneToday.count, tint: .brandNavy, isFirst: folder.groups.isEmpty)
-                }
+                .environment(\.editMode, .constant(.active))
+            } else {
+                List(selection: $selection) { sections(folder) }
             }
         }
         .cardList()
         .overlay {
-            if folder.isEmpty {
+            if !isSelecting, folder.isEmpty {
                 EmptyStateView(title: "Nothing to Do", message: "Open to-dos from the inbox and every bowl show up here.", systemImage: "checklist")
             }
+        }
+        // Phone: "N Selected · Select All" above the list while choosing.
+        .pageTopBar(onPad: .inList) {
+            if isSelecting, !usesSystemBars {
+                NoteSelectionHeader(notes: listed, chosen: $chosen)
+                    .emptyStateBar()
+            }
+        }
+        // The selection bar in the tab bar's place (`NotesView` hides the tab bar while choosing).
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if isSelecting {
+                NoteSelectionBar(notes: listed, chosen: $chosen)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sections(_ folder: Todos.Folder) -> some View {
+        let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
+        ForEach(Array(folder.groups.enumerated()), id: \.element.title) { index, group in
+            Section {
+                rows(group.notes, names: names)
+            } header: {
+                ListHeader(
+                    title: group.title, count: group.notes.count,
+                    tint: group.title == String(localized: "Overdue") ? .red : .brandTask, isFirst: index == 0
+                )
+            }
+        }
+        if !folder.doneToday.isEmpty {
+            Section {
+                rows(folder.doneToday, names: names)
+            } header: {
+                ListHeader(title: String(localized: "Done Today"), count: folder.doneToday.count, tint: .brandNavy, isFirst: folder.groups.isEmpty)
+            }
+        }
+    }
+
+    private func rows(_ notes: [Note], names: [String: String]) -> some View {
+        ForEach(notes) { note in
+            NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
+                .lastInSection(note.id == notes.last?.id)
         }
     }
 }

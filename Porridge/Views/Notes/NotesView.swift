@@ -969,7 +969,7 @@ struct NotesView: View {
         case .bowls:
             bowlsList
         case .todos:
-            OpenTodosList(notes: notes, projects: projects, selection: $selection) { remove($0) }
+            OpenTodosList(notes: notes, projects: projects, selection: $selection, isSelecting: $isSelecting, chosen: $chosen) { remove($0) }
         case .project:
             if let project = project(on: shown) {
                 ProjectPage(
@@ -1400,8 +1400,17 @@ struct NotesView: View {
             bowlSortMenu
         case .todos:
             // No own "+ To-do" (owner, round 9): a new to-do comes from "+" › To-do (the tab bar's on a phone, the
-            // blue toolbar item on an iPad) or File › New To-do ⇧⌘N.
-            EmptyView()
+            // blue toolbar item on an iPad) or File › New To-do ⇧⌘N. Select as in the Inbox: several to-dos at once
+            // into a bowl, done, deleted.
+            if isSelecting {
+                doneSelectingButton
+            } else {
+                Button { withAnimation(.snappy) { isSelecting = true } } label: {
+                    Label("Select", systemImage: "checkmark.circle")
+                }
+                .help("Select")
+                .disabled(Todos.folder(notes).isEmpty)
+            }
         case .project:
             if isSelecting {
                 doneSelectingButton
@@ -1562,7 +1571,7 @@ struct NotesView: View {
     /// tab bar.
     @ViewBuilder
     private func barAddButton(_ shown: ListPage) -> some View {
-        if usesSystemBars, !(isSelecting && (shown == .inbox || shown.isProject)) {
+        if usesSystemBars, !(isSelecting && (shown == .inbox || shown == .todos || shown.isProject)) {
             Button { tapAdd() } label: {
                 Label("Add", systemImage: "plus")
                     .fontWeight(.semibold)
@@ -2101,6 +2110,10 @@ struct NoteRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var context
     @Environment(\.ticksLeaveList) private var ticksLeaveList
+    @Environment(\.editMode) private var editMode
+
+    /// The list is choosing several entries (`List(selection:)` in edit mode).
+    private var isChoosing: Bool { editMode?.wrappedValue.isEditing == true }
 
     var body: some View {
         // Plain notes are sky blue, recorded meetings navy, saved links orange, to-dos green.
@@ -2171,6 +2184,10 @@ struct NoteRow: View {
                     withAnimation(.snappy) { Todos.tick(note, leavesList: ticksLeaveList, in: context) }
                 }
                 .disabled(note.isDeleted || BowlSharing.shared.isReadOnly(note))
+                // While choosing several (Inbox, To-dos, a bowl) the box only shows the state: a tap chooses the row,
+                // the selection circle at its start says so, and nothing is ticked by accident.
+                .allowsHitTesting(!isChoosing)
+                .accessibilityHidden(isChoosing)
                 .frame(maxHeight: .infinity)
             }
         }

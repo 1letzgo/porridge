@@ -9,7 +9,8 @@ import UniformTypeIdentifiers
 /// Data for the UI tests, only in debug builds: `-seedMeetingWithTasks <title>` adds a summarized meeting whose
 /// summary has three tasks (the user's, somebody else's with a date, nobody's), in a new bowl of the same name.
 /// `-seedTodos <prefix>` adds four open to-dos: "<prefix> long overdue" (due 1 January 2000, in a new bowl named
-/// <prefix>), "<prefix> today", "<prefix> upcoming" (in five days) and "<prefix> no date".
+/// <prefix>), "<prefix> today", "<prefix> upcoming" (in five days) and "<prefix> no date"; with `-seedTodoCount <n>`
+/// n more without a due day.
 enum TestSeed {
     @MainActor
     static func run(_ container: ModelContainer) {
@@ -87,12 +88,28 @@ enum TestSeed {
         guard let prefix = UserDefaults.standard.string(forKey: "seedTodos"), !prefix.isEmpty else { return }
         let context = container.mainContext
         // Made again on every launch (a ticked one is open again), never twice: what an earlier launch left goes first.
-        let names = ["long overdue", "today", "upcoming", "no date"].map { "\(prefix) \($0)" }
-        removeSeeded(notes(in: context) { names.contains($0.title) }, bowlsNamed: [prefix], in: context)
+        // `-seedTodoCount <n>`: n more open to-dos without a due day ("<prefix> task 1"…, every third in the bowl), for
+        // ticking many in a row.
+        let extra = max(0, min(UserDefaults.standard.integer(forKey: "seedTodoCount"), 200))
+        let extraNames = extra > 0 ? (1...extra).map { "task \($0)" } : []
+        let names = (["long overdue", "today", "upcoming", "no date"] + extraNames).map { "\(prefix) \($0)" }
+        removeSeeded(notes(in: context) { names.contains($0.title) || $0.title.hasPrefix("\(prefix) task ") }, bowlsNamed: [prefix], in: context)
         let bucket = NoteFolder(name: prefix)
         context.insert(bucket)
         let today = Date()
         let soon = Calendar.current.date(byAdding: .day, value: 5, to: today) ?? today
+        for (index, name) in extraNames.enumerated() {
+            let todo = Note()
+            todo.title = "\(prefix) \(name)"
+            todo.titleIsCustom = true
+            todo.source = .note
+            todo.todoState = .open
+            if index % 3 == 0 {
+                todo.projectIDs = [Projects.key(bucket)]
+                todo.filedAt = today
+            }
+            context.insert(todo)
+        }
         for (name, due) in [("long overdue", "2000-01-01"), ("today", Todos.dueKey(today)), ("upcoming", Todos.dueKey(soon)), ("no date", nil)] {
             let todo = Note()
             todo.title = "\(prefix) \(name)"
