@@ -160,5 +160,9 @@ final class VoiceMergeTests: XCTestCase {
     func testNameKey() {
         XCTAssertEqual(VoiceProfiles.nameKey("  Zoë   Müller "), VoiceProfiles.nameKey("zoe muller"))
         XCTAssertNotEqual(VoiceProfiles.nameKey("Anna"), VoiceProfiles.nameKey("Anne"))
+        XCTAssertEqual(VoiceProfiles.nameKey("Daniel G."), VoiceProfiles.nameKey("daniel g"))
+        XCTAssertEqual(VoiceProfiles.nameKey("Daniel\u{200B} G.\u{200E}"), VoiceProfiles.nameKey("Daniel G"))
+        XCTAssertEqual(VoiceProfiles.nameKey("Anna-Lena"), VoiceProfiles.nameKey("Anna Lena"))
+        XCTAssertNotEqual(VoiceProfiles.nameKey("Daniel G."), VoiceProfiles.nameKey("Daniel K."))
     }
 }

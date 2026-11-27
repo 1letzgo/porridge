@@ -10,9 +10,20 @@ import SwiftData
 extension VoiceProfiles {
     // MARK: - Names
 
-    /// A name as it is compared: trimmed, inner spaces as one, case and accents aside ("  Zoë " == "zoe").
+    /// A name as it is compared: trimmed, inner spaces as one, case, accents, punctuation and invisible characters
+    /// aside ("  Zoë " == "zoe", "Daniel G." == "daniel g", "Anna-Lena" == "anna lena").
     nonisolated static func nameKey(_ name: String) -> String {
-        name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let scalars = name.unicodeScalars.compactMap { scalar -> Unicode.Scalar? in
+            switch scalar.properties.generalCategory {
+            // Zero-width spaces and joiners, direction marks: typed or pasted without being seen.
+            case .format, .control: return nil
+            case .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation,
+                 .initialPunctuation, .finalPunctuation, .otherPunctuation: return " "
+            default: return scalar
+            }
+        }
+        return String(String.UnicodeScalarView(scalars))
+            .split(whereSeparator: \.isWhitespace).joined(separator: " ")
             .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
     }
 
