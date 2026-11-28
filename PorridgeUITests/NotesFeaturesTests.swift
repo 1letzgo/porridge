@@ -67,13 +67,22 @@ final class NotesFeaturesTests: XCTestCase {
         typeInBody(app, "Plan ~~old~~ new")
         XCTAssertEqual(editor.value as? String, "Plan old new", "the marks stayed")
         app.buttons["Format"].tap()
-        for title in ["Strikethrough", "Highlight"] {
-            XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 5), "\(title) missing in the Format menu")
+        // The marks are two rows of the menu (Bold, Italic, Underline; Strikethrough, Highlight, Code); should the menu
+        // still be taller than the screen, an item further down is scrolled to.
+        func reveal(_ title: String) -> XCUIElement {
+            let item = app.buttons[title]
+            for _ in 0..<4 where !(item.waitForExistence(timeout: 1.5) && item.isHittable) {
+                let anchors = ["Bold", "Italic", "Strikethrough", "Highlight", "Code", "Underline", "Body", "Bulleted List"]
+                guard let anchor = anchors.map({ app.buttons[$0] }).first(where: { $0.exists && $0.isHittable }) else { break }
+                anchor.swipeUp()
+            }
+            return item
         }
-        let code = app.buttons["Code"]
-        // The menu is taller than a phone's screen since More Headings: Code may be further down.
-        if !code.waitForExistence(timeout: 2) { app.buttons["Highlight"].swipeUp() }
-        XCTAssertTrue(code.waitForExistence(timeout: 5), "Code missing in the Format menu")
+        for title in ["Strikethrough", "Highlight"] {
+            XCTAssertTrue(reveal(title).exists, "\(title) missing in the Format menu")
+        }
+        let code = reveal("Code")
+        XCTAssertTrue(code.exists, "Code missing in the Format menu")
         code.tap()
         typeInBody(app, " x")
         XCTAssertEqual(editor.value as? String, "Plan old new x")

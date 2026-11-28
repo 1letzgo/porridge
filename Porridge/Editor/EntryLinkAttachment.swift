@@ -69,6 +69,13 @@ final class EntryLinkAttachment: NSTextAttachment {
         return CGRect(x: 0, y: floor(font.descender) - Self.verticalPadding, width: size.width, height: size.height)
     }
 
+    #if os(macOS)
+    /// Shown by a view on the Mac (TextKit 2 there draws no `image(for:…)` of an attachment without data).
+    override func viewProvider(for parentView: NSView?, location: any NSTextLocation, textContainer: NSTextContainer?) -> NSTextAttachmentViewProvider? {
+        NoteAttachmentViewProvider.make(for: self, parentView: parentView, location: location, textContainer: textContainer)
+    }
+    #endif
+
     override func image(
         for bounds: CGRect, attributes: [NSAttributedString.Key: Any], location: any NSTextLocation, textContainer: NSTextContainer?
     ) -> PlatformImage? {

@@ -13,7 +13,9 @@ import SwiftData
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
 /// `live-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `find-replace-all <find>|<replace>` (the open note's find bar
-/// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo). Commands also run while a menu or a modal alert is open.
+/// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo), and the editor's own
+/// `ed-…` commands (`DebugEditorDriver`: a note made, keys typed through the text view, commands by their selectors, the
+/// Markdown and Undo read back). Commands also run while a menu or a modal alert is open.
 @MainActor
 enum DebugDriver {
     /// The file the commands are read from (one per line), and the file answers go to.
@@ -296,6 +298,8 @@ enum DebugDriver {
             }
         case "find-replace-all":
             findReplaceAll(argument, controller: controller)
+        case let name where name.hasPrefix("ed-"):
+            DebugEditorDriver.run(name, argument, controller: controller)
         case "dump":
             dump()
         case "shot":

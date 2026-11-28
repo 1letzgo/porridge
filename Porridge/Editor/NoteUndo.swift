@@ -128,9 +128,10 @@ extension NoteTextCoordinator {
         undo.setActionName(actionName)
     }
 
-    /// Puts `piece` in place of `range` (one step of Undo or Redo), records the opposite step and writes the note. On an
-    /// empty last line the typing attributes of the state brought back are put back too (a heading made from a typed
-    /// Setext underline leaves the cursor on such a line: Redo must not type on as the heading).
+    /// Puts `piece` in place of `range` (one step of Undo or Redo), records the opposite step and writes the note. The
+    /// typing attributes of the state brought back come back too, as long as the cursor stays there: Redo of a span
+    /// formatted as typed types on without its format, as after the format itself; a heading made from a typed Setext
+    /// underline leaves the cursor on an empty last line that Redo must not make a heading.
     private func replayUndoStep(range: NSRange, piece: NSAttributedString, selection: NSRange, actionName: String,
                                 typing: [NSAttributedString.Key: Any]?, undo: UndoManager) {
         guard let storage, let textView, NSMaxRange(range) <= storage.length else { return }
@@ -142,7 +143,12 @@ extension NoteTextCoordinator {
         isAdjusting = false
         let location = min(selection.location, storage.length)
         textView.selectedRange = NSRange(location: location, length: min(selection.length, storage.length - location))
-        if let typing, location == storage.length, paragraphRange(at: location).length == 0 { textView.typingAttributes = typing }
+        if let typing, textView.selectedRange.length == 0 {
+            // What is typed next is what it was in that state: after a span formatted as typed not the span's format
+            // (`typingOverride`), on an empty last line its kind.
+            textView.typingAttributes = typing
+            typingOverride = (location, typing)
+        }
         resetTypingAttributes()
         updateEmpty()
         textView.didRestyle()

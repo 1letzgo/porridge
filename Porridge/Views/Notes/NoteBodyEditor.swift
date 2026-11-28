@@ -148,13 +148,18 @@ private struct NoteFormatButtons {
             Divider()
             // The shortcuts (⌘B, ⇧⌘X, ⌥⌘1 …) are the text view's own (`NoteKeyCommands`): they work with a keyboard
             // whether this bar shows or not.
-            Button { controller.perform(.toggleInline("**")) } label: { Label("Bold", systemImage: "bold") }
-            Button { controller.perform(.toggleInline("*")) } label: { Label("Italic", systemImage: "italic") }
-            Button { controller.perform(.toggleInline("~~")) } label: { Label("Strikethrough", systemImage: "strikethrough") }
-            Button { controller.perform(.toggleInline("==")) } label: { Label("Highlight", systemImage: "highlighter") }
-            Button { controller.perform(.toggleInline("`")) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
-            // `<u>…</u>` (Markdown has no underline of its own); after Code, so the rows above keep their places.
-            Button { controller.perform(.toggleInline("<u>")) } label: { Label("Underline", systemImage: "underline") }
+            // Two rows of three (the menu stays shorter than a phone's screen, Code included): Underline writes `<u>…</u>`,
+            // Markdown has none of its own.
+            ControlGroup {
+                Button { controller.perform(.toggleInline("**")) } label: { Label("Bold", systemImage: "bold") }
+                Button { controller.perform(.toggleInline("*")) } label: { Label("Italic", systemImage: "italic") }
+                Button { controller.perform(.toggleInline("<u>")) } label: { Label("Underline", systemImage: "underline") }
+            }
+            ControlGroup {
+                Button { controller.perform(.toggleInline("~~")) } label: { Label("Strikethrough", systemImage: "strikethrough") }
+                Button { controller.perform(.toggleInline("==")) } label: { Label("Highlight", systemImage: "highlighter") }
+                Button { controller.perform(.toggleInline("`")) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+            }
             Divider()
             Button { controller.perform(.setKind(.bullet)) } label: { Label("Bulleted List", systemImage: "list.bullet") }
             Button { controller.perform(.setKind(.numbered)) } label: { Label("Numbered List", systemImage: "list.number") }

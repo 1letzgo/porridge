@@ -245,6 +245,22 @@ final class NoteEditorView: NSView {
         host.presentAsSheet(sheet)
     }
 
+    #if DEBUG
+    /// The text view, for the debug driver's `ed-…` commands (`DebugEditorDriver`).
+    var debugTextView: NotePlatformTextView { textView }
+
+    /// The link sheet's Done with this text and address, as a click on it does (the sheet opened by Insert Link… or
+    /// Edit Link…, `ed-link`). False when no sheet is open.
+    func debugFinishLink(text: String, url: String) -> Bool {
+        guard let request = controller.linkRequest else { return false }
+        if let sheet = linkSheet, let host = window?.contentViewController { host.dismiss(sheet) }
+        linkSheet = nil
+        controller.finishLink(request, text: text, url: url)
+        focus()
+        return true
+    }
+    #endif
+
     // MARK: Rewrite with AI
 
     /// The selection rewritten with AI (⌘J, the text's context menu).

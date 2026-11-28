@@ -54,7 +54,66 @@ final class NoteBlockAttachment: NSTextAttachment {
     ) -> PlatformImage? {
         NoteBlockRenderer.image(of: block, size: bounds.size)
     }
+    #if os(macOS)
+    /// AppKit's TextKit 2 never asks `image(for:…)` of an attachment without data: it shows attachments by views, and
+    /// without one the block was not drawn at all on the Mac (tables, dividers, images; found with the debug driver).
+    override func viewProvider(for parentView: NSView?, location: any NSTextLocation, textContainer: NSTextContainer?) -> NSTextAttachmentViewProvider? {
+        NoteAttachmentViewProvider.make(for: self, parentView: parentView, location: location, textContainer: textContainer)
+    }
+    #endif
 }
+
+#if os(macOS)
+/// The view of a drawn attachment in the Mac's editor (a block, a link to an entry): it draws the attachment's own
+/// picture (`image(for:…)`) at its size. Clicks and drags go through it to the text view (a click on a table edits it,
+/// on a link to an entry opens it, a drag selects).
+final class NoteAttachmentViewProvider: NSTextAttachmentViewProvider {
+    static func make(for attachment: NSTextAttachment, parentView: NSView?, location: any NSTextLocation,
+                     textContainer: NSTextContainer?) -> NoteAttachmentViewProvider {
+        let provider = NoteAttachmentViewProvider(textAttachment: attachment, parentView: parentView,
+                                                  textLayoutManager: textContainer?.textLayoutManager, location: location)
+        provider.tracksTextAttachmentViewBounds = true
+        return provider
+    }
+
+    override func loadView() {
+        // The attributes of its character (a link to an entry takes the font of its line).
+        var attributes: [NSAttributedString.Key: Any] = [:]
+        if let manager = textLayoutManager, let content = manager.textContentManager as? NSTextContentStorage,
+           let text = content.attributedString {
+            let offset = content.offset(from: content.documentRange.location, to: location)
+            if offset >= 0, offset < text.length { attributes = text.attributes(at: offset, effectiveRange: nil) }
+        }
+        view = NoteAttachmentView(attachment: textAttachment, attributes: attributes, location: location, container: textLayoutManager?.textContainer)
+    }
+}
+
+final class NoteAttachmentView: NSView {
+    weak var attachment: NSTextAttachment?
+    let attributes: [NSAttributedString.Key: Any]
+    let location: any NSTextLocation
+    weak var container: NSTextContainer?
+
+    init(attachment: NSTextAttachment?, attributes: [NSAttributedString.Key: Any], location: any NSTextLocation, container: NSTextContainer?) {
+        self.attachment = attachment
+        self.attributes = attributes
+        self.location = location
+        self.container = container
+        super.init(frame: .zero)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        attachment?.image(for: bounds, attributes: attributes, location: location, textContainer: container)?.draw(in: bounds)
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+#endif
 
 extension NoteMarkdown {
     /// The attachment character of a block, with its source for `markdown(from:)`.

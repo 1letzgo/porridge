@@ -364,6 +364,12 @@ enum NoteMarkdown {
                 continue
             }
             let columns = leadingColumns(line)
+            if columns == 0, previousBlank {
+                // Unindented text after an empty line ends a list or a footnote (right under them it is a lazy line); an
+                // HTML block or a new item may begin here.
+                inList = false
+                inFootnote = false
+            }
             if columns <= 3, !inList, line.contains("<") {
                 let kind = htmlBlockKind(line)
                 if kind > 0, kind < 7 || interruptible {
@@ -406,10 +412,6 @@ enum NoteMarkdown {
             } else if columns <= 3, footnoteDefinition(in: line) != nil {
                 inList = false
                 inFootnote = true
-            } else if columns == 0, previousBlank {
-                // Unindented text after an empty line ends a list or a footnote (right under them it is a lazy line).
-                inList = false
-                inFootnote = false
             }
             interruptible = block.kind.headingLevel > 0
             previousBlank = false
@@ -763,6 +765,38 @@ enum NoteMarkdown {
         return result
     }
 
+    /// The marks of a character written as HTML tags (the opening tag as written): `<s>`, `<mark>`, `<u>`, `<sub>`, `<sup>`,
+    /// `<kbd>`.
+    struct HTMLMarks {
+        var strike: String?
+        var highlight: String?
+        var underline: String?
+        var lowered: String?
+        var raised: String?
+        var keyboard: String?
+
+        subscript(trait: NoteInline.Trait) -> String? {
+            get {
+                switch trait {
+                case .underline: underline
+                case .lowered: lowered
+                case .raised: raised
+                case .keyboard: keyboard
+                default: nil
+                }
+            }
+            set {
+                switch trait {
+                case .underline: underline = newValue
+                case .lowered: lowered = newValue
+                case .raised: raised = newValue
+                case .keyboard: keyboard = newValue
+                default: break
+                }
+            }
+        }
+    }
+
     /// A run of a line with its traits, or a link to an entry (its run holds the link's Markdown as written).
     struct InlinePiece {
         var run: NoteInline.StyledRun
@@ -808,9 +842,12 @@ enum NoteMarkdown {
         var escaped = [Bool](repeating: false, count: length)
         var entities = [String?](repeating: nil, count: length)
         // Marks written as tags: `<s>`/`<del>`, `<mark>`; `<u>`, `<sub>`, `<sup>`, `<kbd>` (the opening tag as written).
-        var strikeTag = [String?](repeating: nil, count: length)
-        var highlightTag = [String?](repeating: nil, count: length)
-        var tags = [[NoteInline.Trait: String]](repeating: [:], count: length)
+        // Made only for a line that has such marks (a line costs nothing more without them).
+        var html: [HTMLMarks]?
+        func setHTML(_ i: Int, _ change: (inout HTMLMarks) -> Void) {
+            if html == nil { html = [HTMLMarks](repeating: HTMLMarks(), count: length) }
+            change(&html![i])
+        }
         var linkURLs: [String: String] = [:]
         var links: [Int: EntryLinks.Link] = [:]
         let spans = NoteInline.spans(in: text)
@@ -835,8 +872,18 @@ enum NoteMarkdown {
                 let tag = span.delimiter.hasPrefix("<") ? span.delimiter : nil
                 for i in span.content.location..<(span.content.location + span.content.length) {
                     switch span.kind {
-                    case .strikethrough: if !strike[i] { strike[i] = true; strikeTag[i] = tag; order[i].append(.strike) }
-                    case .highlight: if !highlight[i] { highlight[i] = true; highlightTag[i] = tag; order[i].append(.highlight) }
+                    case .strikethrough:
+                        if !strike[i] {
+                            strike[i] = true
+                            order[i].append(.strike)
+                            if let tag { setHTML(i) { $0.strike = tag } }
+                        }
+                    case .highlight:
+                        if !highlight[i] {
+                            highlight[i] = true
+                            order[i].append(.highlight)
+                            if let tag { setHTML(i) { $0.highlight = tag } }
+                        }
                     default: if code[i] == nil { code[i] = span.delimiter; order[i].append(.code) }
                     }
                 }
@@ -848,8 +895,8 @@ enum NoteMarkdown {
                 case .raised: .raised
                 default: .keyboard
                 }
-                for i in span.content.location..<NSMaxRange(span.content) where tags[i][trait] == nil {
-                    tags[i][trait] = span.delimiter
+                for i in span.content.location..<NSMaxRange(span.content) where html?[i][trait] == nil {
+                    setHTML(i) { $0[trait] = span.delimiter }
                     order[i].append(trait)
                 }
             case .link where marks:
@@ -903,9 +950,9 @@ enum NoteMarkdown {
                                  emphasisOutside: strong[index] != nil && emphasis[index] != nil && outside[index],
                                  strike: strike[index], highlight: highlight[index], code: code[index],
                                  order: order[index].count > 1 ? order[index] : [], link: link[index], escaped: escaped[index],
-                                 entity: entities[index], strikeMark: strikeTag[index] ?? "~~", highlightMark: highlightTag[index] ?? "==",
-                                 underline: tags[index][.underline], lowered: tags[index][.lowered],
-                                 raised: tags[index][.raised], keyboard: tags[index][.keyboard])
+                                 entity: entities[index], strikeMark: html?[index].strike ?? "~~", highlightMark: html?[index].highlight ?? "==",
+                                 underline: html?[index].underline, lowered: html?[index].lowered,
+                                 raised: html?[index].raised, keyboard: html?[index].keyboard)
         }
         func flush(to end: Int) {
             guard runStart >= 0, end > runStart else { runStart = -1; return }
@@ -1736,8 +1783,9 @@ enum NoteMarkdown {
     static func checkboxImage(checked: Bool) -> PlatformImage? {
         let name = checked ? "checkmark.circle.fill" : "circle"
         #if os(macOS)
+        // Two colors for the ticked box: its check white on the accent (one color for both layers hid the check).
         let configuration = NSImage.SymbolConfiguration(pointSize: checkboxSize - 2, weight: .regular)
-            .applying(.init(paletteColors: [checked ? tagColor : .secondaryLabelColor]))
+            .applying(.init(paletteColors: checked ? [.white, tagColor] : [.secondaryLabelColor]))
         guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: checked ? "Checked" : "Not checked")?
             .withSymbolConfiguration(configuration) else { return nil }
         return NSImage(size: NSSize(width: checkboxSize + checkboxGap, height: checkboxSize), flipped: false) { _ in

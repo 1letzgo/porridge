@@ -1372,6 +1372,9 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     }
 
     #if DEBUG
+    /// The body's editor, for the debug driver's `ed-…` commands (`DebugEditorDriver`).
+    var debugEditor: NoteEditorView { editor }
+
     func debugSuggestions(_ command: String) {
         suggestedTodos.debug(command)
     }

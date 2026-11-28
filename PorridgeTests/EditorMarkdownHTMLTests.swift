@@ -356,6 +356,9 @@ final class EditorMarkdownHTMLTests: XCTestCase {
         XCTAssertEqual(attribute(.noteHTML, "Text\n<img src=\"a.png\">", at: "<img") as? String, "tag")
         // In a list: the item's.
         XCTAssertEqual(kind("- a\n  <div>x</div>", at: "<div>"), .paragraph)
+        // After a list and an empty line, unindented: the list has ended, a block begins (found on the Mac).
+        XCTAssertEqual(attribute(.noteCodeKind, "1. a\n\n    more of a\n\n<details>\n<summary>S</summary>", at: "<details>") as? String, "html")
+        XCTAssertNotNil(attribute(.noteContinuation, "1. a\n\n    more of a\n\n<details>", at: "more"))
         // Copied as source, never as HTML.
         let html = RichCopy.html(fromMarkdown: "<div onclick=\"x\">\n<script>alert(1)</script>\n</div>")
         XCTAssertFalse(html.contains("<script>"), html)
