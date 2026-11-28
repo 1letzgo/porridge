@@ -120,6 +120,7 @@ extension NoteTextCoordinator {
 
     private func registerUndoStep(range: NSRange, piece: NSAttributedString, selection: NSRange, actionName: String,
                                   typing: [NSAttributedString.Key: Any]?, undo: UndoManager) {
+        undoStepsManager = undo
         undo.registerUndo(withTarget: self) { coordinator in
             MainActor.assumeIsolated {
                 coordinator.replayUndoStep(range: range, piece: piece, selection: selection, actionName: actionName, typing: typing, undo: undo)

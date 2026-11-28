@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import Porridge
 
@@ -330,5 +331,29 @@ final class ChatDataTests: XCTestCase {
         XCTAssertEqual(ChatService.sources(in: "2.400 Euro.", items: rent.items, wordsNotFound: rent.wordsNotFound).first?.title, "Mietvertrag")
         // Without words to search for ("what was this week?") the newest entries are the answer, not a stand-in.
         XCTAssertFalse(context("Was war diese Woche?", f).wordsNotFound)
+    }
+
+    /// A note removed from the store after the list was taken (Library's index waits 800 ms and for `load`, while an
+    /// empty note is removed at launch) is no note to index: its fields that were not read yet are gone, and reading one
+    /// stopped the Mac app ("backing data was detached", `Note.projectIDs` in `indexHash`; found in a check on the Mac).
+    func testANoteRemovedFromTheStoreIsNotIndexed() throws {
+        let writer = try TestStore.context()
+        let kept = Note(), gone = Note(), trashed = Note()
+        kept.text = "kept"
+        gone.text = ""
+        trashed.text = "in Recently Deleted"
+        trashed.deletedAt = now
+        [kept, gone, trashed].forEach { writer.insert($0) }
+        try writer.save()
+        // The list as another context reads it: its fields not read yet.
+        let reader = ModelContext(writer.container)
+        let listed = try reader.fetch(FetchDescriptor<Note>())
+        XCTAssertEqual(listed.count, 3)
+        let goneID = gone.id
+        let removed = try XCTUnwrap(listed.first { $0.id == goneID })
+        reader.delete(removed)
+        try reader.save()
+        XCTAssertNil(removed.modelContext, "removed and saved: no context")
+        XCTAssertEqual(NoteIndex.indexable(listed).map(\.text), ["kept"])
     }
 }

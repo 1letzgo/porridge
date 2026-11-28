@@ -152,6 +152,72 @@ final class EditorLinkTests: XCTestCase {
         XCTAssertEqual(markdown, "see www.x.de/a_b ok", "its text stays as typed")
     }
 
+    /// Return after a bare address at a line's end makes it a link at once, as opening the note shows it (before, only
+    /// opening the note again colored it): `https://`, `www.`, in a list item (whose Return the editor makes itself) and
+    /// a line split before the cursor's text. `<https://…>` is one at its `>`. The Markdown stays
+    /// as typed.
+    func testBareAddressesAreLinksOnceReturnFollows() throws {
+        try makeEditor("")
+        type("see https://example.com")
+        XCTAssertNil(attribute(.noteLinkURL, at: "https"), "not while it is being typed")
+        type("\n")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "https") as? String, "https://example.com")
+        XCTAssertNotNil(attribute(.underlineStyle, at: "https"))
+        XCTAssertNil(textView.typingAttributes[.noteLinkURL], "the new line types plain")
+        type("www.x.de/a\n")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "www") as? String, "www.x.de/a")
+        type("- item http://a.b/c\n")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "http://a") as? String, "http://a.b/c", "Return in a list item")
+        type("<https://auto.link>")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "https://auto") as? String, "https://auto.link", "an autolink at its >")
+        coordinator.flush()
+        XCTAssertEqual(stored, "see https://example.com\nwww.x.de/a\n- item http://a.b/c\n- <https://auto.link>")
+        // Return in the middle of a line: the address before it is the end of its line now.
+        try makeEditor("go https://split.de more")
+        textView.selectedRange = NSRange(location: ("go https://split.de" as NSString).length, length: 0)
+        XCTAssertEqual(attribute(.noteLinkURL, at: "https://split") as? String, "https://split.de", "opened: a link")
+        type("\n")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "https://split") as? String, "https://split.de")
+        XCTAssertNil(attribute(.noteLinkURL, at: " more"))
+        // In code an address stays text.
+        try makeEditor("```\nx\n```")
+        textView.selectedRange = NSRange(location: range(of: "x").location + 1, length: 0)
+        type(" https://code.de\n")
+        XCTAssertNil(attribute(.noteLinkURL, at: "https://code"), "never in code")
+    }
+
+    /// Opened, a bare address at the end of a line that is not the note's last ends before the line's end: its address
+    /// had the newline in it ("https://example.com\n", which opens nothing) and the newline was underlined as its.
+    func testAnOpenedAddressEndsAtItsLine() throws {
+        let opened = NoteMarkdown.attributed(from: "see https://example.com\nnext www.x.de\n")
+        let string = opened.string as NSString
+        let start = string.range(of: "https").location
+        var found = NSRange()
+        XCTAssertEqual(opened.attribute(.noteLinkURL, at: start, effectiveRange: &found) as? String, "https://example.com")
+        XCTAssertEqual(NSMaxRange(found), string.range(of: "\n").location, "not the newline")
+        XCTAssertEqual(opened.attribute(.noteLinkURL, at: string.range(of: "www").location, effectiveRange: nil) as? String, "www.x.de")
+    }
+
+    /// An editor that goes away (another note opened) empties the shared manager, which keeps neither it nor its text
+    /// view: ⌘Z in the next note replayed "Add Link" of a gone editor and stopped the Mac app. The toast's step (a note
+    /// deleted) stays.
+    func testAGoneEditorLeavesNoStepsBehind() throws {
+        try makeEditor("")
+        let toast = UndoToast.shared
+        let savedProvider = toast.undoManagerProvider
+        defer { toast.undoManagerProvider = savedProvider; toast.dismiss() }
+        type("a [b](https://x.y)")
+        XCTAssertEqual(undo.undoActionName, "Add Link")
+        var undoneDelete = false
+        toast.undoManagerProvider = { [unowned self] in undo }
+        step { toast.offer("Delete Note") { undoneDelete = true } }
+        coordinator.stopObserving()
+        XCTAssertEqual(undo.undoActionName, "Delete Note", "only the toast's step is left")
+        undo.undo()
+        XCTAssertTrue(undoneDelete)
+        XCTAssertFalse(undo.canUndo, "nothing of the gone editor")
+    }
+
     // MARK: Add, edit, remove
 
     func testAddLinkOnTheSelectionKeepsItsFormat() throws {

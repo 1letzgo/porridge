@@ -28,6 +28,8 @@ final class UndoToast {
     /// The manager the current action was also registered with, and its token there.
     @ObservationIgnored private weak var undoManager: UndoManager?
     @ObservationIgnored private var token: UndoToken?
+    /// The name of the current action's step (for `keepStep(in:)`).
+    @ObservationIgnored private var stepName: String?
     /// The Mac gives the undo manager of the window in front; iOS has none (the toast is the way back).
     @ObservationIgnored var undoManagerProvider: (@MainActor () -> UndoManager?)?
 
@@ -42,18 +44,46 @@ final class UndoToast {
         current = offer
         undoAction = undo
         if let manager = undoManagerProvider?() {
-            let token = UndoToken()
-            manager.registerUndo(withTarget: token) { [weak self] _ in
-                MainActor.assumeIsolated { self?.runUndo(fromManager: true) }
-            }
-            manager.setActionName(message)
-            self.token = token
-            undoManager = manager
+            register(message, in: manager)
         }
         expiry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Self.duration))
             guard !Task.isCancelled else { return }
             self?.expire(offer.id)
+        }
+    }
+
+    private func register(_ message: String, in manager: UndoManager) {
+        let token = UndoToken()
+        manager.registerUndo(withTarget: token) { [weak self] _ in
+            MainActor.assumeIsolated { self?.runUndo(fromManager: true) }
+        }
+        manager.setActionName(message)
+        self.token = token
+        stepName = message
+        undoManager = manager
+    }
+
+    /// `manager` was emptied (an editor went away or loaded another text, `NoteTextCoordinator.forgetOwnUndoSteps`, `forgetUndo`): the action not yet undone keeps
+    /// its step there, so ⌘Z still undoes it on the Mac.
+    func keepStep(in manager: UndoManager) {
+        guard undoAction != nil, undoManager === manager, let stepName else { return }
+        guard manager.groupsByEvent else {
+            // A manager that groups by hand (tests): a group of its own.
+            manager.beginUndoGrouping()
+            register(stepName, in: manager)
+            manager.endUndoGrouping()
+            return
+        }
+        // Emptied in the middle of an event, the manager's group of that event is gone while it still means to close
+        // it: the step goes in with the next turn of the run loop, in a group of its own (registered right away, the
+        // group never closed and ⌘Z raised an exception).
+        let token = self.token
+        DispatchQueue.main.async { [weak self, weak manager] in
+            MainActor.assumeIsolated {
+                guard let self, let manager, self.token === token, self.undoAction != nil, self.undoManager === manager else { return }
+                self.register(stepName, in: manager)
+            }
         }
     }
 
@@ -93,6 +123,7 @@ final class UndoToast {
         undoAction = nil
         if !fromManager, let token { undoManager?.removeAllActions(withTarget: token) }
         token = nil
+        stepName = nil
         undoManager = nil
         dismiss()
         action?()

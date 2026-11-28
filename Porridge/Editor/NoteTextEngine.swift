@@ -73,6 +73,12 @@ final class NoteTextCoordinator: NSObject {
     var shownDefinitions: [String: String]?
     /// The last key touched a line with "]:" or typed "]" or ":": the definitions may have changed.
     var definitionsMayChange = false
+    /// Where Return was just typed: the line it ends is colored again after the change, so a bare address at its end is
+    /// a link at once (`recolorLineBeforeReturn`), as it is after a space.
+    var returnTypedAt: Int?
+    /// The manager this editor recorded steps with (typing, `registerUndoStep`, `swapContents`): they go when the
+    /// editor does (`forgetOwnUndoSteps`).
+    weak var undoStepsManager: UndoManager?
 
     init(text: NoteTextBinding, controller: NoteEditorController) {
         self.text = text
@@ -106,7 +112,10 @@ final class NoteTextCoordinator: NSObject {
     /// Another text was loaded (`load`): the undo steps recorded before point at places of the old one; replaying
     /// them would put text in the wrong spot. The editor's own changes never empty Undo (`withStructuralUndo`).
     func forgetUndo() {
-        textView?.undoManager?.removeAllActions()
+        if let undo = textView?.undoManager {
+            undo.removeAllActions()
+            UndoToast.shared.keepStep(in: undo)
+        }
         updateUndoState()
     }
 
@@ -136,6 +145,19 @@ final class NoteTextCoordinator: NSObject {
     func stopObserving() {
         appObservers.forEach(NotificationCenter.default.removeObserver)
         appObservers.removeAll()
+        forgetOwnUndoSteps()
+    }
+
+    /// The editor goes away (another note opens, the page closes): its steps of Undo leave the window's shared manager,
+    /// as `load` empties Undo for another text. The manager keeps neither the editor nor its text view: before, ⌘Z in
+    /// the next note replayed a step of the gone editor and stopped the app (a cast of whatever then stood at its
+    /// address, found on the Mac), and the text view's own typing steps fit no text any more. Only an editor that
+    /// recorded steps empties it; the toast's step (a note deleted) is kept (`UndoToast.keepStep`).
+    func forgetOwnUndoSteps() {
+        guard let undo = undoStepsManager else { return }
+        undoStepsManager = nil
+        undo.removeAllActions()
+        UndoToast.shared.keepStep(in: undo)
     }
 
     var appObservers: [NSObjectProtocol] = []
@@ -495,8 +517,18 @@ final class NoteTextCoordinator: NSObject {
 
     /// Return, Backspace and Tab with their meaning in lists. `true` lets the text view do the usual thing.
     func shouldChange(in range: NSRange, replacement: String) -> Bool {
+        returnTypedAt = nil
         // Undo and Redo put back text as it was: no rules on top.
         guard let textView, !isAdjusting, !isReplayingUndo else { return true }
+        if replacement == "\n" { returnTypedAt = range.location }
+        let allowed = applyShouldChange(in: range, replacement: replacement, textView: textView)
+        // A Return the rules made themselves (a list's next item, a block): the line it ended is colored again here;
+        // one the text view inserts is colored in `didChange`.
+        if !allowed { recolorLineBeforeReturn() }
+        return allowed
+    }
+
+    private func applyShouldChange(in range: NSRange, replacement: String, textView: NotePlatformTextView) -> Bool {
         // A mark that may close a span (`]` a reference link, `;` an entity, any punctuation after a backslash an escape).
         let afterBackslash = range.location > 0 && range.location <= string.length && string.character(at: range.location - 1) == 0x5C
         typedMarkEnd = range.length == 0 && replacement.utf16.count == 1
@@ -765,10 +797,13 @@ final class NoteTextCoordinator: NSObject {
         guard let textView, !isAdjusting else { return }
         if isReplayingUndo {
             // Undo and Redo bring back a text as it was: no shortcut, no numbers; it is written to the note.
+            returnTypedAt = nil
             refreshCalloutIcon(paragraphRange(at: textView.selectedRange.location))
             commit()
             return
         }
+        recolorLineBeforeReturn()
+        if let undo = textView.undoManager { undoStepsManager = undo }
         var paragraph = paragraphRange(at: textView.selectedRange.location)
         var (kind, _) = kind(of: paragraph)
         if kind.isList, markerLength(of: paragraph) == 0 {
@@ -853,7 +888,24 @@ final class NoteTextCoordinator: NSObject {
         if found { renumber() }
     }
 
-    private func recolor(_ paragraph: NSRange) {
+    /// The line a Return just ended (`returnTypedAt`) colored again as opening the note shows it: a bare address at its
+    /// end (`see https://example.com`) is no longer under the cursor, so it is a link now. Looks only, no step of Undo;
+    /// the Markdown stays as typed. Not in code.
+    private func recolorLineBeforeReturn() {
+        guard let at = returnTypedAt else { return }
+        returnTypedAt = nil
+        guard storage != nil, at <= string.length else { return }
+        let paragraph = paragraphRange(at: at)
+        guard paragraph.length > 0, kind(of: paragraph).0 != .code else { return }
+        let line = string.substring(with: paragraph)
+        guard line.contains(":") || line.range(of: "www.", options: .caseInsensitive) != nil else { return }
+        recolor(paragraph, pending: false)
+    }
+
+    private func recolor(_ paragraph: NSRange) { recolor(paragraph, pending: true) }
+
+    /// - Parameter pending: a bare address ending at the cursor is not a link yet (it is being typed).
+    private func recolor(_ paragraph: NSRange, pending: Bool) {
         guard let storage else { return }
         let content = contentRange(of: paragraph)
         let start = textStart(of: paragraph)
@@ -861,7 +913,7 @@ final class NoteTextCoordinator: NSObject {
         guard range.length > 0 else { return }
         isAdjusting = true
         // A bare address being typed (the cursor at its end) is a link once a space or Return follows.
-        NoteMarkdown.colorTags(in: storage, range: range, kind: kind(of: paragraph).0, pendingURLEnd: textView?.selectedRange.location)
+        NoteMarkdown.colorTags(in: storage, range: range, kind: kind(of: paragraph).0, pendingURLEnd: pending ? textView?.selectedRange.location : nil)
         // In a code block the syntax colors of that block only (`CodeHighlight`).
         if kind(of: paragraph).0 == .code { NoteMarkdown.highlightCode(in: storage, at: paragraph.location) }
         isAdjusting = false
@@ -2266,7 +2318,8 @@ final class NoteTextCoordinator: NSObject {
         var lines: [(NSRange, NSAttributedString)] = []
         let text = string
         text.enumerateSubstrings(in: NSRange(location: 0, length: text.length), options: [.byParagraphs, .substringNotRequired]) { _, range, _, _ in
-            guard range.length > 2 else { return }
+            // Any line with text: a link's text may be one letter (`[a][d]` shows "a").
+            guard range.length > 0 else { return }
             // Its Markdown has a "[": shown as typed, or a link already (its brackets hidden).
             var hasLink = false
             storage.enumerateAttribute(.noteLink, in: range, options: []) { value, _, stop in

@@ -52,7 +52,7 @@ final class NoteIndex {
         if !loaded { await load() }
         var changed = false
         var seen = Set<UUID>()
-        for note in notes where !note.isDeleted {
+        for note in Self.indexable(notes) {
             seen.insert(note.id)
             let hash = note.indexHash
             if entries[note.id]?.hash == hash { continue }
@@ -75,6 +75,14 @@ final class NoteIndex {
             scheduleSave()
         }
         embedMissing()
+    }
+
+    /// The notes of `notes` that can be read and are not in Recently Deleted. A note removed from the store since the
+    /// list was taken (an empty one at launch, while `load` was awaited) has no context any more: reading a field of
+    /// it that was not yet read stops the app (SwiftData's "backing data was detached"), so it is passed over, and
+    /// dropped from the index as every note that is gone.
+    static func indexable(_ notes: [Note]) -> [Note] {
+        notes.filter { $0.modelContext != nil && !$0.isDeleted }
     }
 
     private func rebuildFlat() {

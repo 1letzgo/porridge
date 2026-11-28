@@ -26,6 +26,8 @@ import AppKit
 ///   checkboxes, an HTML link `<a href>`), the latter opened.
 /// - `ed-open <title>`: the note of that title opened (Inbox).
 /// - `ed-attachments`: the attachments of the text (n, offset, their attributes).
+/// - `ed-attrs <text>`: the editor's attributes on the first character of that shown text (link address, block, code
+///   kind, math, key, callout, escape, entity, image symbol, underline, attachment), to read what it is shown as.
 /// - `ed-click <n>` / `ed-click-box <n>`: a real click, a mouse-down and mouse-up event through `NSWindow.sendEvent`,
 ///   on the n-th attachment or the n-th checkbox (from 1), so it goes through the attachment's view as a click with the
 ///   mouse does; then logs the open note, the table sheet and the Undo step.
@@ -203,6 +205,16 @@ enum DebugEditorDriver {
                 let keys = storage.attributes(at: index, effectiveRange: nil).keys.map(\.rawValue).sorted().joined(separator: ",")
                 log("ed-attachments \(n + 1): offset \(index) [\(keys)]")
             }
+            done()
+        case "ed-attrs":
+            guard let textView = editorTextView(controller), let storage = textView.textStorage else { done(); return }
+            let range = (textView.string as NSString).range(of: argument)
+            guard range.location != NSNotFound else { log("ed-attrs: \(argument.debugDescription) not shown"); done(); return }
+            let keys: [NSAttributedString.Key] = [.noteLinkURL, .noteLink, .noteBlock, .noteCodeKind, .noteMath, .noteKeyboard, .noteCallout,
+                                                  .noteCalloutLabel, .noteCalloutKind, .noteEscape, .noteEntity, .noteImageSymbol, .underlineStyle, .attachment]
+            let attributes = storage.attributes(at: range.location, effectiveRange: nil)
+            let found = keys.compactMap { key in attributes[key].map { "\(key.rawValue)=\(String(describing: $0).prefix(60))" } }
+            log("ed-attrs \(argument.debugDescription) at \(range.location): \(found.joined(separator: " "))")
             done()
         case "ed-click", "ed-click-box":
             guard let textView = editorTextView(controller), let window = textView.window else { done(); return }

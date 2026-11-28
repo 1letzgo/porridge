@@ -109,7 +109,7 @@ final class EditorTypedFormatTests: XCTestCase {
                                               .noteCallout, .noteCalloutKind, .noteFootnote, .noteMath]
         for i in 0..<live.length {
             for key in keys where (live.attribute(key, at: i, effectiveRange: nil) == nil) != (opened.attribute(key, at: i, effectiveRange: nil) == nil) {
-                XCTFail("\(key.rawValue) differs at \(i) of \(live.string.debugDescription)", file: file, line: line)
+                XCTFail("\(key.rawValue) differs at \(i) of \(live.string.debugDescription): typed \(String(describing: live.attribute(key, at: i, effectiveRange: nil))), opened \(String(describing: opened.attribute(key, at: i, effectiveRange: nil)))", file: file, line: line)
                 return
             }
         }
@@ -407,6 +407,28 @@ final class EditorTypedFormatTests: XCTestCase {
         XCTAssertEqual(screen, "See [a][d].\n[d]: ")
         XCTAssertEqual(undo.undoActionName, "Remove Link")
         assertShownAsOpened()
+    }
+
+    /// A reference whose text is one letter (`[a][d]` shows "a"): the definition typed right under it makes it a link to
+    /// the whole address (before, a shown line under three characters was passed over, so the link kept the address of
+    /// the first letter typed, "h", and stayed a link when the definition was taken away; found on the Mac).
+    func testAShortReferenceFollowsItsDefinition() throws {
+        try makeEditor("")
+        type("[a][d]\n[d]: https://example.com")
+        XCTAssertEqual(screen, "a\n[d]: https://example.com")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "a") as? String, "https://example.com")
+        // Return: the definition's address no longer under the cursor, as opened.
+        type("\n")
+        coordinator.flush()
+        XCTAssertEqual(stored, "[a][d]\n[d]: https://example.com\n")
+        assertShownAsOpened()
+        // The definition taken away: "[a][d]" as typed again, one step "Remove Link".
+        for _ in 0...("https://example.com" as NSString).length { backspace() }
+        XCTAssertEqual(screen, "[a][d]\n[d]: ")
+        XCTAssertNil(attribute(.noteLinkURL, at: "[a]"))
+        XCTAssertEqual(undo.undoActionName, "Remove Link")
+        coordinator.flush()
+        XCTAssertEqual(stored, "[a][d]\n[d]: ")
     }
 
     private func backspace() {

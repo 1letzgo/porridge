@@ -643,7 +643,8 @@ enum NoteInline {
             while j < upper {
                 let c = units[j]
                 if c == 0x3C || entries[j] != nil { break }
-                if c < 0x80 ? (c == 0x20 || c == 0x09) : Self.isWhitespace(scalar(at: j)) { break }
+                // A line's end too: a paragraph's text may carry its newline (opening a note), which is no part of it.
+                if c < 0x80 ? (c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D || c == 0x0C) : Self.isWhitespace(scalar(at: j)) { break }
                 j += 1
             }
             // Trailing punctuation is no part of it; a ")" only when it closes a "(" of the address.

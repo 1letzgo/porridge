@@ -69,6 +69,7 @@ extension NoteTextCoordinator {
         textView.didRestyle()
         flush()
         guard let undo = undoManager else { return }
+        undoStepsManager = undo
         undo.registerUndo(withTarget: self) { coordinator in
             MainActor.assumeIsolated {
                 coordinator.swapContents(to: old, selection: oldSelection, actionName: actionName, undoManager: undo)
