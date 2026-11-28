@@ -25,6 +25,10 @@ final class DetailsInspectorViewController: NSViewController {
     private var similar: [Note] = []
     /// The Words row's counts and the text they were counted on: counted again only when the text changed.
     private var counted: (text: String, stats: NoteTextStats)?
+    /// The Words row's two labels (while it shows) and the count waiting for the typing to pause.
+    private weak var wordsSummary: NSTextField?
+    private weak var wordsPlain: NSTextField?
+    private var wordsTask: Task<Void, Never>?
     private var connectionsKey: String?
     private var connectionsTask: Task<Void, Never>?
 
@@ -138,7 +142,10 @@ final class DetailsInspectorViewController: NSViewController {
             let context = entryContext(for: note)
             let key = Self.signature(of: note, context: context) + connectionsSignature
             refreshConnections(for: note)
-            guard key != signature else { return }
+            guard key != signature else {
+                updateWords(of: note)
+                return
+            }
             signature = key
             build(note, context: context)
         } else if notes.count > 1 {
@@ -449,10 +456,31 @@ final class DetailsInspectorViewController: NSViewController {
             return [Self.row(label, Self.value(EntryDetails.origin(for: note).value, lines: 3), alignment: .firstBaseline)]
         case .words:
             let stats = wordStats(of: note.text)
-            let box = NSStackView.vertical([Self.value(stats.summary(), lines: 2),
-                                            Self.value(stats.withoutSpaces(), color: .secondaryLabelColor)], spacing: 2)
+            // Both lines wrap at the column's width (the summary is longer than the inspector is wide).
+            let summary = WrappingLabel(stats.summary(), font: Self.valueFont, color: .labelColor, lines: 3)
+            let plain = WrappingLabel(stats.withoutSpaces(), font: Self.valueFont, color: .secondaryLabelColor, lines: 2)
+            let box = NSStackView.vertical([summary, plain], spacing: 2, alignment: .width)
             box.setAccessibilityIdentifier("DetailsWords")
+            wordsSummary = summary
+            wordsPlain = plain
             return [Self.row(label, box, alignment: .firstBaseline)]
+        }
+    }
+
+    /// The Words row counts again once the text changed (the editor writes it shortly after typing), a moment after the
+    /// last change: never on each key over the whole text. Reading `note.text` here has the inspector hear of its changes.
+    private func updateWords(of note: Note) {
+        let text = note.text
+        guard wordsSummary != nil, counted?.text != text else { return }
+        wordsTask?.cancel()
+        wordsTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled, let self, let summary = self.wordsSummary else { return }
+            let stats = self.wordStats(of: note.text)
+            summary.stringValue = stats.summary()
+            summary.toolTip = summary.stringValue
+            self.wordsPlain?.stringValue = stats.withoutSpaces()
+            summary.invalidateIntrinsicContentSize()
         }
     }
 
