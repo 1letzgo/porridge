@@ -27,8 +27,8 @@ final class SearchAskFlowTests: XCTestCase {
         app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
     }
 
-    /// The Search tab is one page: no Search | Chat switch, no Chat tab; the chat button beside the gear in its bar
-    /// pushes the chat page onto Search's stack, and its back pill returns to Search. The tab says Search all the way.
+    /// The Search tab is one page: no Search | Chat switch, no Chat tab, no Chat pill in its bar (owner, 2026-11-28);
+    /// the round button right of the tab bar (`PlaceOpenChat`) pushes the chat page onto Search's stack, and its back pill returns to Search. The tab says Search all the way.
     func testTheChatButtonInSearchOpensTheChatPage() throws {
         let app = launch()
         let tabs = ["Today", "Bowls", "To-dos", "Inbox", "Search", "Add"]
@@ -41,12 +41,13 @@ final class SearchAskFlowTests: XCTestCase {
         app.openTab("Search")
         XCTAssertFalse(app.segmentedControls["SearchSide"].exists, "Search still has its switch")
         XCTAssertTrue(app.headTitled("Search"), "the Search page's head is not titled Search")
-        let chat = app.buttons["PlaceChat"]
+        let chat = app.buttons["PlaceOpenChat"]
         let gear = app.buttons["PlaceSettings"]
         XCTAssertTrue(chat.waitForExistence(timeout: 5), "Search has no Chat button")
         XCTAssertTrue(gear.exists, "Search has no gear")
-        XCTAssertLessThan(chat.frame.maxX, gear.frame.minX, "Chat is not left of the gear")
-        XCTAssertEqual(chat.frame.midY, gear.frame.midY, accuracy: 2, "Chat and the gear are not in one row")
+        XCTAssertFalse(app.buttons["PlaceChat"].exists, "Search's bar still has the Chat pill")
+        XCTAssertFalse(app.buttons["PlaceAdd"].exists, "+ still stands on Search")
+        XCTAssertEqual(chat.frame.midY, app.tab("Search").frame.midY, accuracy: 4, "Chat is not right of the tab bar")
         screenshot("search-bar-chat-gear", app)
         chat.tap()
         XCTAssertTrue(app.chatPageShown(), "the chat page did not open")

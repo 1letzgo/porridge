@@ -95,7 +95,8 @@ enum TabBarAction: Equatable {
     case recordMeeting(CalendarAppointment)
     /// The chat page: a new conversation (as the bar's New Chat).
     case newChat
-    /// Search: to the chat page (as the Chat pill in Search's bar); nothing is sent, the search text stays in Search.
+    /// Search: to the chat page (owner, 2026-11-28: in place of the Chat pill in Search's bar, which is gone); nothing is
+    /// sent, the search text stays in Search.
     case openChat
     /// The open note's dictation (the editor bar's mic): starts it.
     case record
@@ -127,7 +128,7 @@ enum TabBarAction: Equatable {
     static let todoSymbol = UIImage(systemName: "checkmark.circle.badge.plus") != nil ? "checkmark.circle.badge.plus" : "checklist"
 
     /// The symbol: "+", a to-do with a plus, the app's record symbol (`mic.fill`, as the Meeting tile and the dictation
-    /// button), compose (as the bar's New Chat), the chat's (`Places.chatSymbol`, as Search's Chat pill), stop.
+    /// button), compose (as the bar's New Chat), the chat's (`Places.chatSymbol`), stop.
     var symbol: String {
         switch self {
         case .add, .hidden: "plus"
@@ -172,7 +173,6 @@ enum TabBarAction: Equatable {
         case .newTodo: "PlaceNewTodo"
         case .recordMeeting: "PlaceRecordMeeting"
         case .newChat: "PlaceNewChat"
-        // `PlaceChat` is the Chat pill in Search's bar, which stays.
         case .openChat: "PlaceOpenChat"
         case .record, .stopRecording, .polishing: "PlaceRecord"
         }

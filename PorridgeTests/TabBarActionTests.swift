@@ -142,8 +142,8 @@ final class TabBarPlacesTests: XCTestCase {
         XCTAssertFalse(action.hasLongPress)
     }
 
-    /// Search goes to the chat (owner, 2026-11-28: "Nutze den "+" auf Search um zu Chat zu Wechseln"), as the Chat pill
-    /// in its bar; Settings on Search's stack and an entry over it keep "+".
+    /// Search goes to the chat (owner, 2026-11-28: "Nutze den "+" auf Search um zu Chat zu Wechseln"; the Chat pill in
+    /// its bar is gone); Settings on Search's stack and an entry over it keep "+".
     func testSearchGoesToTheChat() {
         XCTAssertEqual(place(.search), .search)
         XCTAssertEqual(place(.settings), .page)
@@ -152,7 +152,6 @@ final class TabBarPlacesTests: XCTestCase {
         XCTAssertEqual(action, .openChat)
         XCTAssertEqual(action.label, "Chat")
         XCTAssertEqual(action.identifier, "PlaceOpenChat")
-        XCTAssertNotEqual(action.identifier, "PlaceChat", "the Chat pill in Search's bar has that identifier")
         XCTAssertEqual(action.symbol, Places.chatSymbol)
         XCTAssertEqual(action.tint, .brandSky)
         XCTAssertFalse(action.hasLongPress)

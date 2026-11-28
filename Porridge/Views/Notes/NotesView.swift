@@ -4,7 +4,7 @@ import UserNotifications
 
 /// The app's root on iPhone and iPad: the places Today · Inbox · To-dos · Bowls · Search · Chat (`Place`). On a phone
 /// (and an iPad window of compact width) five tabs, Today · Bowls · To-dos · Inbox · Search, with a stack each (an entry opens on top of it), one page per tab;
-/// Chat is a page pushed onto Search's stack from the chat button in its bar (owner revision of 2026-11-27). On an
+/// Chat is a page pushed onto Search's stack from the round button right of the tab bar on Search (`TabBarAction.openChat`). On an
 /// iPad of regular width a split view: the sidebar lists the six places
 /// (`PadSidebar`); right of it the place's own stack with
 /// the same pages as on the phone (bowls and smart filters open from the Bowls page there), and, where the width
@@ -444,7 +444,7 @@ struct NotesView: View {
     }
 
     /// Phone: the chat as a page right on Search (owner revision of 2026-11-27: no Chat tab, no Search | Chat
-    /// switch), from the chat button in Search's bar, "Ask Porridge: …", Ask About This Bowl, Go To All Chats, the chat
+    /// switch), from the round button on Search (`TabBarAction.openChat`), "Ask Porridge: …", Ask About This Bowl, Go To All Chats, the chat
     /// link, a widget or ⌘6. Back leaves it for Search from where it opened.
     private func showChatPage() {
         place = .search
@@ -1514,8 +1514,7 @@ struct NotesView: View {
                 .help("Save as Smart Filter")
                 .accessibilityIdentifier("SaveAsSmartFilter")
             }
-            // The chat (a page pushed onto Search's stack) and the gear (Settings, pushed there too).
-            chatButton
+            // The gear (Settings, pushed onto Search's stack); the chat is the round button right of the tab bar.
             settingsButton
         case .smartFilter(let id):
             if let filter = SmartFilterStore.shared.filter(id) {
@@ -1610,7 +1609,7 @@ struct NotesView: View {
             guard !showRecorder else { return }
             startRecording(for: appointment)
         case .newChat: withAnimation(.snappy) { chatNavigation.startNew() }
-        // As the Chat pill in Search's bar: the chat page on Search's stack, nothing sent.
+        // The chat page on Search's stack (`showChatPage`), nothing sent.
         case .openChat: go(.chat)
         case .record, .stopRecording: recordSlot.perform()
         case .polishing, .hidden: break
@@ -1698,21 +1697,6 @@ struct NotesView: View {
         .help("Weekly Review")
         .accessibilityLabel("Weekly Review")
         .accessibilityIdentifier("TodayWeeklyReview")
-    }
-
-    /// Phone: Chat in Search's bar, beside the gear (owner revision of 2026-11-27, as the Weekly Review in Today's): the
-    /// chat page pushed onto Search's stack, with the back pill to Search. On an iPad of regular width the sidebar has
-    /// the place Chat.
-    @ViewBuilder
-    private var chatButton: some View {
-        if sizeClass == .compact {
-            Button { go(.chat) } label: {
-                Label("Chat", systemImage: Places.chatSymbol)
-            }
-            .help("Chat")
-            .accessibilityLabel("Chat")
-            .accessibilityIdentifier("PlaceChat")
-        }
     }
 
     /// The gear: Settings (Search's bar). On an iPad of regular width the sidebar has it.
@@ -2418,7 +2402,7 @@ enum ListRoute: Hashable {
 /// switches; their order the owner's of 2026-11-27): Today · Bowls · To-dos · Inbox · Search, and "+" right of them,
 /// which is no tab. The sidebar and its ⌘1–⌘6 keep the order of `allCases`, also with a keyboard on a phone: a key
 /// opens its place, never "the n-th tab". Chat is a page pushed
-/// onto Search's stack from the chat button in its bar (`tab`). So a window made narrow on Chat shows Search with
+/// onto Search's stack from the round button on Search (`tab`). So a window made narrow on Chat shows Search with
 /// the chat page on it, and made wide again the sidebar's Chat.
 enum Place: String, CaseIterable {
     case today, inbox, todos, bowls, search, chat
@@ -2485,8 +2469,8 @@ enum ListPage: Hashable {
     case project(UUID)
     /// A saved search (`SmartFilter`): the entries that fit it, wherever they are.
     case smartFilter(UUID)
-    /// The chat with the notes: a place on an iPad, on a phone a page pushed onto Search's stack (the chat button in
-    /// its bar), also reached by Ask About This Bowl and the search's "Ask Porridge: …".
+    /// The chat with the notes: a place on an iPad, on a phone a page pushed onto Search's stack (the round button
+    /// on Search), also reached by Ask About This Bowl and the search's "Ask Porridge: …".
     case chat
     /// The archived bowls, pushed onto the Bowls stack from the Archive row.
     case archive

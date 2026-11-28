@@ -149,10 +149,10 @@ final class Revision6FlowTests: XCTestCase {
         app.buttons["ChatNewChat"].tap()
         XCTAssertTrue(app.staticTexts["Ask Your Bowls"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
 
-        // Back from the chat's start: Search, with its chat button and gear.
+        // Back from the chat's start: Search, with the round button Chat and its gear.
         app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["PlaceChat"].waitForExistence(timeout: 5), "back from the chat's start did not return to Search")
-        XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Search has no gear beside Chat")
+        XCTAssertTrue(app.buttons["PlaceOpenChat"].waitForExistence(timeout: 5), "back from the chat's start did not return to Search")
+        XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Search has no gear")
         XCTAssertTrue(app.textFields["SearchField"].exists, "back from the chat is not Search")
     }
 }

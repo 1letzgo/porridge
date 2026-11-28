@@ -94,7 +94,7 @@ extension XCUIApplication {
     }
 
     /// One of the places' tabs: Today, Bowls, To-dos, Inbox, Search. "Chat" is the chat page on Search's stack, from the
-    /// chat button in Search's bar (owner revision of 2026-11-27: no Search | Chat switch).
+    /// round button right of the tab bar on Search (`PlaceOpenChat`; no Search | Chat switch, no Chat pill).
     func openTab(_ name: String) {
         if name == "Chat" {
             openChat()
@@ -116,21 +116,28 @@ extension XCUIApplication {
         name == "Add" ? buttons["PlaceAdd"] : buttons["Tab" + name]
     }
 
-    /// The chat page: the chat button in Search's bar pushes it onto Search's stack. From the chat page itself (the
-    /// Search tab in front with the chat on it) the tab takes it back to Search first.
+    /// The chat page: the round button right of the tab bar on Search (`PlaceOpenChat`) pushes it onto Search's stack.
+    /// From the chat page itself (the Search tab in front with the chat on it) the tab takes it back to Search first.
+    /// With the keyboard up (something searched for) it covers the tab bar: the results are dragged down into it, which
+    /// lets go of it (`.interactively`), as a user would.
     func openChat() {
         openTab("Search")
-        let chat = buttons["PlaceChat"]
+        if keyboards.firstMatch.exists {
+            let from = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            from.press(forDuration: 0.1, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
+            XCTAssertTrue(keyboards.firstMatch.waitForNonExistence(timeout: 5), "dragging the results down kept the keyboard")
+        }
+        let chat = buttons["PlaceOpenChat"]
         XCTAssertTrue(chat.waitForExistence(timeout: 30), "Search has no Chat button")
         chat.tap()
         XCTAssertTrue(chatPageShown(), "the chat page did not open")
     }
 
-    /// Whether the chat page is in front (phone): its head says Chat or All Chats, Search's chat button is gone.
+    /// Whether the chat page is in front (phone): its head says Chat or All Chats, the round button is no longer Chat.
     func chatPageShown(timeout: TimeInterval = 5) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
-            if !buttons["PlaceChat"].exists, headTitled("Chat", timeout: 0) || headTitled("All Chats", timeout: 0) { return true }
+            if !buttons["PlaceOpenChat"].exists, headTitled("Chat", timeout: 0) || headTitled("All Chats", timeout: 0) { return true }
             usleep(200_000)
         } while Date() < deadline
         return false

@@ -51,7 +51,7 @@ final class ChatNavigation {
     }
 }
 
-/// The chat, on a phone a page pushed onto Search's stack (its chat button): one chat, or the list of all of them. Chats are kept; a new chat
+/// The chat, on a phone a page pushed onto Search's stack (the round button on Search): one chat, or the list of all of them. Chats are kept; a new chat
 /// offers the recent ones to take up again.
 struct ChatPage: View {
     /// What of the chat page shows: all of it in one place (phone), or on an iPad of regular width the chats in the

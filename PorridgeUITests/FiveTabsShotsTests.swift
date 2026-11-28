@@ -33,11 +33,11 @@ final class FiveTabsShotsTests: XCTestCase {
             XCTAssertTrue(app.tab(tab).isSelected, "\(tab) is not chosen")
             shoot("tabs-\(tab.lowercased())", app)
         }
-        // Search's bar: Chat beside the gear.
-        XCTAssertTrue(app.buttons["PlaceChat"].waitForExistence(timeout: 5), "Search has no Chat button")
+        // Search: the gear in its bar, Chat the round button right of the tab bar.
+        XCTAssertTrue(app.buttons["PlaceOpenChat"].waitForExistence(timeout: 5), "Search has no Chat button")
         XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Search has no gear")
         // The chat page, pushed: its start, then a question asked from the search.
-        app.buttons["PlaceChat"].tap()
+        app.buttons["PlaceOpenChat"].tap()
         XCTAssertTrue(app.chatPageShown())
         if app.buttons["ChatNewChat"].exists { app.buttons["ChatNewChat"].tap() }
         shoot("chat-start", app)
