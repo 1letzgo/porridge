@@ -1156,6 +1156,17 @@ enum NoteMarkdown {
         #endif
     }
 
+    /// The thin frame around a `<kbd>` key (`NoteLayoutFragment` draws it, rounded, over its tint).
+    static var keyboardBorder: PlatformColor {
+        #if os(macOS)
+        NSColor(name: "PorridgeKeyboardBorder") { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.35) : NSColor(white: 0, alpha: 0.28)
+        }
+        #else
+        UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.35) : UIColor(white: 0, alpha: 0.28) }
+        #endif
+    }
+
     /// The tint behind inline code (a touch apart from the text around it).
     static var inlineCodeBackground: PlatformColor {
         #if os(macOS)

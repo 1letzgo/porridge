@@ -98,6 +98,26 @@ final class EditorRenderingTests: XCTestCase {
         (fragments.first { $0.0.hasPrefix(prefix) }?.1 as? NoteLayoutFragment)?.decoration
     }
 
+    // MARK: Keys
+
+    func testKeysHaveAFrameAndPlainLinesKeepThePlainFragment() throws {
+        let (textView, _, window) = makeEditor("Press <kbd>⌘</kbd> <kbd>Shift</kbd> now\nNo key here\n> A <kbd>K</kbd> in a quote")
+        defer { _ = window }
+        let all = fragments(of: textView)
+        let keys = try XCTUnwrap(all.first { $0.0.hasPrefix("Press") }?.1 as? NoteLayoutFragment)
+        XCTAssertNil(keys.decoration)
+        XCTAssertEqual(keys.keys.map(\.length), [1, 5], "one frame per key")
+        XCTAssertFalse(all.first { $0.0.hasPrefix("No key") }?.1 is NoteLayoutFragment, "a line without a key stays plain")
+        let quote = try XCTUnwrap(all.first { $0.0.hasPrefix("A ") }?.1 as? NoteLayoutFragment)
+        XCTAssertEqual(quote.decoration, .quote)
+        XCTAssertEqual(quote.keys.count, 1)
+        // Drawn without trouble (the frames inside the fragment's surface).
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 360, height: 60)).image { context in
+            keys.draw(at: .zero, in: context.cgContext)
+        }
+        XCTAssertEqual(image.size.width, 360)
+    }
+
     // MARK: Quotes and code
 
     func testQuoteAndCodeParagraphsAreDecoratedOverTheirWholeHeightAndWidth() throws {
