@@ -225,4 +225,36 @@ final class RichPasteTests: XCTestCase {
         XCTAssertEqual((items[RichPaste.markdownType] as? Data).flatMap { String(data: $0, encoding: .utf8) }, markdown)
         XCTAssertNotNil(items["public.html"] as? Data)
     }
+
+    // MARK: Underline, raised, lowered, keys
+
+    func testUnderlineRaisedLoweredAndKeysBecomeTheEditorsTags() {
+        // HTML tags (Word, Mail, a web page) and Google Docs' styles; a link's own underline is no underline.
+        XCTAssertEqual(RichPaste.markdown(fromHTML: "<p>An <u>under</u> x<sup>2</sup> H<sub>2</sub>O, press <kbd>⌘</kbd><kbd>K</kbd></p>"),
+                       "An <u>under</u> x<sup>2</sup> H<sub>2</sub>O, press <kbd>⌘K</kbd>")
+        XCTAssertEqual(RichPaste.markdown(fromHTML: #"<p><span style="text-decoration:underline">u</span> <span style="vertical-align:super">s</span> <a href="https://x.y" style="text-decoration:underline">link</a></p>"#),
+                       "<u>u</u> <sup>s</sup> [link](https://x.y)")
+        XCTAssertEqual(RichPaste.markdown(fromHTML: "<p><b><u>both</u></b> <code>c</code></p>"), "<u>**both**</u> `c`")
+        // Rich text: underline, the superscript level and a moved baseline.
+        let font = UIFont.systemFont(ofSize: 12)
+        let text = NSMutableAttributedString(string: "plain ", attributes: [.font: font])
+        text.append(NSAttributedString(string: "under", attributes: [.font: font, .underlineStyle: NSUnderlineStyle.single.rawValue]))
+        text.append(NSAttributedString(string: " E=mc", attributes: [.font: font]))
+        text.append(NSAttributedString(string: "2", attributes: [.font: font, NSAttributedString.Key("NSSuperScript"): 1]))
+        text.append(NSAttributedString(string: " CO", attributes: [.font: font]))
+        text.append(NSAttributedString(string: "2", attributes: [.font: font, .baselineOffset: -3.0]))
+        text.append(NSAttributedString(string: " site", attributes: [.font: font, .link: URL(string: "https://x.y")!, .underlineStyle: 1]))
+        XCTAssertEqual(RichPaste.markdown(from: text), "plain <u>under</u> E=mc<sup>2</sup> CO<sub>2</sub> [site](https://x.y)")
+    }
+
+    func testTheTagsComeBackFromCopyAsHTML() {
+        // Copy as HTML writes them, Paste reads them back unchanged, and the editor shows them as it shows typed tags.
+        let markdown = "Press <kbd>⌘</kbd>, x<sup>2</sup>, H<sub>2</sub>O and <u>this</u>"
+        let html = RichCopy.html(fromMarkdown: markdown)
+        XCTAssertTrue(html.contains("<kbd>⌘</kbd>") && html.contains("<sup>2</sup>") && html.contains("<sub>2</sub>") && html.contains("<u>this</u>"), html)
+        XCTAssertEqual(RichPaste.markdown(fromHTML: html), markdown)
+        let shown = NoteMarkdown.attributed(from: markdown)
+        XCTAssertEqual(shown.string, "Press ⌘, x2, H2O and this")
+        XCTAssertEqual(NoteMarkdown.markdown(from: shown), markdown)
+    }
 }

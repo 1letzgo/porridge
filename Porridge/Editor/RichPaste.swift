@@ -94,23 +94,44 @@ enum RichPaste {
         var code = false
         var link: String?
         var highlight = false
+        /// `<u>`, `<sup>`, `<sub>`, `<kbd>`: Markdown has none of its own, the editor shows these HTML tags.
+        var underline = false
+        var raised = false
+        var lowered = false
+        var keyboard = false
     }
 
+    /// Outer marks first: they open first and close last.
     private enum Mark: CaseIterable {
-        case strike, highlight, bold, italic, code
+        case strike, highlight, underline, bold, italic, raised, lowered, keyboard, code
 
-        var token: String {
+        var open: String {
             switch self {
             case .strike: "~~"
             case .highlight: "=="
+            case .underline: "<u>"
             case .bold: "**"
             case .italic: "*"
+            case .raised: "<sup>"
+            case .lowered: "<sub>"
+            case .keyboard: "<kbd>"
             case .code: "`"
+            }
+        }
+
+        var close: String {
+            switch self {
+            case .underline: "</u>"
+            case .raised: "</sup>"
+            case .lowered: "</sub>"
+            case .keyboard: "</kbd>"
+            default: open
             }
         }
     }
 
-    /// Runs as one line of Markdown: `**bold**`, `*italic*`, `~~struck~~`, `==marked==`, `` `code` ``, `[text](url)`. Marks open
+    /// Runs as one line of Markdown: `**bold**`, `*italic*`, `~~struck~~`, `==marked==`, `` `code` ``, `[text](url)`, and
+    /// `<u>`, `<sup>`, `<sub>`, `<kbd>` as the editor shows them. Marks open
     /// after leading and close before trailing whitespace; links group the runs that point to the same address.
     static func inlineMarkdown(_ runs: [Run], boldAllowed: Bool = true) -> String {
         var out = ""
@@ -158,21 +179,24 @@ enum RichPaste {
             if run.bold, boldAllowed { want.insert(.bold) }
             if run.italic { want.insert(.italic) }
             if run.code { want.insert(.code) }
+            if run.underline { want.insert(.underline) }
+            if run.raised { want.insert(.raised) } else if run.lowered { want.insert(.lowered) }
+            if run.keyboard, !run.code { want.insert(.keyboard) }
             // What ends is closed, with everything opened inside it.
             if let first = open.firstIndex(where: { !want.contains($0) }) {
-                for mark in open[first...].reversed() { out += mark.token }
+                for mark in open[first...].reversed() { out += mark.close }
                 open.removeSubrange(first...)
             }
             out += pending + lead
             pending = ""
             for mark in Mark.allCases where want.contains(mark) && !open.contains(mark) {
-                out += mark.token
+                out += mark.open
                 open.append(mark)
             }
             out += core
             pending = trail
         }
-        for mark in open.reversed() { out += mark.token }
+        for mark in open.reversed() { out += mark.close }
         return out + pending
     }
 
@@ -304,6 +328,13 @@ enum RichPaste {
             } else if let string = attributes[.link] as? String, !string.isEmpty {
                 run.link = string
             }
+            // Underlined (not a link's own underline), raised and lowered (the superscript level of TextEdit and
+            // Pages, else the baseline moved).
+            run.underline = run.link == nil && (attributes[.underlineStyle] as? Int ?? 0) != 0
+            let level = attributes[NSAttributedString.Key("NSSuperScript")] as? Int ?? 0
+            let offset = attributes[.baselineOffset] as? CGFloat ?? 0
+            run.raised = level > 0 || (level == 0 && offset > 0)
+            run.lowered = level < 0 || (level == 0 && offset < 0)
             result.append(SizedRun(run: run, size: font?.pointSize ?? 0, monospaced: font.map(isMonospaced) ?? false))
         }
         return result
@@ -728,6 +759,10 @@ private struct HTMLConverter {
         var code: Bool?
         var link: String?
         var highlight: Bool?
+        var underline: Bool?
+        var raised: Bool?
+        var lowered: Bool?
+        var keyboard: Bool?
         var hidden = false
     }
 
@@ -860,7 +895,11 @@ private struct HTMLConverter {
         case "i", "em", "cite", "dfn", "var": frame.italic = true
         case "s", "strike", "del": frame.strike = true
         case "mark": frame.highlight = true
-        case "code", "kbd", "samp", "tt": frame.code = true
+        case "code", "samp", "tt": frame.code = true
+        case "kbd": frame.keyboard = true
+        case "u", "ins": frame.underline = true
+        case "sup": frame.raised = true; frame.lowered = false
+        case "sub": frame.lowered = true; frame.raised = false
         case "a":
             if let href = attributes["href"]?.trimmingCharacters(in: .whitespacesAndNewlines), Self.isLink(href) { frame.link = href }
         default: break
@@ -959,6 +998,10 @@ private struct HTMLConverter {
             if let strike = frame.strike { result.strike = strike }
             if let code = frame.code { result.code = code }
             if let highlight = frame.highlight { result.highlight = highlight }
+            if let underline = frame.underline { result.underline = underline }
+            if let raised = frame.raised { result.raised = raised }
+            if let lowered = frame.lowered { result.lowered = lowered }
+            if let keyboard = frame.keyboard { result.keyboard = keyboard }
             if let link = frame.link { result.link = link }
             if frame.hidden { result.hidden = true }
         }
@@ -975,10 +1018,14 @@ private struct HTMLConverter {
         let lineIsEmpty = runs.isEmpty || runs.last!.text.last == " "
         if lineIsEmpty { text = String(text.drop { $0 == " " }) }
         guard !text.isEmpty else { return }
+        // A link's own underline (Google Docs styles it so) is no underline of the text.
         let run = RichPaste.Run(text: text, bold: state.bold ?? false, italic: state.italic ?? false, strike: state.strike ?? false,
-                                code: state.code ?? false, link: state.link, highlight: state.highlight ?? false)
+                                code: state.code ?? false, link: state.link, highlight: state.highlight ?? false,
+                                underline: state.link == nil && state.underline == true, raised: state.raised ?? false,
+                                lowered: state.lowered ?? false, keyboard: state.keyboard ?? false)
         if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strike == run.strike, last.code == run.code,
-           last.highlight == run.highlight, last.link == run.link {
+           last.highlight == run.highlight, last.link == run.link, last.underline == run.underline, last.raised == run.raised,
+           last.lowered == run.lowered, last.keyboard == run.keyboard {
             last.text += run.text
             runs[runs.count - 1] = last
         } else {
@@ -1094,7 +1141,14 @@ private struct HTMLConverter {
             case "font-style":
                 frame.italic = value.hasPrefix("italic") || value.hasPrefix("oblique")
             case "text-decoration", "text-decoration-line":
-                if value.contains("line-through") { frame.strike = true } else if value == "none" { frame.strike = false }
+                if value.contains("line-through") { frame.strike = true }
+                if value.contains("underline") { frame.underline = true }
+                if value == "none" { frame.strike = false; frame.underline = false }
+            case "vertical-align":
+                // Google Docs and Word raise and lower with a style.
+                if value == "super" { frame.raised = true; frame.lowered = false }
+                else if value == "sub" { frame.lowered = true; frame.raised = false }
+                else if value == "baseline" { frame.raised = false; frame.lowered = false }
             case "display":
                 if value == "none" { frame.hidden = true }
             case "mso-list":
