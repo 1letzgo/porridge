@@ -70,6 +70,11 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private let summarizingMessage = NSTextField.label(color: .secondaryLabelColor, lines: 0)
     private let summarizingDetail = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2)
     private let summaryMenuButton = NSPopUpButton(frame: .zero, pullsDown: true)
+    /// Edit Summary: the summary's text while it is edited in place of the Summary tab (no sheet); nil otherwise.
+    private var summaryDraft: String?
+    private var summaryEditor: NoteEditorView!
+    /// The editor with Cancel (Esc) and Done (⌘Return) under it, in the place of the summary's page.
+    private let summaryEditing = NSView()
     private let transcript = TranscriptView()
     private let articleScroll = NSScrollView()
     private let articleText = NSTextView()
@@ -331,6 +336,38 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         summaryScroll.drawsBackground = false
         summaryScroll.translatesAutoresizingMaskIntoConstraints = false
 
+        // Edit Summary: the notes' editor on the summary's text, in place.
+        summaryEditor = NoteEditorView(get: { [weak self] in self?.summaryDraft ?? "" }, set: { [weak self] text in
+            // The editor hands over its last typing when editing ends: after Done or Cancel it is not taken.
+            guard let self, self.summaryDraft != nil else { return }
+            self.summaryDraft = text
+        })
+        summaryEditor.placeholderText = "Summary"
+        summaryEditor.controller.onCancel = { [weak self] in self?.cancelEditingSummary() }
+        let cancelSummary = ActionButton(title: "Cancel") { [weak self] in self?.cancelEditingSummary() }
+        cancelSummary.keyEquivalent = "\u{1b}"
+        cancelSummary.toolTip = "Cancel (Esc)"
+        cancelSummary.setAccessibilityIdentifier("SummaryCancel")
+        let doneSummary = ActionButton(title: "Done") { [weak self] in self?.finishEditingSummary() }
+        doneSummary.keyEquivalent = "\r"
+        doneSummary.keyEquivalentModifierMask = .command
+        doneSummary.toolTip = "Done (⌘Return)"
+        doneSummary.setAccessibilityIdentifier("SummaryDone")
+        let summaryButtons = NSStackView.horizontal([cancelSummary, doneSummary], spacing: 10, alignment: .centerY)
+        summaryButtons.translatesAutoresizingMaskIntoConstraints = false
+        summaryEditing.translatesAutoresizingMaskIntoConstraints = false
+        summaryEditing.addSubview(summaryEditor)
+        summaryEditing.addSubview(summaryButtons)
+        NSLayoutConstraint.activate([
+            summaryEditor.topAnchor.constraint(equalTo: summaryEditing.topAnchor),
+            summaryEditor.leadingAnchor.constraint(equalTo: summaryEditing.leadingAnchor),
+            summaryEditor.trailingAnchor.constraint(equalTo: summaryEditing.trailingAnchor),
+            summaryButtons.topAnchor.constraint(equalTo: summaryEditor.bottomAnchor, constant: 10),
+            summaryButtons.trailingAnchor.constraint(equalTo: summaryEditing.trailingAnchor),
+            summaryButtons.bottomAnchor.constraint(equalTo: summaryEditing.bottomAnchor, constant: -8),
+        ])
+        summaryEditing.isHidden = true
+
         // Article: the page's text, selectable.
         articleText.isEditable = false
         articleText.isSelectable = true
@@ -361,11 +398,11 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
                 .popUp(positioning: nil, at: NSPoint(x: 0, y: anchor.bounds.height + 2), in: anchor)
         }
 
-        for view in [editor!, dictationPreviewScroll, summaryScroll, transcript, articleScroll, dictationStatus] as [NSView] {
+        for view in [editor!, dictationPreviewScroll, summaryScroll, summaryEditing, transcript, articleScroll, dictationStatus] as [NSView] {
             content.addSubview(view)
         }
         content.addSubview(articleMessage)
-        for view in [editor!, summaryScroll, transcript, articleScroll] as [NSView] {
+        for view in [editor!, summaryScroll, summaryEditing, transcript, articleScroll] as [NSView] {
             view.pinEdges(to: content)
         }
         NSLayoutConstraint.activate([
@@ -469,17 +506,21 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
 
     override func viewWillDisappear() {
         super.viewWillDisappear()
+        // Leaving the page while the summary is edited keeps what was typed, as closing the old sheet did.
+        finishEditingSummary(rendering: false)
         player.stop()
         if dictation.phase == .recording { Task { await finishDictation() } }
         flushEditing()
     }
 
     override func removeFromParent() {
+        finishEditingSummary(rendering: false)
         flushEditing()
         observers.cancelAll()
         library.stopObserving(libraryToken)
         playerBar.stopObserving()
         editor.stop()
+        summaryEditor.stop()
         taskBar.stop()
         micTimer?.invalidate()
         NotificationCenter.default.removeObserver(self)
@@ -596,7 +637,10 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         editor.isHidden = tab != .note || dictating
         dictationPreviewScroll.isHidden = tab != .note || !dictating
         dictationStatus.isHidden = tab != .note || !dictating
-        summaryScroll.isHidden = tab != .summary
+        // A summary being written meanwhile ends editing in place, keeping what was typed.
+        if summaryDraft != nil, isSummarizing || isLocked { finishEditingSummary(rendering: false) }
+        summaryScroll.isHidden = tab != .summary || summaryDraft != nil
+        summaryEditing.isHidden = tab != .summary || summaryDraft == nil
         transcript.isHidden = tab != .transcript
         articleScroll.isHidden = true
         articleMessage.isHidden = true
@@ -936,6 +980,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private func show(_ next: NoteTab) {
         guard computeTabs().contains(where: { $0.0 == next }) || next == .summary || next == .note else { return }
         if tab == .note { editor.flush() }
+        // Another tab: the summary edited in place keeps what was typed.
+        if tab == .summary, next != .summary { finishEditingSummary(rendering: false) }
         tab = next
         didChooseTab = true
         render()
@@ -947,6 +993,50 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     }
 
     @objc private func requestSummaryAction() { perform(.summarize) }
+
+    // MARK: Edit Summary (in place)
+
+    /// The summary's text turns into the editor where it stood, the cursor in it.
+    private func startEditingSummary() {
+        guard !isLocked, !isSummarizing, summaryDraft == nil else { return }
+        editor.flush()
+        summaryDraft = note.summary ?? ""
+        // A summary begun from nothing: the empty text keeps the automatic one away meanwhile, as before.
+        if note.summary == nil { note.summary = "" }
+        summaryEditor.reload()
+        tab = .summary
+        didChooseTab = true
+        render()
+        DispatchQueue.main.async { [weak self] in self?.summaryEditor.focus() }
+    }
+
+    /// Done (⌘Return), another tab, leaving the page: the edited text is the summary (an emptied one is removed).
+    private func finishEditingSummary(rendering: Bool = true) {
+        guard summaryDraft != nil else { return }
+        summaryEditor.flush()
+        let text = summaryDraft ?? ""
+        summaryDraft = nil
+        SummaryService.saveEdited(note, text: text)
+        library.save()
+        endSummaryEditor(rendering: rendering)
+    }
+
+    /// Cancel (Esc): the summary stays as it was.
+    private func cancelEditingSummary() {
+        guard summaryDraft != nil else { return }
+        summaryDraft = nil
+        // One begun from nothing is nothing again.
+        if note.summary == "" { note.summary = nil }
+        endSummaryEditor(rendering: true)
+    }
+
+    /// The editor gives up the keyboard focus (its last typing is not taken any more) and the summary shows again.
+    private func endSummaryEditor(rendering: Bool) {
+        if let responder = view.window?.firstResponder as? NSView, responder.isDescendant(of: summaryEditor) {
+            view.window?.makeFirstResponder(nil)
+        }
+        if rendering { render() }
+    }
 
     @objc private func stopRecordingRequested() {
         if dictation.phase == .recording { Task { await finishDictation() } }
@@ -1077,8 +1167,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             editor.flush()
             processing.undoEnhance(note)
         case .editSummary:
-            tab = .summary
-            NoteSheets.editSummary(of: note, in: self)
+            startEditingSummary()
         case .insertSummary:
             guard let summary = note.summary else { return }
             // The typing of the last moment first: a pending commit would drop the summary again.

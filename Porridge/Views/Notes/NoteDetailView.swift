@@ -62,7 +62,9 @@ struct NoteDetailView: View {
     @State private var showPages = false
     /// "Save as Template": the editor with a template made from this entry.
     @State private var templateDraft: NoteTemplateDraft?
-    @State private var showSummaryEditor = false
+    /// Edit Summary: the summary's text while it is edited in place in the Summary tab (no sheet); nil otherwise.
+    @State private var summaryDraft: String?
+    @State private var summaryEditor = NoteEditorController()
     /// Details is open (at a section).
     @State private var details: DetailsRequest?
     @State private var showVoices = false
@@ -155,9 +157,14 @@ struct NoteDetailView: View {
         // the column's leading margin like the title above them, not centered.
         .frame(maxWidth: 760)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .modifier(NotePageScroll(following: liveText, isEditing: editor.isEditing))
+        .modifier(NotePageScroll(following: liveText, isEditing: editor.isEditing || summaryEditor.isEditing))
         .overlay(alignment: .bottom) {
-            if editor.isEditing, !isLocked, tab == .note, dictation.phase == .idle {
+            if summaryDraft != nil, summaryEditor.isEditing, tab == .summary {
+                // The summary edited in place: the same bar, its Done ends editing and keeps the text.
+                NoteKeyboardBar(controller: summaryEditor, done: finishEditingSummary)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 6)
+            } else if editor.isEditing, !isLocked, tab == .note, dictation.phase == .idle {
                 VStack(spacing: 8) {
                     // After "[[": the entries to link.
                     if editor.linkSearch != nil, !editor.linkResults.isEmpty {
@@ -174,7 +181,7 @@ struct NoteDetailView: View {
         .inlineNavigationTitle()
         .keyboardDoneBar(isShown: focused) { focused = false }
         .safeAreaInset(edge: .bottom) {
-            if fetchedAudio >= 0, tab != .note, !focused {
+            if fetchedAudio >= 0, tab != .note, !focused, !summaryEditor.isEditing {
                 if note.hasLocalAudio {
                     PlayerBar(player: player) { confirmDeleteAudio = true }
                         .padding(.horizontal)
@@ -247,6 +254,8 @@ struct NoteDetailView: View {
         }
         .onDisappear {
             player.stop()
+            // Leaving the page while the summary is edited keeps what was typed, as closing the old sheet did.
+            finishEditingSummary()
             if dictation.phase == .recording {
                 Task { await finishDictation() }
             }
@@ -296,10 +305,8 @@ struct NoteDetailView: View {
             player.stop()
             if let name = note.audioFileName, note.hasLocalAudio { player.load(AudioStore.url(for: name)) }
         }
-        .sheet(isPresented: $showSummaryEditor) {
-            // Cleaned up from the sheet itself, once its editor has handed over the last typing.
-            SummaryEditorSheet(text: Binding(get: { note.summary ?? "" }, set: { note.summary = $0 }), onFinish: finishEditingSummary)
-        }
+        // Another tab, or a summary being written meanwhile: the summary edited in place keeps what was typed.
+        .modifier(SummaryEditingEnds(tab: tab, isSummarizing: isSummarizing, finish: finishEditingSummary))
         .sheet(isPresented: $showPages) { PDFPageEditor(note: note, startsScanning: scansPages) }
         .alert("Select Text to Rewrite", isPresented: $rewriteNeedsSelection) {
             Button("OK") {}
@@ -569,9 +576,21 @@ struct NoteDetailView: View {
     /// The entry's actions, defined once: pills of the app's bar (phone) or toolbar items (iPad).
     @ViewBuilder
     private var entryActions: some View {
-        aiMenu
-        shareAction
-        moreMenu
+        if summaryDraft != nil {
+            // Edit Summary: the bar ends editing, Cancel drops the changes, Done keeps them.
+            // The app's pills fit a symbol: a word gets room inside its capsule (the iPad's toolbar has its own).
+            Button { cancelEditingSummary() } label: { Text("Cancel").padding(.horizontal, usesSystemBars ? 0 : 12) }
+                .keyboardShortcut(.cancelAction)
+                .accessibilityIdentifier("SummaryCancel")
+            Button { finishEditingSummary() } label: { Text("Done").padding(.horizontal, usesSystemBars ? 0 : 12) }
+                .fontWeight(.semibold)
+                .keyboardShortcut(.return, modifiers: .command)
+                .accessibilityIdentifier("SummaryDone")
+        } else {
+            aiMenu
+            shareAction
+            moreMenu
+        }
     }
 
     /// ✦ AI: what a model does to this entry, then Ask About This Bowl. Locked in Recently Deleted.
@@ -969,6 +988,16 @@ struct NoteDetailView: View {
         NoteTabScroll {
             if isSummarizing {
                 SummarizingCard(message: summarizeMessage, status: processing.stages[note.id], model: processing.summaryModels[note.id]?.label ?? SummaryService.modelLabel)
+            } else if summaryDraft != nil {
+                // Edit Summary: the summary's Markdown in the notes' editor, where its text stood.
+                NoteBodyEditor(
+                    text: Binding(get: { summaryDraft ?? "" }, set: { text in
+                        // The editor hands over its last typing when it goes away: after Done or Cancel it is not taken.
+                        if summaryDraft != nil { summaryDraft = text }
+                    }),
+                    controller: summaryEditor, placeholder: "Summary", growsWithText: true,
+                    minimumGrowingHeight: 240, bottomSpace: 120
+                )
             } else if let summary = note.summary {
                 let made = Todos.madeFrom(note, among: allNotes)
                 let suggestions = note.pendingTodoSuggestions(made: made)
@@ -1053,21 +1082,36 @@ struct NoteDetailView: View {
             : note.isLink ? "Let AI summarize this page." : note.isImage ? "Let AI summarize this image." : note.isFile ? "Let AI summarize this file." : "Let AI summarize this note."
     }
 
+    /// Edit Summary: the summary's text turns into the editor in place, the cursor in it (the user asked for it).
     private func startEditingSummary() {
+        guard !isSummarizing, !isLocked, summaryDraft == nil else { return }
+        commitTyping()
+        focused = false
         tab = .summary
-        if note.summary == nil { note.summary = "" }
-        showSummaryEditor = true
+        summaryDraft = note.summary ?? ""
+        let editor = summaryEditor
+        Task {
+            // Once the editor is in place.
+            try? await Task.sleep(for: .milliseconds(300))
+            editor.focus()
+        }
     }
 
-    /// Called when the summary editor closes: an emptied summary is removed.
+    /// Done, another tab, leaving the page: the edited text is the summary (an emptied one is removed).
     private func finishEditingSummary() {
-        let text = (note.summary ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty {
-            SummaryService.removeSummary(note)
-        } else {
-            note.summary = text
-        }
+        guard summaryDraft != nil else { return }
+        // The editor hands its last typing to the draft first.
+        summaryEditor.blur()
+        let text = summaryDraft ?? ""
+        summaryDraft = nil
+        SummaryService.saveEdited(note, text: text)
         try? context.save()
+    }
+
+    /// Cancel: the summary stays as it was.
+    private func cancelEditingSummary() {
+        summaryDraft = nil
+        summaryEditor.blur()
     }
 
     /// Runs in the queue, like a transcript: it goes on when this screen closes.
@@ -1372,6 +1416,23 @@ private struct NotePageScroll: ViewModifier {
                 .contentMargins(.bottom, isEditing ? 58 : 0, for: .scrollContent)
                 .onChange(of: following) { proxy.scrollTo(Self.followedID, anchor: .bottom) }
         }
+    }
+}
+
+/// Ends editing the summary in place (keeping the text) when another tab is chosen or a summary is being written.
+private struct SummaryEditingEnds: ViewModifier {
+    let tab: NoteTab
+    let isSummarizing: Bool
+    let finish: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: tab) { old, _ in
+                if old == .summary { finish() }
+            }
+            .onChange(of: isSummarizing) { _, running in
+                if running { finish() }
+            }
     }
 }
 

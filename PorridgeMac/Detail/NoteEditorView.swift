@@ -337,6 +337,11 @@ final class NoteEditorView: NSView {
         Task { @MainActor [weak self] in self?.flush() }
     }
 
+    /// Shows the text as it is now, whatever was typed before (the summary edited in place, started again).
+    func reload() {
+        coordinator.load(getText())
+    }
+
     /// What was typed last goes to the note now.
     func flush() {
         if coordinator.hasPendingCommit { coordinator.flush() }

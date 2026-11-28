@@ -167,6 +167,17 @@ enum SummaryService {
         note.updatedAt = Date()
     }
 
+    /// Edit Summary ended with Done (iPhone, iPad, Mac): the text edited in place becomes the summary, trimmed; an
+    /// emptied one is removed (`removeSummary`). Nothing is written when the text is the same.
+    static func saveEdited(_ note: Note, text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            removeSummary(note)
+        } else if note.summary != trimmed {
+            note.summary = trimmed
+        }
+    }
+
     /// The model the next summary is written with, as it is named next to a finished one.
     static var modelLabel: String { SummaryModel.current.label }
 

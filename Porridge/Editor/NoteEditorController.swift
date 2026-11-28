@@ -62,6 +62,12 @@ final class NoteEditorController {
 
     func blur() { coordinator?.blur() }
 
+    /// The cursor into the text, the keyboard up.
+    func focus() { coordinator?.focus() }
+
+    /// Mac: Esc in the text (no "[[" suggestions open) runs this instead of the text view's own completion.
+    @ObservationIgnored var onCancel: (() -> Void)?
+
     /// Link to Entry: "[[" at the cursor, which offers the entries to link.
     func beginEntryLink() { coordinator?.type("[[") }
 

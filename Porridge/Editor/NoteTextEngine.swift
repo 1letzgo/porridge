@@ -164,6 +164,20 @@ final class NoteTextCoordinator: NSObject {
         textView?.endEditing()
     }
 
+    /// The cursor goes to the end of the text and the keyboard comes (Edit Summary: the user asked for it).
+    func focus() {
+        guard let textView, textView.isEditable else { return }
+        let end = NSRange(location: textView.noteStorage?.length ?? 0, length: 0)
+        #if os(macOS)
+        textView.window?.makeFirstResponder(textView)
+        textView.setSelectedRange(end)
+        textView.scrollRangeToVisible(end)
+        #else
+        textView.becomeFirstResponder()
+        textView.selectedRange = end
+        #endif
+    }
+
     /// Text put in at the cursor as if it was typed (the format bar's Link to Entry types "[[", which opens the
     /// entry suggestions like typing it does).
     func type(_ text: String) {
@@ -1147,6 +1161,11 @@ extension NoteTextCoordinator: NSTextViewDelegate {
     func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
         if handleLinkSearchCommand(selector) { return true }
         switch selector {
+        case #selector(NSResponder.cancelOperation(_:)):
+            // Esc: the editor's owner may end editing with it (the summary edited in place drops its changes).
+            guard let cancel = controller.onCancel else { return false }
+            cancel()
+            return true
         case #selector(NSResponder.insertTab(_:)):
             let (kind, _) = kind(of: paragraphRange(at: textView.selectedRange.location))
             guard kind.isList else { return false }

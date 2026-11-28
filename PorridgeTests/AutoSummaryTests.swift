@@ -198,6 +198,28 @@ final class AutoSummaryTests: XCTestCase {
         XCTAssertTrue(due(never))
     }
 
+    /// Edit Summary's Done (in place, iPhone, iPad, Mac): the text trimmed; emptied, the summary is removed and
+    /// `summarizedAt` stays; the same text writes nothing.
+    func testAnEditedSummaryIsKeptTrimmedAndAnEmptiedOneRemoved() {
+        let note = link()
+        note.summary = "Old"
+        note.summaryModel = "Test"
+        note.summarizedAt = now
+        SummaryService.saveEdited(note, text: "  New text\n\n")
+        XCTAssertEqual(note.summary, "New text")
+        XCTAssertEqual(note.summaryModel, "Test", "an edit keeps the model it was written with")
+
+        let unchanged = note.updatedAt
+        SummaryService.saveEdited(note, text: "New text")
+        XCTAssertEqual(note.updatedAt, unchanged)
+
+        SummaryService.saveEdited(note, text: " \n ")
+        XCTAssertNil(note.summary)
+        XCTAssertNil(note.summaryModel)
+        XCTAssertNotNil(note.summarizedAt)
+        XCTAssertFalse(due(note), "an emptied summary does not come back by itself")
+    }
+
     // MARK: - Which device
 
     func testTheDeviceItCameInOnSummarizesOthersCatchUpLater() {

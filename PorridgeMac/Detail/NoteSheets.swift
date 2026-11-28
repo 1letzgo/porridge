@@ -1,7 +1,7 @@
 import AppKit
 
-/// The sheets of a note's page: choosing the model (and template) of a summary or an enhance, editing the summary,
-/// merging recordings, exporting a meeting.
+/// The sheets of a note's page: choosing the model (and template) of a summary or an enhance, merging recordings,
+/// exporting a meeting. (Edit Summary is in place, on the page: `NoteDetailViewController`.)
 @MainActor
 enum NoteSheets {
     static func summaryOptions(for note: Note, in controller: NSViewController) {
@@ -33,11 +33,6 @@ enum NoteSheets {
             }
         }
         controller.presentAsSheet(sheet)
-    }
-
-    static func editSummary(of note: Note, in controller: NSViewController) {
-        if note.summary == nil { note.summary = "" }
-        controller.presentAsSheet(SummaryEditorViewController(note: note))
     }
 
     static func merge(_ note: Note, in controller: NSViewController) {
@@ -219,52 +214,6 @@ final class SummaryOptionsViewController: SheetViewController {
         let model = model
         dismiss(nil)
         onStart(template, model)
-    }
-}
-
-/// The summary in the note editor; "Done" keeps it, an emptied summary is removed.
-final class SummaryEditorViewController: SheetViewController {
-    private let note: Note
-    private var editor: NoteEditorView!
-
-    init(note: Note) {
-        self.note = note
-        super.init(nibName: nil, bundle: nil)
-        title = "Summary"
-        width = 620
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError() }
-
-    override func build() {
-        let note = note
-        editor = NoteEditorView(get: { note.summary ?? "" }, set: { note.summary = $0 })
-        editor.placeholderText = "Summary"
-        stack.addArrangedSubview(editor)
-        NSLayoutConstraint.activate([
-            editor.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            editor.heightAnchor.constraint(greaterThanOrEqualToConstant: 420),
-        ])
-        addSpacer()
-        addDefault("Done") { [weak self] in self?.finish() }
-    }
-
-    override func viewDidAppear() {
-        super.viewDidAppear()
-        editor.focus()
-    }
-
-    private func finish() {
-        editor.stop()
-        let text = (note.summary ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty {
-            SummaryService.removeSummary(note)
-        } else {
-            note.summary = text
-        }
-        Library.shared.save()
-        dismiss(nil)
     }
 }
 

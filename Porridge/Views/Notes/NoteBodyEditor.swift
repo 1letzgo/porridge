@@ -43,6 +43,8 @@ struct NoteKeyboardBar: View {
     let controller: NoteEditorController
     /// Starts dictating into the note (the note page); nil leaves the mic out.
     var dictate: (() -> Void)?
+    /// What Done does: the summary edited in place ends editing and keeps the text; nil only hides the keyboard.
+    var done: (() -> Void)?
 
     var body: some View {
         let buttons = NoteFormatButtons(controller: controller)
@@ -67,7 +69,7 @@ struct NoteKeyboardBar: View {
                     .accessibilityIdentifier("EditorDictate")
                     .barSlot("Dictate", systemImage: "mic")
             }
-            Button("Done") { controller.blur() }
+            Button("Done") { if let done { done() } else { controller.blur() } }
                 .fontWeight(.semibold)
                 .lineLimit(1)
                 .fixedSize()
