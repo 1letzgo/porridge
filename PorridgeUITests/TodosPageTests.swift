@@ -180,4 +180,91 @@ final class TodosPageTests: XCTestCase {
         XCTAssertFalse(app.buttons["Select"].isEnabled, "Select is on without open to-dos")
         shoot("only-done-empty")
     }
+
+    /// The row `title` stands under the header `header` and above `below` (a row title or a header).
+    private func assertBetween(_ app: XCUIApplication, _ title: String, header: String, below: XCUIElement,
+                               file: StaticString = #filePath, line: UInt = #line) {
+        let cell = row(app, title)
+        XCTAssertTrue(app.reveal(cell), "\(title) missing", file: file, line: line)
+        let head = app.staticTexts[header].firstMatch
+        XCTAssertTrue(head.exists, "no \(header) section", file: file, line: line)
+        XCTAssertGreaterThan(cell.frame.minY, head.frame.minY, "\(title) is not under \(header)", file: file, line: line)
+        if below.exists {
+            XCTAssertLessThan(cell.frame.minY, below.frame.minY, "\(title) is not in \(header)", file: file, line: line)
+        }
+    }
+
+    /// The swipe's "Due…" (owner, 2026-11-28): Tomorrow moves a to-do due today to Upcoming, before the one due later,
+    /// without a row left lying over another.
+    func testSwipeDueTomorrowMovesTheTodoToUpcoming() throws {
+        let prefix = unique("DueSwipe")
+        let app = launch(prefix, count: 2)
+        let title = "\(prefix) today"
+        let cell = row(app, title)
+        XCTAssertTrue(app.reveal(cell), "\(title) missing")
+        // Half a swipe to the right shows the actions: Mark as Done, Due…, Pin.
+        let start = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        let end = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        let due = app.buttons["Due…"].firstMatch
+        XCTAssertTrue(due.waitForExistence(timeout: 5), "the swipe has no Due…")
+        shoot("due-swipe")
+        due.tap()
+        let tomorrow = app.buttons["Tomorrow"].firstMatch
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 5), "Due… offers no Tomorrow")
+        for choice in ["Today", "This Weekend", "Next Week", "Pick Date…"] {
+            XCTAssertTrue(app.buttons[choice].firstMatch.exists, "Due… offers no \(choice)")
+        }
+        shoot("due-dialog")
+        tomorrow.tap()
+        let moved = expectation(for: NSPredicate { _, _ in
+            let cell = self.row(app, title), upcoming = app.staticTexts["Upcoming"].firstMatch
+            return cell.exists && upcoming.exists && cell.frame.minY > upcoming.frame.minY
+        }, evaluatedWith: nil)
+        wait(for: [moved], timeout: 5)
+        assertBetween(app, title, header: "Upcoming", below: row(app, "\(prefix) upcoming"))
+        XCTAssertTrue(row(app, title).staticTexts["Tomorrow"].firstMatch.exists || row(app, title).label.contains("Tomorrow"),
+                      "the row does not say Tomorrow")
+        assertNoOverlap(app, prefix)
+        shoot("due-moved")
+    }
+
+    /// Select › Due for two to-dos without a due day: both move to Upcoming at once, with one undo toast.
+    func testSelectingTwoTodosAndSettingTheirDueDay() throws {
+        let prefix = unique("DuePick")
+        let app = launch(prefix, count: 2)
+        let select = app.buttons["Select"]
+        XCTAssertTrue(select.waitForExistence(timeout: 5), "To-dos has no Select")
+        select.tap()
+        XCTAssertTrue(app.buttons["SelectionDue"].waitForExistence(timeout: 5), "the selection bar has no Due")
+        let picked = ["\(prefix) no date", "\(prefix) task 1"]
+        for title in picked {
+            let text = app.staticTexts[title].firstMatch
+            XCTAssertTrue(app.reveal(text), "\(title) missing")
+            text.tap()
+        }
+        XCTAssertEqual(app.staticTexts["SelectionCount"].label, "2 Selected")
+        app.buttons["SelectionDue"].tap()
+        let tomorrow = app.buttons["Tomorrow"].firstMatch
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 5), "Due offers no Tomorrow")
+        XCTAssertTrue(app.buttons["This Weekend"].firstMatch.exists, "Due offers no This Weekend")
+        shoot("due-select-menu")
+        tomorrow.tap()
+        XCTAssertTrue(app.staticTexts["Due date set for 2 to-dos"].waitForExistence(timeout: 5), "Due offers no undo toast")
+        app.buttons["Done"].firstMatch.tap()
+        for title in picked {
+            assertBetween(app, title, header: "Upcoming", below: row(app, "\(prefix) upcoming"))
+        }
+        assertNoOverlap(app, prefix)
+        shoot("due-select-after")
+        // Undo puts them back without a due day.
+        if app.buttons["Undo"].exists {
+            app.buttons["Undo"].tap()
+            let back = expectation(for: NSPredicate { _, _ in
+                let cell = self.row(app, picked[0]), none = app.staticTexts["No Due Date"].firstMatch
+                return cell.exists && none.exists && cell.frame.minY > none.frame.minY
+            }, evaluatedWith: nil)
+            wait(for: [back], timeout: 5)
+        }
+    }
 }

@@ -167,7 +167,7 @@ struct OpenTodosList: View {
         // The selection bar in the tab bar's place (`NotesView` hides the tab bar while choosing).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if isSelecting {
-                NoteSelectionBar(notes: listed, chosen: $chosen)
+                NoteSelectionBar(notes: listed, chosen: $chosen, offersDue: true)
             }
         }
         // Only open to-dos: one ticked done leaves the page, so the tick offers Undo (as in Today).

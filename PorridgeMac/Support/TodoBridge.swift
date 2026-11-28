@@ -43,8 +43,9 @@ enum TodoBridge {
         return (note.isOverdue ? "Overdue, due \(label)" : "Due \(label)") + repeats
     }
 
+    /// Several at once come with the undo toast (and ⌘Z), one alone as from its chip (`Undoable.due`).
     static func setDue(_ key: String?, _ notes: [Note]) {
-        notes.forEach { Todos.setDue(key, $0, in: Library.shared.context) }
+        Undoable.due(key, notes, in: Library.shared.context)
     }
 
     /// Makes a new, unsaved note a to-do.

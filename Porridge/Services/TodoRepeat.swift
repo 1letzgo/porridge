@@ -192,17 +192,9 @@ extension Note {
     /// The repeat rule of a to-do; nil = it does not repeat. Read while the note is a to-do (a note turned back
     /// keeps nothing: `Todos.setTodo` clears it).
     var todoRepeat: TodoRepeat? {
-        get {
-            guard let raw = todoSuggestionsRaw, raw.contains(TodoRepeat.storageKey) else { return nil }
-            return TodoSuggestions.states(raw)[TodoRepeat.storageKey].flatMap(TodoRepeat.init(raw:))
-        }
-        set {
-            var all = TodoSuggestions.states(todoSuggestionsRaw)
-            all[TodoRepeat.storageKey] = newValue?.raw
-            // Nothing else was in it: back to nil, as before the rule was set.
-            todoSuggestionsRaw = all.isEmpty && newValue == nil && todoSuggestionsRaw?.contains(TodoRepeat.storageKey) == true
-                ? nil : TodoSuggestions.encode(all)
-        }
+        get { mark(.repeatRule).flatMap(TodoRepeat.init(raw:)) }
+        // Nothing else in it: back to nil, as before the rule was set (`TodoMarks.setting`).
+        set { setMark(.repeatRule, newValue?.raw) }
     }
 
     /// A to-do with a repeat rule.

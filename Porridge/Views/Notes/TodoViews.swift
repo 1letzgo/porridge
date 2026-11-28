@@ -130,7 +130,7 @@ struct TodoDueLabel: View {
     }
 }
 
-/// The choices for a due day, as buttons of a menu: Today, Tomorrow, Next Week, Pick Date…, and Clear.
+/// The choices for a due day, as buttons of a menu: Today, Tomorrow, This Weekend, Next Week, Pick Date…, and Clear.
 struct DueDateMenuItems: View {
     let note: Note
     /// Opens the date picker.
@@ -209,9 +209,13 @@ struct RepeatMenuItems: View {
     }
 }
 
-/// The system's calendar to pick a due day, in a sheet.
+/// The system's calendar to pick a due day, in a sheet: for one to-do with its repeat rule, for several chosen ones
+/// (the selection bar) only the day, with the undo toast (`Undoable.due`).
 struct DueDatePickerSheet: View {
-    let note: Note
+    let notes: [Note]
+
+    init(note: Note) { notes = [note] }
+    init(notes: [Note]) { self.notes = notes }
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -220,24 +224,29 @@ struct DueDatePickerSheet: View {
     @State private var repeatChoice = "never"
     @State private var everyDays = 2
 
+    /// The one to-do whose repeat rule the sheet also sets.
+    private var single: Note? { notes.count == 1 ? notes.first : nil }
+
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
                 DatePicker("Due Date", selection: $day, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .tint(.brandTask)
-                HStack {
-                    Label("Repeat", systemImage: "repeat")
-                    Spacer()
-                    Picker("Repeat", selection: $repeatChoice) {
-                        Text("Never").tag("never")
-                        ForEach(TodoRepeat.presets, id: \.self) { Text($0.title).tag($0.unit.rawValue) }
-                        Text("Every N Days").tag("days")
+                if single != nil {
+                    HStack {
+                        Label("Repeat", systemImage: "repeat")
+                        Spacer()
+                        Picker("Repeat", selection: $repeatChoice) {
+                            Text("Never").tag("never")
+                            ForEach(TodoRepeat.presets, id: \.self) { Text($0.title).tag($0.unit.rawValue) }
+                            Text("Every N Days").tag("days")
+                        }
+                        .labelsHidden()
                     }
-                    .labelsHidden()
-                }
-                if repeatChoice == "days" {
-                    Stepper("Every \(everyDays) days", value: $everyDays, in: 2...365)
+                    if repeatChoice == "days" {
+                        Stepper("Every \(everyDays) days", value: $everyDays, in: 2...365)
+                    }
                 }
             }
             .padding()
@@ -248,8 +257,12 @@ struct DueDatePickerSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        Todos.setDue(Todos.dueKey(day), note, in: context)
-                        Todos.setRepeat(chosenRule, note, in: context)
+                        if let note = single {
+                            Todos.setDue(Todos.dueKey(day), note, in: context)
+                            Todos.setRepeat(chosenRule, note, in: context)
+                        } else {
+                            withAnimation(.snappy) { Undoable.due(Todos.dueKey(day), notes, in: context) }
+                        }
                         dismiss()
                     }
                 }
@@ -257,8 +270,8 @@ struct DueDatePickerSheet: View {
         }
         .presentationDetents([.medium, .large])
         .onAppear {
-            day = note.todoDue.flatMap { Todos.dueDate($0) } ?? Date()
-            if let rule = note.todoRepeat {
+            day = notes.first?.todoDue.flatMap { Todos.dueDate($0) } ?? Date()
+            if let rule = single?.todoRepeat {
                 if rule.unit == .day, rule.interval > 1 {
                     repeatChoice = "days"
                     everyDays = rule.interval
@@ -279,8 +292,36 @@ struct DueDatePickerSheet: View {
         case "never": nil
         default:
             // An unchanged rule keeps its interval (every 2 months stays every 2 months).
-            if let current = note.todoRepeat, current.unit.rawValue == repeatChoice { current } else { TodoRepeat.Unit(rawValue: repeatChoice).map { TodoRepeat(unit: $0) } }
+            if let current = single?.todoRepeat, current.unit.rawValue == repeatChoice { current } else { TodoRepeat.Unit(rawValue: repeatChoice).map { TodoRepeat(unit: $0) } }
         }
+    }
+}
+
+/// The quick due days for several to-dos at once (the selection bar's "Due"): Today, Tomorrow, This Weekend, Next
+/// Week, Pick Date…, Clear Due Date, with the undo toast.
+struct BulkDueMenuItems: View {
+    let notes: [Note]
+    /// Opens the date picker for them.
+    let pickDate: () -> Void
+
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        ForEach(Todos.DueChoice.allCases, id: \.self) { choice in
+            Button {
+                withAnimation(.snappy) { Undoable.due(Todos.dueKey(for: choice), notes, in: context) }
+            } label: {
+                Label(choice.title, systemImage: choice.systemImage)
+            }
+        }
+        Button(action: pickDate) { Label("Pick Date…", systemImage: "calendar") }
+        Divider()
+        Button(role: .destructive) {
+            withAnimation(.snappy) { Undoable.due(nil, notes, in: context) }
+        } label: {
+            Label("Clear Due Date", systemImage: "calendar.badge.minus")
+        }
+        .disabled(!notes.contains { $0.todoDue != nil })
     }
 }
 

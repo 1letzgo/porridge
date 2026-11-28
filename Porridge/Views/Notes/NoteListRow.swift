@@ -21,6 +21,9 @@ struct NoteListRow: View {
     @Environment(ProcessingService.self) private var processing
     @State private var pickingDue = false
     @State private var choosingBowl = false
+    /// The swipe's "Due…": the quick due days in a dialog, and when the swipe was tapped.
+    @State private var choosingDue = false
+    @State private var dueSwipedAt = Date.distantPast
 
     var body: some View {
         // In a bowl shared with me to view only: the pin (my own) and sharing the text, nothing that changes it.
@@ -52,6 +55,13 @@ struct NoteListRow: View {
                         Label(note.isDone ? "Mark as Not Done" : "Mark as Done", systemImage: note.isDone ? "square" : "checkmark.square")
                     }
                     .tint(.brandTask)
+                    Button {
+                        dueSwipedAt = Date()
+                        choosingDue = true
+                    } label: {
+                        Label("Due…", systemImage: "calendar")
+                    }
+                    .tint(.brandSky)
                 }
                 Button { togglePin() } label: { Label(note.isPinned ? "Unpin" : "Pin", systemImage: note.isPinned ? "pin.slash" : "pin") }
                     .tint(.brandNavy)
@@ -111,6 +121,18 @@ struct NoteListRow: View {
                 Button(role: .destructive, action: onRemove) { Label("Delete", systemImage: "trash") }
             }
         }
+        .confirmationDialog("Due Date", isPresented: $choosingDue, titleVisibility: .visible) {
+            ForEach(Todos.DueChoice.allCases, id: \.self) { choice in
+                Button(choice.title) { setDueAfterSwipe(Todos.dueKey(for: choice)) }
+            }
+            Button("Pick Date…") { pickingDue = true }
+            if note.todoDue != nil {
+                Button("Clear Due Date", role: .destructive) { setDueAfterSwipe(nil) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(note.displayTitle)
+        }
         .sheet(isPresented: $pickingDue) { DueDatePickerSheet(note: note) }
         .sheet(isPresented: $choosingBowl) { BowlPickerSheet(notes: [note]) }
     }
@@ -143,6 +165,19 @@ struct NoteListRow: View {
             try? await Task.sleep(for: .milliseconds(Todos.swipeCloseDelay))
             guard note.modelContext != nil, !note.isDeleted else { return }
             withAnimation(animation) { Todos.tick(note, leavesList: leaves, in: context) }
+        }
+    }
+
+    /// A day from the swipe's "Due…": set once the swipe has closed (at least `Todos.swipeCloseDelay` after its tap),
+    /// since the row may move to another section (Today to Upcoming) and must not take the swipe's offset with it.
+    private func setDueAfterSwipe(_ key: String?) {
+        let (note, context, swiped) = (note, context, dueSwipedAt)
+        let animation = Todos.tickAnimation(reduceMotion: reduceMotion)
+        Task { @MainActor in
+            let left = Double(Todos.swipeCloseDelay) / 1000 - Date().timeIntervalSince(swiped)
+            if left > 0 { try? await Task.sleep(for: .seconds(left)) }
+            guard note.modelContext != nil, !note.isDeleted else { return }
+            withAnimation(animation) { Todos.setDue(key, note, in: context) }
         }
     }
 

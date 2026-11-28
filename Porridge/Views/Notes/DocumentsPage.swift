@@ -37,6 +37,9 @@ struct NoteSelectionBar: View {
     /// The entries of the list, in its order.
     let notes: [Note]
     @Binding var chosen: Set<UUID>
+    /// "Due" stays in the bar while nothing is chosen (the To-dos page, where every row is a to-do); elsewhere it
+    /// is there while every chosen entry is a to-do.
+    var offersDue = false
 
     @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
     @Environment(\.modelContext) private var context
@@ -49,6 +52,8 @@ struct NoteSelectionBar: View {
     @State private var error: String?
     /// A merge is running: the bar waits.
     @State private var isWorking = false
+    /// Pick Date… of "Due": the calendar for the chosen to-dos.
+    @State private var pickingDue: [Note] = []
 
     /// The chosen entries, in the order of the list.
     private var chosenNotes: [Note] { notes.filter { chosen.contains($0.id) } }
@@ -65,6 +70,8 @@ struct NoteSelectionBar: View {
         let picked = chosenNotes
         let openTodos = picked.filter { $0.isTodo && !$0.isDone && !BowlSharing.shared.isReadOnly($0) }
         let canMerge = allDocuments && DocumentFiles.mergeable(picked).count >= 2
+        let dueTodos = picked.filter { $0.isTodo && !BowlSharing.shared.isReadOnly($0) }
+        let allTodos = !picked.isEmpty && picked.allSatisfy(\.isTodo)
         HStack(spacing: 0) {
             Menu {
                 Button { change(.move(toBowl: nil)) } label: { Label("Inbox", systemImage: "tray") }
@@ -85,6 +92,18 @@ struct NoteSelectionBar: View {
             .disabled(openTodos.isEmpty)
             .accessibilityLabel("Mark as Done")
             .accessibilityIdentifier("SelectionDone")
+            // The due day of every chosen to-do at once, with one undo toast.
+            if offersDue || allTodos {
+                Menu {
+                    BulkDueMenuItems(notes: dueTodos) { pickingDue = dueTodos }
+                } label: {
+                    item("Due", systemImage: "calendar")
+                }
+                .menuOrder(.fixed)
+                .disabled(!allTodos || dueTodos.isEmpty)
+                .accessibilityLabel("Due Date")
+                .accessibilityIdentifier("SelectionDue")
+            }
             Menu {
                 Menu {
                     Button("Not Set") { change(.kind(nil)) }
@@ -137,6 +156,9 @@ struct NoteSelectionBar: View {
             let visible = chosen.intersection(ids)
             if visible != chosen { chosen = visible }
         }
+        .sheet(isPresented: Binding(get: { !pickingDue.isEmpty }, set: { if !$0 { pickingDue = [] } })) {
+            DueDatePickerSheet(notes: pickingDue)
+        }
         .alert("Sender", isPresented: $askingSender) {
             TextField("Company, office or person", text: $senderText)
             Button("Cancel", role: .cancel) {}
@@ -172,7 +194,7 @@ struct NoteSelectionBar: View {
         }
     }
 
-    /// One of the three buttons: symbol over word, navy; dimmed while it does not apply.
+    /// One of the buttons: symbol over word, navy; dimmed while it does not apply.
     private func item(_ title: LocalizedStringKey, systemImage: String) -> some View {
         SelectionBarItem(title: title, systemImage: systemImage)
     }

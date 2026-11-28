@@ -225,6 +225,20 @@ enum Undoable {
         }
     }
 
+    /// Sets the due day of several to-dos at once, or takes it away (nil): "Due date set for 3 to-dos" with Undo,
+    /// which puts back each one's own day (the selection bar, a menu for several). One to-do alone changes without a
+    /// toast, as from its chip.
+    static func due(_ key: String?, _ notes: [Note], in context: ModelContext, toast: UndoToast = .shared) {
+        let todos = notes.filter { $0.isTodo && !$0.isDeleted && !BowlSharing.shared.isReadOnly($0) }
+        guard !todos.isEmpty else { return }
+        guard todos.count > 1 else { return Todos.setDue(key, todos[0], in: context) }
+        let message = key == nil ? String(localized: "Due date cleared for \(todos.count) to-dos")
+            : String(localized: "Due date set for \(todos.count) to-dos")
+        run(message, systemImage: "calendar", notes: todos, in: context, toast: toast) {
+            todos.forEach { Todos.setDue(key, $0, in: context) }
+        }
+    }
+
     /// Moves notes to Recently Deleted.
     static func trash(_ notes: [Note], in context: ModelContext) {
         let saved = notes.filter { $0.modelContext != nil && !$0.isDeleted }

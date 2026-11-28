@@ -233,14 +233,16 @@ enum Todos {
         return formatter.string(from: due)
     }
 
-    /// The quick choices: today, tomorrow, and the first day of next week (as the calendar counts weeks).
+    /// The quick choices: today, tomorrow, this weekend (the coming Saturday) and the first day of next week (as the
+    /// calendar counts weeks). In this order in every due date menu.
     enum DueChoice: CaseIterable {
-        case today, tomorrow, nextWeek
+        case today, tomorrow, thisWeekend, nextWeek
 
         var title: String {
             switch self {
             case .today: String(localized: "Today")
             case .tomorrow: String(localized: "Tomorrow")
+            case .thisWeekend: String(localized: "This Weekend")
             case .nextWeek: String(localized: "Next Week")
             }
         }
@@ -249,6 +251,7 @@ enum Todos {
             switch self {
             case .today: "star"
             case .tomorrow: "sunrise"
+            case .thisWeekend: "sofa"
             case .nextWeek: "calendar.badge.clock"
             }
         }
@@ -260,9 +263,19 @@ enum Todos {
         switch choice {
         case .today: day = today
         case .tomorrow: day = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        case .thisWeekend: day = calendar.date(byAdding: .day, value: daysToWeekend(from: today, calendar: calendar), to: today) ?? today
         case .nextWeek: day = calendar.dateInterval(of: .weekOfYear, for: today)?.end ?? calendar.date(byAdding: .day, value: 7, to: today) ?? today
         }
         return dueKey(day, calendar: calendar)
+    }
+
+    /// Days from `day` to "This Weekend": the coming Saturday (Monday to Friday), on Saturday and Sunday the Saturday
+    /// of the week after (7 and 6 days). Saturday by the Gregorian weekday, whatever day the locale starts its week on.
+    static func daysToWeekend(from day: Date, calendar: Calendar = .current) -> Int {
+        // 1 = Sunday … 7 = Saturday in every calendar setting (`firstWeekday` does not change it).
+        let weekday = calendar.component(.weekday, from: day)
+        let days = (7 - weekday) % 7
+        return days == 0 ? 7 : days
     }
 
     /// Open to-dos by due day (earliest first, undated last); done ones after them. Otherwise the order stays.
@@ -353,8 +366,8 @@ extension Todos {
         guard isTodo != note.isTodo else { return }
         note.todoState = isTodo ? .open : TodoState.none
         note.todoDoneAt = nil
-        // A note turned back keeps no repeat rule.
-        if !isTodo, note.todoRepeat != nil { note.todoRepeat = nil }
+        // A note turned back keeps none of the to-do's own marks (the repeat rule); others stay (`TodoMarks`).
+        if !isTodo { note.clearTodoMarks() }
         note.updatedAt = Date()
         save(note, in: context)
     }

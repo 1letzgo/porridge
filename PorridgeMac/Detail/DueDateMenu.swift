@@ -1,6 +1,6 @@
 import AppKit
 
-/// The due day of to-dos: Today, Tomorrow, Next Week, Pick Date…, Clear Due Date. The same menu on the chip of a
+/// The due day of to-dos: Today, Tomorrow, This Weekend, Next Week, Pick Date…, Clear Due Date. The same menu on the chip of a
 /// to-do's page, in the context menu of a row and under Note › Due Date. The days and their rules are the shared
 /// ones of `Todos`; there are no reminders.
 @MainActor

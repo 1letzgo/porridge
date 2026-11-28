@@ -718,7 +718,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         NSPasteboard.general.setString(note.transcriptText(), forType: .string)
     }
 
-    /// Note › Due Date: today, tomorrow, next week, a picked day, or none, for the selected to-dos.
+    /// Note › Due Date: today, tomorrow, this weekend, next week, a picked day, or none, for the selected to-dos.
     @objc func setDueDate(_ sender: Any?) {
         let todos = selectedNotes.filter { $0.isTodo && $0.modelContext != nil && !$0.isDeleted }
         guard !todos.isEmpty, let item = sender as? NSMenuItem else { return }
@@ -726,6 +726,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case 0: TodoBridge.setDue(Todos.dueKey(for: .today), todos)
         case 1: TodoBridge.setDue(Todos.dueKey(for: .tomorrow), todos)
         case 2: TodoBridge.setDue(Todos.dueKey(for: .nextWeek), todos)
+        // This Weekend: for a menu item with tag 5 (the Note menu does not have one yet).
+        case 5: TodoBridge.setDue(Todos.dueKey(for: .thisWeekend), todos)
         case 3: DueDatePicker.present(for: todos, anchor: nil, window: window)
         default: TodoBridge.setDue(nil, todos)
         }
