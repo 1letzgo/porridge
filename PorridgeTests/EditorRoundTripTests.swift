@@ -11,11 +11,9 @@ final class EditorRoundTripTests: XCTestCase {
     /// The changes the editor makes to a text it writes back (only after an edit: opening never writes, see
     /// `testOpeningNeverWritesBack`). Each fixture below that is changed names its normalization.
     static let allowedNormalizations = [
-        "bullet": "`* ` and `+ ` items are written `- `",
-        "number": "numbered items are counted from 1 per level (`1)` and `3.` become `1.`, `2.` …)",
+        "number": "numbered items count on by one from their list's first number (`1. a`, `3. b` is `1. a`, `2. b`)",
         "indent": "list indentation is two spaces per level (a tab counts 2, odd spaces round down, at most 4 levels)",
-        "quote": "`>x` is `> x`, `>> x` is `> > x` (one quote level whose text starts with `>`)",
-        "check": "`[X]` is `[x]`; an empty checklist item `- [ ]` gets its space: `- [ ] `",
+        "check": "a checklist item is written `- [ ] ` / `- [x] ` (`* [ ]`, `+ [X]` too: the form `Todos.subtasks` reads); an empty `- [ ]` gets its space",
         "heading": "the space after `#` is one space",
         "entryLink": "a link to an entry carries its entry's current title, escaped as `EntryLinks.escape` does",
     ]
@@ -163,14 +161,85 @@ final class EditorRoundTripTests: XCTestCase {
 
     func testListsComeBackWithTheirNormalizations() {
         assertRoundTrip(Self.nestedLists)
-        XCTAssertEqual(roundTrip("* a\n+ b"), "- a\n- b", Self.allowedNormalizations["bullet"]!)
-        XCTAssertEqual(roundTrip("1) a\n3. b"), "1. a\n2. b", Self.allowedNormalizations["number"]!)
-        // A continuation line is a paragraph of its own: the list after it counts from 1 again.
-        XCTAssertEqual(roundTrip("1. a\n   more\n2. b"), "1. a\n   more\n1. b", Self.allowedNormalizations["number"]!)
+        XCTAssertEqual(roundTrip("1) a\n3. b"), "1) a\n2. b", Self.allowedNormalizations["number"]!)
+        XCTAssertEqual(roundTrip("5. a\n9. b"), "5. a\n6. b", Self.allowedNormalizations["number"]!)
         XCTAssertEqual(roundTrip("- a\n\t- b\n   - c"), "- a\n  - b\n  - c", Self.allowedNormalizations["indent"]!)
-        XCTAssertEqual(roundTrip(">x\n>> y"), "> x\n> > y", Self.allowedNormalizations["quote"]!)
         XCTAssertEqual(roundTrip("- [X] done\n- [ ]"), "- [x] done\n- [ ] ", Self.allowedNormalizations["check"]!)
+        XCTAssertEqual(roundTrip("* [ ] a\n+ [X] b\n  * [x] c"), "- [ ] a\n- [x] b\n  - [x] c", Self.allowedNormalizations["check"]!)
         XCTAssertEqual(roundTrip("#   Title"), "# Title", Self.allowedNormalizations["heading"]!)
+    }
+
+    /// The marks of lists and quotes are written as they were read: an imported note is not rewritten by its first edit.
+    func testListAndQuoteMarksComeBackAsWritten() {
+        for fixture in [
+            "* a\n* b\n  + c\n  + d\n* e",
+            "- a\n* b\n+ c",
+            "1) a\n2) b\n  1) c",
+            "5. a\n6. b\n7. c",
+            "0. zero\n1. one",
+            "Intro\n3) x\n4) y\n\n10. ten\n11. eleven",
+            "1. a\n   more\n2. b",
+            "*   wide\n1.  wide\n-\ttab",
+            ">> nested\n>x\n>\n> > spaced\n>\ttab",
+        ] {
+            assertRoundTrip(fixture)
+        }
+        // Shown as before: a bullet is "•", a number counts from the list's start.
+        XCTAssertEqual(shown("* a\n+ b"), "•\ta\n•\tb")
+        XCTAssertEqual(shown("5. a\n6. b"), "5.\ta\n6.\tb")
+        XCTAssertEqual(shown(">> c"), "> c")
+        // Every item of a list carries its start: the numbers count on from it when an item goes.
+        let attributed = NSMutableAttributedString(attributedString: NoteMarkdown.attributed(from: "5. a\n6. b\n7. c"))
+        attributed.deleteCharacters(in: (attributed.string as NSString).paragraphRange(for: NSRange(location: 0, length: 0)))
+        XCTAssertEqual(NoteMarkdown.markdown(from: attributed), "5. b\n6. c")
+        // Mixed lists keep each item's mark.
+        assertRoundTrip("- [ ] task\n* bullet\n1) one\n2. two\n> quote")
+    }
+
+    func testHeadingsFourToSix() {
+        assertRoundTrip("#### Four\n##### Five\n###### Six **bold**\n####### seven is text")
+        let attributed = NoteMarkdown.attributed(from: "### Three\n#### Four\n##### Five\n###### Six\nBody")
+        XCTAssertEqual(attributed.string, "Three\nFour\nFive\nSix\nBody")
+        func at(_ text: String) -> (NoteBlock.Kind, UIFont) {
+            let location = (attributed.string as NSString).range(of: text).location
+            return (NoteMarkdown.paragraphKind(in: attributed, at: location).0, attributed.attribute(.font, at: location, effectiveRange: nil) as! UIFont)
+        }
+        XCTAssertEqual(at("Four").0, .heading(4))
+        XCTAssertEqual(at("Five").0, .heading(5))
+        XCTAssertEqual(at("Six").0, .heading(6))
+        // Sizes step down under a Subheading; every heading is bold, apart from body text.
+        XCTAssertGreaterThan(at("Three").1.pointSize, at("Four").1.pointSize)
+        XCTAssertGreaterThanOrEqual(at("Four").1.pointSize, at("Five").1.pointSize)
+        XCTAssertGreaterThan(at("Five").1.pointSize, at("Six").1.pointSize)
+        for heading in ["Four", "Five", "Six"] { XCTAssertTrue(NoteMarkdown.isBold(at(heading).1), heading) }
+        XCTAssertFalse(NoteMarkdown.isBold(at("Body").1))
+        XCTAssertEqual(NoteMarkdown.textColor(kind: .heading(6)), NoteMarkdown.secondaryColor)
+        XCTAssertEqual(NoteTextCoordinator.shortcut(for: "#### "), .heading(4))
+        XCTAssertEqual(NoteTextCoordinator.shortcut(for: "###### "), .heading(6))
+        XCTAssertNil(NoteTextCoordinator.shortcut(for: "####### "))
+        // Copied as HTML with their level; pasted HTML keeps it.
+        XCTAssertTrue(RichCopy.html(fromMarkdown: "##### Five").contains("<h5>Five</h5>"))
+        XCTAssertEqual(RichPaste.markdown(fromHTML: "<h4>Four</h4><h6>Six</h6>"), "#### Four\n###### Six")
+    }
+
+    /// "---" right under a line of text is a Setext heading's underline (CommonMark): it is no divider, and it is kept as
+    /// typed. Elsewhere it stays a divider.
+    func testSetextUnderlineIsNoDivider() {
+        func dividers(_ markdown: String) -> Int {
+            NoteRichText.scan(markdown).filter { if case .block(.divider, _) = $0 { true } else { false } }.count
+        }
+        XCTAssertEqual(dividers("Text\n---"), 0)
+        XCTAssertEqual(dividers("Text\n  ---  "), 0)
+        assertRoundTrip("Text\n---\nmore")
+        XCTAssertEqual(shown("Text\n---"), "Text\n---", "the underline as typed")
+        XCTAssertEqual(dividers("Text\n\n---"), 1)
+        XCTAssertEqual(dividers("# Title\n---"), 1)
+        XCTAssertEqual(dividers("- item\n---"), 1)
+        XCTAssertEqual(dividers("> quote\n---"), 1)
+        XCTAssertEqual(dividers("Text\n***"), 1, "only dashes underline")
+        XCTAssertEqual(dividers("Text\n- - -"), 1)
+        XCTAssertEqual(dividers("Text\n---\n---"), 1, "after an underline a divider again")
+        XCTAssertEqual(dividers("```\ncode\n```\n---"), 1)
     }
 
     func testEntryLinksComeBack() {

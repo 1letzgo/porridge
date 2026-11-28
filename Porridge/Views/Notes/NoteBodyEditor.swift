@@ -138,27 +138,28 @@ private struct NoteFormatButtons {
             Button("Title") { controller.perform(.setKind(.heading(1))) }
             Button("Heading") { controller.perform(.setKind(.heading(2))) }
             Button("Subheading") { controller.perform(.setKind(.heading(3))) }
+            // `####` to `######`, kept out of the way.
+            Menu("More Headings") {
+                Button("Heading 4") { controller.perform(.setKind(.heading(4))) }
+                Button("Heading 5") { controller.perform(.setKind(.heading(5))) }
+                Button("Heading 6") { controller.perform(.setKind(.heading(6))) }
+            }
             Button("Body") { controller.perform(.setKind(.paragraph)) }
             Divider()
+            // The shortcuts (⌘B, ⇧⌘X, ⌥⌘1 …) are the text view's own (`NoteKeyCommands`): they work with a keyboard
+            // whether this bar shows or not.
             Button { controller.perform(.toggleInline("**")) } label: { Label("Bold", systemImage: "bold") }
-                .keyboardShortcut("b")
             Button { controller.perform(.toggleInline("*")) } label: { Label("Italic", systemImage: "italic") }
-                .keyboardShortcut("i")
             Button { controller.perform(.toggleInline("~~")) } label: { Label("Strikethrough", systemImage: "strikethrough") }
-                .keyboardShortcut("x", modifiers: [.command, .shift])
             Button { controller.perform(.toggleInline("==")) } label: { Label("Highlight", systemImage: "highlighter") }
-                .keyboardShortcut("h", modifiers: [.command, .shift])
             Button { controller.perform(.toggleInline("`")) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
-                .keyboardShortcut("c", modifiers: [.command, .option])
             Divider()
             Button { controller.perform(.setKind(.bullet)) } label: { Label("Bulleted List", systemImage: "list.bullet") }
             Button { controller.perform(.setKind(.numbered)) } label: { Label("Numbered List", systemImage: "list.number") }
             Button { controller.perform(.setKind(.quote)) } label: { Label("Quote", systemImage: "text.quote") }
             Divider()
             Button { controller.perform(.moveLine(up: true)) } label: { Label("Move Line Up", systemImage: "arrow.up") }
-                .keyboardShortcut(.upArrow, modifiers: [.command, .option])
             Button { controller.perform(.moveLine(up: false)) } label: { Label("Move Line Down", systemImage: "arrow.down") }
-                .keyboardShortcut(.downArrow, modifiers: [.command, .option])
         } label: {
             Text("Aa").font(.title3.weight(.semibold))
         }
@@ -178,7 +179,6 @@ private struct NoteFormatButtons {
             Button { controller.beginLink() } label: {
                 Label(link?.isOwn == true ? "Edit Link…" : "Add Link…", systemImage: "link.badge.plus")
             }
-            .keyboardShortcut("k", modifiers: [.command, .option])
             .accessibilityIdentifier("EditorAddLink")
             if link != nil {
                 Button { controller.openLink() } label: { Label("Open Link", systemImage: "safari") }

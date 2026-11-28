@@ -43,6 +43,8 @@ enum NoteRichText {
     static func scan(lines: [String]) -> [NoteSegment] {
         var result: [NoteSegment] = []
         var inFence = false
+        // The last line was a Setext heading's underline (the next "---" is a divider again).
+        var afterUnderline = false
         var i = 0
         while i < lines.count {
             let line = lines[i]
@@ -57,6 +59,15 @@ enum NoteRichText {
                 i += 1
                 continue
             }
+            // "---" under a line of text (no list, heading, quote, block or empty line) is a Setext heading's
+            // underline, not a divider: it is kept as a line of its own, as typed.
+            if isDivider(line), isSetextUnderline(line), !afterUnderline, case .line(let above, false)? = result.last, isText(above) {
+                result.append(.line(line, code: false))
+                afterUnderline = true
+                i += 1
+                continue
+            }
+            afterUnderline = false
             // A table: a row, then the row of dashes, then rows until a line without a pipe.
             if i + 1 < lines.count, MarkdownTable.isRow(line), MarkdownTable.isDelimiterRow(lines[i + 1]) {
                 var end = i + 2
@@ -86,6 +97,18 @@ enum NoteRichText {
     static func isFence(_ line: String) -> Bool {
         let trimmed = line.drop { $0 == " " }
         return line.count - trimmed.count <= 3 && trimmed.hasPrefix("```")
+    }
+
+    private static let setextPattern = try! NSRegularExpression(pattern: #"^ {0,3}-+[ \t]*$"#)
+
+    /// A line of a paragraph's text: not empty, no list item, heading or quote.
+    private static func isText(_ line: String) -> Bool {
+        !line.trimmingCharacters(in: .whitespaces).isEmpty && NoteBlock.parse(line: line).kind == .paragraph
+    }
+
+    /// "---" (dashes only, up to three spaces in front): under a line of text the underline of a Setext heading.
+    static func isSetextUnderline(_ line: String) -> Bool {
+        line.contains("-") && setextPattern.firstMatch(in: line, range: NSRange(location: 0, length: (line as NSString).length)) != nil
     }
 
     private static let dividerPattern = try! NSRegularExpression(pattern: #"^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$"#)

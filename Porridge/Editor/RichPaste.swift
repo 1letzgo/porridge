@@ -179,7 +179,7 @@ enum RichPaste {
     // MARK: - HTML → Markdown
 
     /// HTML (a web page, a mail, Google Docs, Word, Notion) as Markdown: bold, italic, struck through, links, code,
-    /// lists (nested, numbered, checkboxes), headings (h4–h6 as subheadings), quotes, code blocks, dividers, data
+    /// lists (nested, numbered, checkboxes), headings (h1–h6), quotes, code blocks, dividers, data
     /// tables; fonts, colors, sizes, images and scripts are left out.
     static func markdown(fromHTML html: String) -> String {
         var converter = HTMLConverter()
@@ -768,7 +768,7 @@ private struct HTMLConverter {
             }
         case "h1", "h2", "h3", "h4", "h5", "h6":
             flushLine()
-            heading = min(3, Int(String(tag.dropFirst())) ?? 3)
+            heading = min(6, Int(String(tag.dropFirst())) ?? 3)
         case "ul", "ol":
             flushLine()
             let start = Int(attributes["start"] ?? "") ?? 1

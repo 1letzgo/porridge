@@ -136,6 +136,12 @@ enum AppMenu {
         item(menu, "Title", #selector(NoteEditorView.makeHeading1(_:)), "1", [.command, .option])
         item(menu, "Heading", #selector(NoteEditorView.makeHeading2(_:)), "2", [.command, .option])
         item(menu, "Subheading", #selector(NoteEditorView.makeHeading3(_:)), "3", [.command, .option])
+        // `####` to `######`, in a submenu of their own (their shortcuts work all the same).
+        let headings = NSMenu(title: "More Headings")
+        item(headings, "Heading 4", #selector(NoteEditorView.makeHeading4(_:)), "4", [.command, .option])
+        item(headings, "Heading 5", #selector(NoteEditorView.makeHeading5(_:)), "5", [.command, .option])
+        item(headings, "Heading 6", #selector(NoteEditorView.makeHeading6(_:)), "6", [.command, .option])
+        item(menu, "More Headings", nil).submenu = headings
         item(menu, "Body", #selector(NoteEditorView.makeBody(_:)), "0", [.command, .option])
         menu.addItem(.separator())
         item(menu, "Bulleted List", #selector(NoteEditorView.makeBulleted(_:)), "8", [.command, .shift])

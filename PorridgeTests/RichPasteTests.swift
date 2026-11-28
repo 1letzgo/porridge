@@ -134,7 +134,7 @@ final class RichPasteTests: XCTestCase {
 
     func testHTMLHeadingsAndBlocks() {
         let html = "<h1>Title</h1><h2><b>Sub</b></h2><h5>Small</h5><p>Body</p><blockquote><p>Quoted</p></blockquote><hr><pre>let a = 1\n  b</pre>"
-        XCTAssertEqual(RichPaste.markdown(fromHTML: html), "# Title\n## Sub\n### Small\nBody\n> Quoted\n---\n```\nlet a = 1\n  b\n```")
+        XCTAssertEqual(RichPaste.markdown(fromHTML: html), "# Title\n## Sub\n##### Small\nBody\n> Quoted\n---\n```\nlet a = 1\n  b\n```")
         XCTAssertEqual(RichPaste.markdown(fromHTML: "<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>"),
                        "| A | B |\n| --- | --- |\n| 1 | 2 |")
         // A table that lays out a mail: its cells' lines.

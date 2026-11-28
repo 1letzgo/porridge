@@ -71,10 +71,32 @@ final class NotesFeaturesTests: XCTestCase {
             XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 5), "\(title) missing in the Format menu")
         }
         let code = app.buttons["Code"]
+        // The menu is taller than a phone's screen since More Headings: Code may be further down.
+        if !code.waitForExistence(timeout: 2) { app.buttons["Highlight"].swipeUp() }
         XCTAssertTrue(code.waitForExistence(timeout: 5), "Code missing in the Format menu")
         code.tap()
         typeInBody(app, " x")
         XCTAssertEqual(editor.value as? String, "Plan old new x")
+    }
+
+    /// "```" and Return open a code block with its closing fence, the cursor inside; the "Aa" menu's More Headings has
+    /// Heading 4 to 6.
+    func testCodeBlockAsTypedAndMoreHeadings() throws {
+        let app = launchApp()
+        app.newNote()
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "Plan\n```\n")
+        typeInBody(app, "let a = 1")
+        XCTAssertEqual(editor.value as? String, "Plan\n```\nlet a = 1\n```", "no code block with its closing fence")
+        app.buttons["Format"].tap()
+        let more = app.buttons["More Headings"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "More Headings missing in the Format menu")
+        more.tap()
+        let heading = app.buttons["Heading 4"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "Heading 4 missing under More Headings")
+        XCTAssertTrue(app.buttons["Heading 6"].exists)
     }
 
     /// "[docs](https://x.y)" shows only "docs" once its ")" is typed; Insert › Add Link… puts a link in from its sheet,

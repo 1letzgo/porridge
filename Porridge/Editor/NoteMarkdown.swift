@@ -12,8 +12,13 @@ typealias PlatformImage = UIImage
 #endif
 
 extension NSAttributedString.Key {
-    /// Kind of the paragraph: "h1", "h2", "h3", "quote", "bullet", "numbered", "checklist" or "code". Plain paragraphs have none.
+    /// Kind of the paragraph: "h1" … "h6", "quote", "bullet", "numbered", "checklist" or "code". Plain paragraphs have none.
     static let noteBlock = NSAttributedString.Key("PorridgeNoteBlock")
+    /// A list item's or quote's mark as it was written where it is not the editor's own (`* `, `) `, `>`;
+    /// `NoteBlock.marker`), so the line is written back the same.
+    static let noteMarker = NSAttributedString.Key("PorridgeNoteMarker")
+    /// A numbered item: the number its list starts with (Int, not 1; `NoteBlock.start`).
+    static let noteListStart = NSAttributedString.Key("PorridgeNoteListStart")
     /// Nesting level of a list paragraph (Int).
     static let noteIndent = NSAttributedString.Key("PorridgeNoteIndent")
     /// On the checkbox attachment: whether it is ticked.
@@ -69,9 +74,12 @@ enum NoteMarkdown {
         let result = NSMutableAttributedString()
         let segments = NoteRichText.scan(markdown)
         var counters: [Int: Int] = [:]
+        // The number each level's list starts with: every item of a list carries it (`.noteListStart`), so the numbers
+        // count on from it when an item is added, moved or taken away.
+        var starts: [Int: Int] = [:]
         for (i, segment) in segments.enumerated() {
             let isLast = i == segments.count - 1
-            let block: NoteBlock
+            var block: NoteBlock
             switch segment {
             case .block(let rich, let source):
                 _ = next(counters: &counters, kind: .paragraph, indent: 0)
@@ -84,23 +92,29 @@ enum NoteMarkdown {
             case .line(let line, let code):
                 block = code ? NoteBlock(kind: .code, text: line) : NoteBlock.parse(line: line)
             }
-            let number = next(counters: &counters, kind: block.kind, indent: block.indent)
+            if block.kind == .numbered {
+                if counters.filter({ $0.key <= block.indent })[block.indent] == nil { starts[block.indent] = block.start ?? 1 }
+                let start = starts[block.indent] ?? 1
+                block.start = start == 1 ? nil : start
+            }
+            let number = next(counters: &counters, kind: block.kind, indent: block.indent, start: block.start)
             let paragraph = NSMutableAttributedString(attributedString: inline(block.text, kind: block.kind))
             if !isLast { paragraph.append(NSAttributedString(string: "\n")) }
             paragraph.insert(marker(kind: block.kind, number: number), at: 0)
             let whole = NSRange(location: 0, length: paragraph.length)
-            paragraph.addAttributes(paragraphAttributes(kind: block.kind, indent: block.indent), range: whole)
+            paragraph.addAttributes(paragraphAttributes(kind: block.kind, indent: block.indent, marker: block.marker, start: block.start), range: whole)
             colorTags(in: paragraph, range: whole, kind: block.kind)
             result.append(paragraph)
         }
         return result
     }
 
-    /// Numbering: items at a level count on; a paragraph that is no numbered item at that level ends them.
-    static func next(counters: inout [Int: Int], kind: NoteBlock.Kind, indent: Int) -> Int {
+    /// Numbering: items at a level count on from the number their list starts with (`start`, read on the first item
+    /// of a level; nil: 1); a paragraph that is no numbered item at that level ends them.
+    static func next(counters: inout [Int: Int], kind: NoteBlock.Kind, indent: Int, start: Int? = nil) -> Int {
         if kind == .numbered {
             counters = counters.filter { $0.key <= indent }
-            counters[indent, default: 0] += 1
+            counters[indent] = counters[indent].map { $0 + 1 } ?? max(0, start ?? 1)
             return counters[indent]!
         }
         if kind.isList {
@@ -115,7 +129,7 @@ enum NoteMarkdown {
     static func marker(kind: NoteBlock.Kind, number: Int) -> NSAttributedString {
         switch kind {
         case .bullet: markerText("•\t")
-        case .numbered: markerText("\(max(1, number)).\t")
+        case .numbered: markerText("\(max(0, number)).\t")
         case .checklist(let checked): checkbox(checked: checked)
         default: NSAttributedString()
         }
@@ -417,8 +431,9 @@ enum NoteMarkdown {
             let body = kind == .code
                 ? codeText(attributed, range: text)
                 : inlineMarkdown(attributed, range: text, kind: kind, closes: !(openEnded && isLast))
-            let block = NoteBlock(kind: kind, indent: indent, text: body)
-            let number = next(counters: &counters, kind: kind, indent: indent)
+            let mark = listMark(in: attributed, at: range.location)
+            let block = NoteBlock(kind: kind, indent: indent, text: body, marker: mark.marker, start: mark.start)
+            let number = next(counters: &counters, kind: kind, indent: indent, start: mark.start)
             lines.append(block.mark(number: number) + block.text)
             location = range.location + range.length
         }
@@ -468,12 +483,28 @@ enum NoteMarkdown {
         return kind(of: attributed.attributes(at: location, effectiveRange: nil))
     }
 
+    /// A list item's or quote's mark as written (`NoteBlock.marker`) and a numbered list's start (`NoteBlock.start`).
+    typealias ListMark = (marker: String?, start: Int?)
+
+    /// A paragraph's mark as it was written (`.noteMarker`) and its list's start (`.noteListStart`).
+    static func listMark(in attributed: NSAttributedString, at location: Int) -> ListMark {
+        guard location < attributed.length else { return (nil, nil) }
+        return listMark(of: attributed.attributes(at: location, effectiveRange: nil))
+    }
+
+    static func listMark(of attributes: [NSAttributedString.Key: Any]) -> ListMark {
+        (attributes[.noteMarker] as? String, attributes[.noteListStart] as? Int)
+    }
+
     static func kind(of attributes: [NSAttributedString.Key: Any]) -> (NoteBlock.Kind, Int) {
         let indent = attributes[.noteIndent] as? Int ?? 0
         switch attributes[.noteBlock] as? String {
         case "h1": return (.heading(1), 0)
         case "h2": return (.heading(2), 0)
         case "h3": return (.heading(3), 0)
+        case "h4": return (.heading(4), 0)
+        case "h5": return (.heading(5), 0)
+        case "h6": return (.heading(6), 0)
         case "quote": return (.quote, 0)
         case "bullet": return (.bullet, indent)
         case "numbered": return (.numbered, indent)
@@ -516,8 +547,13 @@ enum NoteMarkdown {
 
     // MARK: - Attributes
 
-    static func paragraphAttributes(kind: NoteBlock.Kind, indent: Int) -> [NSAttributedString.Key: Any] {
+    /// - Parameters:
+    ///   - marker: the mark as it was written (`NoteBlock.marker`), kept on bullets, numbered items and quotes.
+    ///   - start: a numbered item's list start (`NoteBlock.start`).
+    static func paragraphAttributes(kind: NoteBlock.Kind, indent: Int, marker: String? = nil, start: Int? = nil) -> [NSAttributedString.Key: Any] {
         var attributes: [NSAttributedString.Key: Any] = [.paragraphStyle: paragraphStyle(kind: kind, indent: indent)]
+        if let marker = NoteBlock.written(kind, marker: marker) { attributes[.noteMarker] = marker }
+        if kind == .numbered, let start, start != 1 { attributes[.noteListStart] = start }
         switch kind {
         case .heading(let level): attributes[.noteBlock] = "h\(level)"
         case .quote: attributes[.noteBlock] = "quote"
@@ -532,14 +568,14 @@ enum NoteMarkdown {
     }
 
     /// The paragraph-level attributes a plain paragraph must not carry.
-    static let blockKeys: [NSAttributedString.Key] = [.noteBlock, .noteIndent]
+    static let blockKeys: [NSAttributedString.Key] = [.noteBlock, .noteIndent, .noteMarker, .noteListStart]
 
     static func paragraphStyle(kind: NoteBlock.Kind, indent: Int) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
         style.paragraphSpacing = 4
         style.lineSpacing = 2
         switch kind {
-        case .heading: style.paragraphSpacingBefore = 12
+        case .heading(let level): style.paragraphSpacingBefore = level > 3 ? 8 : 12
         case .bullet, .numbered:
             let head = indentStep * CGFloat(indent)
             style.firstLineHeadIndent = head
@@ -590,8 +626,9 @@ enum NoteMarkdown {
         #endif
     }
 
+    /// Quotes and the smallest heading (`######`) are secondary.
     static func textColor(kind: NoteBlock.Kind) -> PlatformColor {
-        kind == .quote ? secondaryColor : primaryColor
+        kind == .quote || kind == .heading(6) ? secondaryColor : primaryColor
     }
 
     static var primaryColor: PlatformColor {
@@ -700,7 +737,12 @@ enum NoteMarkdown {
         switch kind {
         case .heading(1): PlatformFont.preferredFont(forTextStyle: .title1)
         case .heading(2): PlatformFont.preferredFont(forTextStyle: .title2)
-        case .heading: PlatformFont.preferredFont(forTextStyle: .title3)
+        case .heading(3): PlatformFont.preferredFont(forTextStyle: .title3)
+        // Below a Subheading the sizes step down to the body's and under it; all headings are bold (`font`), the
+        // smallest also secondary (`textColor`), so each stays apart from body text.
+        case .heading(4): PlatformFont.preferredFont(forTextStyle: .headline)
+        case .heading(5): PlatformFont.preferredFont(forTextStyle: .subheadline)
+        case .heading: PlatformFont.preferredFont(forTextStyle: .footnote)
         case .code: PlatformFont.monospacedSystemFont(ofSize: PlatformFont.preferredFont(forTextStyle: .callout).pointSize, weight: .regular)
         default: PlatformFont.preferredFont(forTextStyle: .body)
         }

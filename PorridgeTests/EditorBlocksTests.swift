@@ -74,6 +74,7 @@ final class EditorBlocksTests: XCTestCase {
         # Budget
         \(table)
         Text after
+
         ---
         ![Receipt](attachment:ABC-123.jpg)
         ```
@@ -83,6 +84,7 @@ final class EditorBlocksTests: XCTestCase {
         ```
         a | b without delimiter
         """
+        // (Right under "Text after" the "---" would be a Setext heading's underline, no divider.)
         let segments = NoteRichText.scan(markdown)
         XCTAssertEqual(segments.map(\.source).joined(separator: "\n"), markdown, "nothing lost or changed")
         let blocks = segments.compactMap { segment -> RichBlock? in

@@ -30,7 +30,7 @@ extension NoteTextCoordinator {
         guard afterMark, location == paragraph.location else { return before }
         let (kind, _) = kind(of: paragraph)
         guard kind == .quote || kind.headingLevel > 0 else { return before }
-        return before + NoteBlock(kind: kind, indent: 0, text: "").mark(number: 1).count
+        return before + NoteBlock(kind: kind, indent: 0, text: "", marker: listMark(of: paragraph).marker).mark(number: 1).count
     }
 
     /// Puts the rewrite into the note: in place of the selection, or on new lines below it. Returns false when the

@@ -100,6 +100,16 @@ final class NoteEditorView: NSView {
             ("Body", "text.alignleft", #selector(makeBody(_:))),
         ] as [(String, String, Selector)] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+            if action == #selector(makeHeading3(_:)) {
+                // `####` to `######` in a submenu.
+                let headings = NSMenu(title: "More Headings")
+                for (title, action) in [("Heading 4", #selector(makeHeading4(_:))), ("Heading 5", #selector(makeHeading5(_:))),
+                                        ("Heading 6", #selector(makeHeading6(_:)))] as [(String, Selector)] {
+                    headings.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
+                }
+                let more = menu.addItem(withTitle: "More Headings", action: nil, keyEquivalent: "")
+                more.submenu = headings
+            }
         }
         menu.addItem(.separator())
         for (title, symbol, action) in [
@@ -413,6 +423,9 @@ final class NoteEditorView: NSView {
     @objc func makeHeading1(_ sender: Any?) { controller.perform(.setKind(.heading(1))) }
     @objc func makeHeading2(_ sender: Any?) { controller.perform(.setKind(.heading(2))) }
     @objc func makeHeading3(_ sender: Any?) { controller.perform(.setKind(.heading(3))) }
+    @objc func makeHeading4(_ sender: Any?) { controller.perform(.setKind(.heading(4))) }
+    @objc func makeHeading5(_ sender: Any?) { controller.perform(.setKind(.heading(5))) }
+    @objc func makeHeading6(_ sender: Any?) { controller.perform(.setKind(.heading(6))) }
     @objc func makeBody(_ sender: Any?) { controller.perform(.setKind(.paragraph)) }
     @objc func makeBulleted(_ sender: Any?) { controller.perform(.setKind(.bullet)) }
     @objc func makeNumbered(_ sender: Any?) { controller.perform(.setKind(.numbered)) }

@@ -14,6 +14,9 @@ final class EditorUndoTests: XCTestCase {
     private var undo: UndoManager!
 
     private func makeEditor(_ markdown: String) throws {
+        coordinator?.stopObserving()
+        undo?.removeAllActions()
+        undo?.groupsByEvent = true
         stored = markdown
         controller = NoteEditorController()
         coordinator = NoteTextCoordinator(text: NoteTextBinding(get: { [unowned self] in stored }, set: { [unowned self] in stored = $0 }), controller: controller)
@@ -313,6 +316,214 @@ final class EditorUndoTests: XCTestCase {
         controller.redo()
         coordinator.flush()
         XCTAssertEqual(stored, "- One\n- ")
+    }
+
+    // MARK: Blocks as they are typed (E6)
+
+    private var blockCount: Int {
+        var count = 0
+        textView.noteStorage!.enumerateAttribute(.noteRawBlock, in: NSRange(location: 0, length: textView.noteStorage!.length)) { value, _, _ in
+            if value != nil { count += 1 }
+        }
+        return count
+    }
+
+    /// Undo steps (the typing after a block) until the text is `text`.
+    private func undo(until text: String, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<30 where markdown != text && undo.canUndo { undoStep() }
+        XCTAssertEqual(markdown, text, file: file, line: line)
+    }
+
+    private var cursorKind: NoteBlock.Kind {
+        coordinator.kind(of: coordinator.paragraphRange(at: textView.selectedRange.location)).0
+    }
+
+    /// "```swift" and Return: a code block with its closing fence, the cursor inside; Undo leaves the fence as typed.
+    func testATypedFenceOpensACodeBlock() throws {
+        try makeEditor("x\nafter")
+        cursor(atEndOf: "x")
+        step { key("\n") }
+        type("```swift")
+        step { key("\n") }
+        XCTAssertEqual(markdown, "x\n```swift\n\n```\nafter")
+        XCTAssertEqual(cursorKind, .code)
+        XCTAssertEqual(undo.undoActionName, "Insert Code Block")
+        type("let a = 1")
+        XCTAssertEqual(markdown, "x\n```swift\nlet a = 1\n```\nafter")
+        coordinator.flush()
+        XCTAssertEqual(stored, "x\n```swift\nlet a = 1\n```\nafter")
+        undo(until: "x\n```swift\n\n```\nafter")
+        undoStep()
+        XCTAssertEqual(markdown, "x\n```swift\nafter", "the fence as typed")
+        XCTAssertEqual(cursorKind, .paragraph)
+        redoStep()
+        XCTAssertEqual(markdown, "x\n```swift\n\n```\nafter")
+        // A fence with a backtick after it is inline code, not a block.
+        try makeEditor("")
+        type("```a```")
+        step { key("\n") }
+        XCTAssertEqual(markdown, "```a```\n")
+    }
+
+    /// "---" and Return on a line of its own: a divider; under a line of text it is a Setext underline and stays text.
+    func testATypedDividerAndTheSetextUnderline() throws {
+        try makeEditor("")
+        type("***")
+        step { key("\n") }
+        XCTAssertEqual(blockCount, 1)
+        XCTAssertEqual(markdown, "***\n", "the divider as typed")
+        XCTAssertEqual(undo.undoActionName, "Insert Divider")
+        type("after")
+        XCTAssertEqual(markdown, "***\nafter")
+        undo(until: "***\n")
+        undoStep()
+        XCTAssertEqual(markdown, "***")
+        XCTAssertEqual(blockCount, 0)
+        redoStep()
+        XCTAssertEqual(blockCount, 1)
+
+        try makeEditor("")
+        type("Text")
+        step { key("\n") }
+        type("---")
+        step { key("\n") }
+        XCTAssertEqual(blockCount, 0, "under text: a Setext underline, no divider")
+        XCTAssertEqual(markdown, "Text\n---\n")
+        XCTAssertEqual(NoteMarkdown.markdown(from: NoteMarkdown.attributed(from: markdown)), markdown, "opened again the same")
+    }
+
+    /// A row, then its row of dashes and Return: a table; a row typed under it and Return joins it.
+    func testATypedTableBecomesATable() throws {
+        try makeEditor("Intro\n")
+        textView.selectedRange = NSRange(location: (shown as NSString).length, length: 0)
+        type("| a | b |")
+        step { key("\n") }
+        XCTAssertEqual(blockCount, 0)
+        type("|---|---|")
+        step { key("\n") }
+        XCTAssertEqual(blockCount, 1)
+        XCTAssertEqual(markdown, "Intro\n| a | b |\n|---|---|\n", "the table as typed")
+        XCTAssertEqual(undo.undoActionName, "Insert Table")
+        undoStep()
+        XCTAssertEqual(markdown, "Intro\n| a | b |\n|---|---|")
+        XCTAssertEqual(blockCount, 0)
+        redoStep()
+        type("| 1 | 2 |")
+        step { key("\n") }
+        XCTAssertEqual(blockCount, 1)
+        XCTAssertEqual(markdown, "Intro\n| a | b |\n|---|---|\n| 1 | 2 |\n")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Intro\n| a | b |\n|---|---|\n| 1 | 2 |\n")
+        undoStep()
+        XCTAssertEqual(markdown, "Intro\n| a | b |\n|---|---|\n| 1 | 2 |")
+        XCTAssertEqual(blockCount, 1)
+    }
+
+    // MARK: Marks as written (E6)
+
+    func testNewItemsTakeTheMarkOfTheirList() throws {
+        try makeEditor("* a")
+        cursor(atEndOf: "a")
+        step { key("\n") }
+        type("b")
+        XCTAssertEqual(markdown, "* a\n* b")
+        step { controller.perform(.shift(deeper: true)) }
+        XCTAssertEqual(markdown, "* a\n  * b", "indented, the mark stays")
+
+        try makeEditor("1) a")
+        cursor(atEndOf: "a")
+        step { key("\n") }
+        type("b")
+        XCTAssertEqual(markdown, "1) a\n2) b")
+
+        try makeEditor(">> c")
+        cursor(atEndOf: "> c")
+        type("d")
+        XCTAssertEqual(markdown, ">> cd", "a nested quote is not rewritten")
+        controller.isEditing = true
+        textView.selectedRange = NSRange(location: 0, length: 0)
+        XCTAssertEqual(coordinator.cursorOffset(), 1, "at the quote's start: after its \">\"")
+    }
+
+    func testNumbersCountOnFromTheListsStart() throws {
+        try makeEditor("5. a\n6. b")
+        cursor(atEndOf: "a")
+        step { key("\n") }
+        type("x")
+        XCTAssertEqual(markdown, "5. a\n6. x\n7. b")
+        XCTAssertEqual(shown, "5.\ta\n6.\tx\n7.\tb")
+        undoStep()
+        undoStep()
+        XCTAssertEqual(markdown, "5. a\n6. b")
+        // Typed at a line's start: "3. " starts at 3, "1) " keeps its parenthesis, "* " its star.
+        try makeEditor("")
+        type("3. x")
+        step { key("\n") }
+        type("y")
+        XCTAssertEqual(markdown, "3. x\n4. y")
+        try makeEditor("")
+        type("1) x")
+        XCTAssertEqual(markdown, "1) x")
+        try makeEditor("")
+        type("+ x")
+        XCTAssertEqual(markdown, "+ x")
+        try makeEditor("")
+        type("#### Four")
+        XCTAssertEqual(markdown, "#### Four")
+        XCTAssertEqual(cursorKind, .heading(4))
+    }
+
+    /// Checklist lines are written `- [ ] `/`- [x] ` whatever mark they were read with: `Todos.subtasks` reads the same
+    /// subtasks from the note after an edit.
+    func testSubtasksReadTheSameLinesAfterAnEdit() throws {
+        let note = "Plan\n* [ ] a\n+ [x] b\n  - [ ] c\n1) step\n* item"
+        try makeEditor(note)
+        let before = Todos.subtasks(in: note)
+        XCTAssertEqual(before.map(\.text), ["a", "b", "c"])
+        cursor(atEndOf: "Plan")
+        type("!")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Plan!\n- [ ] a\n- [x] b\n  - [ ] c\n1) step\n* item")
+        XCTAssertEqual(Todos.subtasks(in: stored), before)
+    }
+
+    // MARK: Keyboard shortcuts (E6)
+
+    func testKeyCommandsHaveTitlesAndLeaveTheAppsShortcuts() throws {
+        let items = NoteKeyCommands.items
+        var seen = Set<String>()
+        for item in items {
+            XCTAssertFalse(item.title.isEmpty)
+            XCTAssertTrue(seen.insert("\(item.modifiers.rawValue) \(item.input)").inserted, "\(item.title): its keys twice")
+        }
+        // ⌘1–⌘6, ⌘F, ⌘K, ⇧⌘K, ⌘N, ⇧⌘N, ⌘R, ⌘, are the app's.
+        var app: [(String, UIKeyModifierFlags)] = (1...6).map { ("\($0)", .command) }
+        app += [("f", .command), ("k", .command), ("k", [.command, .shift]), ("n", .command), ("n", [.command, .shift]), ("r", .command), (",", .command)]
+        for (input, modifiers) in app {
+            XCTAssertFalse(items.contains { $0.input == input && $0.modifiers == modifiers }, "\(input) is the app's")
+        }
+        XCTAssertEqual(Set(items.compactMap { if case .kind(let kind) = $0.action { kind.headingLevel } else { nil } }), [0, 1, 2, 3, 4, 5, 6])
+
+        try makeEditor("- a\n- b")
+        let commands = textView.keyCommands ?? []
+        for item in items {
+            XCTAssertTrue(commands.contains { $0.input == item.input && $0.modifierFlags == item.modifiers && $0.discoverabilityTitle == item.title },
+                          "\(item.title) is a command of the text view")
+        }
+        cursor(atEndOf: "b")
+        step { coordinator.performKeyCommand(.tab(deeper: true)) }
+        XCTAssertEqual(markdown, "- a\n  - b")
+        step { coordinator.performKeyCommand(.tab(deeper: false)) }
+        XCTAssertEqual(markdown, "- a\n- b")
+        let heading4 = UIKeyCommand(input: "4", modifierFlags: [.command, .alternate], action: #selector(NotePlatformTextView.performNoteKeyCommand(_:)))
+        XCTAssertTrue(textView.canPerformAction(#selector(NotePlatformTextView.performNoteKeyCommand(_:)), withSender: heading4))
+        step { textView.performNoteKeyCommand(heading4) }
+        XCTAssertEqual(markdown, "- a\n#### b")
+        textView.selectedRange = (shown as NSString).range(of: "a")
+        step { coordinator.performKeyCommand(.inline("~~")) }
+        XCTAssertEqual(markdown, "- ~~a~~\n#### b")
+        textView.isEditable = false
+        XCTAssertFalse((textView.keyCommands ?? []).contains { $0.action == #selector(NotePlatformTextView.performNoteKeyCommand(_:)) }, "none while it cannot be edited")
     }
 
     // MARK: What a step keeps
