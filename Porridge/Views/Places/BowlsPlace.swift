@@ -120,7 +120,10 @@ struct BowlsPlace: View {
 /// open to-do by due day, grouped as the search's "Open To-dos". Only open ones (owner, 2026-11-27): a to-do ticked
 /// done fades out and leaves the page with the undo toast; it stays in its bowl or the Inbox. Each row names its bowl.
 /// Only a view: the to-dos stay where they are. "Select" in the bar chooses several (as in the Inbox): the groups stay,
-/// "N Selected · Select All" is the first row and the selection bar takes the tab bar's place.
+/// "N Selected · Select All" is the first row and the selection bar takes the tab bar's place. The page's own search
+/// (owner, 2026-11-28) narrows the open to-dos by title and subtasks (`TodoSearch`): on a phone a field above the list,
+/// on an iPad the system's field under the title; neither takes the keyboard by itself. Logbook (the done ones) is a
+/// page of its own (`TodoLogbook`) from the bar.
 struct OpenTodosList: View {
     let notes: [Note]
     let projects: [NoteFolder]
@@ -129,10 +132,13 @@ struct OpenTodosList: View {
     @Binding var chosen: Set<UUID>
     var onRemove: (Note) -> Void
     @Environment(\.usesSystemBars) private var usesSystemBars
+    /// What the page's field narrows the to-dos to.
+    @State private var query = ""
 
     var body: some View {
         let folder = Todos.folder(notes)
-        let listed = folder.groups.flatMap(\.notes)
+        let groups = TodoSearch.filter(groups: folder.groups, query: query)
+        let listed = groups.flatMap(\.notes)
         return Group {
             if isSelecting {
                 List(selection: $chosen) {
@@ -144,26 +150,41 @@ struct OpenTodosList: View {
                                 .padPinnedHeader()
                         }
                     }
-                    sections(folder)
+                    sections(groups)
                 }
                 .environment(\.editMode, .constant(.active))
             } else {
-                List(selection: $selection) { sections(folder) }
+                List(selection: $selection) { sections(groups) }
             }
         }
         .cardList()
+        .scrollDismissesKeyboard(.interactively)
         .overlay {
             if !isSelecting, folder.isEmpty {
                 EmptyStateView(title: "Nothing to Do", message: "Open to-dos from the inbox and every bowl show up here.", systemImage: "checklist")
+            } else if !folder.isEmpty, groups.isEmpty {
+                EmptyStateView(title: "No To-dos Found", message: "No open to-do has these words in its title or subtasks.", systemImage: "magnifyingglass")
             }
         }
-        // Phone: "N Selected · Select All" above the list while choosing.
+        // Phone: the search field above the list, and "N Selected · Select All" under it while choosing.
         .pageTopBar(onPad: .inList) {
-            if isSelecting, !usesSystemBars {
-                NoteSelectionHeader(notes: listed, chosen: $chosen)
-                    .emptyStateBar()
+            if !usesSystemBars {
+                VStack(spacing: 0) {
+                    if !folder.isEmpty || !query.isEmpty {
+                        TodoSearchField(text: $query)
+                            .padding(.horizontal)
+                            .padding(.top, 2)
+                            .padding(.bottom, 8)
+                    }
+                    if isSelecting {
+                        NoteSelectionHeader(notes: listed, chosen: $chosen)
+                    }
+                }
+                .emptyStateBar()
             }
         }
+        // iPad: the system's field under the title, as Search's (never focused by itself).
+        .modifier(TodoSystemSearchField(isOn: usesSystemBars, text: $query))
         // The selection bar in the tab bar's place (`NotesView` hides the tab bar while choosing).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if isSelecting {
@@ -175,9 +196,9 @@ struct OpenTodosList: View {
     }
 
     @ViewBuilder
-    private func sections(_ folder: Todos.Folder) -> some View {
+    private func sections(_ groups: [(title: String, notes: [Note])]) -> some View {
         let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
-        ForEach(Array(folder.groups.enumerated()), id: \.element.title) { index, group in
+        ForEach(Array(groups.enumerated()), id: \.element.title) { index, group in
             Section {
                 rows(group.notes, names: names)
             } header: {

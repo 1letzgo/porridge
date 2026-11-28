@@ -14,6 +14,10 @@ final class ListHeaderView: NSView {
     /// Today paged a day back (-1) or on (1), and back to today.
     var onStepDay: ((Int) -> Void)?
     var onToday: (() -> Void)?
+    /// The To-dos page's search field changed.
+    var onTodoSearch: ((String) -> Void)?
+    /// The To-dos page: its Logbook shown (true) or back to the open to-dos (false).
+    var onLogbook: ((Bool) -> Void)?
 
     private let icon = NSImageView()
     private let iconBox = NSView()
@@ -21,6 +25,9 @@ final class ListHeaderView: NSView {
     /// Today's date under its title.
     private let dateLine = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1), color: .secondaryLabelColor)
     private let filters = NSStackView()
+    /// The To-dos page's own search (title and subtasks of the open to-dos, `TodoSearch`). One field kept across
+    /// reloads, so typing keeps its focus while the list follows.
+    private let todoSearch = NSSearchField()
     private let tags = NSStackView()
     private let trailing = NSStackView()
     /// Today's day stepper (‹ Today ›) in one compact control, as in Calendar: three separate push buttons and the
@@ -87,7 +94,14 @@ final class ListHeaderView: NSView {
         triageKeys.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         triageKeys.isHidden = true
         dateLine.isHidden = true
-        let stack = NSStackView.vertical([titleRow, secondRow, whatsNew, hintRow, triageKeys, filters, tags], spacing: 10)
+        todoSearch.placeholderString = String(localized: "Search To-dos")
+        todoSearch.controlSize = .regular
+        todoSearch.sendsSearchStringImmediately = true
+        todoSearch.target = self
+        todoSearch.action = #selector(todoSearchChanged(_:))
+        todoSearch.setAccessibilityIdentifier("TodosSearchField")
+        todoSearch.isHidden = true
+        let stack = NSStackView.vertical([titleRow, secondRow, whatsNew, hintRow, triageKeys, todoSearch, filters, tags], spacing: 10)
         stack.setCustomSpacing(2, after: titleRow)
         hintRow.onOpen = { [weak self] hint in self?.onHint?(hint) }
         addSubview(stack)
@@ -100,6 +114,7 @@ final class ListHeaderView: NSView {
             secondRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             hintRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             whatsNew.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            todoSearch.widthAnchor.constraint(equalTo: stack.widthAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
@@ -128,8 +143,8 @@ final class ListHeaderView: NSView {
         case .today: (TodayDay.title(state.todayShownDay), "calendar", .brandNavy)
         case .inbox: ("Inbox", "tray.fill", .brandSky)
         case .bowls: ("Bowls", Places.bowlsSymbol, .brandProject)
-        // A place of its own (owner revision 13), the to-do's symbol in its green.
-        case .todos: ("To-dos", "checklist", .brandTask)
+        // A place of its own (owner revision 13), the to-do's symbol in its green; its Logbook in the same place.
+        case .todos: state.showsLogbook ? ("Logbook", "book.closed.fill", .brandTask) : ("To-dos", "checklist", .brandTask)
         case .chat: ("Chat", "bubble.left.and.bubble.right.fill", .brandNavy)
         case .project(let id): (library.project(id)?.name ?? "Bowl", "folder.fill", .brandProject)
         case .smartFilter(let id): (SmartFilterStore.shared.filter(id)?.name ?? String(localized: "Smart Filter"), "line.3.horizontal.decrease", .brandNavy)
@@ -177,6 +192,24 @@ final class ListHeaderView: NSView {
             sort.setAccessibilityLabel(String(localized: "Sort Bowls By"))
             sort.setAccessibilityIdentifier("BowlSort")
             trailing.addArrangedSubview(sort)
+        }
+        // To-dos: the Logbook of the done ones (owner, 2026-11-28), and back from it; the search of the open ones.
+        if page == .todos {
+            let showsLogbook = state.showsLogbook
+            let button = ActionButton(
+                title: showsLogbook ? String(localized: "To-dos") : String(localized: "Logbook"),
+                symbol: showsLogbook ? "chevron.backward" : "book.closed"
+            ) { [weak self] in self?.onLogbook?(!showsLogbook) }
+            button.controlSize = .small
+            button.bezelStyle = .push
+            button.toolTip = showsLogbook ? String(localized: "Back to the open to-dos") : String(localized: "The done to-dos, newest first")
+            button.setAccessibilityIdentifier(showsLogbook ? "LogbookBack" : "TodosLogbook")
+            trailing.addArrangedSubview(button)
+        }
+        let showsTodoSearch = page == .todos && !state.showsLogbook
+        todoSearch.isHidden = !showsTodoSearch
+        if todoSearch.stringValue != state.todoSearchText, todoSearch.currentEditor() == nil || !showsTodoSearch {
+            todoSearch.stringValue = state.todoSearchText
         }
         // No segment (owner revision 13: To-dos is a sidebar row of its own); the Inbox has its triage.
         if page == .inbox {
@@ -365,6 +398,10 @@ final class ListHeaderView: NSView {
         guard orders.indices.contains(sender.indexOfSelectedItem) else { return }
         UserDefaults.standard.set(orders[sender.indexOfSelectedItem].rawValue, forKey: HomeList.bowlOrderKey)
         Library.shared.setNeedsReload()
+    }
+
+    @objc private func todoSearchChanged(_ sender: NSSearchField) {
+        onTodoSearch?(sender.stringValue)
     }
 
     @objc private func emptyTrash() {

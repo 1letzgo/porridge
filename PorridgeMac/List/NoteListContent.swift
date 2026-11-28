@@ -14,6 +14,8 @@ enum ListItem: Hashable {
 enum ListLink: Hashable {
     case archive, trash, newSmartFilter, newBowl
     case smartFilter(UUID)
+    /// The Logbook's last row: the next `Todos.logbookPage` older done to-dos; how many are not shown yet.
+    case showMoreLogbook(Int)
 }
 
 /// A section of the middle column: its header and color.
@@ -62,11 +64,20 @@ enum NoteListContent {
             return bowls(notes, library: library)
         case .todos:
             // The place To-dos, a sidebar row of its own (owner revision 13; owner revision 10 had it as the To-dos side of a segment Bowls · To-dos): exactly the groups of the search's "Open To-dos" (`Todos.folder`), only open ones (owner, 2026-11-27): a to-do ticked done leaves it with Undo and stays in its bowl or the Inbox.
+            if state.showsLogbook { return logbook(notes, limit: state.logbookLimit) }
             let folder = Todos.folder(notes)
-            let sections = folder.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
+            // The head's search field narrows them by title and subtasks; empty groups fall away.
+            let groups = TodoSearch.filter(groups: folder.groups, query: state.todoSearchText)
+            let sections = groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
                 let late = group.notes.first.flatMap { TodoBridge.dueStatus(of: $0) } == .overdue
                 return (ListSection(id: "folder-\(index)-" + group.title, title: group.title, tint: late ? .red : .task, count: group.notes.count),
                         group.notes.map { .note($0.id) })
+            }
+            if !folder.isEmpty, groups.isEmpty {
+                return Built(
+                    sections: [], emptyTitle: "No To-dos Found",
+                    emptyMessage: "No open to-do has these words in its title or subtasks.", emptySymbol: "magnifyingglass"
+                )
             }
             return Built(
                 sections: sections, emptyTitle: "Nothing to Do",
@@ -211,6 +222,23 @@ enum NoteListContent {
             sections: sections, emptyTitle: isToday ? "Nothing Today" : "Nothing on This Day",
             emptyMessage: isToday ? "Today's appointments and the to-dos due show up here." : "The day's appointments and the to-dos due on it show up here.",
             emptySymbol: "calendar", indented: shown
+        )
+    }
+
+    /// The To-dos page's Logbook: the done to-dos by the day they were done, newest first (`Todos.logbookGroups`), the
+    /// first `limit` of them and "Show More" after them. Only a view: they stay in their bowl or the Inbox.
+    static func logbook(_ notes: [Note], limit: Int) -> Built {
+        let book = Todos.logbookGroups(notes, limit: limit)
+        var sections = book.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
+            (ListSection(id: "logbook-\(index)-" + group.title, title: group.title, tint: .task, count: group.notes.count),
+             group.notes.map { .note($0.id) })
+        }
+        if book.hasMore {
+            sections.append((ListSection(id: "logbook-more", title: "", tint: .task), [.link(.showMoreLogbook(book.total - book.shown))]))
+        }
+        return Built(
+            sections: sections, emptyTitle: "No Done To-dos",
+            emptyMessage: "To-dos you mark as done show up here. They stay in their bowl or the inbox.", emptySymbol: "checkmark.circle"
         )
     }
 

@@ -124,6 +124,12 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         header.onTriage = { [weak self] in self?.toggleTriage() }
         header.onStepDay = { [weak self] days in self?.state.stepToday(by: days) }
         header.onToday = { [weak self] in self?.state.todayDay = nil }
+        header.onTodoSearch = { [weak self] text in self?.state.todoSearchText = text }
+        header.onLogbook = { [weak self] on in
+            guard let self else { return }
+            self.state.selection = []
+            self.state.showsLogbook = on
+        }
         table.onKey = { [weak self] event in
             guard let self else { return false }
             return self.handleTriageKey(event) || self.handleTodayKey(event)
@@ -151,6 +157,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             guard let self else { return }
             // Read what the list depends on, so a change of it rebuilds the list.
             _ = (self.state.page, self.state.kindFilter, self.state.searchText, self.state.searchTags, self.state.isTriaging)
+            _ = (self.state.todoSearchText, self.state.showsLogbook, self.state.logbookLimit)
             // A smart filter changed (here or on another device), and the index while it loads.
             if self.state.page.smartFilterID != nil { _ = (SmartFilterStore.shared.filters, NoteIndex.shared.version) }
             self.reload()
@@ -507,6 +514,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .archive: state.page = .archive
         case .trash: state.page = .trash
         case .smartFilter(let id): state.page = .smartFilter(id)
+        case .showMoreLogbook: state.logbookLimit += Todos.logbookPage
         case .newBowl: controller?.newBucket(nil)
         case .newSmartFilter:
             let state = state
@@ -659,6 +667,9 @@ final class LinkCellView: NSTableCellView {
             set(filter?.name ?? String(localized: "Smart Filter"), symbol: "line.3.horizontal.decrease", tint: .brandNavy)
         case .newSmartFilter:
             set(String(localized: "New Smart Filter…"), symbol: "plus", tint: .brandNavy)
+        case .showMoreLogbook(let left):
+            detail = String(localized: "\(left) older to-dos")
+            set(String(localized: "Show More"), symbol: "ellipsis", tint: .brandTask)
         case .newBowl:
             detail = String(localized: "No bowls yet. A bowl holds everything about one topic.")
             set(String(localized: "New Bowl…"), symbol: "folder.badge.plus", tint: .brandProject)
@@ -667,7 +678,8 @@ final class LinkCellView: NSTableCellView {
         summary.isHidden = detail == nil
         count.stringValue = number > 0 ? "\(number)" : ""
         count.isHidden = number == 0
-        chevron.isHidden = link == .newSmartFilter || link == .newBowl
+        let isMore = if case .showMoreLogbook = link { true } else { false }
+        chevron.isHidden = link == .newSmartFilter || link == .newBowl || isMore
         setAccessibilityRole(.button)
         setAccessibilityLabel([name.stringValue, detail].compactMap { $0 }.joined(separator: ", "))
     }

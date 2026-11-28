@@ -76,6 +76,10 @@ final class WindowState {
             if oldValue == .search, page != .search { clearSearch() }
             kindFilter = nil
             if page != .inbox { isTriaging = false }
+            // The To-dos page opens on its open to-dos, without a search.
+            todoSearchText = ""
+            showsLogbook = false
+            logbookLimit = Todos.logbookPage
             // Today opens on today.
             todayDay = nil
             // What others added or changed in a shared bowl is seen as far as the bowl goes, on the way in and out.
@@ -95,6 +99,16 @@ final class WindowState {
     var searchTags: [String] = []
     /// Narrows a bowl's list or the search to one kind.
     var kindFilter: KindFilter?
+
+    /// The To-dos page's own search field (in its head): narrows the open to-dos by title and subtasks (`TodoSearch`).
+    var todoSearchText = ""
+    /// The To-dos page shows its Logbook (the done to-dos, `Todos.logbookGroups`) in place of the open ones; the sidebar
+    /// stays on To-dos.
+    var showsLogbook = false {
+        didSet { if showsLogbook != oldValue { logbookLimit = Todos.logbookPage } }
+    }
+    /// How many done to-dos the Logbook shows ("Show More" adds `Todos.logbookPage`).
+    var logbookLimit = Todos.logbookPage
 
     /// The day Today shows; nil is today. Not kept: a window starts on today, and goes back to it when the day turns.
     var todayDay: Date?

@@ -38,8 +38,14 @@ enum NoteOperations {
         let todos = notes.filter(\.isTodo)
         if !todos.isEmpty, todos.count == notes.count {
             let done = todos.allSatisfy(\.isDone)
+            // In the Logbook the to-dos opened again leave the list: with the undo toast and ⌘Z.
+            let inLogbook = state.page == .todos && state.showsLogbook
             menu.add(done ? "Mark as Not Done" : "Mark as Done", symbol: done ? "square" : "checkmark.square") {
-                todos.forEach { TodoBridge.setDone(!done, $0) }
+                if done, inLogbook {
+                    Undoable.notDone(todos, in: context)
+                } else {
+                    todos.forEach { TodoBridge.setDone(!done, $0) }
+                }
             }
         }
         if !todos.isEmpty, todos.count == notes.count {

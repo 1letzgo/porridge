@@ -176,10 +176,13 @@ struct NoteSnapshot: Equatable {
 @MainActor
 extension Todos {
     /// The box of a list row: ticks or unticks the to-do. Where the list shows only open to-dos (Today, To-dos) a to-do ticked
-    /// done leaves the list, so it comes with the undo toast (`Undoable.done`).
+    /// done leaves the list, so it comes with the undo toast (`Undoable.done`); where it shows only done ones (the
+    /// Logbook) one unticked leaves it the same way (`Undoable.notDone`).
     static func tick(_ note: Note, leavesList: Bool, in context: ModelContext) {
         if leavesList, !note.isDone {
             Undoable.done([note], in: context)
+        } else if leavesList {
+            Undoable.notDone([note], in: context)
         } else {
             setDone(!note.isDone, note, in: context)
         }
@@ -222,6 +225,17 @@ enum Undoable {
         let message = todos.count == 1 ? String(localized: "Done: “\(todos[0].displayTitle)”") : String(localized: "\(todos.count) to-dos done")
         run(message, systemImage: "checkmark.square", notes: todos, in: context, toast: toast) {
             todos.forEach { Todos.setDone(true, $0, in: context) }
+        }
+    }
+
+    /// Opens done to-dos again where they then leave the list (the Logbook): "Not done: “…”" with Undo, which ticks
+    /// them done again with their own day and subtasks.
+    static func notDone(_ notes: [Note], in context: ModelContext, toast: UndoToast = .shared) {
+        let todos = notes.filter { $0.isTodo && $0.isDone && !$0.isDeleted && !BowlSharing.shared.isReadOnly($0) }
+        guard !todos.isEmpty else { return }
+        let message = todos.count == 1 ? String(localized: "Not done: “\(todos[0].displayTitle)”") : String(localized: "\(todos.count) to-dos not done")
+        run(message, systemImage: "square", notes: todos, in: context, toast: toast) {
+            todos.forEach { Todos.setDone(false, $0, in: context) }
         }
     }
 

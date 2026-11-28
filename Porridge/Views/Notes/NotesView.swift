@@ -990,6 +990,8 @@ struct NotesView: View {
             bowlsList
         case .todos:
             OpenTodosList(notes: notes, projects: projects, selection: $selection, isSelecting: $isSelecting, chosen: $chosen) { remove($0) }
+        case .logbook:
+            TodoLogbook(notes: notes, projects: projects, selection: $selection) { remove($0) }
         case .project:
             if let project = project(on: shown) {
                 ProjectPage(
@@ -1426,6 +1428,12 @@ struct NotesView: View {
             if isSelecting {
                 doneSelectingButton
             } else {
+                // The done to-dos (owner, 2026-11-28): a page of its own on this stack.
+                Button { go(.logbook) } label: {
+                    Label("Logbook", systemImage: "book.closed")
+                }
+                .help("Logbook")
+                .accessibilityIdentifier("TodosLogbook")
                 Button { withAnimation(.snappy) { isSelecting = true } } label: {
                     Label("Select", systemImage: "checkmark.circle")
                 }
@@ -1517,7 +1525,7 @@ struct NotesView: View {
                 }
                 .menuStyle(.button)
             }
-        case .archive, .weeklyReview, .settings, .voices, .acknowledgements:
+        case .archive, .weeklyReview, .logbook, .settings, .voices, .acknowledgements:
             EmptyView()
         }
     }
@@ -1861,6 +1869,7 @@ struct NotesView: View {
         case .project: project(on: shown)?.name ?? "Bowl"
         case .inbox: "Inbox"
         case .todos: "To-dos"
+        case .logbook: "Logbook"
         case .today: todayDay.map { TodayDay.title($0) } ?? "Today"
         case .smartFilter(let id): SmartFilterStore.shared.filter(id)?.name ?? "Smart Filter"
         case .search: "Search"
@@ -1889,7 +1898,7 @@ struct NotesView: View {
         case .archive, .chat, .search, .smartFilter, .weeklyReview: .brandNavy
         case .trash: .red
         case .today: .brandNavy
-        case .todos: .brandTask
+        case .todos, .logbook: .brandTask
         default: .brandSky
         }
     }
@@ -1914,6 +1923,7 @@ struct NotesView: View {
         case .project: "folder.fill"
         case .inbox: "tray.fill"
         case .todos: Place.todos.tabSymbol
+        case .logbook: "book.closed.fill"
         case .today: "calendar"
         case .smartFilter: "line.3.horizontal.decrease"
         case .search: "magnifyingglass"
@@ -2420,6 +2430,8 @@ enum ListPage: Hashable {
     case inbox
     /// Every open to-do (`OpenTodosList`). A place.
     case todos
+    /// The done to-dos by the day they were done (`TodoLogbook`), pushed onto the To-dos stack from "Logbook" in its bar.
+    case logbook
     /// Every bowl, the smart filters and the Archive row (`BowlsPlace`). A place.
     case bowls
     /// Search & Ask: the search through everything, the places, smart filters and bowls to go to, and "Ask
@@ -2447,7 +2459,7 @@ enum ListPage: Hashable {
         switch self {
         case .today, .weeklyReview: .today
         case .inbox: .inbox
-        case .todos: .todos
+        case .todos, .logbook: .todos
         case .search, .settings, .voices, .acknowledgements: .search
         case .chat: .chat
         case .bowls, .project, .smartFilter, .archive, .trash: .bowls

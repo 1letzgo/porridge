@@ -67,6 +67,12 @@ final class TodosPageTests: XCTestCase {
         for (index, title) in ticked.enumerated() {
             let cell = row(app, title)
             XCTAssertTrue(app.reveal(cell), "\(title) missing")
+            // A row half under the tab bar takes no swipe: moved up a little first (the page's search field above the
+            // list leaves less room, so the last rows end there more often).
+            for _ in 0..<3 where app.placeTabBar.exists && cell.frame.maxY > app.placeTabBar.frame.minY - 8 {
+                let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -180)))
+            }
             // A full swipe to the right ticks it (the first action of the leading swipe).
             let start = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5))
             let end = cell.coordinate(withNormalizedOffset: CGVector(dx: 1.0, dy: 0.5))
@@ -96,6 +102,9 @@ final class TodosPageTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Done: “\(ticked[3])”"].waitForExistence(timeout: 5), "the box offers no undo toast")
         waitUntilGone(app, ticked[3])
 
+        // Back to the top first: `reveal` only scrolls down, and with the page's search field above the list the first
+        // rows are out of view by now.
+        for _ in 0..<6 where !app.staticTexts["\(prefix) long overdue"].firstMatch.exists { app.swipeDown() }
         for name in ["long overdue", "today", "upcoming", "no date", "task 5"] {
             XCTAssertTrue(app.reveal(app.staticTexts["\(prefix) \(name)"].firstMatch), "\(name) left the page without being ticked")
         }
@@ -266,5 +275,64 @@ final class TodosPageTests: XCTestCase {
             }, evaluatedWith: nil)
             wait(for: [back], timeout: 5)
         }
+    }
+
+    /// The page's search (owner, 2026-11-28): the field does not take the keyboard by itself; what is typed narrows the
+    /// open to-dos (case and diacritics aside), empty groups go, and without a match the page says No To-dos Found.
+    func testSearchNarrowsTheOpenTodos() throws {
+        let prefix = unique("Find")
+        let app = launch(prefix, count: 2)
+        let field = app.textFields["TodosSearchField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the To-dos page has no search field")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "the page took the keyboard by itself")
+        field.tap()
+        field.typeText("ÜPCÖMING")
+        XCTAssertTrue(row(app, "\(prefix) upcoming").waitForExistence(timeout: 5), "the search does not find the to-do")
+        XCTAssertTrue(app.staticTexts["Upcoming"].firstMatch.exists, "its group is gone")
+        XCTAssertFalse(row(app, "\(prefix) today").exists, "the search keeps a to-do that does not match")
+        XCTAssertFalse(app.staticTexts["Overdue"].exists, "an empty group stays")
+        shoot("search-found")
+        field.typeText(" nothing")
+        XCTAssertTrue(app.staticTexts["No To-dos Found"].waitForExistence(timeout: 5), "no empty state without a match")
+        shoot("search-none")
+        app.buttons["Clear Text"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 5), "clearing the field does not bring every to-do back")
+    }
+
+    /// The Logbook (owner, 2026-11-28): a to-do ticked done is there under Today; Mark as Not Done opens it again with
+    /// the undo toast, it leaves the Logbook and is back on the To-dos page.
+    func testLogbookShowsADoneTodoAndMarkAsNotDoneBringsItBack() throws {
+        let prefix = unique("Log")
+        let app = launch(prefix, count: 0)
+        let title = "\(prefix) today"
+        let cell = row(app, title)
+        XCTAssertTrue(app.reveal(cell), "\(title) missing")
+        cell.switches["To-do"].firstMatch.tap()
+        waitUntilGone(app, title)
+
+        let logbook = app.buttons["TodosLogbook"]
+        XCTAssertTrue(logbook.waitForExistence(timeout: 5), "the To-dos page has no Logbook")
+        logbook.tap()
+        XCTAssertTrue(app.staticTexts["Logbook"].firstMatch.waitForExistence(timeout: 5), "the Logbook did not open")
+        let done = row(app, title)
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "the done to-do is not in the Logbook")
+        XCTAssertTrue(done.switches.matching(NSPredicate(format: "value == 'Done'")).firstMatch.exists, "the to-do in the Logbook is not done")
+        XCTAssertFalse(row(app, "\(prefix) upcoming").exists, "an open to-do is in the Logbook")
+        shoot("logbook")
+
+        done.press(forDuration: 1.2)
+        let notDone = app.buttons["Mark as Not Done"].firstMatch
+        XCTAssertTrue(notDone.waitForExistence(timeout: 5), "the long press has no Mark as Not Done")
+        notDone.tap()
+        XCTAssertTrue(app.staticTexts["Not done: “\(title)”"].waitForExistence(timeout: 5), "Mark as Not Done offers no undo toast")
+        waitUntilGone(app, title)
+        XCTAssertTrue(app.staticTexts["No Done To-dos"].waitForExistence(timeout: 5), "the empty Logbook says nothing")
+
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 5), "back did not lead to the To-dos page")
+        let back = row(app, title)
+        XCTAssertTrue(app.reveal(back), "the to-do is not on the To-dos page again")
+        XCTAssertTrue(back.switches.matching(NSPredicate(format: "value == 'Not Done'")).firstMatch.exists, "the to-do is not open again")
+        shoot("logbook-back")
     }
 }

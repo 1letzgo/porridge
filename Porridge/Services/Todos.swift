@@ -327,6 +327,81 @@ enum Todos {
             (String(localized: "Upcoming"), later), (String(localized: "No Due Date"), none),
         ].filter { !$0.1.isEmpty }
     }
+
+    // MARK: Logbook
+
+    /// How many done to-dos the Logbook shows at first, and how many more each "Show More" adds.
+    static let logbookPage = 200
+
+    /// The Logbook (owner, 2026-11-28, "todo auch mit mehr Funktionen"): the done to-dos, newest first, by the day they
+    /// were done. Only a view: they stay in their bowl or the Inbox, nothing is archived or moved.
+    struct Logbook {
+        var groups: [(title: String, notes: [Note])]
+        /// Every done to-do (not deleted), also those beyond the limit.
+        var total: Int
+        /// Those in `groups`.
+        var shown: Int
+
+        var isEmpty: Bool { total == 0 }
+        var hasMore: Bool { shown < total }
+    }
+
+    /// When a done to-do counts as done: `todoDoneAt`, else its last change (a done one from an old version without it).
+    static func doneDate(_ note: Note) -> Date {
+        note.todoDoneAt ?? note.updatedAt
+    }
+
+    /// Every done to-do that is not deleted, the one done last first.
+    static func done(_ notes: [Note]) -> [Note] {
+        notes.filter { $0.isTodo && $0.isDone && !$0.isDeleted }
+            .sorted { a, b in
+                let (x, y) = (doneDate(a), doneDate(b))
+                return x != y ? x > y : a.id.uuidString < b.id.uuidString
+            }
+    }
+
+    /// The first `limit` done to-dos grouped by the day they were done (`logbookTitle`), newest first.
+    static func logbookGroups(
+        _ notes: [Note], limit: Int = logbookPage, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current
+    ) -> Logbook {
+        let all = done(notes)
+        let shown = Array(all.prefix(max(limit, 0)))
+        var groups: [(title: String, notes: [Note])] = []
+        var lastDay: Date?
+        for note in shown {
+            let day = calendar.startOfDay(for: doneDate(note))
+            if day == lastDay {
+                groups[groups.count - 1].notes.append(note)
+            } else {
+                groups.append((logbookTitle(day, now: now, calendar: calendar, locale: locale), [note]))
+                lastDay = day
+            }
+        }
+        return Logbook(groups: groups, total: all.count, shown: shown.count)
+    }
+
+    /// The head of a day in the Logbook: "Today", "Yesterday", the weekday for the five days before ("Tuesday"),
+    /// otherwise day and month ("20 November"), with the year when it is not this year ("20 December 2025").
+    static func logbookTitle(_ date: Date, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
+        switch days {
+        case 0: return String(localized: "Today")
+        case 1: return String(localized: "Yesterday")
+        default: break
+        }
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = locale
+        if (2...6).contains(days) {
+            formatter.setLocalizedDateFormatFromTemplate("EEEE")
+        } else if calendar.component(.year, from: date) == calendar.component(.year, from: now) {
+            formatter.setLocalizedDateFormatFromTemplate("dMMMM")
+        } else {
+            formatter.setLocalizedDateFormatFromTemplate("dMMMMy")
+        }
+        return formatter.string(from: date)
+    }
 }
 
 // MARK: - The note as a to-do
