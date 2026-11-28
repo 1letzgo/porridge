@@ -30,7 +30,7 @@ Sky, orange and green are for surfaces. As text or a symbol on a white page they
   |---|---|---|---|---|
   | Inbox, Bowls, Search, Settings, other pages | Add sheet into the Inbox | `plus` | Add · `PlaceAdd` | New Note |
   | A bowl (editable) | Add sheet "Into: <bowl>"; a long press makes a note in it (a bowl shared with me to view only: the Inbox; an archived bowl like any other, as `defaultInto` has it) | `plus` | Add · `PlaceAdd` | New Note |
-  | To-dos | a new to-do at once, into the Inbox (as the Add sheet's To-do) | `checkmark.circle.badge.plus` (iOS 26; else `checklist`) | New To-do · `PlaceNewTodo` | none |
+  | To-dos | a new to-do at once, into the Inbox (as the Add sheet's To-do) | `checkmark.circle.badge.plus` (iOS 26; else `checklist`) | New To-do · `PlaceNewTodo`; the circle in the to-dos' green (`brandTask`, deeper toward the bottom, navy symbol; `TabBarAction.tint`), every other action keeps the sky | none |
   | Today, showing today, an appointment running or beginning within 10 min (not all-day, not declined; of several running the one begun last, else the next) | Record Meeting for it (as its row's Record Meeting; the calendar only read) | `mic.fill` | Record Meeting · `PlaceRecordMeeting` | none |
   | Today on another day, or without such an appointment or calendar access | as Inbox | `plus` | Add · `PlaceAdd` | New Note |
   | Chat page with a conversation open or All Chats | a new chat (as the bar's New Chat) | `square.and.pencil` | New Chat · `PlaceNewChat` | none |

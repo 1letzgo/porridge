@@ -106,6 +106,17 @@ final class TabBarPlacesTests: XCTestCase {
         XCTAssertTrue(action.showsBar)
     }
 
+    /// New To-do is green like the to-dos (owner, 2026-11-28: "sollte button grün sein nicht blau"), every other
+    /// action keeps the sky.
+    func testNewTodoIsGreenTheOthersSky() {
+        XCTAssertEqual(TabBarAction.newTodo.tint, .brandTask)
+        let appointment = CalendarAppointment(id: "m", title: "m", start: base, end: at(30), isAllDay: false, calendarName: "Test")
+        let others: [TabBarAction] = [.add, .recordMeeting(appointment), .newChat, .record, .stopRecording, .polishing, .hidden]
+        for action in others {
+            XCTAssertEqual(action.tint, .brandSky, "\(action)")
+        }
+    }
+
     func testTodayRecordsTheMeetingOnlyOnToday() {
         let meeting = appointment("Standup", from: 0, to: 30)
         XCTAssertEqual(place(.today, meeting: meeting), .meeting(meeting))

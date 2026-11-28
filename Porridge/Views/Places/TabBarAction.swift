@@ -169,6 +169,11 @@ enum TabBarAction: Equatable {
     /// Red while recording, as the dictation's stop button; else the bar's sky.
     var isRecording: Bool { self == .stopRecording }
 
+    /// The circle's color when not recording (owner, 2026-11-28): New To-do in the to-dos' green (`brandTask`, as the
+    /// boxes, the To-dos row and the Add sheet's To-do), every other action in the bar's sky. Both take the navy symbol
+    /// (`brandOnFill`).
+    var tint: Color { self == .newTodo ? .brandTask : .brandSky }
+
     var isEnabled: Bool { self != .polishing && self != .hidden }
 
     /// Whether the tab bar shows at all: not while choosing several.
