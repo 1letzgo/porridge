@@ -65,12 +65,15 @@ enum NoteListContent {
         case .todos:
             // The place To-dos, a sidebar row of its own (owner revision 13; owner revision 10 had it as the To-dos side of a segment Bowls · To-dos): exactly the groups of the search's "Open To-dos" (`Todos.folder`), only open ones (owner, 2026-11-27): a to-do ticked done leaves it with Undo and stays in its bowl or the Inbox.
             if state.showsLogbook { return logbook(notes, limit: state.logbookLimit) }
-            let folder = Todos.folder(notes)
+            // Grouped and sorted as the head's menu says (Due Date, Bowl, Priority; per device, as on the iPhone).
+            let grouping = TodoGrouping.current
+            let names = Dictionary(library.projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
+            let folder = Todos.folder(notes, grouping: grouping, sorting: TodoSorting.current, bowlNames: names)
             // The head's search field narrows them by title and subtasks; empty groups fall away.
             let groups = TodoSearch.filter(groups: folder.groups, query: state.todoSearchText)
             let sections = groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
-                let late = group.notes.first.flatMap { TodoBridge.dueStatus(of: $0) } == .overdue
-                return (ListSection(id: "folder-\(index)-" + group.title, title: group.title, tint: late ? .red : .task, count: group.notes.count),
+                let late = Todos.isOverdueGroup(group.title, grouping: grouping)
+                return (ListSection(id: "folder-\(grouping.rawValue)-\(index)-" + group.title, title: group.title, tint: late ? .red : .task, count: group.notes.count),
                         group.notes.map { .note($0.id) })
             }
             if !folder.isEmpty, groups.isEmpty {

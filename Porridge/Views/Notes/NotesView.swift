@@ -67,6 +67,9 @@ struct NotesView: View {
     /// The day the Today page shows; nil is today. Only while the app runs: opening Today starts on today.
     @State private var todayDay: Date?
     @AppStorage(HomeList.bowlOrderKey) private var bowlOrder = HomeList.BowlOrder.lastChange
+    /// How the To-dos page groups and sorts its to-dos (its sort menu, on this device).
+    @AppStorage(TodoGrouping.key) private var todoGrouping = TodoGrouping.dueDate
+    @AppStorage(TodoSorting.key) private var todoSorting = TodoSorting.dueDate
     /// The chat page: which chat shows, kept while the app runs.
     @State private var chatNavigation = ChatNavigation()
     /// Phone: where the chat page was when it was pushed onto Search's stack; its back pill leaves the page from there
@@ -989,7 +992,10 @@ struct NotesView: View {
         case .bowls:
             bowlsList
         case .todos:
-            OpenTodosList(notes: notes, projects: projects, selection: $selection, isSelecting: $isSelecting, chosen: $chosen) { remove($0) }
+            OpenTodosList(
+                notes: notes, projects: projects, grouping: todoGrouping, sorting: todoSorting,
+                selection: $selection, isSelecting: $isSelecting, chosen: $chosen
+            ) { remove($0) }
         case .logbook:
             TodoLogbook(notes: notes, projects: projects, selection: $selection) { remove($0) }
         case .project:
@@ -1434,6 +1440,7 @@ struct NotesView: View {
                 }
                 .help("Logbook")
                 .accessibilityIdentifier("TodosLogbook")
+                todoSortMenu
                 Button { withAnimation(.snappy) { isSelecting = true } } label: {
                     Label("Select", systemImage: "checkmark.circle")
                 }
@@ -1731,6 +1738,32 @@ struct NotesView: View {
             .buttonStyle(ChromePillButtonStyle(fill: .brandSky))
             .labelStyle(.titleOnly)
         }
+    }
+
+    /// Group By and Sort By of the To-dos page (owner, 2026-11-28, "todo auch mit mehr Funktionen"), on this device;
+    /// the Mac has the same in the list's head.
+    private var todoSortMenu: some View {
+        Menu {
+            Picker(selection: $todoGrouping) {
+                ForEach(TodoGrouping.allCases, id: \.self) { Text($0.title).tag($0) }
+            } label: {
+                Label("Group By", systemImage: "rectangle.3.group")
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("TodosGroupBy")
+            Picker(selection: $todoSorting) {
+                ForEach(TodoSorting.allCases, id: \.self) { Text($0.title).tag($0) }
+            } label: {
+                Label("Sort By", systemImage: "arrow.up.arrow.down")
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("TodosSortBy")
+        } label: {
+            Label("Group and Sort", systemImage: "arrow.up.arrow.down")
+        }
+        .menuStyle(.button)
+        .accessibilityIdentifier("TodosSort")
+        .help("Group and Sort")
     }
 
     /// Sort Bowls By as a menu in the Bowls bar (the same setting as Settings › General, on this device).
@@ -2195,11 +2228,12 @@ struct NoteRow: View {
             let thumbnail = note.attachmentsData == nil || typeSize.isAccessibilitySize ? nil : note.attachments.first(where: { $0.kind != .file })
             VStack(alignment: .leading, spacing: 3) {
               VStack(alignment: .leading, spacing: 3) {
-                Text(note.displayTitle)
+                titleText
                     .font(.body)
                     .foregroundStyle(note.isDone ? .secondary : .primary)
                     .strikethrough(note.isDone, color: .secondary)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    .accessibilityLabel(note.todoPriority.map { "\($0.accessibilityLabel), \(note.displayTitle)" } ?? note.displayTitle)
                 // A document says what it is: "Invoice · Telekom · 119,00 € · 2 Mar 2026".
                 let document = note.isDocument ? note.documentInfo.flatMap { $0.isEmpty ? nil : $0.line } : nil
                 if let document {
@@ -2261,6 +2295,14 @@ struct NoteRow: View {
                 .frame(maxHeight: .infinity)
             }
         }
+    }
+
+    /// The title; a to-do with a priority has "!!!", "!!" or "!" before it in navy, the app's dark accent (red is late,
+    /// orange is links), dimmed with the title once it is done.
+    private var titleText: Text {
+        guard let priority = note.todoPriority else { return Text(note.displayTitle) }
+        let marks = Text(priority.marks).fontWeight(.bold).foregroundStyle(note.isDone ? Color.secondary : Color.brandNavy)
+        return Text("\(marks) \(note.displayTitle)")
     }
 
     private var tint: Color {

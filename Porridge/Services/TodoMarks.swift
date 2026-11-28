@@ -26,9 +26,12 @@ struct TodoMark: Hashable, Sendable {
     /// A title whose date the user took back with Undo (`Undoable.dueFromTitle`): this very title is not read again.
     static let keptTitle = TodoMark("@keptTitle", todoOnly: true)
 
+    /// How much the to-do matters: "high", "medium" or "low" (`TodoPriority`); no mark, no priority.
+    static let priority = TodoMark("@priority", todoOnly: true)
+
     /// The marks this version knows. Those with `isTodoOnly` are cleared when a to-do turns back into a note; marks
     /// it does not know (from a newer version) are left as they are.
-    static let known: [TodoMark] = [.repeatRule, .remind, .keptTitle]
+    static let known: [TodoMark] = [.repeatRule, .remind, .keptTitle, .priority]
 }
 
 /// Reading and writing the marks of `Note.todoSuggestionsRaw`. Values are strings only; every other key, known or

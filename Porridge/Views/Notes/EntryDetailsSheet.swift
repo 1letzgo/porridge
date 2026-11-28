@@ -265,6 +265,25 @@ struct EntryDetailsSheet: View {
                 .disabled(locked)
                 .accessibilityLabel("Repeat")
             }
+        case .priority:
+            DetailsRow(label: label, width: labelWidth) {
+                Menu {
+                    PriorityMenuItems(notes: [note])
+                } label: {
+                    if let priority = note.todoPriority {
+                        HStack(spacing: 4) {
+                            PriorityMarks(priority: priority)
+                            Text(priority.title).foregroundStyle(Color.brandNavy)
+                        }
+                    } else {
+                        Text("None").foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(locked)
+                .accessibilityLabel("Priority")
+                .accessibilityValue(note.todoPriority?.title ?? String(localized: "None"))
+                .accessibilityIdentifier("DetailsPriority")
+            }
         case .tags:
             DetailsRow(label: label, width: labelWidth) {
                 tagsView(locked: locked)

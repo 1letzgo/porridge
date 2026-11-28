@@ -24,7 +24,8 @@ enum WidgetSync {
             todos: open.prefix(WidgetSnapshot.todoLimit).map {
                 WidgetSnapshot.Todo(
                     id: $0.id.uuidString, title: $0.displayTitle, due: $0.todoDue,
-                    isRepeating: $0.todoRepeat != nil, isReadOnly: isReadOnly($0)
+                    isRepeating: $0.todoRepeat != nil, isReadOnly: isReadOnly($0),
+                    priority: $0.todoPriority?.rawValue, remind: $0.todoReminder?.raw
                 )
             }
         )

@@ -77,6 +77,8 @@ private enum Palette {
     static let taskText = Color("BrandTaskText")
     static let danger = Color("BrandDangerText")
     static let onFill = Color("BrandOnFill")
+    /// The priority's marks: the app's dark accent (not red, which is late).
+    static let navy = Color("BrandNavy")
 }
 
 /// The rounded square of the app's list rows (`ThingsRowIcon`): a wash of the color, its border, the symbol.
@@ -253,7 +255,7 @@ private struct TodoRow: View {
                 .accessibilityLabel("Mark \(todo.title) as Done")
             }
             if isCompact {
-                Text(todo.title)
+                titleText
                     .font(.footnote.weight(.medium))
                     .foregroundStyle(overdue ? Palette.danger : .primary)
                     .lineLimit(1)
@@ -266,13 +268,32 @@ private struct TodoRow: View {
         }
     }
 
+    /// The title, with "!!!", "!!" or "!" before it in navy when it has a priority.
+    private var titleText: Text {
+        guard let marks = todo.priorityMarks else { return Text(todo.title) }
+        return Text("\(Text(marks).foregroundStyle(Palette.navy).fontWeight(.bold)) \(todo.title)")
+    }
+
     private func label(overdue: Bool) -> some View {
         HStack(spacing: 6) {
-            Text(todo.title)
+            titleText
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer(minLength: 4)
+            // A reminder today: its time with a small bell.
+            if let time = todo.reminderTime(now: now) {
+                HStack(spacing: 2) {
+                    Image(systemName: "bell")
+                    Text(time)
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Reminder at \(time)")
+            }
             if todo.isRepeating {
                 Image(systemName: "repeat")
                     .font(.caption2.weight(.semibold))

@@ -327,6 +327,17 @@ final class DetailsInspectorViewController: NSViewController {
             }
             button.setAccessibilityLabel(String(localized: "Repeat"))
             return [Self.row(label, button)]
+        case .priority:
+            // "!!! High" in navy, as the rows mark it.
+            let title = note.todoPriority.map { "\($0.marks) \($0.title)" } ?? String(localized: "None")
+            let color: NSColor = note.todoPriority == nil ? .secondaryLabelColor : .brandNavy
+            if locked { return [Self.row(label, Self.value(title, color: color))] }
+            let button = MenuValueButton(title: title, symbol: nil, color: color) {
+                DueDateMenu.priorityItem(for: [note]).submenu ?? NSMenu()
+            }
+            button.setAccessibilityLabel(String(localized: "Priority"))
+            button.setAccessibilityValue(note.todoPriority?.title ?? String(localized: "None"))
+            return [Self.row(label, button)]
         case .tags:
             let flow = FlowView()
             flow.spacing = 5

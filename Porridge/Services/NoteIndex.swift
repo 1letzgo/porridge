@@ -228,6 +228,8 @@ extension Note {
             var state = [todoStateRaw, todoDueDay ?? "", todoDoneAt.map { "\($0.timeIntervalSince1970)" } ?? "", isOverdue ? "overdue" : ""]
             // The reminder's time is in the passage too; only to-dos with one are cut again.
             if let todoReminder { state.append("remind:" + todoReminder.raw) }
+            // So is the priority; only to-dos with one are cut again.
+            if let todoPriority { state.append("priority:" + todoPriority.rawValue) }
             hasher.update(data: Data(("todo|" + state.joined(separator: "|")).utf8))
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()

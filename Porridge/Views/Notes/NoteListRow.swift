@@ -101,6 +101,7 @@ struct NoteListRow: View {
                     } label: {
                         Label(note.todoDue.map { "Due \(TodoReminders.label(note) ?? Todos.dueLabel($0))" } ?? "Due Date", systemImage: "calendar")
                     }
+                    PriorityMenu(note: note)
                 }
                 Button { togglePin() } label: { Label(note.isPinned ? "Unpin" : "Pin", systemImage: note.isPinned ? "pin.slash" : "pin") }
                 if files, let suggestion {

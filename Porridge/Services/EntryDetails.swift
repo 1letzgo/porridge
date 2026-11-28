@@ -114,6 +114,8 @@ enum EntryDetails {
             case suggestedBowl
             case due
             case `repeat`
+            /// High, Medium, Low or None (`TodoPriority`).
+            case priority
             case tags
             // Appointment
             case appointment
@@ -151,7 +153,7 @@ enum EntryDetails {
 
         var organize: [Row.Kind] = [.type, .bowl]
         if suggestion(for: note, context: context) != nil { organize.append(.suggestedBowl) }
-        if note.isTodo { organize += [.due, .repeat] }
+        if note.isTodo { organize += [.due, .repeat, .priority] }
         organize.append(.tags)
 
         var result = [Section(kind: .organize, rows: rows(organize))]
@@ -202,6 +204,7 @@ enum EntryDetails {
         case .suggestedBowl: String(localized: "Suggested")
         case .due: String(localized: "Due")
         case .repeat: String(localized: "Repeat")
+        case .priority: String(localized: "Priority")
         case .tags: String(localized: "Tags")
         case .appointment: String(localized: "Linked")
         case .sameAppointment: String(localized: "Same")

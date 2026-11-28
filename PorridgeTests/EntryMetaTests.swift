@@ -201,7 +201,7 @@ final class EntryMetaTests: XCTestCase {
         XCTAssertEqual(EntryDetails.typeName(for: todo), "Note")
         XCTAssertTrue(EntryDetails.showsTodoSwitch(todo))
         XCTAssertTrue(EntryDetails.canSwitchTodo(todo, context: state))
-        XCTAssertEqual(EntryDetails.sections(for: todo, context: state).first?.rows.map(\.kind), [.type, .bowl, .due, .repeat, .tags])
+        XCTAssertEqual(EntryDetails.sections(for: todo, context: state).first?.rows.map(\.kind), [.type, .bowl, .due, .repeat, .priority, .tags])
         XCTAssertEqual(EntryDetails.origin(for: todo).label, "Created")
     }
 }

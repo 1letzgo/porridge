@@ -253,6 +253,20 @@ enum Undoable {
         }
     }
 
+    /// Sets the priority of several to-dos at once, or takes it away (nil): "Priority set for 3 to-dos" with Undo,
+    /// which puts back each one's own (the selection bar's More, a menu for several on the Mac). One to-do alone
+    /// changes without a toast, as from its row's menu.
+    static func priority(_ priority: TodoPriority?, _ notes: [Note], in context: ModelContext, toast: UndoToast = .shared) {
+        let todos = notes.filter { $0.isTodo && !$0.isDeleted && !BowlSharing.shared.isReadOnly($0) }
+        guard !todos.isEmpty else { return }
+        guard todos.count > 1 else { return Todos.setPriority(priority, todos[0], in: context) }
+        let message = priority == nil ? String(localized: "Priority cleared for \(todos.count) to-dos")
+            : String(localized: "Priority set for \(todos.count) to-dos")
+        run(message, systemImage: "exclamationmark", notes: todos, in: context, toast: toast) {
+            todos.forEach { Todos.setPriority(priority, $0, in: context) }
+        }
+    }
+
     /// A to-do's title was confirmed (Return, or the field left after typing): a day at its end or start ("Call Mom
     /// tomorrow", `TodoDateParser`) becomes its due day and leaves the title, with the toast "Due Tomorrow" whose Undo
     /// puts back the title as typed and no due day; that title is then not read again (`TodoMark.keptTitle`). Only for

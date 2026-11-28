@@ -23,6 +23,44 @@ struct WidgetSnapshot: Codable, Equatable {
         var isRepeating = false
         /// In a bowl shared with me to view only: the widget shows it without a box to tick.
         var isReadOnly = false
+        /// "high", "medium" or "low" (`TodoPriority`); nil without one. Optional, so a copy written before it decodes.
+        var priority: String? = nil
+        /// The reminder, "yyyy-MM-dd'T'HH:mm" in floating local time (`TodoReminder.raw`); nil without one.
+        var remind: String? = nil
+
+        /// "!!!", "!!" or "!" before the title; nil without a priority (or one this version does not know).
+        var priorityMarks: String? {
+            switch priority {
+            case "high": "!!!"
+            case "medium": "!!"
+            case "low": "!"
+            default: nil
+            }
+        }
+
+        /// What VoiceOver says for the mark.
+        var priorityLabel: String? {
+            switch priority {
+            case "high": String(localized: "High priority")
+            case "medium": String(localized: "Medium priority")
+            case "low": String(localized: "Low priority")
+            default: nil
+            }
+        }
+
+        /// The reminder's time ("3:00 PM") while it is today; nil on other days and without one.
+        func reminderTime(now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> String? {
+            guard let remind, remind.count == 16, remind.hasPrefix(WidgetSnapshot.dayKey(now, calendar: calendar) + "T") else { return nil }
+            let time = remind.suffix(5).split(separator: ":").compactMap { Int($0) }
+            guard time.count == 2, let date = calendar.date(bySettingHour: time[0], minute: time[1], second: 0, of: now) else { return nil }
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.dateStyle = .none
+            formatter.timeStyle = .short
+            return formatter.string(from: date)
+        }
     }
 
     var generatedAt = Date()

@@ -147,12 +147,22 @@ final class NoteCellView: NSTableCellView {
         let done = isTodo && TodoBridge.isDone(note)
         let titleStyle = NSMutableParagraphStyle()
         titleStyle.lineBreakMode = .byTruncatingTail
-        titleLabel.attributedStringValue = NSAttributedString(string: note.displayTitle, attributes: [
+        let titleFont = titleLabel.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium)
+        let title = NSMutableAttributedString(string: note.displayTitle, attributes: [
             .paragraphStyle: titleStyle,
-            .font: titleLabel.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium),
+            .font: titleFont,
             .foregroundColor: done ? NSColor.secondaryLabelColor : NSColor.labelColor,
             .strikethroughStyle: done ? NSUnderlineStyle.single.rawValue : 0,
         ])
+        // A priority: "!!!", "!!" or "!" before the title in navy (red is late, orange links), grey once done.
+        if isTodo, let priority = note.todoPriority {
+            title.insert(NSAttributedString(string: priority.marks + " ", attributes: [
+                .paragraphStyle: titleStyle,
+                .font: NSFontManager.shared.convert(titleFont, toHaveTrait: .boldFontMask),
+                .foregroundColor: done ? NSColor.secondaryLabelColor : NSColor.brandNavy,
+            ]), at: 0)
+        }
+        titleLabel.attributedStringValue = title
         let document = note.isDocument ? note.documentInfo.flatMap { $0.isEmpty ? nil : $0.line } : nil
         documentLabel.stringValue = document ?? ""
         documentLabel.isHidden = document == nil
@@ -220,7 +230,7 @@ final class NoteCellView: NSTableCellView {
             suggestion.setAccessibilityLabel(String(localized: "File into \(suggested.name)"))
         }
 
-        setAccessibilityLabel([isTodo ? (done ? "Done To-do" : "To-do") : NoteKindStyle.name(for: note), note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), footerLabel.stringValue].filter { !$0.isEmpty }.joined(separator: ", "))
+        setAccessibilityLabel([isTodo ? (done ? "Done To-do" : "To-do") : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), footerLabel.stringValue].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
     /// Date, progress, due day, site, length: one line, the due day colored by where it stands.

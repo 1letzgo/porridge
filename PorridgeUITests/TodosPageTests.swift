@@ -335,4 +335,52 @@ final class TodosPageTests: XCTestCase {
         XCTAssertTrue(back.switches.matching(NSPredicate(format: "value == 'Not Done'")).firstMatch.exists, "the to-do is not open again")
         shoot("logbook-back")
     }
+
+    /// Priority (owner, 2026-11-28, "todo auch mit mehr Funktionen", part T4): the long press's Priority › High puts
+    /// "!!!" before the row's title ("High priority" for VoiceOver); the bar's menu Group By › Priority shows the group
+    /// "High" with it, and Group By › Due Date the usual groups again.
+    func testPriorityFromTheLongPressAndGroupByPriority() throws {
+        let prefix = unique("Prio")
+        let app = launch(prefix, count: 0)
+        let title = "\(prefix) today"
+        let cell = row(app, title)
+        XCTAssertTrue(app.reveal(cell), "\(title) missing")
+        cell.press(forDuration: 1.2)
+        let menu = app.buttons["Priority"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "the long press has no Priority")
+        menu.tap()
+        let high = app.buttons["High"].firstMatch
+        XCTAssertTrue(high.waitForExistence(timeout: 5), "Priority offers no High")
+        high.tap()
+        let marked = app.staticTexts.matching(NSPredicate(format: "label == %@", "High priority, \(title)")).firstMatch
+        XCTAssertTrue(marked.waitForExistence(timeout: 5), "the row does not say High priority")
+        XCTAssertTrue(marked.isHittable || app.reveal(marked), "the marked row is not shown")
+        shoot("priority-row")
+
+        let sort = app.buttons["TodosSort"]
+        XCTAssertTrue(sort.waitForExistence(timeout: 5), "the To-dos page has no Group and Sort menu")
+        sort.tap()
+        let groupBy = app.buttons["Group By"].firstMatch
+        XCTAssertTrue(groupBy.waitForExistence(timeout: 5), "the menu has no Group By")
+        groupBy.tap()
+        let byPriority = app.buttons["Priority"].firstMatch
+        XCTAssertTrue(byPriority.waitForExistence(timeout: 5), "Group By offers no Priority")
+        byPriority.tap()
+        let head = app.staticTexts["High"].firstMatch
+        XCTAssertTrue(head.waitForExistence(timeout: 5), "no group High")
+        XCTAssertTrue(app.staticTexts["No Priority"].firstMatch.exists, "no group No Priority")
+        XCTAssertFalse(app.staticTexts["Overdue"].exists, "still grouped by due date")
+        XCTAssertGreaterThan(marked.frame.minY, head.frame.minY, "the to-do is not under High")
+        XCTAssertLessThan(marked.frame.minY, app.staticTexts["No Priority"].firstMatch.frame.minY, "the to-do is not in High")
+        shoot("priority-groups")
+
+        // Back to the groups by due date.
+        sort.tap()
+        XCTAssertTrue(groupBy.waitForExistence(timeout: 5))
+        groupBy.tap()
+        let byDue = app.buttons["Due Date"].firstMatch
+        XCTAssertTrue(byDue.waitForExistence(timeout: 5), "Group By offers no Due Date")
+        byDue.tap()
+        XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 5), "not grouped by due date again")
+    }
 }

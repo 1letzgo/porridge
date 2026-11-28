@@ -58,7 +58,7 @@ final class EntryDetailsTests: XCTestCase {
         let note = F.note(in: context)
         XCTAssertEqual(rows(note, .organize), [.type, .bowl, .tags])
         let todo = F.todo(due: F.day(3), in: context)
-        XCTAssertEqual(rows(todo, .organize), [.type, .bowl, .due, .repeat, .tags])
+        XCTAssertEqual(rows(todo, .organize), [.type, .bowl, .due, .repeat, .priority, .tags])
         // A note that was a to-do keeps its day stored without showing it.
         Todos.setTodo(false, todo, in: context)
         XCTAssertEqual(rows(todo, .organize), [.type, .bowl, .tags])

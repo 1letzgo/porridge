@@ -123,10 +123,14 @@ struct BowlsPlace: View {
 /// "N Selected · Select All" is the first row and the selection bar takes the tab bar's place. The page's own search
 /// (owner, 2026-11-28) narrows the open to-dos by title and subtasks (`TodoSearch`): on a phone a field above the list,
 /// on an iPad the system's field under the title; neither takes the keyboard by itself. Logbook (the done ones) is a
-/// page of its own (`TodoLogbook`) from the bar.
+/// page of its own (`TodoLogbook`) from the bar. The bar's sort menu groups them by due date, bowl or priority and
+/// sorts each group by due date, priority, title or creation (`TodoGrouping`, `TodoSorting`).
 struct OpenTodosList: View {
     let notes: [Note]
     let projects: [NoteFolder]
+    /// The page's sort menu: groups (Due Date, Bowl, Priority) and the order in them.
+    var grouping: TodoGrouping = .dueDate
+    var sorting: TodoSorting = .dueDate
     @Binding var selection: UUID?
     @Binding var isSelecting: Bool
     @Binding var chosen: Set<UUID>
@@ -136,7 +140,7 @@ struct OpenTodosList: View {
     @State private var query = ""
 
     var body: some View {
-        let folder = Todos.folder(notes)
+        let folder = Todos.folder(notes, grouping: grouping, sorting: sorting, bowlNames: bowlNames)
         let groups = TodoSearch.filter(groups: folder.groups, query: query)
         let listed = groups.flatMap(\.notes)
         return Group {
@@ -195,16 +199,21 @@ struct OpenTodosList: View {
         .environment(\.ticksLeaveList, true)
     }
 
+    /// Each bowl's name by its key: the rows name their bowl, the groups by bowl are named so.
+    private var bowlNames: [String: String] {
+        Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
+    }
+
     @ViewBuilder
     private func sections(_ groups: [(title: String, notes: [Note])]) -> some View {
-        let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
+        let names = bowlNames
         ForEach(Array(groups.enumerated()), id: \.element.title) { index, group in
             Section {
                 rows(group.notes, names: names)
             } header: {
                 ListHeader(
                     title: group.title, count: group.notes.count,
-                    tint: group.title == String(localized: "Overdue") ? .red : .brandTask, isFirst: index == 0
+                    tint: Todos.isOverdueGroup(group.title, grouping: grouping) ? .red : .brandTask, isFirst: index == 0
                 )
             }
         }

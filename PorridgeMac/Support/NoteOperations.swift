@@ -53,6 +53,7 @@ enum NoteOperations {
             due.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: nil)
             due.submenu = DueDateMenu.make(for: todos, window: window)
             menu.addItem(due)
+            menu.addItem(DueDateMenu.priorityItem(for: todos))
         }
         // The tasks of a summary as to-dos again (never from a saved page or file).
         if notes.count == 1, let note = notes.first, note.summary != nil, !note.isSaved, !note.isTodo {

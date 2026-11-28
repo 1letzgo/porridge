@@ -476,6 +476,63 @@ struct BulkDueMenuItems: View {
     }
 }
 
+// MARK: - Priority
+
+/// "Priority" ▸ High, Medium, Low (the current one ticked) and None: the long press of a row, Details.
+struct PriorityMenu: View {
+    let note: Note
+
+    var body: some View {
+        Menu {
+            PriorityMenuItems(notes: [note])
+        } label: {
+            Label(note.todoPriority.map { "Priority: \($0.title)" } ?? String(localized: "Priority"), systemImage: "exclamationmark")
+        }
+        .accessibilityIdentifier("PriorityMenu")
+    }
+}
+
+/// The choices of a priority as buttons: for one to-do (its current one ticked) or for several chosen ones with one
+/// undo toast (`Undoable.priority`).
+struct PriorityMenuItems: View {
+    let notes: [Note]
+
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        let current = Set(notes.map(\.todoPriority))
+        let only = current.count == 1 ? current.first : nil
+        ForEach(TodoPriority.ordered, id: \.self) { priority in
+            Button {
+                withAnimation(.snappy) { Undoable.priority(priority, notes, in: context) }
+            } label: {
+                if only == priority { Label(priority.title, systemImage: "checkmark") } else { Label(priority.title, systemImage: priority.systemImage) }
+            }
+            .accessibilityIdentifier("Priority" + priority.title)
+        }
+        Divider()
+        Button {
+            withAnimation(.snappy) { Undoable.priority(nil, notes, in: context) }
+        } label: {
+            if only == .some(nil) { Label("None", systemImage: "checkmark") } else { Text("None") }
+        }
+        .disabled(!notes.contains { $0.todoPriority != nil })
+        .accessibilityIdentifier("PriorityNone")
+    }
+}
+
+/// "!!!", "!!" or "!" in navy, as a row shows it before the title (Details' Priority row).
+struct PriorityMarks: View {
+    let priority: TodoPriority
+
+    var body: some View {
+        Text(priority.marks)
+            .fontWeight(.bold)
+            .foregroundStyle(Color.brandNavy)
+            .accessibilityLabel(priority.accessibilityLabel)
+    }
+}
+
 // MARK: - Suggested to-dos
 
 /// The tasks of a summary offered as to-dos, on the page of the meeting (or note): each can be picked and its

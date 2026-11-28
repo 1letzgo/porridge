@@ -9,7 +9,7 @@ enum EntryMeta {
     /// One set value of the line.
     struct Value: Identifiable, Equatable {
         enum Kind: String, Equatable {
-            case bowl, due, `repeat`, appointment, document, speakers, tag, activity
+            case bowl, due, `repeat`, priority, appointment, document, speakers, tag, activity
         }
 
         /// The colour of the word; the views map it to their brand colours.
@@ -118,6 +118,12 @@ enum EntryMeta {
         }
         if note.isTodo, let rule = note.todoRepeat {
             values.append(Value(kind: .repeat, text: rule.title, symbol: "repeat", tone: .task, section: .organize))
+        }
+        // The priority in navy, as the marks in the rows: "High Priority".
+        if let priority = note.todoPriority {
+            values.append(Value(
+                kind: .priority, text: String(localized: "\(priority.title) Priority"), symbol: priority.systemImage, tone: .navy, section: .organize
+            ))
         }
         if let appointment = context.appointment {
             let text = appointment.isAllDay ? appointment.title

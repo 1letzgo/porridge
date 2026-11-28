@@ -54,6 +54,27 @@ enum DueDateMenu {
         return item
     }
 
+    /// Priority ▸ High, Medium, Low, None (the current one ticked when all have it): for one to-do as it is, for
+    /// several with the undo toast and ⌘Z (`Undoable.priority`).
+    static func priorityItem(for todos: [Note]) -> NSMenuItem {
+        let context = Library.shared.context
+        let current = Set(todos.map(\.todoPriority))
+        let submenu = NSMenu(title: "Priority")
+        for priority in TodoPriority.ordered {
+            let item = submenu.add(priority.title, symbol: priority.systemImage) { Undoable.priority(priority, todos, in: context) }
+            item.state = current == [priority] ? .on : .off
+        }
+        submenu.addItem(.separator())
+        let none = submenu.add("None") { Undoable.priority(nil, todos, in: context) }
+        none.state = !todos.isEmpty && current == [nil] ? .on : .off
+        let only = current.count == 1 ? current.first.flatMap { $0 } : nil
+        let title = only.map { String(localized: "Priority: \($0.title)") } ?? String(localized: "Priority")
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "exclamationmark", accessibilityDescription: nil)
+        item.submenu = submenu
+        return item
+    }
+
     /// Repeat ▸ Never, Daily, Weekly, Monthly, Yearly, Every N Days…: a repeating to-do moves to its next due day
     /// when it is done (`Todos.rollOver`), its reminder with it.
     static func repeatItem(for todos: [Note], window: NSWindow?) -> NSMenuItem {

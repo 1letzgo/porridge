@@ -35,7 +35,7 @@ extension ChatRetrieval {
     }
 
     /// "To-do, open, due 12 December 2026, overdue, 1 of 3 subtasks done: Pack" or "To-do, done on 19 Nov 2026: Pack";
-    /// with a reminder ", reminder at 15:00" after the due day.
+    /// with a reminder ", reminder at 15:00" after the due day, with a priority ", high priority" before the subtasks.
     static func todoLine(_ note: Note, now: Date = Date(), calendar: Calendar = .current) -> String {
         var head = "To-do, " + (note.isDone ? "done" : "open")
         if note.isDone, let at = note.todoDoneAt { head += " on " + at.formatted(.dateTime.day().month(.abbreviated).year()) }
@@ -44,6 +44,7 @@ extension ChatRetrieval {
             if let reminder = note.todoReminder { head += ", reminder at " + TodoReminders.timeText24(reminder) }
             if !note.isDone, Todos.dueStatus(due, now: now, calendar: calendar) == .overdue { head += ", overdue" }
         }
+        if let priority = note.todoPriority { head += ", " + priority.plainText }
         let progress = note.todoProgress
         if progress.total > 0 { head += ", \(progress.done) of \(progress.total) subtasks done" }
         return head + ": " + note.displayTitle

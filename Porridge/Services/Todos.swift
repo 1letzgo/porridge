@@ -278,15 +278,11 @@ enum Todos {
         return days == 0 ? 7 : days
     }
 
-    /// Open to-dos by due day (earliest first, undated last); done ones after them. Otherwise the order stays.
+    /// Open to-dos by due day (earliest first, undated last), on the same day those with a reminder by its time first,
+    /// then by priority (high first; `dueOrder`); done ones after them. Otherwise the order stays.
     static func byDue(_ todos: [Note]) -> [Note] {
         let open = todos.filter { !$0.isDone }.enumerated().sorted { a, b in
-            switch (a.element.todoDue, b.element.todoDue) {
-            case let (x?, y?) where x != y: return x < y
-            case (_?, nil): return true
-            case (nil, _?): return false
-            default: return a.offset < b.offset
-            }
+            dueOrder(a.element, b.element) ?? (a.offset < b.offset)
         }.map(\.element)
         return open + todos.filter(\.isDone)
     }
@@ -303,15 +299,21 @@ enum Todos {
         var isEmpty: Bool { open == 0 }
     }
 
-    static func folder(_ notes: [Note], now: Date = Date(), calendar: Calendar = .current) -> Folder {
+    /// Grouped and sorted as chosen in the page's sort menu (`TodoGrouping`, `TodoSorting`; by due day unless said
+    /// otherwise). `bowlNames` names the groups by bowl.
+    static func folder(
+        _ notes: [Note], grouping: TodoGrouping = .dueDate, sorting: TodoSorting = .dueDate, bowlNames: [String: String] = [:],
+        now: Date = Date(), calendar: Calendar = .current
+    ) -> Folder {
         let living = notes.filter { $0.isTodo && !$0.isDeleted }
         let open = living.filter { !$0.isDone }
         let overdue = open.filter { $0.todoDue.flatMap { dueStatus($0, now: now, calendar: calendar) } == .overdue }.count
-        return Folder(groups: dueGroups(open, now: now, calendar: calendar), open: open.count, overdue: overdue)
+        let listed = Todos.groups(open, by: grouping, sorting: sorting, bowlNames: bowlNames, now: now, calendar: calendar)
+        return Folder(groups: listed, open: open.count, overdue: overdue)
     }
 
     /// Open to-dos in groups by their due day: Overdue, Today, Upcoming, No Due Date (empty groups left out),
-    /// each sorted by due day.
+    /// each in the order of `byDue`.
     static func dueGroups(_ todos: [Note], now: Date = Date(), calendar: Calendar = .current) -> [(title: String, notes: [Note])] {
         var overdue: [Note] = [], today: [Note] = [], later: [Note] = [], none: [Note] = []
         for note in byDue(todos) {

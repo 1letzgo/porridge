@@ -18,6 +18,21 @@ final class TodoFlowTests: XCTestCase {
         XCTAssertEqual(box.midY, titleTop + lineHeight / 2, accuracy: 3, "box not on the first line of the title", file: file, line: line)
     }
 
+    /// A button of an open menu by its label, outside the app's tab bar (whose tabs have the same names).
+    private func menuItem(_ app: XCUIApplication, _ label: String, timeout: TimeInterval = 5) -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            let bar = app.placeTabBar
+            let barFrame = bar.exists ? bar.frame : .null
+            let found = app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first { item in
+                item.exists && item.isHittable && !barFrame.contains(CGPoint(x: item.frame.midX, y: item.frame.midY))
+            }
+            if let found { return found }
+            usleep(200_000)
+        } while Date() < deadline
+        return nil
+    }
+
     func testATodoWithSubtasksIsTickedInItsPageAndInTheList() throws {
         let app = launchApp()
         let title = unique("Pack")
@@ -53,13 +68,14 @@ final class TodoFlowTests: XCTestCase {
         let due = app.buttons["Due Date"].firstMatch
         XCTAssertTrue(due.waitForExistence(timeout: 5), "Due row missing in Details")
         due.tap()
-        let today = app.buttons["Today"].firstMatch
-        XCTAssertTrue(today.waitForExistence(timeout: 5), "due date menu missing")
+        // The menu's "Today", not the tab "Today" behind the sheet (`TabToday` and the buttons inside it, since the
+        // Today tab came in 34779eb): `buttons["Today"].firstMatch` ticked the tab, and the due day stayed None.
+        let today = try XCTUnwrap(menuItem(app, "Today"), "due date menu missing")
         today.tap()
         screenshot("todo-details-due", app)
         app.closeDetails()
         // The head's meta line now names the day.
-        let meta = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Today'")).firstMatch
+        let meta = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Due Today'")).firstMatch
         XCTAssertTrue(meta.waitForExistence(timeout: 5), "due date not set")
         screenshot("todo-detail", app)
 

@@ -205,6 +205,8 @@ final class ListHeaderView: NSView {
             button.toolTip = showsLogbook ? String(localized: "Back to the open to-dos") : String(localized: "The done to-dos, newest first")
             button.setAccessibilityIdentifier(showsLogbook ? "LogbookBack" : "TodosLogbook")
             trailing.addArrangedSubview(button)
+            // Group By and Sort By of the open to-dos (on this device, as the iPhone's menu in the bar).
+            if !showsLogbook { trailing.addArrangedSubview(todoSortMenu()) }
         }
         let showsTodoSearch = page == .todos && !state.showsLogbook
         todoSearch.isHidden = !showsTodoSearch
@@ -391,6 +393,40 @@ final class ListHeaderView: NSView {
         case 2: onStepDay?(1)
         default: break
         }
+    }
+
+    /// "Group By" (Due Date, Bowl, Priority) and "Sort By" (Due Date, Priority, Title, Date Created), the current ones
+    /// ticked; a choice is kept on this device and the list is built again.
+    private func todoSortMenu() -> NSPopUpButton {
+        let popup = NSPopUpButton(frame: .zero, pullsDown: true)
+        popup.controlSize = .small
+        popup.bezelStyle = .push
+        let menu = NSMenu()
+        let face = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        face.image = NSImage(systemSymbolName: "arrow.up.arrow.down", accessibilityDescription: String(localized: "Group and Sort"))
+        menu.addItem(face)
+        menu.addItem(.sectionHeader(title: String(localized: "Group By")))
+        for grouping in TodoGrouping.allCases {
+            let item = menu.add(grouping.title) {
+                TodoGrouping.current = grouping
+                Library.shared.setNeedsReload()
+            }
+            item.state = grouping == TodoGrouping.current ? .on : .off
+        }
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: String(localized: "Sort By")))
+        for sorting in TodoSorting.allCases {
+            let item = menu.add(sorting.title) {
+                TodoSorting.current = sorting
+                Library.shared.setNeedsReload()
+            }
+            item.state = sorting == TodoSorting.current ? .on : .off
+        }
+        popup.menu = menu
+        popup.toolTip = String(localized: "Group and Sort")
+        popup.setAccessibilityLabel(String(localized: "Group and Sort"))
+        popup.setAccessibilityIdentifier("TodosSort")
+        return popup
     }
 
     @objc private func sortChanged(_ sender: NSPopUpButton) {
