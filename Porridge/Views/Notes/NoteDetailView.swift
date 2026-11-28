@@ -18,8 +18,6 @@ struct NoteDetailView: View {
     var onClose: () -> Void = {}
     /// A note that was just created records right away.
     var startsRecording = false
-    /// A note made from the keyboard (⌘N, ⇧⌘N): its title takes the focus when it opens, so typing goes into it.
-    var focusesTitle = false
     /// The back pill of the app's own bar (`ChromeBar`): on a stack (phone, an iPad without room beside the list).
     /// Nil: no back pill (the iPad's column beside the list); the bar is the same.
     var onBack: (() -> Void)?
@@ -230,14 +228,9 @@ struct NoteDetailView: View {
             didAppear = true
             // Load the speech model right away so the first piece is transcribed without delay.
             Task { try? await ModelManager.shared.ensureASR() }
+            // The page opens without focus and without the keyboard (owner, 2026-11-28), a new note or to-do too:
+            // the keyboard would cover the tab bar and its record button. A tap into the title or the text brings it.
             tab = opensOnSummary || isSummarizing ? .summary : .note
-            if focusesTitle, !isLocked {
-                // Once the page is in place (and a search field that had the keyboard let go of it).
-                Task {
-                    try? await Task.sleep(for: .milliseconds(150))
-                    focused = true
-                }
-            }
         }
         .task(id: note.audioFileName) {
             // A recording in iCloud is downloaded when its note is opened, then it plays.
@@ -248,7 +241,7 @@ struct NoteDetailView: View {
             didStartRecording = true
             // Without the microphone there is only the keyboard; the question comes up once, not with every note.
             guard AVAudioApplication.shared.recordPermission != .denied else { return }
-            // After the editor took the focus it gives a new note, so the keyboard goes away again.
+            // Once the page is in place.
             try? await Task.sleep(for: .milliseconds(300))
             if dictation.phase == .idle { await toggleDictation() }
         }

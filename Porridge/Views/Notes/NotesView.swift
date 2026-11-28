@@ -32,8 +32,8 @@ struct NotesView: View {
     @State private var paths: [Place: [ListRoute]] = [:]
     /// A new note that is not saved yet; it is stored when it gets its first content.
     @State private var draft: Note?
-    /// A new note whose title takes the focus and that does not start recording: made from the keyboard (⌘N, ⇧⌘N),
-    /// or with the Add sheet's Note or To-do while new notes do not record (`addTyped`).
+    /// A new note that does not start recording: made from the keyboard (⌘N, ⇧⌘N), or with the Add sheet's Note or
+    /// To-do while new notes do not record (`addTyped`). Like every note it opens without focus and keyboard.
     @State private var typedDraftID: UUID?
     /// iPad: which columns of the split view show (sidebar, list, entry). Set by the window's width
     /// (`fitColumns`): all three where they fit, else the list and the entry with the sidebar shown on demand; the
@@ -385,7 +385,6 @@ struct NotesView: View {
         NoteDetailView(
             note: note, onClose: { close(note) },
             startsRecording: note.id == draft?.id && note.id != typedDraftID,
-            focusesTitle: note.id == typedDraftID,
             onBack: onBack
         )
             .id(note.id)
@@ -1545,7 +1544,8 @@ struct NotesView: View {
         )
     }
 
-    /// ⌘N, ⇧⌘N: a new note or to-do opens with the keyboard in its title; a search field that had it lets go.
+    /// ⌘N, ⇧⌘N: a new note or to-do opens (without focus, a tap into the title types); a search field that had the
+    /// keyboard lets go.
     private func addFromKeyboard(todo: Bool) {
         addInto = nil
         searchFieldFocused = false
@@ -1760,10 +1760,10 @@ struct NotesView: View {
         }
     }
 
-    /// The Add sheet's Note or To-do: the new entry opens with the keyboard in its title, as after ⌘N, so typing goes
-    /// into it (it had opened without any focus: "+" › To-do on an iPad, round 10, B1). Where new notes record
-    /// (Settings › Record New Notes Automatically) the note records instead, as before. Runs once the sheet or the
-    /// popover is gone (`runPendingAdd`), so nothing takes the focus back.
+    /// The Add sheet's Note or To-do: the new entry opens without focus and keyboard (owner, 2026-11-28; the
+    /// keyboard covered the tab bar and its record button), a tap into the title or the text types. Where new notes
+    /// record (Settings › Record New Notes Automatically) the note records instead, as before. Runs once the sheet or
+    /// the popover is gone (`runPendingAdd`).
     private func addTyped(todo: Bool) {
         addNote(todo: todo)
         if !AppSettings.recordsNewNotes { typedDraftID = draft?.id }
