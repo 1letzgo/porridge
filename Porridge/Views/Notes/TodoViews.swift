@@ -120,21 +120,30 @@ struct TodoDueLabel: View {
                 Image(systemName: note.isOverdue ? "calendar.badge.exclamationmark" : "calendar")
                 Text(label)
                 if note.todoRepeat != nil { Image(systemName: "repeat").imageScale(.small) }
+                // A reminder: a small bell, with its time while it is due today.
+                if note.todoReminder != nil {
+                    Image(systemName: "bell").imageScale(.small)
+                    if let time = TodoReminders.rowTime(note) { Text(time) }
+                }
             }
             .foregroundStyle(Todos.dueTint(note))
             .fontWeight(note.isOverdue || Todos.dueStatus(due) == .today && !note.isDone ? .semibold : nil)
             .fixedSize()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel((note.isOverdue ? "Overdue, due \(label)" : "Due \(label)") + (note.todoRepeat.map { ", repeats \($0.title)" } ?? ""))
+            .accessibilityLabel((note.isOverdue ? "Overdue, due \(label)" : "Due \(label)") + (note.todoRepeat.map { ", repeats \($0.title)" } ?? "")
+                + (note.todoReminder.map { ", reminder at \($0.timeText())" } ?? ""))
         }
     }
 }
 
-/// The choices for a due day, as buttons of a menu: Today, Tomorrow, This Weekend, Next Week, Pick Date…, and Clear.
+/// The choices for a due day, as buttons of a menu: Today, Tomorrow, This Weekend, Next Week, Pick Date…, Remind Me,
+/// Repeat, and Clear.
 struct DueDateMenuItems: View {
     let note: Note
     /// Opens the date picker.
     let pickDate: () -> Void
+    /// Opens the reminder's time picker; without it there is no Remind Me.
+    var pickReminder: (() -> Void)? = nil
 
     @Environment(\.modelContext) private var context
 
@@ -147,6 +156,7 @@ struct DueDateMenuItems: View {
             }
         }
         Button(action: pickDate) { Label("Pick Date…", systemImage: "calendar") }
+        if let pickReminder { ReminderMenu(note: note, custom: pickReminder) }
         RepeatMenu(note: note, custom: pickDate)
         if note.todoDue != nil {
             Divider()
@@ -159,8 +169,128 @@ struct DueDateMenuItems: View {
     }
 }
 
+/// "Remind Me" ▸ the usual times still ahead on the reminder's day (9:00 AM, 12:00 PM, 3:00 PM, 6:00 PM, 8:00 PM), Custom
+/// Time…, and No Reminder. The reminder is on the due day (today when there is none or it is past) and rings as a
+/// notification (`TodoReminderScheduler`).
+struct ReminderMenu: View {
+    let note: Note
+    /// Opens the time picker (`ReminderSheet`).
+    let custom: () -> Void
+
+    var body: some View {
+        Menu {
+            ReminderMenuItems(note: note, custom: custom)
+        } label: {
+            Label(TodoReminders.label(note).map { "Remind Me: \($0)" } ?? String(localized: "Remind Me"), systemImage: "bell")
+        }
+        .accessibilityIdentifier("RemindMe")
+    }
+}
+
+/// The choices of `ReminderMenu` as buttons (also the Reminder row of Details).
+struct ReminderMenuItems: View {
+    let note: Note
+    let custom: () -> Void
+
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        let current = note.todoReminder
+        ForEach(TodoReminders.presets(for: note), id: \.self) { reminder in
+            Button {
+                withAnimation(.snappy) { Todos.setReminder(reminder, note, in: context) }
+            } label: {
+                if reminder == current { Label(reminder.timeText(), systemImage: "checkmark") } else { Text(reminder.timeText()) }
+            }
+        }
+        Divider()
+        Button(action: custom) { Label("Custom Time…", systemImage: "clock") }
+        if current != nil {
+            Button(role: .destructive) {
+                withAnimation(.snappy) { Todos.setReminder(nil, note, in: context) }
+            } label: {
+                Label("No Reminder", systemImage: "bell.slash")
+            }
+        }
+    }
+}
+
+/// The reminder's day and time, in a sheet: the system's picker, No Reminder, and a quiet line when notifications are
+/// off with the way to turn them on.
+struct ReminderSheet: View {
+    let note: Note
+
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var date = Date()
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                DatePicker("Remind Me", selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
+                    .tint(.brandTask)
+                    .accessibilityIdentifier("ReminderDate")
+                Text("The to-do becomes due on this day.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                NotificationsOffNote()
+                if note.todoReminder != nil {
+                    Button(role: .destructive) {
+                        withAnimation(.snappy) { Todos.setReminder(nil, note, in: context) }
+                        dismiss()
+                    } label: {
+                        Label("No Reminder", systemImage: "bell.slash")
+                    }
+                }
+            }
+            .padding()
+            .frame(maxHeight: .infinity, alignment: .top)
+            .navigationTitle("Remind Me")
+            .inlineNavigationTitle()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        withAnimation(.snappy) { Todos.setReminder(TodoReminder(date: date), note, in: context) }
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        .onAppear { date = TodoReminders.suggestedDate(for: note) }
+    }
+}
+
+/// "Notifications are off" while Porridge may not notify (or To-do Reminders is off in Settings), with the way there.
+/// Nothing while they are allowed or were never asked for.
+struct NotificationsOffNote: View {
+    @AppStorage(TodoReminders.enabledKey) private var enabled = true
+    private let scheduler = TodoReminderScheduler.shared
+
+    var body: some View {
+        if scheduler.permission == .denied {
+            HStack(spacing: 8) {
+                Label("Notifications are off", systemImage: "bell.slash")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                Button("Settings") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .font(.footnote.weight(.semibold))
+            }
+            .accessibilityElement(children: .combine)
+        } else if !enabled {
+            Label("To-do Reminders are off in Settings", systemImage: "bell.slash")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
 /// How the to-do repeats: Never, Daily, Weekly, Monthly, Yearly, or every so many days (in the date sheet).
-/// A repeating to-do moves to its next due day when it is done; there are no reminders.
+/// A repeating to-do moves to its next due day when it is done, its reminder with it.
 struct RepeatMenu: View {
     let note: Note
     /// Opens the date sheet, which also sets "Every N Days".
@@ -223,6 +353,9 @@ struct DueDatePickerSheet: View {
     /// "never", "day", "week", "month", "year" or "days" (every N days).
     @State private var repeatChoice = "never"
     @State private var everyDays = 2
+    /// Remind Me at `time` on the chosen day (one to-do only).
+    @State private var reminds = false
+    @State private var time = Date()
 
     /// The one to-do whose repeat rule the sheet also sets.
     private var single: Note? { notes.count == 1 ? notes.first : nil }
@@ -247,6 +380,13 @@ struct DueDatePickerSheet: View {
                     if repeatChoice == "days" {
                         Stepper("Every \(everyDays) days", value: $everyDays, in: 2...365)
                     }
+                    Toggle(isOn: $reminds) { Label("Remind Me", systemImage: "bell") }
+                        .tint(.brandTask)
+                        .accessibilityIdentifier("DueSheetRemind")
+                    if reminds {
+                        DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
+                        NotificationsOffNote()
+                    }
                 }
             }
             .padding()
@@ -258,8 +398,15 @@ struct DueDatePickerSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         if let note = single {
-                            Todos.setDue(Todos.dueKey(day), note, in: context)
+                            let key = Todos.dueKey(day)
+                            Todos.setDue(key, note, in: context)
                             Todos.setRepeat(chosenRule, note, in: context)
+                            if reminds {
+                                let at = Calendar.current.dateComponents([.hour, .minute], from: time)
+                                Todos.setReminder(TodoReminder(day: note.todoDue ?? key, hour: at.hour ?? 9, minute: at.minute ?? 0), note, in: context)
+                            } else if note.todoReminder != nil {
+                                Todos.setReminder(nil, note, in: context)
+                            }
                         } else {
                             withAnimation(.snappy) { Undoable.due(Todos.dueKey(day), notes, in: context) }
                         }
@@ -271,6 +418,10 @@ struct DueDatePickerSheet: View {
         .presentationDetents([.medium, .large])
         .onAppear {
             day = notes.first?.todoDue.flatMap { Todos.dueDate($0) } ?? Date()
+            if let note = single {
+                reminds = note.todoReminder != nil
+                time = TodoReminders.suggestedDate(for: note)
+            }
             if let rule = single?.todoRepeat {
                 if rule.unit == .day, rule.interval > 1 {
                     repeatChoice = "days"

@@ -109,8 +109,10 @@ enum EntryMeta {
         }
         if let due = note.todoDue {
             let overdue = !note.isDone && Todos.dueStatus(due, now: context.now) == .overdue
+            // With a reminder the time follows the day ("Due Tomorrow, 3:00 PM") under a bell.
+            let label = TodoReminders.label(note, now: context.now) ?? Todos.dueLabel(due, now: context.now)
             values.append(Value(
-                kind: .due, text: String(localized: "Due \(Todos.dueLabel(due, now: context.now))"), symbol: "calendar",
+                kind: .due, text: String(localized: "Due \(label)"), symbol: note.todoReminder == nil ? "calendar" : "bell",
                 tone: overdue ? .danger : .task, section: .organize, isOverdue: overdue
             ))
         }

@@ -19,8 +19,8 @@ struct TodoMark: Hashable, Sendable {
     static let repeatRule = TodoMark(TodoRepeat.storageKey, todoOnly: true)
 
     /// When to remind of the to-do: "yyyy-MM-dd'T'HH:mm" in floating local time (the same wall clock time wherever
-    /// the device is), from a time typed in the title (`TodoDateParser`). Stored only for now: nothing shows or
-    /// schedules it yet.
+    /// the device is), on its due day; set in the due date menus and Details or from a time typed in the title
+    /// (`TodoDateParser`), planned as a local notification (`TodoReminder`, `TodoReminderScheduler`).
     static let remind = TodoMark("@remind", todoOnly: true)
 
     /// A title whose date the user took back with Undo (`Undoable.dueFromTitle`): this very title is not read again.

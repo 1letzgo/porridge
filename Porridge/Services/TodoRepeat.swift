@@ -215,6 +215,8 @@ extension Todos {
             if anchor != rule.anchorDay { note.todoRepeat = TodoRepeat(unit: rule.unit, interval: rule.interval, anchorDay: anchor) }
         }
         note.todoDueDay = next
+        // The reminder comes along to the next round, at the same time.
+        moveReminder(of: note, toDue: next)
         note.text = setAll(false, in: note.text)
         note.todoState = .open
         note.todoDoneAt = nil

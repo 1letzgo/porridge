@@ -16,6 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = AppMenu.build()
         // The store is opened before windows are restored.
         _ = Library.shared
+        // The to-dos' reminders: the one delegate of the notifications is set before launching ends, so Mark as Done
+        // and Tomorrow reach the app when a notification started it (`AppNotifications`).
+        AppNotifications.register()
+        TodoReminderScheduler.shared.attach(Library.shared.context)
         // Links between entries show the current title of the entry they point to.
         EntryLinks.install { Library.shared.note($0) }
         // `porridge://entry/<UUID>`: the entry is shown in the window in front.
@@ -37,6 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The alert a minute before a meeting, and the countdown in the menu bar.
         MeetingAlertController.shared.onTick = { [weak self] in self?.statusItem?.refreshCountdown() }
         MeetingAlertController.shared.start()
+        // Local notifications of to-dos with a reminder, kept in step with the store.
+        TodoReminderScheduler.shared.start()
         // The local MCP server, when it is turned on in Settings.
         MCPService.shared.applySettings()
         #if DEBUG

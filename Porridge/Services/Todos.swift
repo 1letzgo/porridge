@@ -517,12 +517,15 @@ extension Todos {
     }
 
     /// Sets the due day, or takes it away (nil): then "none" is stored, so that devices which had it drop it too.
+    /// A reminder moves to the new day at its time, and goes with a due day taken away.
     static func setDue(_ key: String?, _ note: Note, in context: ModelContext) {
         // Entries in a bowl shared with me to view only stay as they are.
         guard !BowlSharing.shared.isReadOnly(note) else { return }
         let value = key ?? (note.todoDueDay == nil ? nil : clearedDue)
         guard value != note.todoDueDay else { return }
         note.todoDueDay = value
+        // A reminder goes with the due day, at the same time; none without one (`TodoReminders`).
+        moveReminder(of: note, toDue: value)
         note.updatedAt = Date()
         save(note, in: context)
     }

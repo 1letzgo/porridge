@@ -26,6 +26,7 @@ struct EntryDetailsSheet: View {
     @Query(sort: \NoteFolder.name) private var bowls: [NoteFolder]
 
     @State private var pickingDue = false
+    @State private var pickingReminder = false
     @State private var pickingAppointment = false
     @State private var editingDocument = false
     @State private var showPages = false
@@ -96,6 +97,7 @@ struct EntryDetailsSheet: View {
             mentions = found.mentions
         }
         .sheet(isPresented: $pickingDue) { DueDatePickerSheet(note: note) }
+        .sheet(isPresented: $pickingReminder) { ReminderSheet(note: note) }
         .sheet(isPresented: $pickingAppointment) { AppointmentPicker(note: note) }
         .sheet(isPresented: $editingDocument) { DocumentInfoSheet(note: note) }
         .sheet(isPresented: $showPages) { PDFPageEditor(note: note) }
@@ -227,6 +229,7 @@ struct EntryDetailsSheet: View {
                         }
                     }
                     Button { pickingDue = true } label: { Label("Pick Date…", systemImage: "calendar") }
+                    ReminderMenu(note: note) { pickingReminder = true }
                     if note.todoDue != nil {
                         Divider()
                         Button(role: .destructive) {
@@ -237,14 +240,19 @@ struct EntryDetailsSheet: View {
                     }
                 } label: {
                     if let due = note.todoDue {
-                        Text(Todos.dueLabel(due))
-                            .foregroundStyle(note.isOverdue ? Color.brandDangerText : Color.brandTaskText)
+                        // With a reminder: "Tomorrow, 3:00 PM" and a bell.
+                        HStack(spacing: 4) {
+                            if note.todoReminder != nil { Image(systemName: "bell").imageScale(.small) }
+                            Text(TodoReminders.label(note) ?? Todos.dueLabel(due))
+                        }
+                        .foregroundStyle(note.isOverdue ? Color.brandDangerText : Color.brandTaskText)
                     } else {
                         Text("None").foregroundStyle(.secondary)
                     }
                 }
                 .disabled(locked)
                 .accessibilityLabel("Due Date")
+                .accessibilityValue(TodoReminders.label(note) ?? note.todoDue.map { Todos.dueLabel($0) } ?? String(localized: "None"))
             }
         case .repeat:
             DetailsRow(label: label, width: labelWidth) {

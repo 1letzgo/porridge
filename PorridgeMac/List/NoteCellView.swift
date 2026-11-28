@@ -261,6 +261,11 @@ final class NoteCellView: NSTableCellView {
                 add(TodoBridge.dueLabel(due), symbol: status == .overdue ? "calendar.badge.exclamationmark" : "calendar",
                     color: status == .overdue ? .brandDangerText : status == .today ? .brandTaskText : .secondaryLabelColor,
                     bold: status == .overdue || status == .today)
+                // A reminder: a bell, with its time while it is due today.
+                if note.todoReminder != nil {
+                    add(TodoReminders.rowTime(note) ?? "", symbol: "bell",
+                        color: status == .overdue ? .brandDangerText : status == .today ? .brandTaskText : .secondaryLabelColor)
+                }
             }
             let progress = TodoBridge.progress(of: note)
             if progress.total > 0 {

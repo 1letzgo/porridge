@@ -20,6 +20,7 @@ struct NoteListRow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ProcessingService.self) private var processing
     @State private var pickingDue = false
+    @State private var pickingReminder = false
     @State private var choosingBowl = false
     /// The swipe's "Due…": the quick due days in a dialog, and when the swipe was tapped.
     @State private var choosingDue = false
@@ -96,9 +97,9 @@ struct NoteListRow: View {
                 if note.isTodo {
                     doneButton
                     Menu {
-                        DueDateMenuItems(note: note) { pickingDue = true }
+                        DueDateMenuItems(note: note, pickDate: { pickingDue = true }, pickReminder: { pickingReminder = true })
                     } label: {
-                        Label(note.todoDue.map { "Due \(Todos.dueLabel($0))" } ?? "Due Date", systemImage: "calendar")
+                        Label(note.todoDue.map { "Due \(TodoReminders.label(note) ?? Todos.dueLabel($0))" } ?? "Due Date", systemImage: "calendar")
                     }
                 }
                 Button { togglePin() } label: { Label(note.isPinned ? "Unpin" : "Pin", systemImage: note.isPinned ? "pin.slash" : "pin") }
@@ -134,6 +135,7 @@ struct NoteListRow: View {
             Text(note.displayTitle)
         }
         .sheet(isPresented: $pickingDue) { DueDatePickerSheet(note: note) }
+        .sheet(isPresented: $pickingReminder) { ReminderSheet(note: note) }
         .sheet(isPresented: $choosingBowl) { BowlPickerSheet(notes: [note]) }
     }
 

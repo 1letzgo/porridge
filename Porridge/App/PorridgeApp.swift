@@ -5,9 +5,9 @@ import SwiftUI
 /// iOS wakes the app here when model downloads ended while it was not running.
 final class PorridgeAppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        // The meeting notifications' Record and Join reach the app from a cold start too: their delegate is set
-        // before launching ends, as iOS asks.
-        MeetingNotifications.register()
+        // The meeting notifications' Record and Join and the to-dos' Mark as Done and Tomorrow reach the app from a
+        // cold start too: the one delegate is set before launching ends, as iOS asks (`AppNotifications`).
+        AppNotifications.register()
         return true
     }
 
@@ -61,6 +61,8 @@ struct PorridgeApp: App {
         MainActor.assumeIsolated { BowlSharing.shared.start(container) }
         // "Import from Reminders" in Settings › General makes its to-dos in this store.
         MainActor.assumeIsolated { ReminderImporter.shared.attach(container) }
+        // The to-dos' reminders ring from this store; their notification actions change it (`TodoReminderScheduler`).
+        MainActor.assumeIsolated { TodoReminderScheduler.shared.attach(container.mainContext) }
         // Links between entries show the current title of the entry they point to.
         MainActor.assumeIsolated {
             let context = container.mainContext
@@ -92,6 +94,8 @@ struct PorridgeApp: App {
                     processing.resumePending()
                     // Alerts shortly before meetings, with Record (`MeetingAlerts`).
                     MeetingAlertScheduler.shared.start()
+                    // Local notifications of to-dos with a reminder, kept in step with the store.
+                    TodoReminderScheduler.shared.start()
                     await ModelManager.shared.resumeBackgroundDownloads()
                     // Loading the model takes a while (Neural Engine compile): do it before the first dictation.
                     if TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {

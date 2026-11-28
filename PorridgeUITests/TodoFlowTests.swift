@@ -83,6 +83,49 @@ final class TodoFlowTests: XCTestCase {
 
     /// A summarized meeting offers its tasks as to-dos: the user's and nobody's are picked, Anna's is not; taking
     /// them on makes two to-dos in the meeting's bowl, and the suggestions are gone.
+    /// Remind Me in Details puts a time on the due day: the head's chip says "Tomorrow, 3:00 PM"; Clear Due Date takes
+    /// it away. No system dialog in a test run.
+    func testRemindMeShowsTheTimeAndClearRemovesIt() throws {
+        let app = launchApp()
+        let title = unique("Call Anna")
+        app.create("To-do")
+        XCTAssertTrue(app.waitForTitleField(), "to-do did not open")
+        app.titleField.tap()
+        app.titleField.typeText(title + "\n")
+
+        app.openDetails()
+        let due = app.buttons["Due Date"].firstMatch
+        XCTAssertTrue(due.waitForExistence(timeout: 5), "Due row missing in Details")
+        due.tap()
+        let tomorrow = app.buttons["Tomorrow"].firstMatch
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 5), "due date menu missing")
+        tomorrow.tap()
+        due.tap()
+        let remind = app.buttons["Remind Me"].firstMatch
+        XCTAssertTrue(remind.waitForExistence(timeout: 5), "Remind Me missing in the due date menu")
+        remind.tap()
+        // "3:00 PM" or "15:00", as the simulator writes times.
+        let three = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3:00' OR label == '15:00'")).firstMatch
+        XCTAssertTrue(three.waitForExistence(timeout: 5), "3:00 PM missing under Remind Me")
+        three.tap()
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 2), "a dialog came up")
+        screenshot("todo-remind-details", app)
+        app.closeDetails()
+
+        let chip = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Tomorrow, 3:00' OR label CONTAINS 'Tomorrow, 15:00'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "the chip does not show the time")
+        screenshot("todo-remind-chip", app)
+
+        app.openDetails()
+        due.tap()
+        let clear = app.buttons["Clear Due Date"].firstMatch
+        XCTAssertTrue(clear.waitForExistence(timeout: 5), "Clear Due Date missing")
+        clear.tap()
+        app.closeDetails()
+        XCTAssertTrue(chip.waitForNonExistence(timeout: 5), "the time stayed after Clear Due Date")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS '3:00' OR label CONTAINS '15:00'")).firstMatch.exists, "the reminder stayed")
+    }
+
     func testSuggestedTodosFromAMeetingAreTakenOn() throws {
         let title = unique("Launch")
         let app = XCUIApplication()

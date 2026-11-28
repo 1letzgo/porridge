@@ -1,8 +1,8 @@
 import AppKit
 
-/// The due day of to-dos: Today, Tomorrow, This Weekend, Next Week, Pick Date…, Clear Due Date. The same menu on the chip of a
-/// to-do's page, in the context menu of a row and under Note › Due Date. The days and their rules are the shared
-/// ones of `Todos`; there are no reminders.
+/// The due day of to-dos: Today, Tomorrow, This Weekend, Next Week, Pick Date…, Remind Me (one to-do), Repeat, Clear
+/// Due Date. The same menu in Details and in the context menu of a row. The days and their rules are the shared ones
+/// of `Todos`, the reminders those of `TodoReminders`.
 @MainActor
 enum DueDateMenu {
     /// The menu for some to-dos. `anchor` is where Pick Date… opens its calendar (a popover); without it a sheet
@@ -17,6 +17,8 @@ enum DueDateMenu {
             item.state = !todos.isEmpty && todos.allSatisfy { $0.todoDue == key } ? .on : .off
         }
         menu.add("Pick Date…", symbol: "calendar") { DueDatePicker.present(for: todos, anchor: anchor, window: window) }
+        // One to-do: its reminder (several at once get none).
+        if todos.count == 1, let todo = todos.first { menu.addItem(reminderItem(for: todo, window: window, anchor: anchor)) }
         if includesRepeat { menu.addItem(repeatItem(for: todos, window: window)) }
         if todos.contains(where: { $0.todoDue != nil }) {
             menu.addItem(.separator())
@@ -25,8 +27,35 @@ enum DueDateMenu {
         return menu
     }
 
+    /// Remind Me ▸ the usual times still ahead on the reminder's day (9:00 AM … 8:00 PM), Custom…, No Reminder: a
+    /// notification at that time on the due day (`TodoReminderScheduler`).
+    static func reminderItem(for note: Note, window: NSWindow?, anchor: NSView? = nil) -> NSMenuItem {
+        let context = Library.shared.context
+        let current = note.todoReminder
+        let submenu = NSMenu(title: "Remind Me")
+        for reminder in TodoReminders.presets(for: note) {
+            let item = submenu.add(reminder.timeText()) { Todos.setReminder(reminder, note, in: context) }
+            item.state = reminder == current ? .on : .off
+        }
+        if !submenu.items.isEmpty { submenu.addItem(.separator()) }
+        submenu.add("Custom…", symbol: "clock") { ReminderPicker.present(for: note, anchor: anchor, window: window) }
+        if current != nil {
+            submenu.add("No Reminder", symbol: "bell.slash", isDestructive: true) { Todos.setReminder(nil, note, in: context) }
+        }
+        if TodoReminderScheduler.shared.permission == .denied {
+            submenu.addItem(.separator())
+            let off = submenu.add("Notifications Are Off…", symbol: "bell.slash") { ReminderPicker.openNotificationSettings() }
+            off.toolTip = String(localized: "Allow notifications for Porridge in System Settings to be reminded.")
+        }
+        let title = TodoReminders.label(note).map { String(localized: "Remind Me: \($0)") } ?? String(localized: "Remind Me")
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.image = NSImage(systemSymbolName: "bell", accessibilityDescription: nil)
+        item.submenu = submenu
+        return item
+    }
+
     /// Repeat ▸ Never, Daily, Weekly, Monthly, Yearly, Every N Days…: a repeating to-do moves to its next due day
-    /// when it is done (`Todos.rollOver`); there are no reminders.
+    /// when it is done (`Todos.rollOver`), its reminder with it.
     static func repeatItem(for todos: [Note], window: NSWindow?) -> NSMenuItem {
         let context = Library.shared.context
         let rules = todos.map(\.todoRepeat)
@@ -125,6 +154,103 @@ final class DueDatePickerController: NSViewController {
 
     private func commit() {
         TodoBridge.setDue(Todos.dueKey(picker.dateValue), notes)
+        close()
+    }
+}
+
+/// The reminder's day and time (Remind Me ▸ Custom…): in a popover beside the chip, or a sheet.
+@MainActor
+enum ReminderPicker {
+    private static var popover: NSPopover?
+
+    static func present(for note: Note, anchor: NSView?, window: NSWindow?) {
+        let controller = ReminderPickerController(note: note)
+        if let anchor, anchor.window != nil {
+            let popover = NSPopover()
+            popover.behavior = .transient
+            popover.contentViewController = controller
+            controller.close = { popover.close() }
+            popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxY)
+            self.popover = popover
+        } else if let content = (window ?? MainWindowController.frontIfAny?.window)?.contentViewController {
+            controller.close = { [weak controller] in controller?.dismiss(nil) }
+            content.presentAsSheet(controller)
+        }
+    }
+
+    /// System Settings › Notifications › Porridge.
+    static func openNotificationSettings() {
+        let id = Bundle.main.bundleIdentifier ?? "de.letzgo.porridge"
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(id)") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}
+
+final class ReminderPickerController: NSViewController {
+    private let note: Note
+    private let picker = NSDatePicker()
+    var close: () -> Void = {}
+
+    init(note: Note) {
+        self.note = note
+        super.init(nibName: nil, bundle: nil)
+        title = String(localized: "Remind Me")
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func loadView() {
+        picker.datePickerStyle = .textFieldAndStepper
+        picker.datePickerElements = [.yearMonthDay, .hourMinute]
+        picker.datePickerMode = .single
+        picker.minDate = Date()
+        picker.dateValue = TodoReminders.suggestedDate(for: note)
+        picker.setAccessibilityLabel(String(localized: "Remind Me"))
+        let title = NSTextField.label(String(localized: "Remind Me"), font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold))
+        let hint = NSTextField.label(String(localized: "The to-do becomes due on this day."), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
+        var rows: [NSView] = [title, picker, hint]
+        if TodoReminderScheduler.shared.permission == .denied {
+            let off = NSTextField.label(String(localized: "Notifications are off."), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
+            let open = ActionButton(title: String(localized: "Open System Settings…")) { ReminderPicker.openNotificationSettings() }
+            open.controlSize = .small
+            rows.append(NSStackView.horizontal([off, open], spacing: 6))
+        } else if !TodoReminders.isEnabled {
+            rows.append(NSTextField.label(String(localized: "To-do Reminders are off in Settings."), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor))
+        }
+        let cancel = ActionButton(title: String(localized: "Cancel")) { [weak self] in self?.close() }
+        cancel.keyEquivalent = "\u{1b}"
+        let done = ActionButton(title: String(localized: "Done")) { [weak self] in self?.commit() }
+        done.keyEquivalent = "\r"
+        var buttons: [NSView] = [cancel, NSView(), done]
+        if note.todoReminder != nil {
+            let none = ActionButton(title: String(localized: "No Reminder")) { [weak self] in self?.remove() }
+            buttons.insert(none, at: 1)
+        }
+        let buttonRow = NSStackView.horizontal(buttons, spacing: 8)
+        rows.append(buttonRow)
+        let stack = NSStackView.vertical(rows, spacing: 10, alignment: .leading)
+        let root = NSView()
+        root.addSubview(stack)
+        stack.pinEdges(to: root, insets: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
+        buttonRow.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        stack.widthAnchor.constraint(greaterThanOrEqualToConstant: 260).isActive = true
+        view = root
+    }
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        view.window?.makeFirstResponder(picker)
+    }
+
+    private func commit() {
+        Todos.setReminder(TodoReminder(date: picker.dateValue), note, in: Library.shared.context)
+        close()
+    }
+
+    private func remove() {
+        Todos.setReminder(nil, note, in: Library.shared.context)
         close()
     }
 }

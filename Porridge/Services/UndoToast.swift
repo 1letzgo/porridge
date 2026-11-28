@@ -256,7 +256,7 @@ enum Undoable {
     /// A to-do's title was confirmed (Return, or the field left after typing): a day at its end or start ("Call Mom
     /// tomorrow", `TodoDateParser`) becomes its due day and leaves the title, with the toast "Due Tomorrow" whose Undo
     /// puts back the title as typed and no due day; that title is then not read again (`TodoMark.keptTitle`). Only for
-    /// an open to-do without a due day; a time typed with it is kept as `TodoMark.remind`. Returns whether it changed.
+    /// an open to-do without a due day; a time typed with it becomes its reminder (`TodoMark.remind`). Returns whether it changed.
     @discardableResult
     static func dueFromTitle(_ note: Note, in context: ModelContext, now: Date = Date(), calendar: Calendar = .current,
                              locale: Locale = .current, toast: UndoToast = .shared) -> Bool {
@@ -272,6 +272,8 @@ enum Undoable {
         note.setMark(.remind, found.remind)
         note.updatedAt = now
         if note.modelContext != nil { try? context.save() }
+        // A time typed with the day is a reminder: the first one asks whether Porridge may notify.
+        if found.remind != nil { TodoReminderScheduler.shared.reminderWasSet() }
 
         let label = Todos.dueLabel(found.dueDay, now: now, calendar: calendar, locale: locale)
         let message: String

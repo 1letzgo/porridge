@@ -309,10 +309,11 @@ final class DetailsInspectorViewController: NSViewController {
             ClosureTarget.attach(to: drop) { Inbox.dismissSuggestions(note, in: Library.shared.context) }
             return [Self.row(label, NSStackView.horizontal([name, NSView(), file, drop], spacing: 6))]
         case .due:
-            let title = note.todoDue.map { Todos.dueLabel($0) } ?? String(localized: "None")
+            // With a reminder: "Tomorrow, 3:00 PM" under a bell.
+            let title = note.todoDue.map { TodoReminders.label(note) ?? Todos.dueLabel($0) } ?? String(localized: "None")
             let color: NSColor = note.todoDue == nil ? .secondaryLabelColor : note.isOverdue ? .brandDangerText : .brandTaskText
             if locked { return [Self.row(label, Self.value(title, color: color))] }
-            let button = MenuValueButton(title: title, symbol: nil, color: color) { [weak self] in
+            let button = MenuValueButton(title: title, symbol: note.todoReminder == nil ? nil : "bell", color: color) { [weak self] in
                 DueDateMenu.make(for: [note], window: self?.window, includesRepeat: false)
             }
             button.setAccessibilityLabel(String(localized: "Due Date"))

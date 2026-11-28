@@ -84,6 +84,8 @@ enum FullExport {
         var doneAt: Date?
         /// "yyyy-MM-dd".
         var due: String?
+        /// The reminder, "yyyy-MM-dd'T'HH:mm" in floating local time.
+        var remind: String? = nil
         var subtasks: [Subtask]
         /// How it repeats, as shown ("Every week"); nil when it does not.
         var repeats: String?
@@ -277,6 +279,7 @@ enum FullExport {
                 state: note.isDone ? "done" : "open",
                 doneAt: note.todoDoneAt,
                 due: note.todoDue,
+                remind: note.todoReminder?.raw,
                 subtasks: Todos.subtasks(in: note.text).map { Subtask(text: $0.text, done: $0.done, indent: $0.indent) },
                 repeats: note.todoRepeat?.title,
                 repeatRule: note.todoRepeat?.raw
@@ -391,6 +394,7 @@ enum FullExport {
             front.append("todo:")
             front.append("  state: \(todo.state)")
             if let due = todo.due { front.append("  due: \(due)") }
+            if let remind = todo.remind { front.append("  remind: \(remind)") }
             if let done = todo.doneAt { front.append("  done: \(isoDate(done))") }
             if let repeats = todo.repeats { front.append("  repeats: \(yaml(repeats))") }
         }

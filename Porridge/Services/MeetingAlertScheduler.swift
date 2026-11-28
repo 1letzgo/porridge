@@ -111,7 +111,7 @@ final class MeetingAlertScheduler {
 /// the next hours whenever the app runs; a meeting moved while the app was closed alerts at its old time.
 @MainActor
 enum MeetingNotifications {
-    static let prefix = "meeting-"
+    nonisolated static let prefix = "meeting-"
     static let category = "meeting"
     static let videoCategory = "meeting.video"
     static let recordAction = "record"
@@ -120,17 +120,15 @@ enum MeetingNotifications {
     /// iOS keeps at most 64 planned notifications per app.
     static let maximum = 20
 
-    private static let delegate = Delegate()
-
-    static func register() {
+    /// The categories with Record (and Join); registered with the to-dos' by `AppNotifications.register`, which also
+    /// sets the one delegate of the app and hands meeting notifications back to `handle`.
+    static var categories: [UNNotificationCategory] {
         let record = UNNotificationAction(identifier: recordAction, title: String(localized: "Record"), options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "mic.fill"))
         let join = UNNotificationAction(identifier: joinAction, title: String(localized: "Join"), options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "video.fill"))
-        let center = UNUserNotificationCenter.current()
-        center.setNotificationCategories([
+        return [
             UNNotificationCategory(identifier: category, actions: [record], intentIdentifiers: []),
             UNNotificationCategory(identifier: videoCategory, actions: [record, join], intentIdentifiers: []),
-        ])
-        center.delegate = delegate
+        ]
     }
 
     /// Notifications may be shown (allowed, or quietly on trial).
@@ -183,20 +181,6 @@ enum MeetingNotifications {
         default:
             // A tap on the notification itself only opens the app.
             break
-        }
-    }
-
-    private final class Delegate: NSObject, UNUserNotificationCenterDelegate {
-        /// Shown as a banner while the app is open too (meeting alerts).
-        func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-            let id = notification.request.identifier
-            return id.hasPrefix(MeetingNotifications.prefix) ? [.banner, .sound] : []
-        }
-
-        func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-            let action = response.actionIdentifier
-            let info = response.notification.request.content.userInfo
-            await MainActor.run { MeetingNotifications.handle(action: action, userInfo: info) }
         }
     }
 }

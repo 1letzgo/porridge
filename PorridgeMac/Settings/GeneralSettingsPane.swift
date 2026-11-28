@@ -1,7 +1,7 @@
 import AppKit
 
 /// General, in the sections of the iPhone's: You (the summaries name the user), Sync (iCloud), Reminders (a one-time
-/// import of open reminders into the Inbox), Bowls (their order), Note Templates, Hints, Export and About (the version, the
+/// import of open reminders into the Inbox), To-dos (the switch of the to-dos' reminders), Bowls (their order), Note Templates, Hints, Export and About (the version, the
 /// acknowledgements). Switching sync takes effect at the next launch; updates come through TestFlight.
 final class GeneralSettingsPane: SettingsPane {
     private lazy var nameField = SettingsTextField(placeholder: "Your Name") { name in
@@ -21,13 +21,20 @@ final class GeneralSettingsPane: SettingsPane {
         UserDefaults.standard.set(HomeList.BowlOrder.allCases[index].rawValue, forKey: HomeList.bowlOrderKey)
         Library.shared.setNeedsReload()
     }
+    /// "To-do Reminders" (`TodoReminders.enabledKey`, on by default): the notifications of to-dos with a reminder.
+    private lazy var todoReminders = SettingsCheckbox("To-do Reminders") { on in
+        TodoReminderScheduler.shared.setEnabled(on)
+    }
+    private var todoRemindersNote: (row: NSGridRow, label: NSTextField)?
+    private lazy var openNotifications = NSButton.push("Open System Settings…") { ReminderPicker.openNotificationSettings() }
+    private var openNotificationsRow: NSGridRow?
     private lazy var dailyHint = SettingsCheckbox("Daily Hint in Today") { on in
         UserDefaults.standard.set(on, forKey: DailyHint.enabledKey)
         DailyHints.shared.refresh(notes: Library.shared.notes)
     }
 
     override func build() {
-        // The sections of the iPhone's General, in its order and with its titles: You, Sync, Reminders, Bowls, Note
+        // The sections of the iPhone's General, in its order and with its titles: You, Sync, Reminders, To-dos, Bowls, Note
         // Templates, Hints, Export, About.
         form.section("You")
         form.row("Your Name", nameField)
@@ -39,6 +46,11 @@ final class GeneralSettingsPane: SettingsPane {
         form.section("Reminders")
         form.row("Import from Reminders", importReminders)
         reminderStatus = form.note()
+
+        form.section("To-dos")
+        form.row("", todoReminders)
+        openNotificationsRow = form.row("", openNotifications)
+        todoRemindersNote = form.note()
 
         form.section("Bowls")
         form.row("Sort Bowls By", bowlOrder)
@@ -80,6 +92,16 @@ final class GeneralSettingsPane: SettingsPane {
         reminderStatus?.row.isHidden = line == nil
         if changed { contentChanged() }
         dailyHint.isOn = DailyHint.isEnabled
+        todoReminders.isOn = TodoReminders.isEnabled
+        let denied = TodoReminders.isEnabled && TodoReminderScheduler.shared.permission == .denied
+        let reminderLine = denied ? String(localized: "Notifications are off for Porridge. Allow them in System Settings to be reminded.")
+            : String(localized: "A notification at the time you chose with Remind Me, with Mark as Done and Tomorrow.")
+        if todoRemindersNote?.label.stringValue != reminderLine || openNotificationsRow?.isHidden == denied {
+            todoRemindersNote?.label.stringValue = reminderLine
+            todoRemindersNote?.label.textColor = denied ? .brandDangerText : .secondaryLabelColor
+            openNotificationsRow?.isHidden = !denied
+            contentChanged()
+        }
         bowlOrder.set(HomeList.BowlOrder.allCases.map(\.title), selected: HomeList.BowlOrder.allCases.firstIndex(of: HomeList.bowlOrder))
     }
 

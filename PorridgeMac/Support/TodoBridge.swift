@@ -40,7 +40,8 @@ enum TodoBridge {
         guard let due = note.todoDue else { return "" }
         let label = Todos.dueLabel(due)
         let repeats = note.todoRepeat.map { ", repeats \($0.title)" } ?? ""
-        return (note.isOverdue ? "Overdue, due \(label)" : "Due \(label)") + repeats
+        let reminder = note.todoReminder.map { ", reminder at \($0.timeText())" } ?? ""
+        return (note.isOverdue ? "Overdue, due \(label)" : "Due \(label)") + repeats + reminder
     }
 
     /// Several at once come with the undo toast (and ⌘Z), one alone as from its chip (`Undoable.due`).

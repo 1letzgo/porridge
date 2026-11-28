@@ -183,11 +183,12 @@ struct SettingsView: View {
     private var cards: some View {
         switch area {
         case .general:
-            // The order of the Mac's General pane: who you are, sync, Reminders, how bowls are sorted, note
+            // The order of the Mac's General pane: who you are, sync, Reminders, to-dos, how bowls are sorted, note
             // templates, hints, export, about.
             youCard
             SyncCard()
             RemindersCard()
+            TodoRemindersCard()
             BowlsCard()
             NoteTemplatesCard()
             HintCard()
@@ -512,6 +513,29 @@ private struct RemindersCard: View {
         } message: { _ in
             Text(ReminderImporter.confirmMessage)
         }
+    }
+}
+
+/// "To-do Reminders": the notifications of to-dos with a reminder, on this device (on by default). Off plans none and
+/// keeps the times; on asks for notifications the first time when a reminder is set. Denied: where to allow them.
+private struct TodoRemindersCard: View {
+    @AppStorage(TodoReminders.enabledKey) private var enabled = true
+    private let scheduler = TodoReminderScheduler.shared
+
+    var body: some View {
+        SettingsCard(title: "To-dos") {
+            SettingsToggle("To-do Reminders", isOn: Binding(get: { enabled }, set: { scheduler.setEnabled($0) }))
+            if enabled, scheduler.permission == .denied {
+                SettingsFootnote("Notifications are off for Porridge. Allow them in the Settings app to be reminded.", isError: true)
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .buttonStyle(PillButtonStyle())
+            } else {
+                SettingsFootnote("A notification at the time you chose with Remind Me, with Mark as Done and Tomorrow.")
+            }
+        }
+        .task { await scheduler.refresh() }
     }
 }
 
