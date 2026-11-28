@@ -153,6 +153,9 @@ final class ListHeaderView: NSView {
         case .search: ("Search", "magnifyingglass", .brandNavy)
         }
         title.stringValue = name
+        // To-dos and Logbook are short and always read whole, at the narrowest list too (its buttons are symbols only,
+        // its search a row of its own); a bowl's or a filter's long name still gives way to the buttons.
+        title.setContentCompressionResistancePriority(page == .todos ? .defaultHigh + 1 : .defaultLow, for: .horizontal)
         title.setAccessibilityLabel(page == .today ? TodayDay.fullDate(state.todayShownDay) : name)
         icon.image = .symbol(symbol, size: 11, weight: .bold)
         icon.contentTintColor = tint.onFill
@@ -196,13 +199,14 @@ final class ListHeaderView: NSView {
         // To-dos: the Logbook of the done ones (owner, 2026-11-28), and back from it; the search of the open ones.
         if page == .todos {
             let showsLogbook = state.showsLogbook
-            let button = ActionButton(
-                title: showsLogbook ? String(localized: "To-dos") : String(localized: "Logbook"),
-                symbol: showsLogbook ? "chevron.backward" : "book.closed"
-            ) { [weak self] in self?.onLogbook?(!showsLogbook) }
+            // A symbol beside the title, as the bowl's ⋯ and Today's Weekly Review: the words left the title "To…".
+            let button = ActionButton(title: "", symbol: showsLogbook ? "chevron.backward" : "book.closed") { [weak self] in
+                self?.onLogbook?(!showsLogbook)
+            }
             button.controlSize = .small
             button.bezelStyle = .push
-            button.toolTip = showsLogbook ? String(localized: "Back to the open to-dos") : String(localized: "The done to-dos, newest first")
+            button.toolTip = showsLogbook ? String(localized: "Back to the open to-dos") : String(localized: "Logbook: the done to-dos, newest first")
+            button.setAccessibilityLabel(showsLogbook ? String(localized: "To-dos") : String(localized: "Logbook"))
             button.setAccessibilityIdentifier(showsLogbook ? "LogbookBack" : "TodosLogbook")
             trailing.addArrangedSubview(button)
             // Group By and Sort By of the open to-dos (on this device, as the iPhone's menu in the bar).

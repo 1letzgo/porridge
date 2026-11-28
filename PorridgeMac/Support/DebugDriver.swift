@@ -12,7 +12,7 @@ import SwiftData
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
-/// `live-dump`, `stop-recording`, `discard-recording`. Commands also run while a menu or a modal alert is open.
+/// `live-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`. Commands also run while a menu or a modal alert is open.
 @MainActor
 enum DebugDriver {
     /// The file the commands are read from (one per line), and the file answers go to.
@@ -604,6 +604,20 @@ enum DebugDriver {
             var frame = window.frame
             frame.size.width = max(CGFloat(width), window.minSize.width)
             window.setFrame(frame, display: true)
+        case "list-width":
+            // `list-width <pt>`: the list column this wide (its narrowest, 260, and up), the sidebar as it is.
+            guard let width = Double(argument), let list = controller.split.splitView.arrangedSubviews.dropFirst().first,
+                  let sidebar = controller.split.splitView.arrangedSubviews.first else { return }
+            let start = sidebar.isHidden ? 0 : sidebar.frame.maxX + controller.split.splitView.dividerThickness
+            controller.split.splitView.setPosition(start + CGFloat(width), ofDividerAt: 1)
+            controller.split.splitView.layoutSubtreeIfNeeded()
+            log("list-width: \(Int(list.frame.width))")
+        case "logbook":
+            // `logbook on|off`: the To-dos page's Logbook, as its button in the list's head.
+            state.showsLogbook = argument != "off"
+        case "todo-search":
+            // `todo-search <text>`: the To-dos page's search field, as typed.
+            state.todoSearchText = argument
         case "layout":
             let views = controller.split.splitView.arrangedSubviews.map { "\(Int($0.frame.width))\($0.isHidden ? "(hidden)" : "")" }
             log("layout: window=\(Int(controller.window?.frame.width ?? 0)) columns=\(views) inspector=\(controller.split.isInspectorOpen ? "\(controller.split.inspector.mode)" : "closed")")
