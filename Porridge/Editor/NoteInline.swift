@@ -459,6 +459,11 @@ enum NoteInline {
 
     // MARK: - Writing marks
 
+    /// The kinds of marks the editor shows as formatting (`Trait.code` letters for `.noteMarkOrder`).
+    enum Trait: Character, CaseIterable {
+        case strong = "b", emphasis = "i", strike = "s", highlight = "h", code = "c"
+    }
+
     /// A piece of text with the traits the editor gives it, and the delimiters it was read with.
     struct StyledRun: Equatable {
         var text: String
@@ -470,33 +475,86 @@ enum NoteInline {
         var emphasis = "*"
         /// Where bold and italic begin together: italic is the outer one (`_**x**_`), not bold (`**_x_**`).
         var emphasisOutside = false
+        /// `~~…~~`.
+        var strike = false
+        /// `==…==`.
+        var highlight = false
+        /// The backticks of a code span around it; nil: no code.
+        var code: String?
+        /// The marks around it as read, outer to inner (`**~~x~~**` is strong, strike): which is outside where
+        /// several begin together. Empty: the default order (strong, emphasis, strike, highlight; code inside).
+        var order: [Trait] = []
+
+        var traits: [Trait] {
+            var result: [Trait] = []
+            if bold { result.append(.strong) }
+            if italic { result.append(.emphasis) }
+            if strike { result.append(.strike) }
+            if highlight { result.append(.highlight) }
+            if code != nil { result.append(.code) }
+            return result
+        }
     }
 
     private enum Mark: Equatable {
-        case strong(String), emphasis(String)
+        case strong(String), emphasis(String), strike, highlight, code(String)
 
         var isEmphasis: Bool { if case .emphasis = self { true } else { false } }
+        var isCode: Bool { if case .code = self { true } else { false } }
+        var trait: Trait {
+            switch self {
+            case .strong: .strong
+            case .emphasis: .emphasis
+            case .strike: .strike
+            case .highlight: .highlight
+            case .code: .code
+            }
+        }
         var delimiter: String {
             switch self {
-            case .strong(let d), .emphasis(let d): d
+            case .strong(let d), .emphasis(let d), .code(let d): d
+            case .strike: "~~"
+            case .highlight: "=="
             }
         }
     }
 
-    /// The runs as Markdown: bold and italic as marks around them, each written with its own delimiter. Only what
-    /// changes is closed and opened; a mark that ends closes the ones opened inside it. Marks open after leading
-    /// whitespace (a run of whitespace opens nothing). Where two begin together, the one that lasts longer is
-    /// outside. `_`/`__` become `*`/`**` where a letter or digit stands right outside (an underscore would not be a
-    /// mark there). - Parameter closes: false leaves marks open at the end (text cut off at the cursor).
+    /// Backticks for a code span holding `text`: `preferred` unless the text has a run of exactly that many, else
+    /// the fewest it has no run of.
+    static func codeDelimiter(for text: String, preferred: String) -> String {
+        var runs = Set<Int>()
+        var count = 0
+        for unit in text.utf16 {
+            if unit == 0x60 { count += 1 } else { if count > 0 { runs.insert(count) }; count = 0 }
+        }
+        if count > 0 { runs.insert(count) }
+        let wanted = max(1, preferred.count)
+        if !runs.contains(wanted) { return String(repeating: "`", count: wanted) }
+        var n = 1
+        while runs.contains(n) { n += 1 }
+        return String(repeating: "`", count: n)
+    }
+
+    /// The runs as Markdown: bold, italic, struck through, highlighted and code as marks around them, each written
+    /// with its own delimiter. Only what changes is closed and opened; a mark that ends closes the ones opened
+    /// inside it. Marks open after leading whitespace (a run of whitespace opens nothing but code). Where two begin
+    /// together, the one that lasts longer is outside; at equal length the order read (`StyledRun.order`). Code is
+    /// always innermost (nothing inside a code span is a mark). `_`/`__` become `*`/`**` where a letter or digit
+    /// stands right outside (an underscore would not be a mark there). - Parameter closes: false leaves marks open
+    /// at the end (text cut off at the cursor).
     static func markdown(_ input: [StyledRun], closes: Bool = true) -> String {
         var runs: [StyledRun] = []
         for var run in input where !run.text.isEmpty {
             if !run.bold { run.strong = "**" }
             if !run.italic { run.emphasis = "*" }
             if !(run.bold && run.italic) { run.emphasisOutside = false }
+            if let code = run.code { run.code = codeDelimiter(for: run.text, preferred: code) }
+            if run.traits.count < 2 { run.order = [] }
             if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strong == run.strong,
-               last.emphasis == run.emphasis, last.emphasisOutside == run.emphasisOutside {
+               last.emphasis == run.emphasis, last.emphasisOutside == run.emphasisOutside, last.strike == run.strike,
+               last.highlight == run.highlight, last.code == run.code, last.order == run.order {
                 last.text += run.text
+                if let code = last.code { last.code = codeDelimiter(for: last.text, preferred: code) }
                 runs[runs.count - 1] = last
             } else {
                 runs.append(run)
@@ -504,6 +562,8 @@ enum NoteInline {
         }
         func marks(_ run: StyledRun) -> [Mark] {
             (run.bold ? [.strong(run.strong)] : []) + (run.italic ? [.emphasis(run.emphasis)] : [])
+                + (run.strike ? [.strike] : []) + (run.highlight ? [.highlight] : [])
+                + (run.code.map { [.code($0)] } ?? [])
         }
         let runMarks = runs.map(marks)
         /// How long `mark` lasts from run `index` (UTF-16 units) and the run after it.
@@ -511,6 +571,18 @@ enum NoteInline {
             var j = index, length = 0
             while j < runs.count, runMarks[j].contains(mark) { length += runs[j].text.utf16.count; j += 1 }
             return (length, j)
+        }
+        /// Which of two marks beginning together with the same length is outside: the order read, else strong,
+        /// emphasis (or the other way round, `emphasisOutside`), strike, highlight.
+        func rank(_ mark: Mark, in run: StyledRun) -> Int {
+            if let index = run.order.firstIndex(of: mark.trait) { return index }
+            switch mark {
+            case .strong: return run.emphasisOutside ? 11 : 10
+            case .emphasis: return run.emphasisOutside ? 10 : 11
+            case .strike: return 12
+            case .highlight: return 13
+            case .code: return 14
+            }
         }
         func isWordCharacter(_ character: Character?) -> Bool {
             guard let character else { return false }
@@ -520,33 +592,57 @@ enum NoteInline {
         var open: [(mark: Mark, token: String)] = []
         for (index, run) in runs.enumerated() {
             let wanted = runMarks[index]
-            if let first = open.firstIndex(where: { !wanted.contains($0.mark) }) {
+            let blank = run.text.allSatisfy(\.isWhitespace)
+            var new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode) }
+            // Nothing opens inside code: the code span closes first and opens again inside the new marks.
+            var close = open.firstIndex { !wanted.contains($0.mark) }
+            if new.contains(where: { !$0.isCode }), let code = open.firstIndex(where: { $0.mark.isCode }) {
+                close = min(close ?? code, code)
+            }
+            if let first = close {
                 for entry in open[first...].reversed() { out += entry.token }
                 open.removeSubrange(first...)
+                new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode) }
             }
-            if !run.text.allSatisfy(\.isWhitespace) {
-                let new = wanted.filter { mark in !open.contains { $0.mark == mark } }
-                let ordered = new.sorted { a, b in
-                    let ea = extent(a, from: index).length, eb = extent(b, from: index).length
-                    if ea != eb { return ea > eb }
-                    return a.isEmphasis == run.emphasisOutside
-                }
-                for mark in ordered {
-                    var token = mark.delimiter
-                    if token.hasPrefix("_") {
-                        let next = extent(mark, from: index).next
-                        let after = next < runs.count ? runs[next].text.first : nil
-                        if isWordCharacter(out.last) || isWordCharacter(after) {
-                            token = String(repeating: "*", count: token.count)
-                        }
+            let ordered = new.sorted { a, b in
+                if a.isCode != b.isCode { return b.isCode }
+                let ea = extent(a, from: index).length, eb = extent(b, from: index).length
+                if ea != eb { return ea > eb }
+                return rank(a, in: run) < rank(b, in: run)
+            }
+            for mark in ordered {
+                var token = mark.delimiter
+                if token.hasPrefix("_") {
+                    let next = extent(mark, from: index).next
+                    let after = next < runs.count ? runs[next].text.first : nil
+                    if isWordCharacter(out.last) || isWordCharacter(after) {
+                        token = String(repeating: "*", count: token.count)
                     }
-                    out += token
-                    open.append((mark, token))
                 }
+                out += token
+                open.append((mark, token))
             }
             out += run.text
         }
         if closes { for entry in open.reversed() { out += entry.token } }
         return out
+    }
+
+    /// A line as text to read (list previews, titles from the first line): the marks of bold, italic, struck
+    /// through, highlighted and code left out, the rest as typed.
+    static func plain(_ text: String) -> String {
+        guard text.contains(where: { "*_~=`".contains($0) }) else { return text }
+        var hidden = IndexSet()
+        for span in spans(in: text) {
+            switch span.kind {
+            case .strong, .emphasis, .strikethrough, .highlight, .code:
+                for marker in span.markers { hidden.insert(integersIn: marker.location..<(marker.location + marker.length)) }
+            default: continue
+            }
+        }
+        guard !hidden.isEmpty else { return text }
+        var units: [UInt16] = []
+        for (i, unit) in text.utf16.enumerated() where !hidden.contains(i) { units.append(unit) }
+        return String(utf16CodeUnits: units, count: units.count)
     }
 }

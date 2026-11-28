@@ -24,6 +24,14 @@ extension NSAttributedString.Key {
     static let noteEmphasisMark = NSAttributedString.Key("PorridgeNoteEmphasisMark")
     /// On text both bold and italic: the italic mark stood outside the bold one (`_**x**_`).
     static let noteEmphasisOutside = NSAttributedString.Key("PorridgeNoteEmphasisOutside")
+    /// On struck-through text (`~~x~~`): true.
+    static let noteStrike = NSAttributedString.Key("PorridgeNoteStrike")
+    /// On highlighted text (`==x==`): true.
+    static let noteHighlight = NSAttributedString.Key("PorridgeNoteHighlight")
+    /// On inline code (`` `x` ``): the backticks it was written with.
+    static let noteCode = NSAttributedString.Key("PorridgeNoteCode")
+    /// On text with several marks read: their order outer to inner (`NoteInline.Trait` letters, "bs" for `**~~x~~**`).
+    static let noteMarkOrder = NSAttributedString.Key("PorridgeNoteMarkOrder")
 }
 
 /// The note as rich text for the text view, and back to Markdown for storage. Markdown stays the format of
@@ -137,11 +145,12 @@ enum NoteMarkdown {
         }
     }
 
-    /// Bold (`**`, `__`) and italic (`*`, `_`) of one line as fonts, read by the CommonMark rules (`NoteInline`):
-    /// their marks are hidden, everything else stays as typed (code spans, `~~`, `==`, links, escapes). Each run
-    /// keeps the delimiter it was written with (`.noteStrongMark`, `.noteEmphasisMark`), so `__x__` is written back
-    /// as `__x__`. A line whose marks the editor could not write back as they stand (bold inside bold, say) is shown
-    /// as typed, marks and all: opening a note never changes its text.
+    /// Bold (`**`, `__`) and italic (`*`, `_`) as fonts, struck through (`~~`), highlighted (`==`) and code spans
+    /// (monospaced on a tint) of one line, read by the CommonMark rules (`NoteInline`): their marks are hidden,
+    /// everything else stays as typed (links, escapes). Each run keeps the delimiter it was written with
+    /// (`.noteStrongMark`, `.noteEmphasisMark`, `.noteCode`) and the order of its marks (`.noteMarkOrder`), so `__x__`
+    /// is written back as `__x__` and `~~**x**~~` as such. A line whose marks the editor could not write back as they
+    /// stand (bold inside bold, say) is shown as typed, marks and all: opening a note never changes its text.
     static func inline(_ text: String, kind: NoteBlock.Kind) -> NSAttributedString {
         // Code is shown as typed.
         if kind == .code { return NSAttributedString(string: text, attributes: inlineAttributes(kind: kind, bold: false, italic: false)) }
@@ -160,6 +169,25 @@ enum NoteMarkdown {
     struct InlinePiece {
         var run: NoteInline.StyledRun
         var link: EntryLinks.Link?
+        /// Where its text starts in the line's Markdown (UTF-16).
+        var start = 0
+
+        /// How many characters it is in the editor (a link to an entry is one).
+        var shownLength: Int { link == nil ? run.text.utf16.count : 1 }
+    }
+
+    /// Where `offset` of a line's Markdown is in the line as shown from `pieces` (hidden marks count nothing, a link
+    /// to an entry one).
+    static func shownOffset(_ offset: Int, in pieces: [InlinePiece]) -> Int {
+        var shown = 0
+        for piece in pieces {
+            let length = piece.run.text.utf16.count
+            if offset <= piece.start { break }
+            if offset >= piece.start + length { shown += piece.shownLength; continue }
+            shown += piece.link == nil ? offset - piece.start : 0
+            break
+        }
+        return shown
     }
 
     /// The line as runs of the same traits. Without `marks` only links to entries are taken apart.
@@ -171,6 +199,10 @@ enum NoteMarkdown {
         var strong = [String?](repeating: nil, count: length)
         var emphasis = [String?](repeating: nil, count: length)
         var outside = [Bool](repeating: false, count: length)
+        var strike = [Bool](repeating: false, count: length)
+        var highlight = [Bool](repeating: false, count: length)
+        var code = [String?](repeating: nil, count: length)
+        var order = [[NoteInline.Trait]](repeating: [], count: length)
         var links: [Int: EntryLinks.Link] = [:]
         let spans = NoteInline.spans(in: text)
         let strongStarts = Set(spans.filter { $0.kind == .strong }.map(\.range.location))
@@ -183,10 +215,19 @@ enum NoteMarkdown {
                 let around = !isStrong && strongStarts.contains(span.content.location)
                 for i in span.content.location..<(span.content.location + span.content.length) {
                     if isStrong {
-                        if strong[i] == nil { strong[i] = span.delimiter }
+                        if strong[i] == nil { strong[i] = span.delimiter; order[i].append(.strong) }
                     } else {
-                        if emphasis[i] == nil { emphasis[i] = span.delimiter }
+                        if emphasis[i] == nil { emphasis[i] = span.delimiter; order[i].append(.emphasis) }
                         if around { outside[i] = true }
+                    }
+                }
+            case .strikethrough where marks, .highlight where marks, .code where marks:
+                for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
+                for i in span.content.location..<(span.content.location + span.content.length) {
+                    switch span.kind {
+                    case .strikethrough: if !strike[i] { strike[i] = true; order[i].append(.strike) }
+                    case .highlight: if !highlight[i] { highlight[i] = true; order[i].append(.highlight) }
+                    default: if code[i] == nil { code[i] = span.delimiter; order[i].append(.code) }
                     }
                 }
             case .entryLink:
@@ -203,12 +244,14 @@ enum NoteMarkdown {
         func style(at index: Int) -> NoteInline.StyledRun {
             NoteInline.StyledRun(text: "", bold: strong[index] != nil, italic: emphasis[index] != nil,
                                  strong: strong[index] ?? "**", emphasis: emphasis[index] ?? "*",
-                                 emphasisOutside: strong[index] != nil && emphasis[index] != nil && outside[index])
+                                 emphasisOutside: strong[index] != nil && emphasis[index] != nil && outside[index],
+                                 strike: strike[index], highlight: highlight[index], code: code[index],
+                                 order: order[index].count > 1 ? order[index] : [])
         }
         func flush(to end: Int) {
             guard runStart >= 0, end > runStart else { runStart = -1; return }
             current.text = ns.substring(with: NSRange(location: runStart, length: end - runStart))
-            pieces.append(InlinePiece(run: current))
+            pieces.append(InlinePiece(run: current, start: runStart))
             runStart = -1
         }
         while i < length {
@@ -216,7 +259,7 @@ enum NoteMarkdown {
                 flush(to: i)
                 var run = style(at: i)
                 run.text = ns.substring(with: link.range)
-                pieces.append(InlinePiece(run: run, link: link))
+                pieces.append(InlinePiece(run: run, link: link, start: i))
                 i = link.range.location + link.range.length
                 continue
             }
@@ -243,8 +286,83 @@ enum NoteMarkdown {
         if run.bold { attributes[.noteStrongMark] = run.strong }
         if run.italic { attributes[.noteEmphasisMark] = run.emphasis }
         if run.emphasisOutside { attributes[.noteEmphasisOutside] = true }
+        if run.strike { attributes[.noteStrike] = true }
+        if run.highlight { attributes[.noteHighlight] = true }
+        if let code = run.code { attributes[.noteCode] = code }
+        if !run.order.isEmpty { attributes[.noteMarkOrder] = String(run.order.map(\.rawValue)) }
+        decorate(&attributes, kind: kind)
         if let link = piece.link { return entryLinkString(id: link.id, label: link.label, attributes: attributes) }
         return NSAttributedString(string: run.text, attributes: attributes)
+    }
+
+    // MARK: - Struck through, highlighted, code
+
+    /// The keys of the marks a run was read with or given (`markdown(from:)` reads them back).
+    static let markKeys: [NSAttributedString.Key] = [.noteStrongMark, .noteEmphasisMark, .noteEmphasisOutside, .noteStrike, .noteHighlight, .noteCode, .noteMarkOrder]
+
+    /// The look of a run from its marks: a monospaced font for code (bold and italic kept), a line through struck
+    /// text, the code tint or the highlight behind. Other runs lose both (an older code run's background included).
+    static func decorate(_ attributes: inout [NSAttributedString.Key: Any], kind: NoteBlock.Kind) {
+        let font = attributes[.font] as? PlatformFont
+        let bold = font.map(isBold) ?? false, italic = font.map(isItalic) ?? false
+        let isCode = attributes[.noteCode] != nil
+        if attributes[.attachment] == nil, font != nil || isCode {
+            attributes[.font] = self.font(kind: kind, bold: bold, italic: italic, code: isCode)
+        }
+        attributes[.strikethroughStyle] = attributes[.noteStrike] != nil ? NSUnderlineStyle.single.rawValue : nil
+        if attributes[.noteHighlight] != nil {
+            attributes[.backgroundColor] = highlightBackground
+        } else if isCode, kind != .code {
+            attributes[.backgroundColor] = inlineCodeBackground
+        } else {
+            attributes[.backgroundColor] = nil
+        }
+    }
+
+    /// `decorate` over a range of a text (a paragraph given another kind; marks put on or taken off).
+    static func decorate(_ text: NSMutableAttributedString, range: NSRange, kind: NoteBlock.Kind) {
+        guard range.length > 0 else { return }
+        var changes: [(NSRange, [NSAttributedString.Key: Any])] = []
+        text.enumerateAttributes(in: range, options: []) { attributes, run, _ in
+            guard attributes[.attachment] == nil || attributes[.noteEntryLink] != nil else { return }
+            var new = attributes
+            decorate(&new, kind: kind)
+            changes.append((run, new))
+        }
+        for (run, attributes) in changes { text.setAttributes(attributes, range: run) }
+    }
+
+    /// Attributes without the marks of bold, italic, struck through, highlighted and code: plain text of `kind`.
+    static func withoutMarks(_ attributes: [NSAttributedString.Key: Any], kind: NoteBlock.Kind) -> [NSAttributedString.Key: Any] {
+        var result = attributes
+        for key in markKeys { result[key] = nil }
+        result[.font] = font(kind: kind, bold: false, italic: false)
+        decorate(&result, kind: kind)
+        return result
+    }
+
+    /// The tint behind highlighted text: yellow, light enough to read the text on it in light and dark.
+    static var highlightBackground: PlatformColor {
+        #if os(macOS)
+        NSColor(name: "PorridgeHighlight") { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                ? NSColor(srgbRed: 0.62, green: 0.50, blue: 0.05, alpha: 0.55) : NSColor(srgbRed: 1, green: 0.86, blue: 0.25, alpha: 0.55)
+        }
+        #else
+        UIColor { $0.userInterfaceStyle == .dark
+            ? UIColor(red: 0.62, green: 0.50, blue: 0.05, alpha: 0.55) : UIColor(red: 1, green: 0.86, blue: 0.25, alpha: 0.55) }
+        #endif
+    }
+
+    /// The tint behind inline code (a touch apart from the text around it).
+    static var inlineCodeBackground: PlatformColor {
+        #if os(macOS)
+        NSColor(name: "PorridgeInlineCode") { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.11) : NSColor(white: 0, alpha: 0.06)
+        }
+        #else
+        UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.12) : UIColor(white: 0, alpha: 0.06) }
+        #endif
     }
 
     // MARK: - Attributed → Markdown
@@ -354,11 +472,16 @@ enum NoteMarkdown {
             let font = attributes[.font] as? PlatformFont
             let strongMark = attributes[.noteStrongMark] as? String
             let bold = (font.map(isBold) ?? false) && (!heading || strongMark != nil)
+            let order = (attributes[.noteMarkOrder] as? String).map { $0.compactMap(NoteInline.Trait.init(rawValue:)) } ?? []
             runs.append(NoteInline.StyledRun(
                 text: text, bold: bold, italic: font.map(isItalic) ?? false,
                 strong: strongMark == "__" ? "__" : "**",
                 emphasis: attributes[.noteEmphasisMark] as? String == "_" ? "_" : "*",
-                emphasisOutside: attributes[.noteEmphasisOutside] as? Bool ?? false
+                emphasisOutside: attributes[.noteEmphasisOutside] as? Bool ?? false,
+                strike: attributes[.noteStrike] != nil,
+                highlight: attributes[.noteHighlight] != nil,
+                code: isLink ? nil : (attributes[.noteCode] as? String).map { $0.isEmpty ? "`" : $0 },
+                order: order
             ))
         }
         return NoteInline.markdown(runs, closes: closes)
@@ -478,7 +601,10 @@ enum NoteMarkdown {
         // In code a "#" is no tag (`NoteText.tags` skips fenced blocks too).
         guard kind != .code else { return }
         for tag in NoteText.tagRanges(in: line) {
-            text.addAttribute(.foregroundColor, value: tagColor, range: NSRange(location: range.location + tag.location, length: tag.length))
+            let location = range.location + tag.location
+            // Inside inline code a "#" is text too.
+            if text.attribute(.noteCode, at: location, effectiveRange: nil) != nil { continue }
+            text.addAttribute(.foregroundColor, value: tagColor, range: NSRange(location: location, length: tag.length))
         }
     }
 
@@ -494,11 +620,17 @@ enum NoteMarkdown {
         }
     }
 
-    static func font(kind: NoteBlock.Kind, bold: Bool, italic: Bool) -> PlatformFont {
+    /// - Parameter code: inline code: monospaced at the size of the text around it.
+    static func font(kind: NoteBlock.Kind, bold: Bool, italic: Bool, code: Bool = false) -> PlatformFont {
         if kind == .code { return baseFont(kind: .code) }
         var heading = false
         if case .heading = kind { heading = true }
-        return withTraits(baseFont(kind: kind), bold: bold || heading, italic: italic)
+        let base = baseFont(kind: kind)
+        if code {
+            let mono = PlatformFont.monospacedSystemFont(ofSize: base.pointSize * 0.94, weight: .regular)
+            return withTraits(mono, bold: bold || heading, italic: italic)
+        }
+        return withTraits(base, bold: bold || heading, italic: italic)
     }
 
     static func withTraits(_ font: PlatformFont, bold: Bool, italic: Bool) -> PlatformFont {

@@ -105,6 +105,9 @@ final class NoteEditorView: NSView {
         for (title, symbol, action) in [
             ("Bold", "bold", #selector(toggleBold(_:))),
             ("Italic", "italic", #selector(toggleItalic(_:))),
+            ("Strikethrough", "strikethrough", #selector(toggleStrikethrough(_:))),
+            ("Highlight", "highlighter", #selector(toggleHighlight(_:))),
+            ("Code", "chevron.left.forwardslash.chevron.right", #selector(toggleCode(_:))),
         ] as [(String, String, Selector)] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         }
@@ -362,6 +365,9 @@ final class NoteEditorView: NSView {
 
     @objc func toggleBold(_ sender: Any?) { controller.perform(.toggleInline("**")) }
     @objc func toggleItalic(_ sender: Any?) { controller.perform(.toggleInline("*")) }
+    @objc func toggleStrikethrough(_ sender: Any?) { controller.perform(.toggleInline("~~")) }
+    @objc func toggleHighlight(_ sender: Any?) { controller.perform(.toggleInline("==")) }
+    @objc func toggleCode(_ sender: Any?) { controller.perform(.toggleInline("`")) }
     @objc func makeHeading1(_ sender: Any?) { controller.perform(.setKind(.heading(1))) }
     @objc func makeHeading2(_ sender: Any?) { controller.perform(.setKind(.heading(2))) }
     @objc func makeHeading3(_ sender: Any?) { controller.perform(.setKind(.heading(3))) }

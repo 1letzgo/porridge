@@ -93,14 +93,16 @@ enum RichPaste {
         var strike = false
         var code = false
         var link: String?
+        var highlight = false
     }
 
     private enum Mark: CaseIterable {
-        case strike, bold, italic, code
+        case strike, highlight, bold, italic, code
 
         var token: String {
             switch self {
             case .strike: "~~"
+            case .highlight: "=="
             case .bold: "**"
             case .italic: "*"
             case .code: "`"
@@ -108,7 +110,7 @@ enum RichPaste {
         }
     }
 
-    /// Runs as one line of Markdown: `**bold**`, `*italic*`, `~~struck~~`, `` `code` ``, `[text](url)`. Marks open
+    /// Runs as one line of Markdown: `**bold**`, `*italic*`, `~~struck~~`, `==marked==`, `` `code` ``, `[text](url)`. Marks open
     /// after leading and close before trailing whitespace; links group the runs that point to the same address.
     static func inlineMarkdown(_ runs: [Run], boldAllowed: Bool = true) -> String {
         var out = ""
@@ -152,6 +154,7 @@ enum RichPaste {
             guard !core.isEmpty else { pending += text; continue }
             var want: Set<Mark> = []
             if run.strike { want.insert(.strike) }
+            if run.highlight { want.insert(.highlight) }
             if run.bold, boldAllowed { want.insert(.bold) }
             if run.italic { want.insert(.italic) }
             if run.code { want.insert(.code) }
@@ -538,8 +541,8 @@ enum RichCopy {
     }
 
     /// One line's marks and links as HTML, read as the editor reads them (`NoteInline`): `**`/`__` strong, `*`/`_`
-    /// em, `~~` del, code spans, `[text](url)` and links to entries as links; escapes lose their backslash. The rest
-    /// (`==`, bare addresses, `<url>`, footnotes, images) is text.
+    /// em, `~~` s, `==` mark, code spans, `[text](url)` and links to entries as links; escapes lose their backslash.
+    /// The rest (bare addresses, `<url>`, footnotes, images) is text.
     static func inlineHTML(_ text: String) -> String {
         let ns = text as NSString
         var hidden = IndexSet()
@@ -550,7 +553,8 @@ enum RichCopy {
             switch span.kind {
             case .strong: tag = ("<strong>", "</strong>")
             case .emphasis: tag = ("<em>", "</em>")
-            case .strikethrough: tag = ("<del>", "</del>")
+            case .strikethrough: tag = ("<s>", "</s>")
+            case .highlight: tag = ("<mark>", "</mark>")
             case .code: tag = ("<code>", "</code>")
             case .escape: tag = ("", "")
             case .link: tag = ("<a href=\"" + escape(span.destination ?? "") + "\">", "</a>")
@@ -604,6 +608,7 @@ private struct HTMLConverter {
         var strike: Bool?
         var code: Bool?
         var link: String?
+        var highlight: Bool?
         var hidden = false
     }
 
@@ -735,6 +740,7 @@ private struct HTMLConverter {
         case "b", "strong": frame.bold = true
         case "i", "em", "cite", "dfn", "var": frame.italic = true
         case "s", "strike", "del": frame.strike = true
+        case "mark": frame.highlight = true
         case "code", "kbd", "samp", "tt": frame.code = true
         case "a":
             if let href = attributes["href"]?.trimmingCharacters(in: .whitespacesAndNewlines), Self.isLink(href) { frame.link = href }
@@ -833,6 +839,7 @@ private struct HTMLConverter {
             if let italic = frame.italic { result.italic = italic }
             if let strike = frame.strike { result.strike = strike }
             if let code = frame.code { result.code = code }
+            if let highlight = frame.highlight { result.highlight = highlight }
             if let link = frame.link { result.link = link }
             if frame.hidden { result.hidden = true }
         }
@@ -850,8 +857,9 @@ private struct HTMLConverter {
         if lineIsEmpty { text = String(text.drop { $0 == " " }) }
         guard !text.isEmpty else { return }
         let run = RichPaste.Run(text: text, bold: state.bold ?? false, italic: state.italic ?? false, strike: state.strike ?? false,
-                                code: state.code ?? false, link: state.link)
-        if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strike == run.strike, last.code == run.code, last.link == run.link {
+                                code: state.code ?? false, link: state.link, highlight: state.highlight ?? false)
+        if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strike == run.strike, last.code == run.code,
+           last.highlight == run.highlight, last.link == run.link {
             last.text += run.text
             runs[runs.count - 1] = last
         } else {

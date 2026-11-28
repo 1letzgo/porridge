@@ -144,6 +144,12 @@ private struct NoteFormatButtons {
                 .keyboardShortcut("b")
             Button { controller.perform(.toggleInline("*")) } label: { Label("Italic", systemImage: "italic") }
                 .keyboardShortcut("i")
+            Button { controller.perform(.toggleInline("~~")) } label: { Label("Strikethrough", systemImage: "strikethrough") }
+                .keyboardShortcut("x", modifiers: [.command, .shift])
+            Button { controller.perform(.toggleInline("==")) } label: { Label("Highlight", systemImage: "highlighter") }
+                .keyboardShortcut("h", modifiers: [.command, .shift])
+            Button { controller.perform(.toggleInline("`")) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+                .keyboardShortcut("c", modifiers: [.command, .option])
             Divider()
             Button { controller.perform(.setKind(.bullet)) } label: { Label("Bulleted List", systemImage: "list.bullet") }
             Button { controller.perform(.setKind(.numbered)) } label: { Label("Numbered List", systemImage: "list.number") }

@@ -89,6 +89,28 @@ extension NoteTextCoordinator {
         registerUndoStep(range: newRange, piece: old.attributedSubstring(from: oldRange), selection: oldSelection, actionName: actionName, undo: undo)
     }
 
+    /// Puts `replacement` in place of `range` as one step of Undo named `actionName`, when the editor knows the part it
+    /// changes (a span formatted as it is typed): only that part is kept, nothing of the rest is compared or copied
+    /// (a key in a long note stays quick). Like `withStructuralUndo` otherwise (inside one, it belongs to that step).
+    func replaceAsUndoStep(_ range: NSRange, with replacement: NSAttributedString, actionName: String, then: () -> Void = {}) {
+        guard let storage, let textView else { return }
+        let old = storage.attributedSubstring(from: range)
+        let selection = textView.selectedRange
+        let records = structuralUndoDepth == 0 && textView.undoManager.map { $0.isUndoRegistrationEnabled && !$0.isUndoing && !$0.isRedoing } == true
+        #if os(macOS)
+        if records { textView.breakUndoCoalescing() }
+        #endif
+        isAdjusting = true
+        storage.replaceCharacters(in: range, with: replacement)
+        isAdjusting = false
+        then()
+        guard records, let undo = textView.undoManager else { return }
+        registerUndoStep(range: NSRange(location: range.location, length: replacement.length), piece: old, selection: selection, actionName: actionName, undo: undo)
+        #if os(macOS)
+        textView.breakUndoCoalescing()
+        #endif
+    }
+
     private func registerUndoStep(range: NSRange, piece: NSAttributedString, selection: NSRange, actionName: String, undo: UndoManager) {
         undo.registerUndo(withTarget: self) { coordinator in
             MainActor.assumeIsolated {

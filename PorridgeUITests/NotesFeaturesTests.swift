@@ -56,6 +56,27 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertEqual(bullets(), 2, "Redo did not bring the item back: \(editor.value ?? "")")
     }
 
+    /// "~~x~~" is struck through as its last "~" is typed (the marks go); the "Aa" menu has Strikethrough, Highlight
+    /// and Code, and Code puts what is typed next in a code span.
+    func testMarksFormatAsTheyAreTyped() throws {
+        let app = launchApp()
+        app.newNote()
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "Plan ~~old~~ new")
+        XCTAssertEqual(editor.value as? String, "Plan old new", "the marks stayed")
+        app.buttons["Format"].tap()
+        for title in ["Strikethrough", "Highlight"] {
+            XCTAssertTrue(app.buttons[title].waitForExistence(timeout: 5), "\(title) missing in the Format menu")
+        }
+        let code = app.buttons["Code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 5), "Code missing in the Format menu")
+        code.tap()
+        typeInBody(app, " x")
+        XCTAssertEqual(editor.value as? String, "Plan old new x")
+    }
+
     func testHeadScrollsAwayWithTheText() throws {
         let app = launchApp()
         app.newNote()

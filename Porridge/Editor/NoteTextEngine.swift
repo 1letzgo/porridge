@@ -23,7 +23,9 @@ enum NoteEditorCommand {
     case setKind(NoteBlock.Kind)
     /// Indents (`deeper`) or outdents list items.
     case shift(deeper: Bool)
-    /// Bold (`**`) or italic (`*`) around the selection or the word at the cursor; again removes it.
+    /// Bold (`**`) or italic (`*`) around the selection or the word at the cursor; again removes it. Struck through
+    /// (`~~`), highlighted (`==`) or code (`` ` ``) around the selection, or off the span at the cursor; without
+    /// either, what is typed next gets it or loses it.
     case toggleInline(String)
     /// Moves the line with the cursor one place up or down (reorders list items and subtasks).
     case moveLine(up: Bool)
@@ -53,6 +55,12 @@ final class NoteTextCoordinator: NSObject {
     var isAdjusting = false
     /// How deep `withStructuralUndo` calls are nested: only the outermost records a step of Undo.
     var structuralUndoDepth = 0
+    /// Where the cursor is after a mark character (`*`, `_`, `~`, `` ` ``, `=`) just typed: the closing mark of a span
+    /// is made formatting there (`formatTypedSpan`).
+    var typedMarkEnd: Int?
+    /// Typing attributes for the cursor at a place (after a span just formatted: plain, not the span's), kept while
+    /// the cursor stays there (`resetTypingAttributes` would take the span's from the character before it).
+    var typingOverride: (location: Int, attributes: [NSAttributedString.Key: Any])?
 
     init(text: NoteTextBinding, controller: NoteEditorController) {
         self.text = text
@@ -269,16 +277,11 @@ final class NoteTextCoordinator: NSObject {
         range.length += marker.length - oldMarker
         for key in NoteMarkdown.blockKeys { storage.removeAttribute(key, range: range) }
         storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent), range: range)
-        // Fonts follow the kind; bold and italic of the runs stay.
+        // Fonts follow the kind; bold, italic and the other marks of the runs stay (`decorate`: inline code keeps
+        // its font and tint, highlights theirs). Older text may still carry a background on code runs: it goes, the
+        // tint of a code block is drawn per paragraph.
         let text = NSRange(location: range.location + marker.length, length: range.length - marker.length)
-        storage.enumerateAttribute(.font, in: text, options: []) { value, runRange, _ in
-            let font = value as? PlatformFont
-            let bold = font.map(NoteMarkdown.isBold) ?? false
-            let italic = font.map(NoteMarkdown.isItalic) ?? false
-            storage.addAttribute(.font, value: NoteMarkdown.font(kind: kind, bold: bold, italic: italic), range: runRange)
-        }
-        // Older text may still carry a background on code runs; the tint is drawn per paragraph now.
-        storage.removeAttribute(.backgroundColor, range: text)
+        NoteMarkdown.decorate(storage, range: text, kind: kind)
         let content = contentRange(of: range)
         NoteMarkdown.colorTags(in: storage, range: NSRange(location: text.location, length: max(0, content.location + content.length - text.location)), kind: kind)
         storage.endEditing()
@@ -345,6 +348,13 @@ final class NoteTextCoordinator: NSObject {
     /// An empty paragraph has no characters to read: it keeps the attributes it was given.
     func resetTypingAttributes() {
         guard let textView, let storage else { return }
+        if let override = typingOverride {
+            if textView.selectedRange == NSRange(location: override.location, length: 0) {
+                textView.typingAttributes = override.attributes
+                return
+            }
+            typingOverride = nil
+        }
         let paragraph = paragraphRange(at: textView.selectedRange.location)
         let content = contentRange(of: paragraph)
         let start = textStart(of: paragraph)
@@ -372,7 +382,8 @@ final class NoteTextCoordinator: NSObject {
         typing[.noteRawBlock] = nil
         typing[.noteEntryLink] = nil
         typing[.kern] = nil
-        typing[.backgroundColor] = nil
+        // No background but that of a highlight or inline code being typed on.
+        NoteMarkdown.decorate(&typing, kind: kind(of: paragraph).0)
         textView.typingAttributes = typing
     }
 
@@ -382,6 +393,7 @@ final class NoteTextCoordinator: NSObject {
     func shouldChange(in range: NSRange, replacement: String) -> Bool {
         // Undo and Redo put back text as it was: no rules on top.
         guard let textView, !isAdjusting, !isReplayingUndo else { return true }
+        typedMarkEnd = range.length == 0 && replacement.utf16.count == 1 && "*_~`=".contains(replacement) ? range.location + 1 : nil
         // Only a key that a rule may take over is recorded as a step of the editor's own (most keys are typing,
         // which the text view records itself).
         let paragraph = paragraphRange(at: range.location)
@@ -552,6 +564,7 @@ final class NoteTextCoordinator: NSObject {
                 return
             }
         }
+        formatTypedSpan()
         renumberIfNeeded()
         recolor(paragraphRange(at: textView.selectedRange.location))
         updateLinkSearch()
@@ -1015,7 +1028,9 @@ final class NoteTextCoordinator: NSObject {
         case .shift(let deeper):
             shift(deeper: deeper)
         case .toggleInline(let mark):
-            withStructuralUndo(mark == "**" ? String(localized: "Bold") : String(localized: "Italic")) { toggleInline(mark) }
+            withStructuralUndo(Self.markName(mark)) {
+                if mark == "**" || mark == "*" { toggleInline(mark) } else { toggleMark(mark) }
+            }
         case .moveLine(let up):
             moveLine(up: up)
             return
@@ -1162,6 +1177,167 @@ final class NoteTextCoordinator: NSObject {
         storage.endEditing()
         isAdjusting = false
         textView.selectedRange = range
+    }
+
+    /// The name of a mark's command (Undo's step, the Mac's Edit menu).
+    static func markName(_ mark: String) -> String {
+        switch mark {
+        case "**", "__": String(localized: "Bold")
+        case "*", "_": String(localized: "Italic")
+        case "~~": String(localized: "Strikethrough")
+        case "==": String(localized: "Highlight")
+        default: String(localized: "Code")
+        }
+    }
+
+    private static func markKey(_ mark: String) -> (key: NSAttributedString.Key, value: Any) {
+        switch mark {
+        case "~~": (.noteStrike, true)
+        case "==": (.noteHighlight, true)
+        default: (.noteCode, "`")
+        }
+    }
+
+    /// Struck through, highlighted or code: on the selection (taken off when all of it has it), off the span the
+    /// cursor is in, else on or off for what is typed next (at the end of a span: typing on without it). Never on
+    /// checkboxes, blocks or code lines; code never on a link to an entry (its Markdown would be code).
+    private func toggleMark(_ mark: String) {
+        guard let storage, let textView else { return }
+        let (key, value) = Self.markKey(mark)
+        var range = textView.selectedRange
+        range.location = min(range.location, storage.length)
+        range.length = min(range.length, storage.length - range.location)
+        let paragraph = paragraphRange(at: range.location)
+        if range.length == 0 {
+            let content = contentRange(of: paragraph)
+            let text = NSRange(location: textStart(of: paragraph), length: max(0, NSMaxRange(content) - textStart(of: paragraph)))
+            if range.location > text.location, range.location < NSMaxRange(text),
+               storage.attribute(key, at: range.location, effectiveRange: nil) != nil {
+                var span = NSRange()
+                if storage.attribute(key, at: range.location - 1, longestEffectiveRange: &span, in: text) != nil { range = span }
+            }
+            if range.length == 0 {
+                // Nothing to take it off: what is typed next.
+                let kind = kind(of: paragraph).0
+                guard kind != .code else { return }
+                var typing = textView.typingAttributes
+                typing[key] = typing[key] == nil ? value : nil
+                NoteMarkdown.decorate(&typing, kind: kind)
+                textView.typingAttributes = typing
+                typingOverride = (range.location, typing)
+                return
+            }
+        }
+        func applies(_ attributes: [NSAttributedString.Key: Any]) -> Bool {
+            if attributes[.attachment] != nil { return key != .noteCode && attributes[.noteEntryLink] != nil }
+            return true
+        }
+        // Each paragraph with its kind (a code line takes no marks).
+        var pieces: [(NSRange, NoteBlock.Kind)] = []
+        var location = range.location
+        repeat {
+            let paragraph = paragraphRange(at: location)
+            let kind = kind(of: paragraph).0
+            let start = max(range.location, textStart(of: paragraph))
+            let end = min(NSMaxRange(range), NSMaxRange(contentRange(of: paragraph)))
+            if kind != .code, !hasBlock(paragraph), end > start { pieces.append((NSRange(location: start, length: end - start), kind)) }
+            location = NSMaxRange(paragraph)
+        } while location < NSMaxRange(range) && location < storage.length
+        guard !pieces.isEmpty else { return }
+        var allOn = true
+        for (piece, _) in pieces {
+            storage.enumerateAttributes(in: piece, options: []) { attributes, _, stop in
+                if applies(attributes), attributes[key] == nil { allOn = false; stop.pointee = true }
+            }
+        }
+        isAdjusting = true
+        storage.beginEditing()
+        for (piece, kind) in pieces {
+            var runs: [NSRange] = []
+            storage.enumerateAttributes(in: piece, options: []) { attributes, run, _ in
+                if applies(attributes) { runs.append(run) }
+            }
+            for run in runs {
+                if allOn { storage.removeAttribute(key, range: run) } else { storage.addAttribute(key, value: value, range: run) }
+                storage.removeAttribute(.noteMarkOrder, range: run)
+                NoteMarkdown.decorate(storage, range: run, kind: kind)
+            }
+            NoteMarkdown.colorTags(in: storage, range: piece, kind: kind)
+        }
+        storage.endEditing()
+        isAdjusting = false
+        resetTypingAttributes()
+    }
+
+    // MARK: Formatting as it is typed
+
+    /// The key just typed closed a span (`**bold**`, `_it_`, `~~gone~~`, `==this==`, `` `code` ``): its marks are
+    /// hidden and it is formatted at once, as opening the note would show it. Only the paragraph is set again; the
+    /// cursor stays after the span, and what is typed next is without the span's format. One step of Undo of its
+    /// own: Undo brings back the marks as typed (and typing on does not format them again). Never in a code line,
+    /// a code span, an address or while a word is being composed (marked text).
+    func formatTypedSpan() {
+        guard let end = typedMarkEnd else { return }
+        typedMarkEnd = nil
+        guard let storage, let textView, textView.selectedRange == NSRange(location: end, length: 0), end <= storage.length else { return }
+        #if os(macOS)
+        if textView.hasMarkedText() { return }
+        #else
+        if textView.markedTextRange != nil { return }
+        #endif
+        let paragraph = paragraphRange(at: end)
+        let (kind, indent) = kind(of: paragraph)
+        guard kind != .code, !hasBlock(paragraph) else { return }
+        let start = textStart(of: paragraph)
+        let contentEnd = NSMaxRange(contentRange(of: paragraph))
+        guard end > start, end <= contentEnd, storage.attribute(.noteCode, at: end - 1, effectiveRange: nil) == nil else { return }
+        let line = NoteMarkdown.inlineMarkdown(storage, range: NSRange(location: start, length: contentEnd - start), kind: kind)
+        let before = NoteMarkdown.inlineMarkdown(storage, range: NSRange(location: start, length: end - start), kind: kind, closes: false)
+        guard line.hasPrefix(before) else { return }
+        let cursor = (before as NSString).length
+        let formats: Set<NoteInline.Kind> = [.strong, .emphasis, .strikethrough, .highlight, .code]
+        guard let span = NoteInline.spans(in: line).first(where: { formats.contains($0.kind) && $0.markers.last.map(NSMaxRange) == cursor }),
+              let pieces = NoteMarkdown.inlinePieces(line), NoteInline.markdown(pieces.map(\.run)) == line else { return }
+        let formatted = NSMutableAttributedString(attributedString: NoteMarkdown.inline(line, kind: kind))
+        let whole = NSRange(location: 0, length: formatted.length)
+        formatted.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent), range: whole)
+        NoteMarkdown.colorTags(in: formatted, range: whole, kind: kind)
+        let caret = start + NoteMarkdown.shownOffset(cursor, in: pieces)
+        // The key typed stays a step of its own: Undo takes back the format, not the key.
+        if let undo = textView.undoManager, undo.groupingLevel == 1, !undo.isUndoing, !undo.isRedoing {
+            undo.endUndoGrouping()
+            undo.beginUndoGrouping()
+        }
+        replaceAsUndoStep(NSRange(location: start, length: contentEnd - start), with: formatted,
+                          actionName: Self.markName(span.delimiter.hasPrefix("`") ? "`" : span.delimiter)) {
+            textView.selectedRange = NSRange(location: min(caret, storage.length), length: 0)
+            // Typed on, the text is without the format of the spans that end here (`***x***`: both); the marks
+            // around them stay.
+            var typing = caret > start ? storage.attributes(at: caret - 1, effectiveRange: nil) : textView.typingAttributes
+            typing[.attachment] = nil
+            typing[.noteEntryLink] = nil
+            typing[.noteMarkOrder] = nil
+            typing[.noteEmphasisOutside] = nil
+            let spanEnd = NSMaxRange(span.content)
+            var bold = (typing[.font] as? PlatformFont).map(NoteMarkdown.isBold) ?? false
+            var italic = (typing[.font] as? PlatformFont).map(NoteMarkdown.isItalic) ?? false
+            for ended in NoteInline.spans(in: line) where formats.contains(ended.kind) && NSMaxRange(ended.range) <= cursor
+                && NSMaxRange(ended.range) >= spanEnd {
+                switch ended.kind {
+                case .strong: typing[.noteStrongMark] = nil; bold = false
+                case .emphasis: typing[.noteEmphasisMark] = nil; italic = false
+                case .strikethrough: typing[.noteStrike] = nil
+                case .highlight: typing[.noteHighlight] = nil
+                default: typing[.noteCode] = nil
+                }
+            }
+            typing[.font] = NoteMarkdown.font(kind: kind, bold: bold, italic: italic)
+            typing[.foregroundColor] = NoteMarkdown.textColor(kind: kind)
+            NoteMarkdown.decorate(&typing, kind: kind)
+            textView.typingAttributes = typing
+            typingOverride = (caret, typing)
+        }
+        textView.didRestyle()
     }
 }
 

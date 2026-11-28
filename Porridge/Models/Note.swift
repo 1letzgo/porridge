@@ -305,7 +305,8 @@ enum NoteText {
         return result
     }
 
-    /// Non-empty lines with block marks (`# `, `- [ ] `, `1. `, `> `) and inline marks (`**`, `*`, `~~`, `` ` ``) removed.
+    /// Non-empty lines with block marks (`# `, `- [ ] `, `1. `, `> `) and inline marks (`**`, `*`, `__`, `_`, `~~`, `==`,
+    /// `` ` ``) removed.
     static func plainLines(_ text: String) -> [String] {
         text.split(separator: "\n", omittingEmptySubsequences: true).compactMap { raw in
             var line = String(raw)
@@ -321,7 +322,9 @@ enum NoteText {
             }
             // Links to entries read as their labels (the stored ones: a title never asks other entries for theirs).
             line = EntryLinks.plain(line)
-            for mark in ["**", "~~", "`", "*"] { line = line.replacingOccurrences(of: mark, with: "") }
+            // Bold, italic, struck through, highlighted and code without their marks, read as the editor reads them
+            // (`2 * 3` and `snake_case` stay).
+            line = NoteInline.plain(line)
             line = line.trimmingCharacters(in: .whitespaces)
             return line.isEmpty ? nil : line
         }

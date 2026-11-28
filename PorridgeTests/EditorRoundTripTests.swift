@@ -198,8 +198,8 @@ final class EditorRoundTripTests: XCTestCase {
         XCTAssertEqual(shown("a * b and *c*"), "a * b and c")
         XCTAssertEqual(traits("a * b and *c*", at: "c")?.italic, true)
         XCTAssertEqual(shown("**a** and * b"), "a and * b")
-        // Inside code nothing is a mark.
-        XCTAssertEqual(shown("`**x**` and **y**"), "`**x**` and y")
+        // Inside code nothing is a mark (the backticks are hidden too).
+        XCTAssertEqual(shown("`**x**` and **y**"), "**x** and y")
         XCTAssertEqual(traits("`**x**` and **y**", at: "x")?.bold, false)
         // Escapes are shown as typed and are no marks.
         XCTAssertEqual(shown("\\*not\\* *yes*"), "\\*not\\* yes")
@@ -235,6 +235,87 @@ final class EditorRoundTripTests: XCTestCase {
         assertRoundTrip("# **Bold** title")
         assertRoundTrip("## A __b__ and _c_")
         XCTAssertEqual(shown("# **Bold** title"), "Bold title")
+    }
+
+    // MARK: - Struck through, highlighted, code
+
+    private func attribute(_ key: NSAttributedString.Key, _ markdown: String, at text: String) -> Any? {
+        let attributed = NoteMarkdown.attributed(from: markdown)
+        let range = (attributed.string as NSString).range(of: text)
+        guard range.location != NSNotFound else { return nil }
+        return attributed.attribute(key, at: range.location, effectiveRange: nil)
+    }
+
+    func testStrikeHighlightAndCodeAreShownWithoutMarks() {
+        let line = "a ~~gone~~ b ==this== c `let x` d"
+        XCTAssertEqual(shown(line), "a gone b this c let x d")
+        XCTAssertEqual(attribute(.noteStrike, line, at: "gone") as? Bool, true)
+        XCTAssertEqual(attribute(.strikethroughStyle, line, at: "gone") as? Int, NSUnderlineStyle.single.rawValue)
+        XCTAssertEqual(attribute(.noteHighlight, line, at: "this") as? Bool, true)
+        XCTAssertNotNil(attribute(.backgroundColor, line, at: "this"))
+        XCTAssertEqual(attribute(.noteCode, line, at: "let x") as? String, "`")
+        XCTAssertNotNil(attribute(.backgroundColor, line, at: "let x"))
+        let code = attribute(.font, line, at: "let x") as? UIFont
+        XCTAssertTrue(code?.fontDescriptor.symbolicTraits.contains(.traitMonoSpace) == true, "code is monospaced")
+        XCTAssertNil(attribute(.backgroundColor, line, at: "d"))
+        XCTAssertNil(attribute(.noteStrike, line, at: "b"))
+        assertRoundTrip(line)
+        // Inside code: no other mark, no tag color.
+        let tag = "`#tag **x**` #real"
+        XCTAssertEqual(shown(tag), "#tag **x** #real")
+        XCTAssertNotEqual(attribute(.foregroundColor, tag, at: "#tag") as? UIColor, NoteMarkdown.tagColor)
+        XCTAssertEqual(attribute(.foregroundColor, tag, at: "#real") as? UIColor, NoteMarkdown.tagColor)
+        XCTAssertEqual(traits(tag, at: "x")?.bold, false)
+        assertRoundTrip(tag)
+        // Code in a heading, a list and a quote.
+        assertRoundTrip("# The `run()` call\n- ~~done~~ item\n> ==note== this")
+        XCTAssertEqual(shown("# The `run()` call"), "The run() call")
+    }
+
+    func testMarksNestLosslessly() {
+        for line in ["**~~x~~**", "~~**x**~~", "==*a*== and *==a==*", "**`code`** and `code` **b**", "~~a ==b== c~~",
+                     "_~~x~~_ and ~~_x_~~", "**a ~~b~~ c** ==d `e` f==", "***~~x~~***", "~~**a** b~~", "``a ` b`` and `c`"] {
+            assertRoundTrip(line)
+            XCTAssertFalse(shown(line).contains("~~") || shown(line).contains("=="), "\(line) has its marks hidden: \(shown(line))")
+        }
+        XCTAssertEqual(traits("**~~x~~**", at: "x")?.bold, true)
+        XCTAssertEqual(attribute(.noteStrike, "**~~x~~**", at: "x") as? Bool, true)
+        XCTAssertEqual(traits("**`code`**", at: "code")?.bold, true)
+        XCTAssertEqual(shown("``a ` b``"), "a ` b")
+    }
+
+    func testWhatIsNoStrikeHighlightOrCode() {
+        for line in ["~one~ tilde", "a == b and c==d", "a ~~ b", "H~2~O", "snake_case and ~~~x~~~", "`open code", "== x==",
+                     "url https://x.com/~~a~~ and www.x.de/==b==", "\\~~not\\~~", "````"] {
+            XCTAssertEqual(roundTrip(line), line)
+        }
+        XCTAssertEqual(shown("a == b and c==d"), "a == b and c==d")
+        XCTAssertEqual(shown("~one~ tilde"), "~one~ tilde")
+        XCTAssertEqual(shown("== x=="), "== x==")
+        XCTAssertEqual(shown("`open code"), "`open code")
+        XCTAssertEqual(shown("url https://x.com/~~a~~"), "url https://x.com/~~a~~")
+    }
+
+    func testWritingMarksFromRuns() {
+        typealias Run = NoteInline.StyledRun
+        // Code is innermost: bold on part of a code span closes and opens it again.
+        XCTAssertEqual(NoteInline.markdown([Run(text: "a", bold: true, code: "`"), Run(text: "b", code: "`")]), "**`a`**`b`")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "a", code: "`"), Run(text: "b", bold: true, code: "`")]), "`a`**`b`**")
+        // A code span holding a backtick gets more of them.
+        XCTAssertEqual(NoteInline.markdown([Run(text: "a`b", code: "`")]), "``a`b``")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "x ", strike: true), Run(text: "y", strike: true, highlight: true)]), "~~x ==y==~~")
+        // The order read decides where two begin together.
+        XCTAssertEqual(NoteInline.markdown([Run(text: "x", bold: true, strike: true, order: [.strike, .strong])]), "~~**x**~~")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "x", bold: true, strike: true)]), "**~~x~~**")
+        // Cut off at the cursor: open marks stay open.
+        XCTAssertEqual(NoteInline.markdown([Run(text: "a "), Run(text: "co", code: "`")], closes: false), "a `co")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "a "), Run(text: "hi", highlight: true)], closes: false), "a ==hi")
+    }
+
+    func testPreviewLinesHaveNoMarks() {
+        XCTAssertEqual(NoteText.plainLines("# **Big** ~~old~~ ==new== `code` _it_ __b__\n2 * 3 * 4 and snake_case"),
+                       ["Big old new code it b", "2 * 3 * 4 and snake_case"])
+        XCTAssertEqual(NoteInline.plain("a == b"), "a == b")
     }
 
     // MARK: - Tokenizer
@@ -297,7 +378,7 @@ final class EditorRoundTripTests: XCTestCase {
 
     func testCopiedHTMLReadsMarksLikeTheEditor() {
         XCTAssertEqual(RichCopy.inlineHTML("__a__ _b_ 2 * 3 * 4"), "<strong>a</strong> <em>b</em> 2 * 3 * 4")
-        XCTAssertEqual(RichCopy.inlineHTML("`**x**` ~~y~~"), "<code>**x**</code> <del>y</del>")
+        XCTAssertEqual(RichCopy.inlineHTML("`**x**` ~~y~~ ==z=="), "<code>**x**</code> <s>y</s> <mark>z</mark>")
         XCTAssertEqual(RichCopy.inlineHTML("\\*no\\* [a *b*](https://x.y)"), "*no* <a href=\"https://x.y\">a <em>b</em></a>")
         XCTAssertEqual(RichCopy.inlineHTML("snake_case <b>"), "snake_case &lt;b&gt;")
     }

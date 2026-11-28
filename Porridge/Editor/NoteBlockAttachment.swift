@@ -265,11 +265,13 @@ struct TableLayout {
         let base = PlatformFont.preferredFont(forTextStyle: .callout)
         let result = NSMutableAttributedString(attributedString: NoteMarkdown.inline(EntryLinks.shownText(MarkdownTable.displayText(text)), kind: .paragraph))
         let whole = NSRange(location: 0, length: result.length)
-        result.enumerateAttribute(.font, in: whole, options: []) { value, range, _ in
-            let font = value as? PlatformFont
+        result.enumerateAttributes(in: whole, options: []) { attributes, range, _ in
+            let font = attributes[.font] as? PlatformFont
             let isBold = bold || (font.map(NoteMarkdown.isBold) ?? false)
             let isItalic = font.map(NoteMarkdown.isItalic) ?? false
-            result.addAttribute(.font, value: NoteMarkdown.withTraits(base, bold: isBold, italic: isItalic), range: range)
+            // Inline code stays monospaced.
+            let face = attributes[.noteCode] != nil ? PlatformFont.monospacedSystemFont(ofSize: base.pointSize * 0.94, weight: .regular) : base
+            result.addAttribute(.font, value: NoteMarkdown.withTraits(face, bold: isBold, italic: isItalic), range: range)
         }
         let style = NSMutableParagraphStyle()
         switch alignment {
