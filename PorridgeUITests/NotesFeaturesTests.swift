@@ -56,6 +56,21 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertEqual(bullets(), 2, "Redo did not bring the item back: \(editor.value ?? "")")
     }
 
+    /// `- [ ] ` and `1. [ ] ` typed with the keyboard make checklist items (their box, not "[ ]" as text), as the
+    /// Checklist button does.
+    func testABoxTypedAfterAListMarkIsAChecklist() throws {
+        let app = launchApp()
+        app.newNote()
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "- [ ] box\n")
+        typeInBody(app, "\n1. [x] done")
+        let value = editor.value as? String ?? ""
+        XCTAssertFalse(value.contains("[ ]") || value.contains("[x]"), "the box stayed text: \(value.debugDescription)")
+        XCTAssertTrue(value.contains("box") && value.contains("done") && value.filter { $0 == "\u{FFFC}" }.count >= 2, value.debugDescription)
+    }
+
     /// "~~x~~" is struck through as its last "~" is typed (the marks go); the "Aa" menu has Strikethrough, Highlight
     /// and Code, and Code puts what is typed next in a code span.
     func testMarksFormatAsTheyAreTyped() throws {
