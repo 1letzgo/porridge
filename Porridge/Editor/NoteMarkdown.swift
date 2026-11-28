@@ -420,6 +420,20 @@ enum NoteMarkdown {
         return result
     }
 
+    /// Whether opening a note of `markdown` reads its last line as a line of an indented code block (`rawBlockLines`):
+    /// the editor asks for a line being typed, with the note's Markdown up to it (what follows cannot change it).
+    static func lastLineIsIndentedCode(_ markdown: String) -> Bool {
+        let segments = NoteRichText.scan(markdown)
+        guard let last = segments.indices.last, case .line(_, false) = segments[last] else { return false }
+        let math = mathBlockLines(segments)
+        guard !math.contains(last) else { return false }
+        let blocks: [NoteBlock?] = segments.enumerated().map { index, segment in
+            guard case .line(let line, let code) = segment else { return nil }
+            return code || math.contains(index) ? NoteBlock(kind: .code, text: line) : NoteBlock.parse(line: line)
+        }
+        return rawBlockLines(segments, blocks: blocks, math: math)[last] == "indented"
+    }
+
     /// A line of a list item without a mark: its item's level and its whitespace as written (hidden in the editor).
     typealias Continuation = (level: Int, space: String)
 
@@ -822,6 +836,19 @@ enum NoteMarkdown {
             break
         }
         return shown
+    }
+
+    /// How many picture symbols `inline` puts in front of images with a web address that start before `offset` of the
+    /// line's Markdown (they are shown characters no piece counts).
+    static func imageSymbols(before offset: Int, in pieces: [InlinePiece]) -> Int {
+        var count = 0
+        var previous: String?
+        for piece in pieces {
+            guard piece.start < offset else { break }
+            if let link = piece.run.link, link.image, link.id != previous { count += 1 }
+            previous = piece.run.link?.id
+        }
+        return count
     }
 
     /// The line as runs of the same traits (a `[text](url)` link's text is runs with its `NoteInline.LinkMark`, the

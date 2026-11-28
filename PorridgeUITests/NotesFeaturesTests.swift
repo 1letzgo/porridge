@@ -67,6 +67,9 @@ final class NotesFeaturesTests: XCTestCase {
         typeInBody(app, "Plan ~~old~~ new")
         XCTAssertEqual(editor.value as? String, "Plan old new", "the marks stayed")
         app.buttons["Format"].tap()
+        _ = app.buttons["Bold"].waitForExistence(timeout: 3)
+        usleep(600_000)
+        Self.shoot("format-menu")
         // The marks are two rows of the menu (Bold, Italic, Underline; Strikethrough, Highlight, Code); should the menu
         // still be taller than the screen, an item further down is scrolled to.
         func reveal(_ title: String) -> XCUIElement {
@@ -86,6 +89,23 @@ final class NotesFeaturesTests: XCTestCase {
         code.tap()
         typeInBody(app, " x")
         XCTAssertEqual(editor.value as? String, "Plan old new x")
+    }
+
+    /// Typed with the keyboard, an entity shows its character at its ";", a line indented by four spaces after an empty
+    /// line is code at its first letter (Return keeps its spaces), a web image its symbol at its ")": as when opened.
+    func testEntityIndentedCodeAndImageAsTyped() throws {
+        let app = launchApp()
+        app.newNote()
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "Fish &amp; chips\n\n")
+        typeInBody(app, "    let a\nb")
+        XCTAssertEqual(editor.value as? String, "Fish & chips\n\n    let a\n    b", "no entity or no code line as typed")
+        typeInBody(app, "\n\nLook ![cat](https://x.y/c.png)")
+        let value = editor.value as? String ?? ""
+        XCTAssertTrue(value.hasSuffix("cat") && !value.contains("]("), "the image stayed Markdown: \(value)")
+        Self.shoot("typed-formats")
     }
 
     /// "```" and Return open a code block with its closing fence, the cursor inside; the "Aa" menu's More Headings has

@@ -281,6 +281,8 @@ struct NoteDetailView: View {
             // A box ticked in the editor, a subtask added: the to-do follows.
             Todos.follow(note, from: old)
             saveIfFilled()
+            // A box ticked in the editor is stored at once (typing waits for the system's own saving).
+            if editor.takeSaveRequest(), note.modelContext != nil { try? context.save() }
         }
         .onChange(of: note.title) {
             note.updatedAt = Date()

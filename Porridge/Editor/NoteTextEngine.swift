@@ -438,6 +438,9 @@ final class NoteTextCoordinator: NSObject {
             if typing[.paragraphStyle] == nil {
                 typing = NoteMarkdown.inlineAttributes(kind: .paragraph, bold: false, italic: false)
                 typing[.paragraphStyle] = NoteMarkdown.paragraphStyle(kind: .paragraph, indent: 0)
+            } else if typing[.font] == nil {
+                // An empty last line after a loaded text has only the newline's paragraph attributes: the kind's font.
+                typing.merge(NoteMarkdown.inlineAttributes(kind: kind(of: paragraph).0, bold: false, italic: false)) { own, _ in own }
             }
         }
         typing[.attachment] = nil
@@ -481,7 +484,11 @@ final class NoteTextCoordinator: NSObject {
     func shouldChange(in range: NSRange, replacement: String) -> Bool {
         // Undo and Redo put back text as it was: no rules on top.
         guard let textView, !isAdjusting, !isReplayingUndo else { return true }
-        typedMarkEnd = range.length == 0 && replacement.utf16.count == 1 && "*_~`=)>".contains(replacement) ? range.location + 1 : nil
+        // A mark that may close a span (`]` a reference link, `;` an entity, any punctuation after a backslash an escape).
+        let afterBackslash = range.location > 0 && range.location <= string.length && string.character(at: range.location - 1) == 0x5C
+        typedMarkEnd = range.length == 0 && replacement.utf16.count == 1
+            && ("*_~`=)>;]".contains(replacement) || (afterBackslash && "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~".contains(replacement)))
+            ? range.location + 1 : nil
         // Only a key that a rule may take over is recorded as a step of the editor's own (most keys are typing,
         // which the text view records itself).
         let paragraph = paragraphRange(at: range.location)
@@ -590,7 +597,9 @@ final class NoteTextCoordinator: NSObject {
                 if let callout = own[.noteCalloutKind] { quote[.noteCalloutKind] = callout }
                 isAdjusting = true
                 storage.replaceCharacters(in: range, with: NSAttributedString(string: "\n", attributes: quote))
-                if own[.noteCallout] != nil {
+                if let header = own[.noteCallout] {
+                    // The newline ends the callout's first line: it is that line's, as when the note is opened.
+                    storage.addAttribute(.noteCallout, value: header, range: NSRange(location: range.location, length: 1))
                     // The new line is no callout's first line: no mark, its text not bold by the title's look.
                     let line = paragraphRange(at: range.location + 1)
                     storage.removeAttribute(.noteCallout, range: line)
@@ -692,6 +701,20 @@ final class NoteTextCoordinator: NSObject {
             return false
         }
 
+        // A space right after a callout's icon, its title still empty, belongs to its mark (`[!note] Title`), as opening the
+        // note reads it: the title is shown without it.
+        if replacement == " ", range.length == 0, kind == .quote, range.location == start, textLength == 0, paragraph.length > 0,
+           let raw = storage.attribute(.noteCallout, at: paragraph.location, effectiveRange: nil) as? String, !raw.hasSuffix(" "), !raw.hasSuffix("\t") {
+            withStructuralUndo(String(localized: "Typing")) {
+                isAdjusting = true
+                storage.addAttribute(.noteCallout, value: raw + " ", range: paragraph)
+                isAdjusting = false
+            }
+            resetTypingAttributes()
+            commit()
+            return false
+        }
+
         // Nothing is typed into a marker.
         if range.location < start, range.length == 0, !replacement.isEmpty {
             isAdjusting = true
@@ -738,7 +761,11 @@ final class NoteTextCoordinator: NSObject {
                 return
             }
         }
-        formatTypedSpan()
+        if formatTypedCallout() || formatTypedIndentedCode() {
+            typedMarkEnd = nil
+        } else {
+            formatTypedSpan()
+        }
         renumberIfNeeded()
         recolor(paragraphRange(at: textView.selectedRange.location))
         updateLinkSearch()
@@ -855,7 +882,9 @@ final class NoteTextCoordinator: NSObject {
             withStructuralUndo(checked ? String(localized: "Uncheck Item") : String(localized: "Check Item")) {
                 restyle(paragraph, kind: .checklist(checked: !checked), indent: indent)
             }
-            commit()
+            // A tick is no typing that goes on: it reaches the note now and is stored right away.
+            controller.requestSave()
+            flush()
             return true
         }
         return false
@@ -1729,6 +1758,9 @@ final class NoteTextCoordinator: NSObject {
         case .lowered: String(localized: "Subscript")
         case .raised: String(localized: "Superscript")
         case .keyboard: String(localized: "Key")
+        case .image: String(localized: "Insert Image")
+        case .entity: String(localized: "Character")
+        case .escape: String(localized: "Escape")
         default: String(localized: "Add Link")
         }
     }
@@ -1815,6 +1847,22 @@ final class NoteTextCoordinator: NSObject {
 
     // MARK: Formatting as it is typed
 
+    /// The reference definitions of the note as shown (`[label]: url` lines, shown as typed; not in code), as opening
+    /// it reads them (`NoteMarkdown.attributed`). Only lines with "]:" are read: a key in a long note stays quick.
+    func shownReferenceDefinitions() -> [String: String] {
+        let text = string
+        guard let storage, text.range(of: "]:").location != NSNotFound else { return [:] }
+        var lines: [String] = []
+        text.enumerateSubstrings(in: NSRange(location: 0, length: text.length), options: [.byParagraphs, .substringNotRequired]) { _, range, _, _ in
+            guard range.length > 3, text.range(of: "]:", options: [], range: range).location != NSNotFound else { return }
+            let paragraph = self.paragraphRange(at: range.location)
+            let kind = self.kind(of: paragraph).0
+            guard kind == .paragraph else { return }
+            lines.append(NoteMarkdown.inlineMarkdown(storage, range: range, kind: kind))
+        }
+        return NoteInline.referenceDefinitions(in: lines)
+    }
+
     /// The key just typed closed a span (`**bold**`, `_it_`, `~~gone~~`, `==this==`, `` `code` ``, `[text](url)`): its marks are
     /// hidden and it is formatted at once, as opening the note would show it. Only the paragraph is set again; the
     /// cursor stays after the span, and what is typed next is without the span's format. One step of Undo of its
@@ -1841,15 +1889,30 @@ final class NoteTextCoordinator: NSObject {
         let cursor = (before as NSString).length
         let formats: Set<NoteInline.Kind> = [.strong, .emphasis, .strikethrough, .highlight, .code, .link, .entryLink,
                                              .underline, .lowered, .raised, .keyboard]
-        guard let span = NoteInline.spans(in: line).first(where: { formats.contains($0.kind) && $0.markers.last.map(NSMaxRange) == cursor }),
-              let pieces = NoteMarkdown.inlinePieces(line), NoteInline.markdown(pieces.map(\.run)) == line else { return }
-        let formatted = NSMutableAttributedString(attributedString: NoteMarkdown.inline(line, kind: kind))
+        // Shown as their character, picture or text without their marks, but closed by their last character: an entity
+        // (`&amp;`), an escape (`\*`), an image with a web address (`![alt](https://…)`).
+        let wholeSpans: Set<NoteInline.Kind> = [.entity, .escape, .image]
+        // The note's reference definitions: `[text][label]` is a link as opening the note shows it (and stays one when
+        // another span of its line is formatted).
+        let definitions = line.contains("[") ? shownReferenceDefinitions() : [:]
+        let read = NoteInline.$referenceDefinitions.withValue(definitions) { () -> (NoteInline.Span, [NoteMarkdown.InlinePiece], NSAttributedString)? in
+            guard let span = NoteInline.spans(in: line).first(where: {
+                (formats.contains($0.kind) && $0.markers.last.map(NSMaxRange) == cursor) || (wholeSpans.contains($0.kind) && NSMaxRange($0.range) == cursor)
+            }), let pieces = NoteMarkdown.inlinePieces(line), NoteInline.markdown(pieces.map(\.run)) == line else { return nil }
+            return (span, pieces, NoteMarkdown.inline(line, kind: kind))
+        }
+        guard let (span, pieces, shown) = read else { return }
+        let lineSpans = NoteInline.$referenceDefinitions.withValue(definitions) { NoteInline.spans(in: line) }
+        // Nothing to show otherwise (an image of a file name, an unknown entity): no step of Undo.
+        if wholeSpans.contains(span.kind), shown.string == string.substring(with: NSRange(location: start, length: contentEnd - start)) { return }
+        let formatted = NSMutableAttributedString(attributedString: shown)
         let whole = NSRange(location: 0, length: formatted.length)
         formatted.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent), range: whole)
         // The paragraph's own (its mark as written, a line of a list item, a Setext heading, a callout) stay.
         formatted.addAttributes(NoteMarkdown.paragraphLevel(storage.attributes(at: start, effectiveRange: nil)), range: whole)
         NoteMarkdown.colorTags(in: formatted, range: whole, kind: kind)
-        let caret = start + NoteMarkdown.shownOffset(cursor, in: pieces)
+        // The picture symbols in front of images count as shown characters too.
+        let caret = start + NoteMarkdown.shownOffset(cursor, in: pieces) + NoteMarkdown.imageSymbols(before: cursor, in: pieces)
         // The key typed stays a step of its own: Undo takes back the format, not the key.
         if let undo = textView.undoManager, undo.groupingLevel == 1, !undo.isUndoing, !undo.isRedoing {
             undo.endUndoGrouping()
@@ -1865,10 +1928,12 @@ final class NoteTextCoordinator: NSObject {
             typing[.noteMarkOrder] = nil
             typing[.noteEmphasisOutside] = nil
             typing[.noteEscape] = nil
+            typing[.noteEntity] = nil
+            typing[.noteImageSymbol] = nil
             let spanEnd = NSMaxRange(span.content)
             var bold = (typing[.font] as? PlatformFont).map(NoteMarkdown.isBold) ?? false
             var italic = (typing[.font] as? PlatformFont).map(NoteMarkdown.isItalic) ?? false
-            for ended in NoteInline.spans(in: line) where formats.contains(ended.kind) && NSMaxRange(ended.range) <= cursor
+            for ended in lineSpans where formats.union(wholeSpans).contains(ended.kind) && NSMaxRange(ended.range) <= cursor
                 && NSMaxRange(ended.range) >= spanEnd {
                 switch ended.kind {
                 case .strong: typing[.noteStrongMark] = nil; bold = false
@@ -1879,7 +1944,8 @@ final class NoteTextCoordinator: NSObject {
                 case .lowered: typing[.noteSubscript] = nil
                 case .raised: typing[.noteSuperscript] = nil
                 case .keyboard: typing[.noteKeyboard] = nil
-                case .link, .entryLink:
+                case .entity, .escape: break
+                case .link, .entryLink, .image:
                     typing[.noteLink] = nil
                     typing[.noteLinkURL] = nil
                     typing[.underlineStyle] = nil
@@ -1893,6 +1959,114 @@ final class NoteTextCoordinator: NSObject {
             typingOverride = (caret, typing)
         }
         textView.didRestyle()
+    }
+
+    /// The key just typed stays a step of Undo of its own, apart from the format it causes (one group per key).
+    private func separateTypedKey() {
+        if let undo = textView?.undoManager, undo.groupingLevel == 1, !undo.isUndoing, !undo.isRedoing {
+            undo.endUndoGrouping()
+            undo.beginUndoGrouping()
+        }
+    }
+
+    private var isComposing: Bool {
+        guard let textView else { return false }
+        #if os(macOS)
+        return textView.hasMarkedText()
+        #else
+        return textView.markedTextRange != nil
+        #endif
+    }
+
+    /// The first character typed after four columns of whitespace (or a tab) on a plain line that opening the note reads
+    /// as indented code (after an empty line, a heading, a block, code or the note's start; outside list items and
+    /// footnotes: `NoteMarkdown.rawBlockLines`): the line becomes a code line at once, as opening shows it, and Return
+    /// on it keeps its whitespace. One step of Undo of its own ("Insert Code Block"): Undo brings back the plain line
+    /// (typing on does not make it code again). The Markdown stays as typed.
+    func formatTypedIndentedCode() -> Bool {
+        guard let storage, let textView, textView.selectedRange.length == 0, !isComposing else { return false }
+        let location = textView.selectedRange.location
+        let paragraph = paragraphRange(at: location)
+        guard paragraph.length > 0, kind(of: paragraph).0 == .paragraph, continuation(of: paragraph) == nil, textStart(of: paragraph) == paragraph.location,
+              storage.attribute(.noteCodeKind, at: paragraph.location, effectiveRange: nil) == nil else { return false }
+        let content = contentRange(of: paragraph)
+        guard location >= content.location + 2, location <= NSMaxRange(content) else { return false }
+        // Quick for every other key: the line starts with whitespace and the character before the one typed is some.
+        let first = string.character(at: content.location), previous = string.character(at: location - 2)
+        guard first == 0x20 || first == 0x09, previous == 0x20 || previous == 0x09 else { return false }
+        let typed = string.substring(with: NSRange(location: content.location, length: location - content.location))
+        guard let last = typed.last, last != " ", last != "\t", typed.dropLast().allSatisfy({ $0 == " " || $0 == "\t" }),
+              NoteMarkdown.leadingColumns(typed) >= 4, let line = plainLine(paragraph) else { return false }
+        // Read as opening the note reads it, with the note up to this line (only for this one key: a long note's
+        // Markdown is made once, as when it is written).
+        let above = paragraph.location > 0
+            ? NoteMarkdown.markdown(from: storage.attributedSubstring(from: NSRange(location: 0, length: paragraph.location))) : ""
+        let prefix = above.isEmpty || above.hasSuffix("\n") ? above : above + "\n"
+        guard NoteMarkdown.lastLineIsIndentedCode(prefix + line) else { return false }
+        let piece = NSMutableAttributedString(attributedString: NoteMarkdown.attributed(from: line))
+        guard piece.string == line, piece.length > 0,
+              piece.attribute(.noteCodeKind, at: 0, effectiveRange: nil) as? String == "indented" else { return false }
+        if paragraph.length > content.length {
+            piece.append(NSAttributedString(string: "\n", attributes: piece.attributes(at: piece.length - 1, effectiveRange: nil)))
+        }
+        separateTypedKey()
+        typingOverride = nil
+        replaceAsUndoStep(paragraph, with: piece, actionName: String(localized: "Insert Code Block")) {
+            textView.selectedRange = NSRange(location: location, length: 0)
+            resetTypingAttributes()
+        }
+        textView.didRestyle()
+        #if !os(macOS)
+        updateCorrection()
+        #endif
+        return true
+    }
+
+    /// `]` closing `[!kind]` at the start of a quote's first line: the quote is a callout at once, as opening the note shows
+    /// it (its icon in place of the mark, every line of the quote in the callout's color), the cursor after the icon for
+    /// its title. One step of Undo of its own ("Insert Callout"); the Markdown stays as typed.
+    func formatTypedCallout() -> Bool {
+        guard let end = typedMarkEnd, let storage, let textView, !isComposing, textView.selectedRange == NSRange(location: end, length: 0),
+              end > 0, end <= storage.length, string.character(at: end - 1) == 0x5D else { return false }
+        let paragraph = paragraphRange(at: end)
+        guard paragraph.length > 0, kind(of: paragraph).0 == .quote,
+              storage.attribute(.noteCallout, at: paragraph.location, effectiveRange: nil) == nil else { return false }
+        // Only a quote's first line is a callout's.
+        if paragraph.location > 0, kind(of: paragraphRange(at: paragraph.location - 1)).0 == .quote { return false }
+        let start = textStart(of: paragraph)
+        let content = contentRange(of: paragraph)
+        guard end > start, !hasBlock(paragraph) else { return false }
+        let mark = string.substring(with: NSRange(location: start, length: end - start))
+        guard let header = NoteMarkdown.calloutHeader(mark), header.raw == mark, header.title.isEmpty else { return false }
+        let text = NoteMarkdown.inlineMarkdown(storage, range: NSRange(location: start, length: NSMaxRange(content) - start), kind: .quote)
+        guard text.hasPrefix(mark) else { return false }
+        let piece = NSMutableAttributedString(attributedString: NoteMarkdown.attributed(from: "> " + text))
+        guard piece.length > 0, piece.attribute(.noteCallout, at: 0, effectiveRange: nil) != nil else { return false }
+        separateTypedKey()
+        typingOverride = nil
+        withStructuralUndo(String(localized: "Insert Callout")) {
+            isAdjusting = true
+            storage.beginEditing()
+            if paragraph.length > content.length {
+                piece.append(NSAttributedString(string: "\n", attributes: piece.attributes(at: 0, effectiveRange: nil).filter { $0.key != .attachment }))
+            }
+            storage.replaceCharacters(in: paragraph, with: piece)
+            // The quote's further lines are the callout's.
+            var next = paragraph.location + piece.length
+            while next < storage.length {
+                let line = paragraphRange(at: next)
+                guard kind(of: line).0 == .quote else { break }
+                storage.addAttribute(.noteCalloutKind, value: header.kind, range: line)
+                NoteMarkdown.colorTags(in: storage, range: contentRange(of: line), kind: .quote)
+                next = NSMaxRange(line)
+            }
+            storage.endEditing()
+            isAdjusting = false
+            textView.selectedRange = NSRange(location: paragraph.location + 1, length: 0)
+            resetTypingAttributes()
+        }
+        textView.didRestyle()
+        return true
     }
 }
 

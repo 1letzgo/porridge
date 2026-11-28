@@ -900,6 +900,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         // A box ticked in the editor, a subtask added: the to-do follows.
         TodoBridge.follow(note, from: old)
         saveIfFilled()
+        // A box ticked in the editor is stored at once (typing waits for the system's own saving).
+        if editor?.controller.takeSaveRequest() == true, note.modelContext != nil { library.save() }
         taskBar.schedule(for: note)
     }
 

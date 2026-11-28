@@ -135,21 +135,11 @@ private struct NoteFormatButtons {
                 }
                 Divider()
             }
-            Button("Title") { controller.perform(.setKind(.heading(1))) }
-            Button("Heading") { controller.perform(.setKind(.heading(2))) }
-            Button("Subheading") { controller.perform(.setKind(.heading(3))) }
-            // `####` to `######`, kept out of the way.
-            Menu("More Headings") {
-                Button("Heading 4") { controller.perform(.setKind(.heading(4))) }
-                Button("Heading 5") { controller.perform(.setKind(.heading(5))) }
-                Button("Heading 6") { controller.perform(.setKind(.heading(6))) }
-            }
-            Button("Body") { controller.perform(.setKind(.paragraph)) }
-            Divider()
             // The shortcuts (⌘B, ⇧⌘X, ⌥⌘1 …) are the text view's own (`NoteKeyCommands`): they work with a keyboard
             // whether this bar shows or not.
-            // Two rows of three (the menu stays shorter than a phone's screen, Code included): Underline writes `<u>…</u>`,
-            // Markdown has none of its own.
+            // Two rows of three, first: the menu opens upward from the bar over the keyboard with its first items next
+            // to "Aa", and is taller than the room above an iPhone's keyboard; next to "Aa" both rows are whole (the
+            // headings further up scroll). Underline writes `<u>…</u>`, Markdown has none of its own.
             ControlGroup {
                 Button { controller.perform(.toggleInline("**")) } label: { Label("Bold", systemImage: "bold") }
                 Button { controller.perform(.toggleInline("*")) } label: { Label("Italic", systemImage: "italic") }
@@ -160,6 +150,17 @@ private struct NoteFormatButtons {
                 Button { controller.perform(.toggleInline("==")) } label: { Label("Highlight", systemImage: "highlighter") }
                 Button { controller.perform(.toggleInline("`")) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
             }
+            Divider()
+            Button("Title") { controller.perform(.setKind(.heading(1))) }
+            Button("Heading") { controller.perform(.setKind(.heading(2))) }
+            Button("Subheading") { controller.perform(.setKind(.heading(3))) }
+            // `####` to `######`, kept out of the way.
+            Menu("More Headings") {
+                Button("Heading 4") { controller.perform(.setKind(.heading(4))) }
+                Button("Heading 5") { controller.perform(.setKind(.heading(5))) }
+                Button("Heading 6") { controller.perform(.setKind(.heading(6))) }
+            }
+            Button("Body") { controller.perform(.setKind(.paragraph)) }
             Divider()
             Button { controller.perform(.setKind(.bullet)) } label: { Label("Bulleted List", systemImage: "list.bullet") }
             Button { controller.perform(.setKind(.numbered)) } label: { Label("Numbered List", systemImage: "list.number") }
@@ -181,6 +182,24 @@ private struct NoteFormatButtons {
     /// Heading, checklist, table, image, divider, quote, code: one tap puts it at the cursor.
     var insertMenu: some View {
         Menu {
+            // A link on the selection (or a new one at the cursor); in a link: edit, open, copy or remove it. First: the
+            // menu opens upward from the bar with its first items next to "+", and is taller than the room above an
+            // iPhone's keyboard.
+            let link = controller.cursorLink
+            Button { controller.beginLink() } label: {
+                Label(link?.isOwn == true ? "Edit Link…" : "Add Link…", systemImage: "link.badge.plus")
+            }
+            .accessibilityIdentifier("EditorAddLink")
+            if link != nil {
+                Button { controller.openLink() } label: { Label("Open Link", systemImage: "safari") }
+                Button { controller.copyLink() } label: { Label("Copy Link", systemImage: "doc.on.doc") }
+            }
+            if link?.isOwn == true {
+                Button(role: .destructive) { controller.removeLink() } label: { Label("Remove Link", systemImage: "xmark.circle") }
+            }
+            // "[[" at the cursor: the entries to link come up above the keyboard.
+            Button { controller.beginEntryLink() } label: { Label("Link to Entry [[", systemImage: "link") }
+            Divider()
             let images = controller.canInsertImages
             ForEach(NoteInsertItem.allCases.filter { images || !$0.isImage }) { item in
                 if item == .callout {
@@ -196,22 +215,6 @@ private struct NoteFormatButtons {
                     Button { controller.insert(item) } label: { Label(item.title, systemImage: item.systemImage) }
                 }
             }
-            Divider()
-            // A link on the selection (or a new one at the cursor); in a link: edit, open, copy or remove it.
-            let link = controller.cursorLink
-            Button { controller.beginLink() } label: {
-                Label(link?.isOwn == true ? "Edit Link…" : "Add Link…", systemImage: "link.badge.plus")
-            }
-            .accessibilityIdentifier("EditorAddLink")
-            if link != nil {
-                Button { controller.openLink() } label: { Label("Open Link", systemImage: "safari") }
-                Button { controller.copyLink() } label: { Label("Copy Link", systemImage: "doc.on.doc") }
-            }
-            if link?.isOwn == true {
-                Button(role: .destructive) { controller.removeLink() } label: { Label("Remove Link", systemImage: "xmark.circle") }
-            }
-            // "[[" at the cursor: the entries to link come up above the keyboard.
-            Button { controller.beginEntryLink() } label: { Label("Link to Entry [[", systemImage: "link") }
             // A note template's text at the cursor.
             let templates = NoteTemplateStore.shared.templates
             if !templates.isEmpty {

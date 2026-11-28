@@ -46,6 +46,19 @@ final class NoteEditorController {
         return text
     }
 
+    /// A box was ticked or unticked: the text was handed to the note at once (not after the pause typing waits for),
+    /// and the note's screen stores it right away when it hears of it (`takeSaveRequest`), so the tick is kept even
+    /// when the app is ended moments later.
+    @ObservationIgnored private var wantsSave = false
+
+    func requestSave() { wantsSave = true }
+
+    /// Whether the editor asked for the note to be stored now (once per request).
+    func takeSaveRequest() -> Bool {
+        defer { wantsSave = false }
+        return wantsSave
+    }
+
     /// The note's title, for `{{title}}` in a template inserted into it.
     @ObservationIgnored var noteTitle: (() -> String)?
 

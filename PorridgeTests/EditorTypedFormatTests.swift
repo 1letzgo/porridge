@@ -1,0 +1,291 @@
+import UIKit
+import XCTest
+@testable import Porridge
+
+/// What is typed shows at once as opening the note shows it (owner check of 2026-11-28): an indented code line, an
+/// entity, an image with a web address, an escape, a reference link, a callout; each a step of Undo of its own, the
+/// Markdown exactly as typed. A ticked box reaches the note at once and asks to be stored.
+@MainActor
+final class EditorTypedFormatTests: XCTestCase {
+    private var window: UIWindow!
+    private var stored = ""
+    private var writes = 0
+    private var textView: NotePlatformTextView!
+    private var coordinator: NoteTextCoordinator!
+    private var controller: NoteEditorController!
+    private var undo: UndoManager!
+
+    private func makeEditor(_ markdown: String) throws {
+        coordinator?.stopObserving()
+        undo?.removeAllActions()
+        undo?.groupsByEvent = true
+        stored = markdown
+        writes = 0
+        controller = NoteEditorController()
+        coordinator = NoteTextCoordinator(text: NoteTextBinding(get: { [unowned self] in stored },
+                                                                set: { [unowned self] in stored = $0; writes += 1 }), controller: controller)
+        window = UIWindow(frame: CGRect(x: 0, y: 0, width: 360, height: 800))
+        textView = NotePlatformTextView(usingTextLayoutManager: true)
+        textView.frame = window.bounds
+        textView.coordinator = coordinator
+        textView.delegate = coordinator
+        window.addSubview(textView)
+        coordinator.textView = textView
+        coordinator.load(markdown)
+        controller.bind(coordinator)
+        coordinator.observeAppEnd()
+        textView.isEditable = true
+        window.makeKeyAndVisible()
+        textView.becomeFirstResponder()
+        undo = try XCTUnwrap(textView.undoManager)
+        undo.removeAllActions()
+        undo.groupsByEvent = false
+    }
+
+    override func tearDown() {
+        coordinator?.stopObserving()
+        undo?.removeAllActions()
+        undo?.groupsByEvent = true
+        window = nil
+        super.tearDown()
+    }
+
+    private func step(_ action: () -> Void) {
+        undo.beginUndoGrouping()
+        action()
+        undo.endUndoGrouping()
+    }
+
+    private func type(_ text: String) {
+        for character in text { step { key(String(character)) } }
+    }
+
+    private func key(_ text: String) {
+        if coordinator.textView(textView, shouldChangeTextIn: textView.selectedRange, replacementText: text) {
+            textView.insertText(text)
+        }
+    }
+
+    private var screen: String { textView.text }
+
+    private var markdown: String { NoteMarkdown.markdown(from: textView.noteStorage!) }
+
+    private func undoStep() {
+        coordinator.flush()
+        undo.undo()
+        coordinator.flush()
+    }
+
+    private func redoStep() {
+        undo.redo()
+        coordinator.flush()
+    }
+
+    private func typeAtEnd(_ text: String) {
+        textView.selectedRange = NSRange(location: textView.noteStorage!.length, length: 0)
+        coordinator.selectionChanged()
+        type(text)
+    }
+
+    private func attribute(_ key: NSAttributedString.Key, at text: String) -> Any? {
+        let range = (screen as NSString).range(of: text)
+        guard range.location != NSNotFound else { return nil }
+        return textView.noteStorage!.attribute(key, at: range.location, effectiveRange: nil)
+    }
+
+    private func isMonospaced(at text: String) -> Bool {
+        (attribute(.font, at: text) as? UIFont)?.fontDescriptor.symbolicTraits.contains(.traitMonoSpace) == true
+    }
+
+    /// The text as typed against the same Markdown opened: the same characters, the same kind of each paragraph and the
+    /// same marks.
+    private func assertShownAsOpened(file: StaticString = #filePath, line: UInt = #line) {
+        coordinator.flush()
+        let opened = NoteMarkdown.attributed(from: stored)
+        let live = textView.noteStorage!
+        XCTAssertEqual(live.string, opened.string, "typed: \(stored)", file: file, line: line)
+        guard live.length == opened.length else { return }
+        let keys: [NSAttributedString.Key] = [.noteBlock, .noteCodeKind, .noteEntity, .noteEscape, .noteImageSymbol, .noteLink, .noteLinkURL,
+                                              .noteCallout, .noteCalloutKind, .noteFootnote, .noteMath]
+        for i in 0..<live.length {
+            for key in keys where (live.attribute(key, at: i, effectiveRange: nil) == nil) != (opened.attribute(key, at: i, effectiveRange: nil) == nil) {
+                XCTFail("\(key.rawValue) differs at \(i) of \(live.string.debugDescription)", file: file, line: line)
+                return
+            }
+        }
+    }
+
+    // MARK: - Indented code
+
+    func testIndentedCodeIsCodeAsItIsTyped() throws {
+        try makeEditor("Intro\n\n")
+        typeAtEnd("    l")
+        XCTAssertEqual(attribute(.noteCodeKind, at: "l") as? String, "indented", "the first letter makes the line code")
+        XCTAssertTrue(isMonospaced(at: "l"))
+        XCTAssertEqual(undo.undoActionName, "Insert Code Block")
+        // Undo takes back the code, not the letter; Redo brings it back.
+        undoStep()
+        XCTAssertNil(attribute(.noteCodeKind, at: "l"))
+        XCTAssertEqual(stored, "Intro\n\n    l")
+        redoStep()
+        XCTAssertEqual(attribute(.noteCodeKind, at: "l") as? String, "indented")
+        XCTAssertEqual(stored, "Intro\n\n    l")
+        // Typed on: code; Return keeps the line's whitespace, an empty line of it ends the block.
+        typeAtEnd("et a = 1\nb")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Intro\n\n    let a = 1\n    b")
+        XCTAssertTrue(isMonospaced(at: "b"))
+        assertShownAsOpened()
+        type("\n\ntext")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Intro\n\n    let a = 1\n    b\ntext")
+        // A tab, the note's start, after a heading.
+        for (before, typed) in [("", "    x"), ("# Head\n", "    x"), ("```\na\n```\n", "    x")] {
+            try makeEditor(before)
+            typeAtEnd(typed)
+            XCTAssertEqual(attribute(.noteCodeKind, at: "x") as? String, "indented", "\(before.debugDescription) + \(typed.debugDescription)")
+            assertShownAsOpened()
+        }
+    }
+
+    func testIndentedTextThatIsNoCodeStaysText() throws {
+        // Under a line of text (it goes on with the paragraph), in a list item, under a footnote, typed on after Undo.
+        for (before, typed) in [("Text\n", "    x"), ("- item\n\n", "    x"), ("[^1]: note\n\n", "    x"), ("Intro\n\n", "   x")] {
+            try makeEditor(before)
+            typeAtEnd(typed)
+            XCTAssertNil(attribute(.noteCodeKind, at: "x"), "\(before.debugDescription) + \(typed.debugDescription)")
+            XCTAssertNotEqual(undo.undoActionName, "Insert Code Block")
+        }
+        try makeEditor("Intro\n\n")
+        typeAtEnd("    a")
+        undoStep()
+        type("b c")
+        XCTAssertNil(attribute(.noteCodeKind, at: "ab"), "typing on after Undo leaves the line text")
+    }
+
+    // MARK: - Entities, escapes, web images
+
+    func testAnEntityShowsItsCharacterAsItIsTyped() throws {
+        try makeEditor("")
+        type("Fish &amp;")
+        XCTAssertEqual(screen, "Fish &")
+        XCTAssertEqual(undo.undoActionName, "Character")
+        undoStep()
+        XCTAssertEqual(screen, "Fish &amp;")
+        XCTAssertEqual(stored, "Fish &amp;")
+        redoStep()
+        XCTAssertEqual(screen, "Fish &")
+        type(" chips &copy; &unknown; x")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Fish &amp; chips &copy; &unknown; x", "typed on after it: plain text, the Markdown as typed")
+        XCTAssertEqual(screen, "Fish & chips © &unknown; x")
+        XCTAssertNil(attribute(.noteEntity, at: " chips"))
+        assertShownAsOpened()
+        // Not in code.
+        try makeEditor("")
+        type("`&amp;` x")
+        XCTAssertEqual(screen, "&amp; x")
+    }
+
+    func testAnEscapeHidesItsBackslashAsItIsTyped() throws {
+        try makeEditor("")
+        type("a \\*b\\* c")
+        coordinator.flush()
+        XCTAssertEqual(stored, "a \\*b\\* c")
+        XCTAssertEqual(screen, "a *b* c", "no italic, no backslash")
+        assertShownAsOpened()
+        try makeEditor("")
+        type("\\#")
+        XCTAssertEqual(undo.undoActionName, "Escape")
+        undoStep()
+        XCTAssertEqual(screen, "\\#")
+        redoStep()
+        XCTAssertEqual(screen, "#")
+        XCTAssertEqual(stored, "\\#")
+    }
+
+    func testAWebImageShowsItsSymbolAsItIsTyped() throws {
+        try makeEditor("")
+        type("Look ![cat](https://x.y/c.png)")
+        XCTAssertEqual(screen, "Look \u{FFFC}cat")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "cat") as? String, "https://x.y/c.png")
+        XCTAssertEqual(undo.undoActionName, "Insert Image")
+        XCTAssertEqual(textView.selectedRange.location, (screen as NSString).length, "the cursor after the image")
+        undoStep()
+        XCTAssertEqual(screen, "Look ![cat](https://x.y/c.png)")
+        redoStep()
+        XCTAssertEqual(screen, "Look \u{FFFC}cat")
+        type(" here **b**")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Look ![cat](https://x.y/c.png) here **b**")
+        XCTAssertNil(attribute(.noteLinkURL, at: " here"), "typed on after it: no link")
+        assertShownAsOpened()
+        // An image of a file name stays as typed (no step).
+        try makeEditor("")
+        type("![alt](pic.png)")
+        XCTAssertEqual(screen, "![alt](pic.png)")
+        XCTAssertNotEqual(undo.undoActionName, "Insert Image")
+    }
+
+    // MARK: - Reference links, callouts
+
+    func testAReferenceLinkIsALinkAsItIsTyped() throws {
+        try makeEditor("[d]: https://x.y\n\n")
+        typeAtEnd("See [a][d] x and [d] **b**")
+        coordinator.flush()
+        XCTAssertEqual(stored, "[d]: https://x.y\n\nSee [a][d] x and [d] **b**")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "a x") as? String, "https://x.y")
+        XCTAssertNil(attribute(.noteLinkURL, at: " x"))
+        assertShownAsOpened()
+        // Without its definition: as typed.
+        try makeEditor("")
+        type("See [a][d] x")
+        XCTAssertEqual(screen, "See [a][d] x")
+    }
+
+    func testACalloutIsACalloutAsItIsTyped() throws {
+        try makeEditor("Before\n")
+        typeAtEnd("> [!tip]")
+        XCTAssertEqual(attribute(.noteCalloutKind, at: "\u{FFFC}") as? String, "tip")
+        XCTAssertEqual(undo.undoActionName, "Insert Callout")
+        type(" Title\nbody")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Before\n> [!tip] Title\n> body")
+        XCTAssertEqual(attribute(.noteCalloutKind, at: "body") as? String, "tip")
+        assertShownAsOpened()
+        // Undo back to the mark as typed.
+        for _ in 0..<12 where screen.contains("\u{FFFC}") { undoStep() }
+        XCTAssertEqual(stored, "Before\n> [!tip]")
+        XCTAssertEqual(screen, "Before\n[!tip]")
+        // A quote's later line stays a quote; an existing quote below becomes the callout's.
+        try makeEditor("> first\n")
+        typeAtEnd("[!note]")
+        XCTAssertNil(attribute(.noteCallout, at: "[!note]"))
+        try makeEditor("> \n> body")
+        textView.selectedRange = NSRange(location: 0, length: 0)
+        type("[!warning]")
+        coordinator.flush()
+        XCTAssertEqual(stored, "> [!warning]\n> body")
+        XCTAssertEqual(attribute(.noteCalloutKind, at: "body") as? String, "warning")
+    }
+
+    // MARK: - A ticked box is stored at once
+
+    func testATickReachesTheNoteAtOnce() throws {
+        try makeEditor("- [ ] milk\n- [ ] eggs")
+        let box = (screen as NSString).range(of: "\u{FFFC}").location
+        let frame = try XCTUnwrap(coordinator.frame(ofCharacterAt: box))
+        var ticked = false
+        step { ticked = coordinator.toggleCheckbox(near: box, at: CGPoint(x: frame.midX, y: frame.midY)) }
+        XCTAssertTrue(ticked)
+        XCTAssertEqual(stored, "- [x] milk\n- [ ] eggs", "written without waiting for a pause")
+        XCTAssertFalse(coordinator.hasPendingCommit)
+        XCTAssertTrue(controller.takeSaveRequest(), "the screen is asked to store it")
+        XCTAssertFalse(controller.takeSaveRequest(), "once")
+        // Typing still waits for its pause and asks for no storing.
+        textView.selectedRange = NSRange(location: (screen as NSString).range(of: "eggs").location + 4, length: 0)
+        type("!")
+        XCTAssertTrue(coordinator.hasPendingCommit)
+        XCTAssertFalse(controller.takeSaveRequest())
+    }
+}
