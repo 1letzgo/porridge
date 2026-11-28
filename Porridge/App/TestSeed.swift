@@ -24,6 +24,8 @@ enum TestSeed {
         }
         seedTodos(container)
         seedTodoRounds(container.mainContext)
+        seedReminderTodos(container.mainContext)
+        runAddTodoIntent()
         seedAppointment(container)
         if UserDefaults.standard.bool(forKey: "seedEntryKinds") { seedEntryKinds(container.mainContext) }
         // Only on the store in memory: added on every launch, it would pile up in a real one.
@@ -152,6 +154,66 @@ enum TestSeed {
             context.insert(todo)
         }
         try? context.save()
+    }
+
+    /// `-seedReminderTodos <prefix>` (with `-emptyStore YES`): "<prefix> tap" with a reminder `-seedReminderMinutes`
+    /// (default 2) minutes ahead and "<prefix> repeating" (daily) one minute later, for the real notifications of
+    /// `TodoReminderFlowTests` (with `-liveTodoReminders YES`).
+    @MainActor
+    private static func seedReminderTodos(_ context: ModelContext) {
+        guard let prefix = UserDefaults.standard.string(forKey: "seedReminderTodos"), !prefix.isEmpty,
+              UserDefaults.standard.bool(forKey: "emptyStore") else { return }
+        let minutes = max(1, UserDefaults.standard.integer(forKey: "seedReminderMinutes"))
+        for (offset, name) in [(0, "tap"), (1, "repeating")] {
+            let date = Date().addingTimeInterval(TimeInterval((minutes + offset) * 60))
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            let todo = Note()
+            todo.title = "\(prefix) \(name)"
+            todo.titleIsCustom = true
+            todo.source = .note
+            todo.todoState = .open
+            let day = Todos.dueKey(date)
+            todo.todoDueDay = day
+            if name == "repeating" { todo.todoRepeat = TodoRepeat(unit: .day, interval: 1) }
+            todo.setMark(.remind, TodoReminder(day: day, hour: parts.hour ?? 0, minute: parts.minute ?? 0).raw)
+            context.insert(todo)
+        }
+        try? context.save()
+    }
+
+    /// `-proofAddTodo <title>` (with `-emptyStore YES`): the shortcut "Add To-do" (`AddTodoIntent.perform()`) run in the
+    /// app with that title, priority High, the notes "- Milk\n- Bread" and no due date, as the Shortcuts app runs it;
+    /// what it returned is written to `-proofAddTodoOut <path>`.
+    @MainActor
+    private static func runAddTodoIntent() {
+        #if os(iOS)
+        guard let title = UserDefaults.standard.string(forKey: "proofAddTodo"), !title.isEmpty,
+              UserDefaults.standard.bool(forKey: "emptyStore") else { return }
+        let out = UserDefaults.standard.string(forKey: "proofAddTodoOut")
+        Task { @MainActor in
+            var intent = AddTodoIntent()
+            intent.title = title
+            intent.priority = .high
+            intent.notes = "- Milk\n- Bread"
+            var report: String
+            do {
+                let result = try await intent.perform()
+                report = "perform() returned: \(result)"
+            } catch {
+                report = "perform() threw: \(error)"
+            }
+            if let plan = TodoShortcut.plan(TodoShortcut.Request(title: title, due: nil, priority: .high, notes: "- Milk\n- Bread", subtasks: [])) {
+                report += "\ndialog: \(TodoShortcut.confirmation(plan))"
+            }
+            if let context = TodoShortcut.context {
+                let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
+                for note in notes where note.isTodo {
+                    report += "\nstored: title=\(note.displayTitle.debugDescription) due=\(note.todoDueDay ?? "-") remind=\(note.mark(.remind) ?? "-") priority=\(note.todoPriority.map { "\($0)" } ?? "-") bowls=\(note.projectIDs) text=\(note.text.debugDescription)"
+                }
+            }
+            if let out { try? report.write(toFile: out, atomically: true, encoding: .utf8) }
+        }
+        #endif
     }
 
     @MainActor

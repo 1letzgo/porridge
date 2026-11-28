@@ -24,6 +24,17 @@ struct NoteBodyEditor: View {
             NoteTextView(text: $text, isEditable: isEditable, controller: controller, placeholder: placeholder, growsWithText: growsWithText, minimumGrowingHeight: minimumGrowingHeight, bottomSpace: bottomSpace)
         }
         .modifier(NoteEditorPresentations(controller: controller))
+        #if DEBUG
+        // UI tests with `-editorProbe YES` read the note's Markdown here (the text view's value is the text as shown).
+        .background(alignment: .topLeading) {
+            if ProcessInfo.processInfo.arguments.contains("-editorProbe") {
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("EditorMarkdownProbe")
+                    .accessibilityValue(text)
+            }
+        }
+        #endif
         .overlay(alignment: .bottom) {
             if controller.isEditing, isEditable, !growsWithText {
                 // The note screen has 16 pt of padding all around; the bar reaches out to 12 pt from the edge, 6 pt above the keyboard.

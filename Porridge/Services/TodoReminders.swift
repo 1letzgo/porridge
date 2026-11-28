@@ -341,6 +341,11 @@ final class TodoReminderScheduler {
 
     /// No system dialog and no notification in test runs (unit and UI tests, `-emptyStore`, `PORRIDGE_TEST_DATA`).
     nonisolated static let isTestRun: Bool = {
+        #if DEBUG
+        // `-liveTodoReminders YES`: a UI test that proves the real notifications (`TodoReminderFlowTests`) plans and asks
+        // as the app does outside tests.
+        if UserDefaults.standard.bool(forKey: "liveTodoReminders") { return false }
+        #endif
         if DataLocation.testFolder != nil || UserDefaults.standard.bool(forKey: "emptyStore")
             || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
             return true

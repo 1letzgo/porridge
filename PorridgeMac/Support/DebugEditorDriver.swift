@@ -22,6 +22,14 @@ import AppKit
 /// - `ed-shot <path.png>`: the window, and the editor alone at `<path>-editor.png` (the views' own drawing); logs the
 ///   window's number for the window server's picture (`screencapture -l <number>`), which shows attachments as drawn.
 /// - `ed-views`: the text view's views (the views of attachments among them).
+/// - `ed-seed-proof`: (test data only) "Proof Target" and "Proof Editor" (a table, a link to "Proof Target", two
+///   checkboxes, an HTML link `<a href>`), the latter opened.
+/// - `ed-open <title>`: the note of that title opened (Inbox).
+/// - `ed-attachments`: the attachments of the text (n, offset, their attributes).
+/// - `ed-click <n>` / `ed-click-box <n>`: a real click, a mouse-down and mouse-up event through `NSWindow.sendEvent`,
+///   on the n-th attachment or the n-th checkbox (from 1), so it goes through the attachment's view as a click with the
+///   mouse does; then logs the open note, the table sheet and the Undo step.
+/// - `ed-table-set <row> <column> <text>`: Done in the table sheet with that cell changed (row 0 the header).
 @MainActor
 enum DebugEditorDriver {
     private static func log(_ text: String) { DebugDriver.log(text) }
@@ -32,7 +40,7 @@ enum DebugEditorDriver {
             endOfEvent()
             log("#done \(command)")
         }
-        guard command == "ed-new" || controller.split.detail.noteDetail != nil else { log("\(command): no note open"); done(); return }
+        guard ["ed-new", "ed-seed-proof", "ed-open"].contains(command) || controller.split.detail.noteDetail != nil else { log("\(command): no note open"); done(); return }
         switch command {
         case "ed-new":
             controller.newNote(nil)
@@ -146,10 +154,132 @@ enum DebugEditorDriver {
             // The window server's own picture of the window: `screencapture -l <number>`.
             log("ed-shot window=\(controller.window?.windowNumber ?? 0)")
             done()
+        case "ed-seed-proof":
+            guard DataLocation.testFolder != nil else { log("ed-seed-proof: test data only"); done(); return }
+            let library = Library.shared
+            let target = Note()
+            target.title = "Proof Target"
+            target.titleIsCustom = true
+            target.source = .note
+            target.text = "The entry a link points to."
+            library.context.insert(target)
+            let note = Note()
+            note.title = "Proof Editor"
+            note.titleIsCustom = true
+            note.source = .note
+            note.text = """
+            Proof editor
+
+            | Fruit | Count |
+            |---|---|
+            | Apple | 1 |
+
+            See \(EntryLinks.markdown(id: target.id, title: "Proof Target"))
+
+            - [ ] first box
+            - [ ] second box
+
+            Visit <a href="https://example.com">the site</a> now
+            """
+            library.context.insert(note)
+            library.save()
+            controller.state.page = .inbox
+            controller.state.selection = [note.id]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                log("ed-seed-proof: target \(target.id.uuidString) note \(note.id.uuidString) open=\(controller.split.detail.noteDetail?.note.title ?? "-")")
+                done()
+            }
+        case "ed-open":
+            guard let note = Library.shared.notes.first(where: { $0.title == argument }) else { log("ed-open: no note \(argument)"); done(); return }
+            controller.state.page = .inbox
+            controller.state.selection = [note.id]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                log("ed-open: open=\(controller.split.detail.noteDetail?.note.title ?? "-")")
+                done()
+            }
+        case "ed-attachments":
+            guard let textView = editorTextView(controller), let storage = textView.textStorage else { done(); return }
+            for (n, index) in attachments(storage).enumerated() {
+                let keys = storage.attributes(at: index, effectiveRange: nil).keys.map(\.rawValue).sorted().joined(separator: ",")
+                log("ed-attachments \(n + 1): offset \(index) [\(keys)]")
+            }
+            done()
+        case "ed-click", "ed-click-box":
+            guard let textView = editorTextView(controller), let window = textView.window else { done(); return }
+            // As a click with the mouse finds it: the app in front and the window key and laid out (a click into a
+            // window in the background only brings it forward; it may move and lay out as it comes forward).
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                click(command, argument, textView: textView, window: window, controller: controller, then: done)
+            }
+        case "ed-table-set":
+            let pieces = argument.split(separator: " ", maxSplits: 2).map(String.init)
+            guard pieces.count == 3, let row = Int(pieces[0]), let column = Int(pieces[1]), let editor = controller.split.detail.noteDetail?.debugEditor else {
+                log("ed-table-set: <row> <column> <text>")
+                done()
+                return
+            }
+            let finished = editor.debugFinishTable(row: row, column: column, text: pieces[2])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                editor.flush()
+                log("ed-table-set: finished=\(finished) undo=\(editor.debugTextView.undoManager?.undoActionName.debugDescription ?? "-") stored=\((controller.split.detail.noteDetail?.note.text ?? "").debugDescription)")
+                done()
+            }
         default:
             log("\(command): unknown")
             done()
         }
+    }
+
+    /// `ed-click` / `ed-click-box`: a mouse-down and mouse-up event at the attachment's middle, through the window.
+    private static func click(_ command: String, _ argument: String, textView: NotePlatformTextView, window: NSWindow,
+                              controller: MainWindowController, then done: @escaping () -> Void) {
+        guard let storage = textView.textStorage, let coordinator = textView.coordinator else { done(); return }
+        let all = attachments(storage)
+        let candidates = command == "ed-click-box" ? all.filter { storage.attribute(.noteChecked, at: $0, effectiveRange: nil) != nil } : all
+        guard let n = Int(argument), n >= 1, n <= candidates.count, let frame = coordinator.frame(ofCharacterAt: candidates[n - 1]) else {
+            log("\(command): no \(argument) of \(candidates.count)")
+            done()
+            return
+        }
+        let before = controller.split.detail.noteDetail?.note.title ?? "-"
+        let inView = CGPoint(x: frame.midX + textView.textContainerOrigin.x, y: frame.midY + textView.textContainerOrigin.y)
+        let point = textView.convert(inView, to: nil)
+        let root = window.contentView?.superview ?? window.contentView
+        let hit = root?.hitTest(root?.superview?.convert(point, from: nil) ?? point)
+        log("\(command) \(n): offset \(candidates[n - 1]) key=\(window.isKeyWindow) active=\(NSApp.isActive) index \(textView.characterIndexForInsertion(at: inView)) hit \(hit.map { "\(Swift.type(of: $0))" } ?? "-")")
+        let time = ProcessInfo.processInfo.systemUptime
+        func mouse(_ type: NSEvent.EventType) -> NSEvent? {
+            NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: time, windowNumber: window.windowNumber,
+                               context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseDown ? 1 : 0)
+        }
+        guard let down = mouse(.leftMouseDown), let up = mouse(.leftMouseUp) else { done(); return }
+        // The mouse-up waits in the queue for the text view's own tracking after the mouse-down.
+        NSApp.postEvent(up, atStart: false)
+        if window.isKeyWindow {
+            window.sendEvent(down)
+        } else if let hit {
+            // macOS kept the app in the background: the window would take the click as the one that brings it
+            // forward. The view the window's own hit test found gets it, as from the window.
+            log("\(command) \(n): window not key, the event goes to \(Swift.type(of: hit)).mouseDown")
+            hit.mouseDown(with: down)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            let table = controller.split.detail.noteDetail?.debugEditor.debugTableSheet
+            log("\(command) \(n): before=\(before.debugDescription) open=\((controller.split.detail.noteDetail?.note.title ?? "-").debugDescription) tableSheet=\(table?.shown ?? false) table=\(table?.table.map { "\($0.header) \($0.rows)" } ?? "-") undo=\(textView.undoManager?.undoActionName.debugDescription ?? "-") stored=\((controller.split.detail.noteDetail?.note.text ?? "").debugDescription)")
+            done()
+        }
+    }
+
+    /// The offsets of the text's attachments (tables, dividers, images, links to entries, checkboxes …), in order.
+    private static func attachments(_ storage: NSTextStorage) -> [Int] {
+        var found: [Int] = []
+        storage.enumerateAttribute(.attachment, in: NSRange(location: 0, length: storage.length), options: []) { value, range, _ in
+            guard value != nil else { return }
+            found += Array(range.location..<NSMaxRange(range))
+        }
+        return found
     }
 
     private static func editorTextView(_ controller: MainWindowController) -> NotePlatformTextView? {

@@ -19,8 +19,16 @@ import SwiftData
 @MainActor
 enum DebugDriver {
     /// The file the commands are read from (one per line), and the file answers go to.
-    static let commandFile = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("porridge-debug-commands")
-    static let outputFile = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("porridge-debug-output")
+    /// In the folder `PORRIDGE_DEBUG_DRIVER` names when it is an absolute path (so two debug apps of two checks do not
+    /// read each other's commands), else in the temporary folder.
+    static let folder: URL = {
+        if let path = ProcessInfo.processInfo.environment["PORRIDGE_DEBUG_DRIVER"], path.hasPrefix("/") {
+            return URL(fileURLWithPath: path, isDirectory: true)
+        }
+        return URL(fileURLWithPath: NSTemporaryDirectory())
+    }()
+    static let commandFile = folder.appendingPathComponent("porridge-debug-commands")
+    static let outputFile = folder.appendingPathComponent("porridge-debug-output")
     private static var timer: Timer?
 
     static func start() {

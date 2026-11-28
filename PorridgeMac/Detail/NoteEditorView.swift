@@ -259,6 +259,27 @@ final class NoteEditorView: NSView {
         focus()
         return true
     }
+
+    /// The table sheet that a click on a table opened, if one is up (`ed-click`), and its table.
+    var debugTableSheet: (shown: Bool, table: MarkdownTable?) { (tableSheet != nil, controller.tableRequest?.table) }
+
+    /// The table sheet's Done with one cell changed (`ed-table-set <row> <column> <text>`; row 0 the header).
+    func debugFinishTable(row: Int, column: Int, text: String) -> Bool {
+        guard let request = controller.tableRequest else { return false }
+        var table = request.table
+        if row == 0, column < table.header.count {
+            table.header[column] = text
+        } else if row - 1 < table.rows.count, column < table.rows[row - 1].count {
+            table.rows[row - 1][column] = text
+        } else {
+            return false
+        }
+        if let sheet = tableSheet, let host = window?.contentViewController { host.dismiss(sheet) }
+        tableSheet = nil
+        controller.finishTable(request, table: table, delete: false)
+        focus()
+        return true
+    }
     #endif
 
     // MARK: Rewrite with AI
