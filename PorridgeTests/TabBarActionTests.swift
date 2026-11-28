@@ -87,7 +87,7 @@ final class TabBarPlacesTests: XCTestCase {
     }
 
     func testPlacesKeepPlus() {
-        for page: ListPage in [.inbox, .bowls, .search, .settings, .project(UUID()), .today, .chat] {
+        for page: ListPage in [.inbox, .bowls, .settings, .project(UUID()), .today, .chat] {
             XCTAssertEqual(place(page), .page, "\(page) is no place of its own")
             XCTAssertEqual(TabBarAction.for(TabBarSituation(place: place(page))), .add)
         }
@@ -111,7 +111,7 @@ final class TabBarPlacesTests: XCTestCase {
     func testNewTodoIsGreenTheOthersSky() {
         XCTAssertEqual(TabBarAction.newTodo.tint, .brandTask)
         let appointment = CalendarAppointment(id: "m", title: "m", start: base, end: at(30), isAllDay: false, calendarName: "Test")
-        let others: [TabBarAction] = [.add, .recordMeeting(appointment), .newChat, .record, .stopRecording, .polishing, .hidden]
+        let others: [TabBarAction] = [.add, .recordMeeting(appointment), .newChat, .openChat, .record, .stopRecording, .polishing, .hidden]
         for action in others {
             XCTAssertEqual(action.tint, .brandSky, "\(action)")
         }
@@ -142,6 +142,23 @@ final class TabBarPlacesTests: XCTestCase {
         XCTAssertFalse(action.hasLongPress)
     }
 
+    /// Search goes to the chat (owner, 2026-11-28: "Nutze den "+" auf Search um zu Chat zu Wechseln"), as the Chat pill
+    /// in its bar; Settings on Search's stack and an entry over it keep "+".
+    func testSearchGoesToTheChat() {
+        XCTAssertEqual(place(.search), .search)
+        XCTAssertEqual(place(.settings), .page)
+        XCTAssertEqual(place(.search, entryInFront: true), .page)
+        let action = TabBarAction.for(TabBarSituation(place: .search))
+        XCTAssertEqual(action, .openChat)
+        XCTAssertEqual(action.label, "Chat")
+        XCTAssertEqual(action.identifier, "PlaceOpenChat")
+        XCTAssertNotEqual(action.identifier, "PlaceChat", "the Chat pill in Search's bar has that identifier")
+        XCTAssertEqual(action.symbol, Places.chatSymbol)
+        XCTAssertEqual(action.tint, .brandSky)
+        XCTAssertFalse(action.hasLongPress)
+        XCTAssertTrue(action.isEnabled)
+    }
+
     func testAnEntryInFrontIsNoPlace() {
         let meeting = appointment("Standup", from: 0, to: 30)
         XCTAssertEqual(place(.todos, entryInFront: true), .page)
@@ -152,7 +169,7 @@ final class TabBarPlacesTests: XCTestCase {
     /// Choosing several > a running dictation (stop) > the note's page > the place.
     func testPrecedence() {
         let meeting = appointment("Standup", from: 0, to: 30)
-        for spot: TabBarPlace in [.page, .todos, .meeting(meeting), .chat] {
+        for spot: TabBarPlace in [.page, .todos, .meeting(meeting), .chat, .search] {
             for phase: InlineDictation.Phase? in [nil, .idle, .recording, .polishing] {
                 let selecting = TabBarAction.for(TabBarSituation(place: spot, note: phase, isSelecting: true))
                 XCTAssertEqual(selecting, .hidden, "choosing several does not hide the button")

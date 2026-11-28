@@ -1,8 +1,8 @@
 import XCTest
 
 /// Owner, 2026-11-28: the round button right of the tab bar does what fits the place (`TabBarAction`): on To-dos New
-/// To-do, on the chat page with a conversation New Chat, while choosing several it hides with the whole bar (the
-/// selection bar takes its place). "+" in a bowl adds into it: `TabBarFlowTests.testPlusAddsIntoTheInboxOrTheOpenBowl`.
+/// To-do, on Search Chat, on the chat page with a conversation New Chat, while choosing several it hides with the
+/// whole bar (the selection bar takes its place). "+" in a bowl adds into it: `TabBarFlowTests.testPlusAddsIntoTheInboxOrTheOpenBowl`.
 /// Today's Record Meeting needs an appointment running now and is left to the unit tests (`TabBarPlacesTests`).
 final class TabBarPlacesFlowTests: XCTestCase {
     override func setUp() {
@@ -106,6 +106,28 @@ final class TabBarPlacesFlowTests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(waitHittable(plus), "+ did not come back after choosing")
         XCTAssertFalse(app.buttons["SelectionMove"].exists)
+    }
+
+    /// Search's round button goes to the chat (owner, 2026-11-28), as the Chat pill in its bar; back on Search it is
+    /// Chat again, on the Inbox "+".
+    func testSearchButtonOpensTheChat() {
+        let app = launchApp()
+        let plus = app.buttons["PlaceAdd"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 30), "+ is not on screen")
+        let plusFrame = plus.frame
+        app.openTab("Search")
+        let openChat = app.buttons["PlaceOpenChat"]
+        XCTAssertTrue(waitHittable(openChat), "the round button is not Chat on Search")
+        XCTAssertEqual(openChat.label, "Chat")
+        XCTAssertFalse(plus.exists, "+ still stands on Search")
+        XCTAssertEqual(openChat.frame.midX, plusFrame.midX, accuracy: 1, "Chat is not where + was")
+        openChat.tap()
+        XCTAssertTrue(app.chatPageShown(), "the round button did not open the chat page")
+        XCTAssertFalse(openChat.exists, "the round button stays Chat on the chat page")
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(waitHittable(openChat), "back on Search the button is not Chat")
+        app.openTab("Inbox")
+        XCTAssertTrue(waitHittable(plus), "+ did not come back on the Inbox")
     }
 
     func testChatButtonStartsANewChat() {

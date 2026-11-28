@@ -285,7 +285,7 @@ struct NotesView: View {
         // choosing several the selection bar takes its place; with the keyboard up the pages lose the room, and the
         // keyboard covers the bar.
         let layout = TabBarLayout(width: screenWidth)
-        // "+", New To-do, Record Meeting, New Chat, or record on a note being edited; nothing while choosing several
+        // "+", New To-do, Record Meeting, New Chat, Chat (on Search), or record on a note being edited; nothing while choosing several
         // (owner, 2026-11-28).
         let action = TabBarAction.for(tabBarSituation)
         let showsBar = action.showsBar
@@ -1610,6 +1610,8 @@ struct NotesView: View {
             guard !showRecorder else { return }
             startRecording(for: appointment)
         case .newChat: withAnimation(.snappy) { chatNavigation.startNew() }
+        // As the Chat pill in Search's bar: the chat page on Search's stack, nothing sent.
+        case .openChat: go(.chat)
         case .record, .stopRecording: recordSlot.perform()
         case .polishing, .hidden: break
         }
