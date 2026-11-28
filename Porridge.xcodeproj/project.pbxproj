@@ -19,6 +19,7 @@
 		03DCEEDB98E0E488018ABD31 /* NoteBodyEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8931C85DA151D7EA0E959CA /* NoteBodyEditor.swift */; };
 		047FC43377F644CCEFDCB572 /* DueDateMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D6B2367455E40FE33850B71 /* DueDateMenu.swift */; };
 		04F1B5AFB8AC04370C0C1467 /* LiveRecording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FDF58B6FB80F0BA8223760 /* LiveRecording.swift */; };
+		05268A212BBD1CC55049D441 /* EditorUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F913F3B1BAE4B7407FD8AD /* EditorUndoTests.swift */; };
 		054F125B4691AF7E195C7C59 /* SummaryTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B340339B5F4B0D022E9A042 /* SummaryTemplate.swift */; };
 		060491875D7F422BDB6CA946 /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79ECCCF65F69B116998795F1 /* ShareInbox.swift */; };
 		061EB399F6F2F11C7DC1F573 /* WidgetSyncModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAE14BE26291ECBB8A62BFD0 /* WidgetSyncModifier.swift */; };
@@ -356,6 +357,7 @@
 		A254033B0103A9BA6D975847 /* TodoRepeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0132FE4589B6475010084FEE /* TodoRepeat.swift */; };
 		A3A539C37FC6F5CA85019CE2 /* SummaryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19AE37613FD28FA0D9DA501C /* SummaryModel.swift */; };
 		A52BD2491C496AB884C02DC7 /* ExportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B68D31EF1251F260AE988FED /* ExportViews.swift */; };
+		A5724114CC30CCBFA6604048 /* NoteUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5487D3FC43AF98562B3E3837 /* NoteUndo.swift */; };
 		A5E4141755D7BA8EFC7B8586 /* CloudFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 384C6BBDE385E2310196CF53 /* CloudFiles.swift */; };
 		A5FF3D1F2C04F7A95360E2FF /* RecordingJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E7511785C6CC41FB53AC539 /* RecordingJournal.swift */; };
 		A6DB3AC2F1C36ED950EB1C0C /* Chat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1829BFED7F73F13DDEFBC0 /* Chat.swift */; };
@@ -405,6 +407,7 @@
 		C0847486D6126A9A30E1BC6E /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 954EB304034ABFDA3E9FEF22 /* Tokenizers */; };
 		C0C41D93BDBF920CBA42AB71 /* AppleLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236BD23C611F762C19EEB990 /* AppleLLM.swift */; };
 		C1C88665E83FED1FE0CB6A40 /* MeetingAlertScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E0001424169CACB4764CB4 /* MeetingAlertScheduler.swift */; };
+		C1D2B3CBADF7CCC996360451 /* NoteUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5487D3FC43AF98562B3E3837 /* NoteUndo.swift */; };
 		C288EDA60E7FBB915FD15ED9 /* TimelineSearchBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8577540515D71C4E5FE3504A /* TimelineSearchBar.swift */; };
 		C314D19D3E83963E5C9AC9A2 /* TodoMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5732D5CA32C9C74F8665E080 /* TodoMarks.swift */; };
 		C40DEB5C1AADA1AB8D0A6DBB /* CalendarAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2291E7D9FBD16F3E4B079817 /* CalendarAccess.swift */; };
@@ -736,6 +739,7 @@
 		52C78A4C0BCA055F861C25B4 /* NoteKindTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteKindTests.swift; sourceTree = "<group>"; };
 		536E6D547A46DCF6768AE6C5 /* NoteFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteFolder.swift; sourceTree = "<group>"; };
 		54793F562BAFDC3E4009AA75 /* NoteTemplatesMac.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTemplatesMac.swift; sourceTree = "<group>"; };
+		5487D3FC43AF98562B3E3837 /* NoteUndo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteUndo.swift; sourceTree = "<group>"; };
 		56347D6DCA553B0BFCD0F0A3 /* SummaryTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTasks.swift; sourceTree = "<group>"; };
 		56C3F8FBC8D5B778CA3154FB /* TodoDateParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoDateParser.swift; sourceTree = "<group>"; };
 		56FD02EAB29161B15D0292BF /* VoicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicesView.swift; sourceTree = "<group>"; };
@@ -949,6 +953,7 @@
 		E05AA2D998EBC4E2A010B32E /* TableEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TableEditorView.swift; sourceTree = "<group>"; };
 		E07096C55DEE9999FD172F52 /* AIRewriteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIRewriteTests.swift; sourceTree = "<group>"; };
 		E182874C1D986C3770337E86 /* EntryMetaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryMetaTests.swift; sourceTree = "<group>"; };
+		E1F913F3B1BAE4B7407FD8AD /* EditorUndoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorUndoTests.swift; sourceTree = "<group>"; };
 		E2289A720E28E5BBD9740B6C /* ListHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListHeaderView.swift; sourceTree = "<group>"; };
 		E2E49FB1B40E76B0AE2F1219 /* AttachmentText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentText.swift; sourceTree = "<group>"; };
 		E31E818A6F32B24E2825C13E /* InboxPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxPlace.swift; sourceTree = "<group>"; };
@@ -1272,6 +1277,7 @@
 				590D2B61DE8B70B60D07AF75 /* EditorBlocksTests.swift */,
 				FAD535265D363E2C3E324F5F /* EditorRenderingTests.swift */,
 				D3EA1FA277234C4A77652927 /* EditorRoundTripTests.swift */,
+				E1F913F3B1BAE4B7407FD8AD /* EditorUndoTests.swift */,
 				674A12710423806688C9CCC9 /* EntryDetailsTests.swift */,
 				A192BB472C152BD07A3682A0 /* EntryLinksTests.swift */,
 				71A0292EAB04B9D7CCD4A301 /* EntryMenusTests.swift */,
@@ -1391,6 +1397,7 @@
 				2A16B8629289B887438FC635 /* NoteRewrite.swift */,
 				19A30A5C6B8D192399339E62 /* NoteRichBlocks.swift */,
 				11ADD3F08EBC69F30C2D942B /* NoteTextEngine.swift */,
+				5487D3FC43AF98562B3E3837 /* NoteUndo.swift */,
 				67A19440F8E960E6EF0ED1E0 /* RichPaste.swift */,
 				E05AA2D998EBC4E2A010B32E /* TableEditorView.swift */,
 			);
@@ -2091,6 +2098,7 @@
 				D6B2C8AFA11F6B403B65652F /* NoteTemplatesView.swift in Sources */,
 				2F6C4C40303406E0D5958193 /* NoteTextEngine.swift in Sources */,
 				837559DD06FF95DC5B55E02F /* NoteTextView.swift in Sources */,
+				A5724114CC30CCBFA6604048 /* NoteUndo.swift in Sources */,
 				486BC3F19E8213085E114EC2 /* NotesView.swift in Sources */,
 				F6654516D356993C3F1E71C9 /* OnboardingView.swift in Sources */,
 				0AEDFE9766914D54A7AFB73A /* PDFPageEditor.swift in Sources */,
@@ -2360,6 +2368,7 @@
 				6114E81F7F942A1CCAE4070C /* NoteTemplates.swift in Sources */,
 				06616E2175EB81E09A0E28B8 /* NoteTemplatesMac.swift in Sources */,
 				608857F350BE62238D3BE0DE /* NoteTextEngine.swift in Sources */,
+				C1D2B3CBADF7CCC996360451 /* NoteUndo.swift in Sources */,
 				761B2625442DD5A3B5039979 /* NoteWindowController.swift in Sources */,
 				CB7E9DDC73376C4B56AFBC74 /* Observing.swift in Sources */,
 				FEB5DE0D129CF30A5DAD29C5 /* OnboardingController.swift in Sources */,
@@ -2497,6 +2506,7 @@
 				916B8E5125104C19E80F0981 /* EditorBlocksTests.swift in Sources */,
 				00BEBDA328DD9CF7D9E8FBE2 /* EditorRenderingTests.swift in Sources */,
 				4057E65ED488C327F3051CF2 /* EditorRoundTripTests.swift in Sources */,
+				05268A212BBD1CC55049D441 /* EditorUndoTests.swift in Sources */,
 				8C91804F3C6388B1C29E9720 /* EntryDetailsTests.swift in Sources */,
 				94E6AB7936FAC09907A7A595 /* EntryLinksTests.swift in Sources */,
 				628492CB51C629B184ED4F9C /* EntryMenusTests.swift in Sources */,
@@ -2757,7 +2767,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IOS_BUILD_NUMBER = 140;
+				IOS_BUILD_NUMBER = 141;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.1.9;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -2883,7 +2893,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IOS_BUILD_NUMBER = 140;
+				IOS_BUILD_NUMBER = 141;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.1.9;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;

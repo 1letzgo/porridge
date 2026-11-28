@@ -45,10 +45,18 @@ struct NoteKeyboardBar: View {
     var dictate: (() -> Void)?
     /// What Done does: the summary edited in place ends editing and keeps the text; nil only hides the keyboard.
     var done: (() -> Void)?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        let buttons = NoteFormatButtons(controller: controller)
+        // Undo and Redo get places of their own where the bar is wide enough (iPad); on the iPhone they lead the
+        // "Aa" menu. ⌘Z and ⇧⌘Z work everywhere (the text view's own).
+        let wide = sizeClass == .regular
+        let buttons = NoteFormatButtons(controller: controller, undoInMenu: !wide)
         HStack(spacing: 0) {
+            if wide {
+                buttons.undoButton.barSlot("Undo", systemImage: "arrow.uturn.backward")
+                buttons.redoButton.barSlot("Redo", systemImage: "arrow.uturn.forward")
+            }
             buttons.formatMenu.barSlot("Format", systemImage: "textformat")
             buttons.checklistButton.barSlot("Checklist", systemImage: "checklist")
             buttons.insertMenu.barSlot("Insert", systemImage: "plus.circle")
@@ -97,9 +105,36 @@ private extension View {
 @MainActor
 private struct NoteFormatButtons {
     let controller: NoteEditorController
+    /// Undo and Redo at the top of the "Aa" menu (the iPhone's bar has no room for them).
+    var undoInMenu = false
+
+    var undoButton: some View {
+        Button { controller.undo() } label: { Image(systemName: "arrow.uturn.backward") }
+            .disabled(!controller.canUndo)
+            .accessibilityLabel("Undo")
+            .accessibilityIdentifier("EditorUndo")
+    }
+
+    var redoButton: some View {
+        Button { controller.redo() } label: { Image(systemName: "arrow.uturn.forward") }
+            .disabled(!controller.canRedo)
+            .accessibilityLabel("Redo")
+            .accessibilityIdentifier("EditorRedo")
+    }
 
     var formatMenu: some View {
         Menu {
+            if undoInMenu {
+                ControlGroup {
+                    Button { controller.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                        .disabled(!controller.canUndo)
+                        .accessibilityIdentifier("EditorUndo")
+                    Button { controller.redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
+                        .disabled(!controller.canRedo)
+                        .accessibilityIdentifier("EditorRedo")
+                }
+                Divider()
+            }
             Button("Title") { controller.perform(.setKind(.heading(1))) }
             Button("Heading") { controller.perform(.setKind(.heading(2))) }
             Button("Subheading") { controller.perform(.setKind(.heading(3))) }

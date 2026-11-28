@@ -30,6 +30,32 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertTrue(app.buttons["Checklist"].exists, "format bar missing")
     }
 
+    /// The "Aa" menu's Undo takes back the new list item that Return made, and Redo brings it back.
+    func testUndoInTheFormatMenu() throws {
+        let app = launchApp()
+        app.newNote()
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "- one\n")
+        func bullets() -> Int { ((editor.value as? String) ?? "").filter { $0 == "•" }.count }
+        XCTAssertEqual(bullets(), 2, "Return made no new item: \(editor.value ?? "")")
+        app.buttons["Format"].tap()
+        // In a menu the system's row of buttons keeps their titles, not always their identifiers.
+        func menuButton(_ id: String, _ title: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", id, title)).firstMatch
+        }
+        let undo = menuButton("EditorUndo", "Undo")
+        XCTAssertTrue(undo.waitForExistence(timeout: 5), "Undo missing in the Format menu")
+        undo.tap()
+        XCTAssertEqual(bullets(), 1, "Undo left the new item: \(editor.value ?? "")")
+        app.buttons["Format"].tap()
+        let redo = menuButton("EditorRedo", "Redo")
+        XCTAssertTrue(redo.waitForExistence(timeout: 5), "Redo missing in the Format menu")
+        redo.tap()
+        XCTAssertEqual(bullets(), 2, "Redo did not bring the item back: \(editor.value ?? "")")
+    }
+
     func testHeadScrollsAwayWithTheText() throws {
         let app = launchApp()
         app.newNote()

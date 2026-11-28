@@ -73,6 +73,13 @@ final class NoteEditorController {
 
     func perform(_ command: NoteEditorCommand) { coordinator?.perform(command) }
 
+    /// Whether the editor has a step to undo or redo (the editor bar's Undo and Redo; ⌘Z and ⇧⌘Z are the system's).
+    var canUndo = false
+    var canRedo = false
+
+    func undo() { coordinator?.undo() }
+    func redo() { coordinator?.redo() }
+
     func bind(_ coordinator: NoteTextCoordinator) { self.coordinator = coordinator }
 
     // MARK: Rewrite with AI
@@ -178,6 +185,12 @@ final class NoteEditorController {
     /// nothing (a new table that was cancelled goes away again).
     func finishTable(_ request: TableEditRequest, table: MarkdownTable?, delete: Bool = false) {
         tableRequest = nil
+        if request.isNew {
+            // One step of Undo for the new table (none when it was cancelled).
+            let keep = delete ? nil : table
+            coordinator?.finishNewBlock(at: request.location, source: request.source, with: keep.map { .table($0) })
+            return
+        }
         if let table {
             guard table != request.table || request.isNew else { return }
             coordinator?.replaceBlock(at: request.location, source: request.source, with: .table(table))

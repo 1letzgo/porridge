@@ -51,6 +51,8 @@ final class NoteTextCoordinator: NSObject {
     private var pendingCommit: Task<Void, Never>?
     /// The editor is changing the text itself (markers, renumbering): no rules, no commit.
     var isAdjusting = false
+    /// How deep `withStructuralUndo` calls are nested: only the outermost records a step of Undo.
+    var structuralUndoDepth = 0
 
     init(text: NoteTextBinding, controller: NoteEditorController) {
         self.text = text
@@ -60,7 +62,10 @@ final class NoteTextCoordinator: NSObject {
 
     // MARK: Loading and storing
 
-    func load(_ markdown: String) {
+    /// Shows `markdown`. A text from outside (another note, sync, dictation, ticks merged) empties Undo: its steps
+    /// would not fit the new text. `keepUndo`: the editor's own change of the whole text (a moved line, a subtask
+    /// added), recorded by `withStructuralUndo` around it.
+    func load(_ markdown: String, keepUndo: Bool = false) {
         guard let textView, let storage = textView.noteStorage else { return }
         lastWritten = markdown
         let selected = textView.selectedRange
@@ -74,13 +79,14 @@ final class NoteTextCoordinator: NSObject {
         updateEmpty()
         textView.selectedRange = NSRange(location: min(selected.location, storage.length), length: 0)
         resetTypingAttributes()
-        forgetUndo()
+        if !keepUndo { forgetUndo() }
     }
 
-    /// The editor changed the text itself (another note's text, a marker, new numbers). The undo steps recorded
-    /// before point at places that have moved; replaying them would put text in the wrong spot.
+    /// Another text was loaded (`load`): the undo steps recorded before point at places of the old one; replaying
+    /// them would put text in the wrong spot. The editor's own changes never empty Undo (`withStructuralUndo`).
     func forgetUndo() {
         textView?.undoManager?.removeAllActions()
+        updateUndoState()
     }
 
     /// Typing that has not reached the note yet (see `commit`).
@@ -99,6 +105,7 @@ final class NoteTextCoordinator: NSObject {
             })
         }
         observeImages()
+        observeUndo()
     }
 
     func stopObserving() {
@@ -106,7 +113,7 @@ final class NoteTextCoordinator: NSObject {
         appObservers.removeAll()
     }
 
-    private var appObservers: [NSObjectProtocol] = []
+    var appObservers: [NSObjectProtocol] = []
 
     /// Hands the text to the note shortly after the last change. Writing on every key press makes the
     /// notes list update while typing, which costs letters.
@@ -242,6 +249,12 @@ final class NoteTextCoordinator: NSObject {
     /// Gives a paragraph a kind and indent: marker, paragraph style, fonts. Returns the paragraph's new range.
     @discardableResult
     func restyle(_ paragraph: NSRange, kind: NoteBlock.Kind, indent: Int) -> NSRange {
+        var result = paragraph
+        withStructuralUndo(String(localized: "Format")) { result = restyleNow(paragraph, kind: kind, indent: indent) }
+        return result
+    }
+
+    private func restyleNow(_ paragraph: NSRange, kind: NoteBlock.Kind, indent: Int) -> NSRange {
         guard let storage, let textView else { return paragraph }
         // A table, image or divider has no kind of its own.
         if hasBlock(paragraph) { return paragraph }
@@ -275,7 +288,6 @@ final class NoteTextCoordinator: NSObject {
             let shifted = selection.location + (selection.location >= paragraph.location + oldMarker ? marker.length - oldMarker : 0)
             textView.selectedRange = NSRange(location: max(range.location + marker.length, min(shifted, storage.length)), length: selection.length)
         }
-        if oldMarker != marker.length { forgetUndo() }
         if kind == .numbered { renumber() }
         if range.length == 0 {
             // No characters to carry the kind: what is typed next gets it.
@@ -290,7 +302,16 @@ final class NoteTextCoordinator: NSObject {
 
     /// Numbered items count on from the item before; the markers in the text are made to match.
     private func renumber() {
-        guard let storage, let textView else { return }
+        // Most calls find every number right (a key typed in a note with a numbered list): nothing is recorded then.
+        guard renumberNow(apply: false) else { return }
+        withStructuralUndo(String(localized: "Typing")) { renumberNow(apply: true) }
+    }
+
+    /// Whether a number is wrong; `apply` puts the right ones in.
+    @discardableResult
+    private func renumberNow(apply: Bool) -> Bool {
+        guard let storage, let textView else { return false }
+        var changed = false
         var counters: [Int: Int] = [:]
         var location = 0
         var selection = textView.selectedRange
@@ -304,11 +325,12 @@ final class NoteTextCoordinator: NSObject {
                 let old = markerLength(of: paragraph)
                 let marker = NoteMarkdown.marker(kind: .numbered, number: number)
                 if (storage.string as NSString).substring(with: NSRange(location: paragraph.location, length: old)) != marker.string {
+                    changed = true
+                    guard apply else { break }
                     storage.replaceCharacters(in: NSRange(location: paragraph.location, length: old), with: marker)
                     storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: .numbered, indent: indent), range: NSRange(location: paragraph.location, length: marker.length))
                     let delta = marker.length - old
                     length += delta
-                    if delta != 0 { forgetUndo() }
                     if selection.location >= paragraph.location + old { selection.location += delta }
                 }
             }
@@ -316,6 +338,7 @@ final class NoteTextCoordinator: NSObject {
         }
         isAdjusting = false
         if selection != textView.selectedRange { textView.selectedRange = selection }
+        return changed
     }
 
     /// Typing attributes from the paragraph at the cursor, never the checkbox's own (attachment, kern).
@@ -357,7 +380,24 @@ final class NoteTextCoordinator: NSObject {
 
     /// Return, Backspace and Tab with their meaning in lists. `true` lets the text view do the usual thing.
     func shouldChange(in range: NSRange, replacement: String) -> Bool {
-        guard let storage, let textView, !isAdjusting else { return true }
+        // Undo and Redo put back text as it was: no rules on top.
+        guard let textView, !isAdjusting, !isReplayingUndo else { return true }
+        // Only a key that a rule may take over is recorded as a step of the editor's own (most keys are typing,
+        // which the text view records itself).
+        let paragraph = paragraphRange(at: range.location)
+        let kind = kind(of: paragraph).0
+        let mayChange = (replacement == "\n" && range.length == 0 && kind != .paragraph)
+            || (replacement.isEmpty && range.length == 1 && kind != .paragraph && kind != .code)
+            || (range.length == 0 && !replacement.isEmpty && range.location < textStart(of: paragraph))
+        guard mayChange else { return applyRules(in: range, replacement: replacement, textView: textView) }
+        var handled = true
+        withStructuralUndo(String(localized: "Typing")) { handled = applyRules(in: range, replacement: replacement, textView: textView) }
+        return handled
+    }
+
+    /// The rules of `shouldChange`; an edit they make is one step of Undo (with the renumbering it causes).
+    private func applyRules(in range: NSRange, replacement: String, textView: NotePlatformTextView) -> Bool {
+        guard let storage else { return true }
         let paragraph = paragraphRange(at: range.location)
         let (kind, indent) = kind(of: paragraph)
         let content = contentRange(of: paragraph)
@@ -390,7 +430,6 @@ final class NoteTextCoordinator: NSObject {
                 storage.replaceCharacters(in: range, with: newline)
                 isAdjusting = false
                 textView.selectedRange = NSRange(location: range.location + newline.length, length: 0)
-                forgetUndo()
                 if kind == .numbered { renumber() }
                 resetTypingAttributes()
                 textView.didRestyle()
@@ -412,7 +451,6 @@ final class NoteTextCoordinator: NSObject {
                 textView.selectedRange = NSRange(location: range.location + 1, length: 0)
                 // An empty last line has no characters to carry the kind: what is typed next gets it.
                 textView.typingAttributes = quote
-                forgetUndo()
                 resetTypingAttributes()
                 textView.didRestyle()
                 commit()
@@ -424,7 +462,6 @@ final class NoteTextCoordinator: NSObject {
                 isAdjusting = false
                 restyle(paragraphRange(at: range.location + 1), kind: .paragraph, indent: 0)
                 textView.selectedRange = NSRange(location: range.location + 1, length: 0)
-                forgetUndo()
                 resetTypingAttributes()
                 commit()
                 return false
@@ -436,7 +473,6 @@ final class NoteTextCoordinator: NSObject {
                 isAdjusting = false
                 restyle(paragraphRange(at: range.location + 1), kind: .paragraph, indent: 0)
                 textView.selectedRange = NSRange(location: range.location + 1, length: 0)
-                forgetUndo()
                 resetTypingAttributes()
                 commit()
                 return false
@@ -477,7 +513,6 @@ final class NoteTextCoordinator: NSObject {
             storage.replaceCharacters(in: NSRange(location: start, length: 0), with: NSAttributedString(string: replacement, attributes: textView.typingAttributes))
             isAdjusting = false
             textView.selectedRange = NSRange(location: start + (replacement as NSString).length, length: 0)
-            forgetUndo()
             didChange()
             return false
         }
@@ -488,6 +523,11 @@ final class NoteTextCoordinator: NSObject {
     /// After a change: typing "- ", "1. ", "[] ", "# " or "> " at the start of a line makes it that kind.
     func didChange() {
         guard let textView, !isAdjusting else { return }
+        if isReplayingUndo {
+            // Undo and Redo bring back a text as it was: no shortcut, no numbers; it is written to the note.
+            commit()
+            return
+        }
         var paragraph = paragraphRange(at: textView.selectedRange.location)
         var (kind, _) = kind(of: paragraph)
         if kind.isList, markerLength(of: paragraph) == 0 {
@@ -500,12 +540,14 @@ final class NoteTextCoordinator: NSObject {
             let line = string.substring(with: content)
             let typed = textView.selectedRange.location - content.location
             if typed == (line as NSString).length, let converted = Self.shortcut(for: line) {
-                isAdjusting = true
-                storage?.deleteCharacters(in: content)
-                isAdjusting = false
-                forgetUndo()
-                textView.selectedRange = NSRange(location: content.location, length: 0)
-                restyle(paragraphRange(at: content.location), kind: converted, indent: 0)
+                // One step of Undo: it brings back "- " as typed (the next one takes the typing back).
+                withStructuralUndo(String(localized: "Format")) {
+                    isAdjusting = true
+                    storage?.deleteCharacters(in: content)
+                    isAdjusting = false
+                    textView.selectedRange = NSRange(location: content.location, length: 0)
+                    restyle(paragraphRange(at: content.location), kind: converted, indent: 0)
+                }
                 commit()
                 return
             }
@@ -583,7 +625,9 @@ final class NoteTextCoordinator: NSObject {
             let checked = storage.attribute(.noteChecked, at: candidate, effectiveRange: nil) as? Bool ?? false
             let paragraph = paragraphRange(at: candidate)
             let (_, indent) = kind(of: paragraph)
-            restyle(paragraph, kind: .checklist(checked: !checked), indent: indent)
+            withStructuralUndo(checked ? String(localized: "Uncheck Item") : String(localized: "Check Item")) {
+                restyle(paragraph, kind: .checklist(checked: !checked), indent: indent)
+            }
             commit()
             return true
         }
@@ -654,6 +698,20 @@ final class NoteTextCoordinator: NSObject {
     /// end the text, so there is somewhere to type on. Returns where the block's character is.
     @discardableResult
     func insertBlock(_ block: RichBlock) -> Int? {
+        var location: Int?
+        withStructuralUndo(Self.insertName(of: block)) { location = insertBlockNow(block) }
+        return location
+    }
+
+    private static func insertName(of block: RichBlock) -> String {
+        switch block {
+        case .table: String(localized: "Insert Table")
+        case .image: String(localized: "Insert Image")
+        case .divider: String(localized: "Insert Divider")
+        }
+    }
+
+    private func insertBlockNow(_ block: RichBlock) -> Int? {
         guard let storage, let textView else { return nil }
         flush()
         let piece = NSMutableAttributedString()
@@ -665,7 +723,6 @@ final class NoteTextCoordinator: NSObject {
         isAdjusting = true
         storage.replaceCharacters(in: NSRange(location: at, length: 0), with: piece)
         isAdjusting = false
-        forgetUndo()
         // On the line after the block, as plain text (an empty last line has no characters to read its kind from,
         // and the typing attributes may still be those of a quote or code line before the block).
         textView.selectedRange = NSRange(location: min(blockLocation + 2, storage.length), length: 0)
@@ -679,6 +736,10 @@ final class NoteTextCoordinator: NSObject {
 
     /// "```", an empty code line, "```" (see `insertionPoint`); the cursor on the empty line.
     func insertCodeBlock() {
+        withStructuralUndo(String(localized: "Insert Code Block")) { insertCodeBlockNow() }
+    }
+
+    private func insertCodeBlockNow() {
         guard let storage, let textView else { return }
         flush()
         let piece = NSMutableAttributedString()
@@ -692,7 +753,6 @@ final class NoteTextCoordinator: NSObject {
         isAdjusting = true
         storage.replaceCharacters(in: NSRange(location: at, length: 0), with: piece)
         isAdjusting = false
-        forgetUndo()
         textView.selectedRange = NSRange(location: start + 4, length: 0)
         resetTypingAttributes()
         textView.didRestyle()
@@ -701,6 +761,29 @@ final class NoteTextCoordinator: NSObject {
 
     /// The block at `location` (or else the first one with `source`) gets new Markdown; nil takes it away.
     func replaceBlock(at location: Int, source: String, with block: RichBlock?) {
+        let name: String
+        switch block {
+        case .table: name = String(localized: "Edit Table")
+        case .image, .divider: name = String(localized: "Replace")
+        case nil: name = String(localized: "Delete")
+        }
+        withStructuralUndo(name) { replaceBlockNow(at: location, source: source, with: block) }
+    }
+
+    /// A table just put in (`insertBlock`) closed in its editor: the table it became, or nil (cancelled). Its putting
+    /// in is taken back first, so the table that stays is one step of Undo and a cancelled one leaves none.
+    func finishNewBlock(at location: Int, source: String, with block: RichBlock?) {
+        if let storage, let undo = textView?.undoManager, undo.canUndo, !undo.isUndoing, !undo.isRedoing,
+           undo.undoActionName == Self.insertName(of: .table(MarkdownTable.empty())),
+           location < storage.length, storage.attribute(.noteRawBlock, at: location, effectiveRange: nil) as? String == source {
+            undo.undo()
+            if let block { insertBlock(block) }
+            return
+        }
+        replaceBlock(at: location, source: source, with: block)
+    }
+
+    private func replaceBlockNow(at location: Int, source: String, with block: RichBlock?) {
         guard let storage, let textView else { return }
         flush()
         func sourceAt(_ index: Int) -> String? {
@@ -727,7 +810,6 @@ final class NoteTextCoordinator: NSObject {
             storage.deleteCharacters(in: alone ? paragraph : NSRange(location: index, length: 1))
         }
         isAdjusting = false
-        forgetUndo()
         textView.selectedRange = NSRange(location: min(index, storage.length), length: 0)
         resetTypingAttributes()
         textView.didRestyle()
@@ -816,18 +898,14 @@ final class NoteTextCoordinator: NSObject {
                 converted.append(NSAttributedString(string: "\n", attributes: plainAttributes))
             }
         }
-        let before = NSAttributedString(attributedString: storage)
-        let selectionBefore = textView.selectedRange
-        #if os(macOS)
-        textView.breakUndoCoalescing()
-        #endif
-        isAdjusting = true
-        storage.replaceCharacters(in: selection, with: converted)
-        isAdjusting = false
-        registerWholeTextUndo(before: before, selection: selectionBefore, actionName: String(localized: "Paste"))
-        textView.selectedRange = NSRange(location: min(selection.location + insertedLength, storage.length), length: 0)
-        resetTypingAttributes()
-        renumberIfNeeded()
+        withStructuralUndo(String(localized: "Paste")) {
+            isAdjusting = true
+            storage.replaceCharacters(in: selection, with: converted)
+            isAdjusting = false
+            textView.selectedRange = NSRange(location: min(selection.location + insertedLength, storage.length), length: 0)
+            resetTypingAttributes()
+            renumberIfNeeded()
+        }
         textView.didRestyle()
         commit()
         return true
@@ -854,23 +932,19 @@ final class NoteTextCoordinator: NSObject {
         if selection.location + selection.length < content.location + content.length {
             converted.append(NSAttributedString(string: "\n", attributes: plainAttributes))
         }
-        let before = NSAttributedString(attributedString: storage)
-        let selectionBefore = textView.selectedRange
-        #if os(macOS)
-        textView.breakUndoCoalescing()
-        #endif
-        isAdjusting = true
-        storage.replaceCharacters(in: selection, with: converted)
-        isAdjusting = false
-        registerWholeTextUndo(before: before, selection: selectionBefore, actionName: String(localized: "Insert Template"))
-        var caret = selection.location + insertedLength
-        if let cursor {
-            let before = String(markdown.prefix(max(0, cursor)))
-            caret = selection.location + lead + NoteMarkdown.attributed(from: before).length
+        withStructuralUndo(String(localized: "Insert Template")) {
+            isAdjusting = true
+            storage.replaceCharacters(in: selection, with: converted)
+            isAdjusting = false
+            var caret = selection.location + insertedLength
+            if let cursor {
+                let before = String(markdown.prefix(max(0, cursor)))
+                caret = selection.location + lead + NoteMarkdown.attributed(from: before).length
+            }
+            textView.selectedRange = NSRange(location: min(caret, storage.length), length: 0)
+            resetTypingAttributes()
+            renumberIfNeeded()
         }
-        textView.selectedRange = NSRange(location: min(caret, storage.length), length: 0)
-        resetTypingAttributes()
-        renumberIfNeeded()
         textView.didRestyle()
         commit()
     }
@@ -927,19 +1001,21 @@ final class NoteTextCoordinator: NSObject {
         guard let textView else { return }
         switch command {
         case .setKind(let kind):
-            for paragraph in selectedParagraphs().reversed() {
-                let (current, indent) = self.kind(of: paragraph)
-                var same = current == kind
-                if case .checklist = kind, case .checklist = current { same = true }
-                let next: NoteBlock.Kind = same ? .paragraph : kind
-                restyle(paragraph, kind: next, indent: next.isList ? indent : 0)
+            withStructuralUndo(String(localized: "Format")) {
+                for paragraph in selectedParagraphs().reversed() {
+                    let (current, indent) = self.kind(of: paragraph)
+                    var same = current == kind
+                    if case .checklist = kind, case .checklist = current { same = true }
+                    let next: NoteBlock.Kind = same ? .paragraph : kind
+                    restyle(paragraph, kind: next, indent: next.isList ? indent : 0)
+                }
+                renumberIfNeeded()
             }
-            renumberIfNeeded()
             selectionChanged()
         case .shift(let deeper):
             shift(deeper: deeper)
         case .toggleInline(let mark):
-            toggleInline(mark)
+            withStructuralUndo(mark == "**" ? String(localized: "Bold") : String(localized: "Italic")) { toggleInline(mark) }
         case .moveLine(let up):
             moveLine(up: up)
             return
@@ -985,7 +1061,7 @@ final class NoteTextCoordinator: NSObject {
     /// Markdown changed here as lines (move, append): written to the note and shown, the cursor on `line`.
     private func replaceMarkdown(_ markdown: String, cursorLine line: Int, atEnd: Bool) {
         guard let textView else { return }
-        load(markdown)
+        load(markdown, keepUndo: true)
         let start = location(ofLine: line)
         let end = contentRange(of: paragraphRange(at: start))
         textView.selectedRange = NSRange(location: atEnd ? end.location + end.length : textStart(of: paragraphRange(at: start)), length: 0)
@@ -1007,7 +1083,9 @@ final class NoteTextCoordinator: NSObject {
         let line = markdownLine(at: min(textView.selectedRange.location, string.length))
         let moved = Todos.moveLine(line, by: up ? -1 : 1, in: markdown)
         guard moved != markdown else { return }
-        replaceMarkdown(moved, cursorLine: line + (up ? -1 : 1), atEnd: true)
+        withStructuralUndo(String(localized: "Move Line")) {
+            replaceMarkdown(moved, cursorLine: line + (up ? -1 : 1), atEnd: true)
+        }
     }
 
     private func appendChecklistItem() {
@@ -1019,17 +1097,21 @@ final class NoteTextCoordinator: NSObject {
         #else
         textView.becomeFirstResponder()
         #endif
-        replaceMarkdown(markdown, cursorLine: markdown.components(separatedBy: "\n").count - 1, atEnd: true)
+        withStructuralUndo(String(localized: "Add Subtask")) {
+            replaceMarkdown(markdown, cursorLine: markdown.components(separatedBy: "\n").count - 1, atEnd: true)
+        }
     }
 
     private func shift(deeper: Bool) {
-        for paragraph in selectedParagraphs().reversed() {
-            let (kind, indent) = self.kind(of: paragraph)
-            guard kind.isList else { continue }
-            let next = min(NoteBlock.maxIndent, max(0, indent + (deeper ? 1 : -1)))
-            if next != indent { restyle(paragraph, kind: kind, indent: next) }
+        withStructuralUndo(deeper ? String(localized: "Indent") : String(localized: "Outdent")) {
+            for paragraph in selectedParagraphs().reversed() {
+                let (kind, indent) = self.kind(of: paragraph)
+                guard kind.isList else { continue }
+                let next = min(NoteBlock.maxIndent, max(0, indent + (deeper ? 1 : -1)))
+                if next != indent { restyle(paragraph, kind: kind, indent: next) }
+            }
+            renumberIfNeeded()
         }
-        renumberIfNeeded()
         commit()
     }
 
