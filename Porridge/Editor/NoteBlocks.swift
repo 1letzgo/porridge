@@ -28,6 +28,10 @@ struct NoteBlock: Identifiable, Equatable {
     /// A numbered item: the number its list starts with (nil: 1). `parse(line:)` gives the line's own number; a text
     /// read as a whole (`NoteMarkdown.attributed`) gives every item of a list the number of its first item.
     var start: Int?
+    /// A list item: the whitespace in front of it for each level of its list as written (level 1 first: `"    "`,
+    /// `"\t"`, `"   "`), so a list indented with four spaces or tabs is written back so. Empty: two spaces per level
+    /// (a new list). A level deeper than the list had goes on by its first step (`indentation(for:)`).
+    var indentWidths: [String] = []
 
     var isList: Bool {
         switch kind {
@@ -36,7 +40,7 @@ struct NoteBlock: Identifiable, Equatable {
         }
     }
 
-    static let maxIndent = 4
+    static let maxIndent = 8
 
     private static func re(_ pattern: String) -> NSRegularExpression { try! NSRegularExpression(pattern: pattern) }
     private static let headingMark = re(#"^(#{1,6})[ \t]+(.*)$"#)
@@ -56,20 +60,28 @@ struct NoteBlock: Identifiable, Equatable {
         func level(_ space: String) -> Int {
             min(maxIndent, space.reduce(0) { $0 + ($1 == "\t" ? 2 : 1) } / 2)
         }
+        /// The whitespace of each level up to the line's: two spaces per level, the line's own as written.
+        func widths(_ space: String) -> [String] {
+            let depth = level(space)
+            guard depth > 0 else { return [] }
+            return (1..<depth).map { String(repeating: "  ", count: $0) } + [space]
+        }
         if let m = headingMark.firstMatch(in: line, range: whole) {
             return NoteBlock(kind: .heading(group(m, 1).count), text: group(m, 2))
         }
         if let m = checklistMark.firstMatch(in: line, range: whole) {
-            return NoteBlock(kind: .checklist(checked: group(m, 2) != " "), indent: level(group(m, 1)), text: group(m, 3))
+            return NoteBlock(kind: .checklist(checked: group(m, 2) != " "), indent: level(group(m, 1)), text: group(m, 3),
+                             indentWidths: widths(group(m, 1)))
         }
         if let m = bulletMark.firstMatch(in: line, range: whole) {
             let mark = group(m, 2)
-            return NoteBlock(kind: .bullet, indent: level(group(m, 1)), text: group(m, 3), marker: mark == "- " ? nil : mark)
+            return NoteBlock(kind: .bullet, indent: level(group(m, 1)), text: group(m, 3), marker: mark == "- " ? nil : mark,
+                             indentWidths: widths(group(m, 1)))
         }
         if let m = numberMark.firstMatch(in: line, range: whole) {
             let mark = group(m, 3), number = Int(group(m, 2)) ?? 1
             return NoteBlock(kind: .numbered, indent: level(group(m, 1)), text: group(m, 4), marker: mark == ". " ? nil : mark,
-                             start: number == 1 ? nil : number)
+                             start: number == 1 ? nil : number, indentWidths: widths(group(m, 1)))
         }
         if let m = quoteMark.firstMatch(in: line, range: whole) {
             let space = group(m, 1)
@@ -98,9 +110,24 @@ struct NoteBlock: Identifiable, Equatable {
         return blocks.map { NoteMarkdown.next(counters: &counters, kind: $0.kind, indent: $0.indent, start: $0.start) }
     }
 
-    /// The Markdown mark in front of the text, including the indentation (a list mark as it was written, `marker`).
+    /// The whitespace in front of a list item at `level`: its list's as written (`indentWidths`), a level deeper than
+    /// it had going on by the list's first step; two spaces per level without.
+    static func indentation(for level: Int, widths: [String]) -> String {
+        guard level > 0 else { return "" }
+        if level <= widths.count { return widths[level - 1] }
+        guard let last = widths.last, let step = widths.first else { return String(repeating: "  ", count: level) }
+        return last + String(repeating: step, count: level - widths.count)
+    }
+
+    /// The leading whitespace of a list line as written (`- a` has none).
+    static func leadingSpace(_ line: String) -> String {
+        String(line.prefix { $0 == " " || $0 == "\t" })
+    }
+
+    /// The Markdown mark in front of the text, including the indentation (a list mark as it was written, `marker`;
+    /// the whitespace as written, `indentWidths`).
     func mark(number: Int) -> String {
-        let space = String(repeating: "  ", count: indent)
+        let space = Self.indentation(for: indent, widths: indentWidths)
         switch kind {
         case .paragraph: return ""
         case .heading(let level): return String(repeating: "#", count: level) + " "

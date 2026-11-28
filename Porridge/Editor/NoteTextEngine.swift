@@ -259,7 +259,7 @@ final class NoteTextCoordinator: NSObject {
     /// The mark a paragraph was written with and its list's start (`NoteMarkdown.listMark`); an empty last paragraph
     /// has what would be typed.
     func listMark(of paragraph: NSRange) -> NoteMarkdown.ListMark {
-        guard let storage else { return (nil, nil) }
+        guard let storage else { return (nil, nil, []) }
         if paragraph.length == 0 { return NoteMarkdown.listMark(of: textView?.typingAttributes ?? [:]) }
         return NoteMarkdown.listMark(in: storage, at: paragraph.location)
     }
@@ -283,7 +283,9 @@ final class NoteTextCoordinator: NSObject {
         let (oldKind, oldIndent) = self.kind(of: paragraph)
         let old = listMark(of: paragraph)
         let sameFamily = (oldKind == .bullet && kind == .bullet) || (oldKind == .numbered && kind == .numbered) || (oldKind == .quote && kind == .quote)
-        let mark: NoteMarkdown.ListMark = given ?? (sameFamily ? (old.marker, oldIndent == indent ? old.start : nil) : (nil, nil))
+        // A list item keeps its list's whitespace as written (`indentWidths`) as long as it stays a list item.
+        let widths = oldKind.isList && kind.isList ? old.widths : []
+        let mark: NoteMarkdown.ListMark = given ?? (sameFamily ? (old.marker, oldIndent == indent ? old.start : nil, widths) : (nil, nil, widths))
         isAdjusting = true
         storage.beginEditing()
         // The marker of the old kind goes, the one of the new kind comes.
@@ -292,7 +294,7 @@ final class NoteTextCoordinator: NSObject {
         storage.replaceCharacters(in: NSRange(location: range.location, length: oldMarker), with: marker)
         range.length += marker.length - oldMarker
         for key in NoteMarkdown.blockKeys { storage.removeAttribute(key, range: range) }
-        storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start), range: range)
+        storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths), range: range)
         // Fonts follow the kind; bold, italic and the other marks of the runs stay (`decorate`: inline code keeps
         // its font and tint, highlights theirs). Older text may still carry a background on code runs: it goes, the
         // tint of a code block is drawn per paragraph.
@@ -311,7 +313,7 @@ final class NoteTextCoordinator: NSObject {
         if range.length == 0 {
             // No characters to carry the kind: what is typed next gets it.
             var typing = NoteMarkdown.inlineAttributes(kind: kind, bold: false, italic: false)
-            typing.merge(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start)) { $1 }
+            typing.merge(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths)) { $1 }
             textView.typingAttributes = typing
         }
         resetTypingAttributes()
@@ -339,7 +341,7 @@ final class NoteTextCoordinator: NSObject {
         while location < storage.length {
             let paragraph = paragraphRange(at: location)
             let (kind, indent) = kind(of: paragraph)
-            let mark: NoteMarkdown.ListMark = kind == .numbered ? listMark(of: paragraph) : (nil, nil)
+            let mark: NoteMarkdown.ListMark = kind == .numbered ? listMark(of: paragraph) : (nil, nil, [])
             let number = NoteMarkdown.next(counters: &counters, kind: kind, indent: indent, start: mark.start)
             var length = paragraph.length
             if kind == .numbered {
@@ -349,7 +351,7 @@ final class NoteTextCoordinator: NSObject {
                     changed = true
                     guard apply else { break }
                     storage.replaceCharacters(in: NSRange(location: paragraph.location, length: old), with: marker)
-                    storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: .numbered, indent: indent, marker: mark.marker, start: mark.start),
+                    storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: .numbered, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths),
                                           range: NSRange(location: paragraph.location, length: marker.length))
                     let delta = marker.length - old
                     length += delta
@@ -401,6 +403,9 @@ final class NoteTextCoordinator: NSObject {
         typing[.noteRawBlock] = nil
         typing[.noteEntryLink] = nil
         typing[.kern] = nil
+        // What is typed is never read as escaped (its backslash is not there), nor a footnote's raised reference.
+        typing[.noteEscape] = nil
+        typing[.noteFootnote] = nil
         keepLinkTyping(&typing, paragraph: paragraph)
         // No background but that of a highlight or inline code being typed on.
         NoteMarkdown.decorate(&typing, kind: kind(of: paragraph).0)
@@ -485,7 +490,7 @@ final class NoteTextCoordinator: NSObject {
                 let mark = listMark(of: paragraph)
                 let newline = NSMutableAttributedString(string: "\n", attributes: textView.typingAttributes)
                 newline.append(NoteMarkdown.marker(kind: next, number: 1))
-                newline.addAttributes(NoteMarkdown.paragraphAttributes(kind: next, indent: indent, marker: mark.marker, start: mark.start),
+                newline.addAttributes(NoteMarkdown.paragraphAttributes(kind: next, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths),
                                       range: NSRange(location: 0, length: newline.length))
                 isAdjusting = true
                 storage.replaceCharacters(in: range, with: newline)
@@ -600,7 +605,8 @@ final class NoteTextCoordinator: NSObject {
             let content = contentRange(of: paragraph)
             let line = string.substring(with: content)
             let typed = textView.selectedRange.location - content.location
-            if typed == (line as NSString).length, let converted = Self.shortcut(for: line) {
+            if typed == (line as NSString).length, let converted = Self.shortcut(for: line),
+               storage?.attribute(.noteEscape, at: content.location, effectiveRange: nil) == nil {
                 // One step of Undo: it brings back "- " as typed (the next one takes the typing back).
                 withStructuralUndo(String(localized: "Format")) {
                     isAdjusting = true
@@ -639,6 +645,8 @@ final class NoteTextCoordinator: NSObject {
         isAdjusting = true
         // A bare address being typed (the cursor at its end) is a link once a space or Return follows.
         NoteMarkdown.colorTags(in: storage, range: range, kind: kind(of: paragraph).0, pendingURLEnd: textView?.selectedRange.location)
+        // In a code block the syntax colors of that block only (`CodeHighlight`).
+        if kind(of: paragraph).0 == .code { NoteMarkdown.highlightCode(in: storage, at: paragraph.location) }
         isAdjusting = false
         if let textView, textView.typingAttributes[.foregroundColor] as? PlatformColor == NoteMarkdown.tagColor,
            textView.typingAttributes[.noteLink] == nil {
@@ -662,7 +670,7 @@ final class NoteTextCoordinator: NSObject {
     /// How a shortcut's mark is written: `* ` and `+ ` stay, `1) ` keeps its `)`, `3. ` starts its list at 3.
     static func shortcutMark(for value: String) -> NoteMarkdown.ListMark {
         let block = NoteBlock.parse(line: value)
-        return (block.marker, block.kind == .numbered ? block.start : nil)
+        return (block.marker, block.kind == .numbered ? block.start : nil, [])
     }
 
     /// The cursor never sits inside a marker or in front of a checkbox.
@@ -746,8 +754,9 @@ final class NoteTextCoordinator: NSObject {
         guard let storage, paragraph.length > 0, kind(of: paragraph).0 == .paragraph, !hasBlock(paragraph) else { return nil }
         let content = contentRange(of: paragraph)
         var plain = true
-        storage.enumerateAttribute(.attachment, in: content, options: []) { value, _, stop in
-            if value != nil { plain = false; stop.pointee = true }
+        storage.enumerateAttributes(in: content, options: []) { attributes, _, stop in
+            // A character shown without its backslash (`\---`) is no block's.
+            if attributes[.attachment] != nil || attributes[.noteEscape] != nil { plain = false; stop.pointee = true }
         }
         return plain ? string.substring(with: content) : nil
     }
@@ -1061,10 +1070,10 @@ final class NoteTextCoordinator: NSObject {
             // Into the line: never into its marker.
             if selection.length == 0, selection.location < start { selection.location = start }
             let (kind, indent) = selection.location < start ? (NoteBlock.Kind.paragraph, 0) : self.kind(of: paragraph)
-            let mark: NoteMarkdown.ListMark = kind == .paragraph ? (nil, nil) : listMark(of: paragraph)
+            let mark: NoteMarkdown.ListMark = kind == .paragraph ? (nil, nil, []) : listMark(of: paragraph)
             converted = NSMutableAttributedString(attributedString: NoteMarkdown.inline(line, kind: kind))
             let whole = NSRange(location: 0, length: converted.length)
-            converted.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start), range: whole)
+            converted.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths), range: whole)
             NoteMarkdown.colorTags(in: converted, range: whole, kind: kind)
             insertedLength = converted.length
         } else {
@@ -1085,6 +1094,7 @@ final class NoteTextCoordinator: NSObject {
         withStructuralUndo(String(localized: "Paste")) {
             isAdjusting = true
             storage.replaceCharacters(in: selection, with: converted)
+            NoteMarkdown.highlightCode(in: storage, at: selection.location)
             isAdjusting = false
             textView.selectedRange = NSRange(location: min(selection.location + insertedLength, storage.length), length: 0)
             resetTypingAttributes()
@@ -1490,6 +1500,7 @@ final class NoteTextCoordinator: NSObject {
             typing[.noteEntryLink] = nil
             typing[.noteMarkOrder] = nil
             typing[.noteEmphasisOutside] = nil
+            typing[.noteEscape] = nil
             let spanEnd = NSMaxRange(span.content)
             var bold = (typing[.font] as? PlatformFont).map(NoteMarkdown.isBold) ?? false
             var italic = (typing[.font] as? PlatformFont).map(NoteMarkdown.isItalic) ?? false

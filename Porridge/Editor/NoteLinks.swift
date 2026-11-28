@@ -157,6 +157,11 @@ extension NoteTextCoordinator {
     func tapLink(near index: Int, at point: CGPoint) -> Bool {
         guard let storage else { return false }
         for candidate in [index, index - 1] where candidate >= 0 && candidate < storage.length {
+            // A footnote's reference goes to its definition, the definition's mark back to the reference.
+            if let footnote = storage.attribute(.noteFootnote, at: candidate, effectiveRange: nil) as? String {
+                if let box = frame(ofCharacterAt: candidate), !box.insetBy(dx: -3, dy: -3).contains(point) { continue }
+                return jumpToFootnote(from: footnote)
+            }
             guard let address = storage.attribute(.noteLinkURL, at: candidate, effectiveRange: nil) as? String else { continue }
             if let box = frame(ofCharacterAt: candidate), !box.insetBy(dx: -2, dy: -2).contains(point) { continue }
             guard let url = NoteLinks.openableURL(address) else { return false }
@@ -165,6 +170,35 @@ extension NoteTextCoordinator {
             return true
         }
         return false
+    }
+
+    /// Where a footnote's reference ("ref:<label>", `.noteFootnote`) or definition ("def:<label>") leads: the other one
+    /// (the first reference of a label). Nil when there is none.
+    func footnoteTarget(from value: String) -> NSRange? {
+        guard let storage else { return nil }
+        let wanted = value.hasPrefix("ref:") ? "def:" + value.dropFirst(4) : "ref:" + value.dropFirst(4)
+        var found: NSRange?
+        storage.enumerateAttribute(.noteFootnote, in: NSRange(location: 0, length: storage.length), options: []) { attribute, range, stop in
+            if attribute as? String == wanted { found = range; stop.pointee = true }
+        }
+        return found
+    }
+
+    /// Goes from a footnote's reference to its definition or back: the cursor after it, scrolled to. Never changes the
+    /// note. False when the other one is not in the note.
+    @discardableResult
+    func jumpToFootnote(from value: String) -> Bool {
+        guard let textView, let target = footnoteTarget(from: value) else { return false }
+        let caret = NSRange(location: NSMaxRange(target), length: 0)
+        #if os(macOS)
+        textView.setSelectedRange(caret)
+        textView.scrollRangeToVisible(target)
+        textView.showFindIndicator(for: target)
+        #else
+        textView.selectedRange = caret
+        textView.scrollRangeToVisible(target)
+        #endif
+        return true
     }
 
     /// Open Link of the menus: the link at the cursor.
@@ -219,11 +253,13 @@ extension NoteTextCoordinator {
         let text = typed.isEmpty ? (request.original.isEmpty ? bare : request.original) : typed
         let paragraph = paragraphRange(at: request.range.location)
         let (kind, _) = kind(of: paragraph)
-        // The address as written: kept as it was (a title too) when only the text changes.
+        // The address as written: kept as it was (a title too) when only the text changes; a new address keeps the
+        // title and the spaces around it.
         var value = NoteMarkdown.newLinkValue(url: url)
-        if request.isEdit, url == request.url, let old = storage.attribute(.noteLink, at: request.range.location, effectiveRange: nil) as? String,
-           let mark = NoteMarkdown.linkMark(from: old) {
-            value = NoteMarkdown.linkValue(NoteInline.LinkMark(id: UUID().uuidString, tail: mark.tail))
+        if request.isEdit, let old = storage.attribute(.noteLink, at: request.range.location, effectiveRange: nil) as? String,
+           let mark = NoteMarkdown.linkMark(from: old),
+           let tail = url == request.url ? mark.tail : NoteInline.tail(mark.tail, replacingDestinationWith: url) {
+            value = NoteMarkdown.linkValue(NoteInline.LinkMark(id: UUID().uuidString, tail: tail))
         }
         withStructuralUndo(request.isEdit ? String(localized: "Edit Link") : String(localized: "Add Link")) {
             isAdjusting = true
@@ -241,8 +277,9 @@ extension NoteTextCoordinator {
                     attributes.merge(NoteMarkdown.paragraphAttributes(kind: kind, indent: self.kind(of: paragraph).1)) { $1 }
                 }
                 if attributes[.font] == nil { attributes[.font] = NoteMarkdown.font(kind: kind, bold: false, italic: false) }
-                // Square brackets in the text would end the link's text: they are written escaped.
-                let shown = NoteInline.escapeLinkText(text)
+                attributes[.noteEscape] = nil
+                // Shown as typed: square brackets that would end the link's text are written escaped (`NoteInline.markdown`).
+                let shown = text
                 storage.replaceCharacters(in: request.range, with: NSAttributedString(string: shown, attributes: attributes))
                 range = NSRange(location: request.range.location, length: (shown as NSString).length)
             }

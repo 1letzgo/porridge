@@ -435,6 +435,12 @@ enum RichCopy {
         var lists: [String] = []
         var inQuote = false
         var code: [String]?
+        // The language a code block's fence names (```` ```swift ````): `class="language-swift"`, no colors.
+        var language = ""
+        func codeHTML(_ lines: [String]) -> String {
+            let name = language.prefix { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "+" || $0 == "_" }
+            return (name.isEmpty ? "<pre><code>" : "<pre><code class=\"language-\(name)\">") + lines.map(escape).joined(separator: "\n") + "</code></pre>"
+        }
 
         func closeLists(to depth: Int) {
             while lists.count > depth {
@@ -469,10 +475,11 @@ enum RichCopy {
                     closeQuote()
                     if NoteRichText.isFence(line) {
                         if let lines = code {
-                            body += "<pre><code>" + lines.map(escape).joined(separator: "\n") + "</code></pre>"
+                            body += codeHTML(lines)
                             code = nil
                         } else {
                             code = []
+                            language = line.drop { $0 == " " }.drop { $0 == "`" }.trimmingCharacters(in: .whitespaces)
                         }
                     } else {
                         code = (code ?? []) + [line]
@@ -524,7 +531,7 @@ enum RichCopy {
         }
         closeLists(to: 0)
         closeQuote()
-        if let lines = code { body += "<pre><code>" + lines.map(escape).joined(separator: "\n") + "</code></pre>" }
+        if let lines = code { body += codeHTML(lines) }
         return "<html><head><meta charset=\"utf-8\"></head><body>" + body + "</body></html>"
     }
 

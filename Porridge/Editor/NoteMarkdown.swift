@@ -42,6 +42,18 @@ extension NSAttributedString.Key {
     static let noteLink = NSAttributedString.Key("PorridgeNoteLink")
     /// On every link the editor shows (`[text](url)`, `<url>`, a bare address): the address a tap or click opens.
     static let noteLinkURL = NSAttributedString.Key("PorridgeNoteLinkURL")
+    /// A list item: its list's whitespace per level as written (`NoteBlock.indentWidths`, joined by "|"); none: two
+    /// spaces per level.
+    static let noteIndentWidths = NSAttributedString.Key("PorridgeNoteIndentWidths")
+    /// On a character read with a backslash in front (`\*`, `\[`): true. The backslash is hidden and written back.
+    static let noteEscape = NSAttributedString.Key("PorridgeNoteEscape")
+    /// Looks only (`colorTags`): on a footnote reference "ref:<label>" (raised, in the accent color), on the mark of a
+    /// footnote's definition "def:<label>"; a tap or click goes from one to the other (`jumpToFootnote`).
+    static let noteFootnote = NSAttributedString.Key("PorridgeNoteFootnote")
+    /// Looks only: on the line of a footnote's definition (`[^1]: …`), smaller and in the secondary color.
+    static let noteFootnoteLine = NSAttributedString.Key("PorridgeNoteFootnoteLine")
+    /// Looks only: on inline math (`$x$`, `$$x$$`), its dollar signs included: monospaced on a tint.
+    static let noteMath = NSAttributedString.Key("PorridgeNoteMath")
 }
 
 /// The note as rich text for the text view, and back to Markdown for storage. Markdown stays the format of
@@ -73,6 +85,13 @@ enum NoteMarkdown {
     static func attributed(from markdown: String) -> NSAttributedString {
         let result = NSMutableAttributedString()
         let segments = NoteRichText.scan(markdown)
+        // Lines of a `$$` block are shown like code: as typed, monospaced on the tint.
+        let math = mathBlockLines(segments)
+        var blocks: [NoteBlock?] = segments.enumerated().map { index, segment in
+            guard case .line(let line, let code) = segment else { return nil }
+            return code || math.contains(index) ? NoteBlock(kind: .code, text: line) : NoteBlock.parse(line: line)
+        }
+        nestLists(&blocks)
         var counters: [Int: Int] = [:]
         // The number each level's list starts with: every item of a list carries it (`.noteListStart`), so the numbers
         // count on from it when an item is added, moved or taken away.
@@ -89,8 +108,8 @@ enum NoteMarkdown {
                 }
                 result.append(paragraph)
                 continue
-            case .line(let line, let code):
-                block = code ? NoteBlock(kind: .code, text: line) : NoteBlock.parse(line: line)
+            case .line:
+                block = blocks[i] ?? NoteBlock()
             }
             if block.kind == .numbered {
                 if counters.filter({ $0.key <= block.indent })[block.indent] == nil { starts[block.indent] = block.start ?? 1 }
@@ -102,11 +121,87 @@ enum NoteMarkdown {
             if !isLast { paragraph.append(NSAttributedString(string: "\n")) }
             paragraph.insert(marker(kind: block.kind, number: number), at: 0)
             let whole = NSRange(location: 0, length: paragraph.length)
-            paragraph.addAttributes(paragraphAttributes(kind: block.kind, indent: block.indent, marker: block.marker, start: block.start), range: whole)
+            paragraph.addAttributes(paragraphAttributes(kind: block.kind, indent: block.indent, marker: block.marker, start: block.start,
+                                                        widths: block.indentWidths), range: whole)
             colorTags(in: paragraph, range: whole, kind: block.kind)
             result.append(paragraph)
         }
+        if markdown.contains("```") { highlightCode(in: result) }
         return result
+    }
+
+    /// The lines of `$$` blocks: a line `$$`, lines of text, a line `$$` (no empty line, block or code between; an
+    /// unclosed `$$` is text).
+    static func mathBlockLines(_ segments: [NoteSegment]) -> Set<Int> {
+        var result = Set<Int>()
+        var i = 0
+        while i < segments.count {
+            if case .line(let line, false) = segments[i], NoteRichText.isMathFence(line) {
+                var j = i + 1
+                var closing: Int?
+                while j < segments.count, case .line(let inner, false) = segments[j], !inner.trimmingCharacters(in: .whitespaces).isEmpty {
+                    if NoteRichText.isMathFence(inner) { closing = j; break }
+                    j += 1
+                }
+                if let closing {
+                    result.formUnion(i...closing)
+                    i = closing + 1
+                    continue
+                }
+            }
+            i += 1
+        }
+        return result
+    }
+
+    /// List items nested as CommonMark reads their whitespace: an item two columns or more right of the one above is
+    /// one level deeper (four spaces or a tab are one level of a list indented so, not two), at most
+    /// `NoteBlock.maxIndent`; each item keeps its list's whitespace per level as written (`NoteBlock.indentWidths`), its
+    /// own at its level. A line of text that does not start with whitespace, a block or code ends a list; empty and
+    /// indented lines do not.
+    static func nestLists(_ blocks: inout [NoteBlock?]) {
+        var stack = [0]
+        var run: [(index: Int, space: String)] = []
+        func columns(_ space: String) -> Int {
+            var column = 0
+            for character in space { column = character == "\t" ? (column / 4 + 1) * 4 : column + 1 }
+            return column
+        }
+        func finish() {
+            defer { run = []; stack = [0] }
+            guard !run.isEmpty else { return }
+            var table: [Int: String] = [:]
+            for item in run {
+                let level = blocks[item.index]?.indent ?? 0
+                if level > 0, table[level] == nil { table[level] = item.space }
+            }
+            let deepest = table.keys.max() ?? 0
+            let standard = (0..<deepest).map { String(repeating: "  ", count: $0 + 1) }
+            for item in run {
+                guard var block = blocks[item.index] else { continue }
+                var widths = (0..<deepest).map { table[$0 + 1] ?? standard[$0] }
+                if block.indent > 0 { widths[block.indent - 1] = item.space }
+                block.indentWidths = widths == standard ? [] : widths
+                blocks[item.index] = block
+            }
+        }
+        for index in blocks.indices {
+            guard var block = blocks[index] else { finish(); continue }
+            if block.isList {
+                let space = block.indent > 0 ? block.indentWidths.last ?? "" : ""
+                let column = columns(space)
+                while stack.count > 1, column < stack[stack.count - 1] { stack.removeLast() }
+                if column >= stack[stack.count - 1] + 2, stack.count - 1 < NoteBlock.maxIndent { stack.append(column) }
+                block.indent = stack.count - 1
+                blocks[index] = block
+                run.append((index, space))
+            } else if block.kind == .paragraph, block.text.isEmpty || block.text.hasPrefix(" ") || block.text.hasPrefix("\t") {
+                continue
+            } else {
+                finish()
+            }
+        }
+        finish()
     }
 
     /// Numbering: items at a level count on from the number their list starts with (`start`, read on the first item
@@ -227,6 +322,7 @@ enum NoteMarkdown {
         var code = [String?](repeating: nil, count: length)
         var order = [[NoteInline.Trait]](repeating: [], count: length)
         var link = [NoteInline.LinkMark?](repeating: nil, count: length)
+        var escaped = [Bool](repeating: false, count: length)
         var linkURLs: [String: String] = [:]
         var links: [Int: EntryLinks.Link] = [:]
         let spans = NoteInline.spans(in: text)
@@ -265,6 +361,10 @@ enum NoteMarkdown {
                     link[i] = mark
                     order[i].append(.link)
                 }
+            case .escape where marks:
+                // The backslash is hidden; the character carries it (`.noteEscape`) and is written back with it.
+                for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
+                for i in span.content.location..<(span.content.location + span.content.length) { escaped[i] = true }
             case .entryLink:
                 guard let id = span.entryID else { continue }
                 links[span.range.location] = EntryLinks.Link(id: id, label: EntryLinks.unescape(ns.substring(with: span.content)), range: span.range)
@@ -281,7 +381,7 @@ enum NoteMarkdown {
                                  strong: strong[index] ?? "**", emphasis: emphasis[index] ?? "*",
                                  emphasisOutside: strong[index] != nil && emphasis[index] != nil && outside[index],
                                  strike: strike[index], highlight: highlight[index], code: code[index],
-                                 order: order[index].count > 1 ? order[index] : [], link: link[index])
+                                 order: order[index].count > 1 ? order[index] : [], link: link[index], escaped: escaped[index])
         }
         func flush(to end: Int) {
             guard runStart >= 0, end > runStart else { runStart = -1; return }
@@ -327,6 +427,7 @@ enum NoteMarkdown {
         if run.emphasisOutside { attributes[.noteEmphasisOutside] = true }
         if run.strike { attributes[.noteStrike] = true }
         if run.highlight { attributes[.noteHighlight] = true }
+        if run.escaped { attributes[.noteEscape] = true }
         if let code = run.code { attributes[.noteCode] = code }
         if !run.order.isEmpty { attributes[.noteMarkOrder] = String(run.order.map(\.rawValue)) }
         decorate(&attributes, kind: kind)
@@ -339,23 +440,43 @@ enum NoteMarkdown {
     /// The keys of the marks a run was read with or given (`markdown(from:)` reads them back).
     static let markKeys: [NSAttributedString.Key] = [.noteStrongMark, .noteEmphasisMark, .noteEmphasisOutside, .noteStrike, .noteHighlight, .noteCode, .noteMarkOrder]
 
-    /// The look of a run from its marks: a monospaced font for code (bold and italic kept), a line through struck
-    /// text, the code tint or the highlight behind. Other runs lose both (an older code run's background included).
+    /// The look of a run from its marks: a monospaced font for code and math (bold and italic kept), a line through
+    /// struck text, the code tint or the highlight behind; a footnote reference raised and smaller, a footnote's
+    /// definition smaller. Other runs lose these (an older code run's background included).
     static func decorate(_ attributes: inout [NSAttributedString.Key: Any], kind: NoteBlock.Kind) {
         let font = attributes[.font] as? PlatformFont
         let bold = font.map(isBold) ?? false, italic = font.map(isItalic) ?? false
         let isCode = attributes[.noteCode] != nil
-        if attributes[.attachment] == nil, font != nil || isCode {
-            attributes[.font] = self.font(kind: kind, bold: bold, italic: italic, code: isCode)
+        let isMath = attributes[.noteMath] != nil && kind != .code
+        let isReference = (attributes[.noteFootnote] as? String)?.hasPrefix("ref:") == true
+        var raised: CGFloat?
+        if attributes[.attachment] == nil, font != nil || isCode || isMath {
+            var newFont = self.font(kind: kind, bold: bold, italic: italic, code: isCode || isMath)
+            if attributes[.noteFootnoteLine] != nil { newFont = scaled(newFont, by: 0.86) }
+            if isReference {
+                raised = (newFont.pointSize * 0.36).rounded()
+                newFont = scaled(newFont, by: 0.72)
+            }
+            attributes[.font] = newFont
         }
+        attributes[.baselineOffset] = raised
         attributes[.strikethroughStyle] = attributes[.noteStrike] != nil ? NSUnderlineStyle.single.rawValue : nil
         if attributes[.noteHighlight] != nil {
             attributes[.backgroundColor] = highlightBackground
-        } else if isCode, kind != .code {
+        } else if isCode || isMath, kind != .code {
             attributes[.backgroundColor] = inlineCodeBackground
         } else {
             attributes[.backgroundColor] = nil
         }
+    }
+
+    /// `font` at `factor` of its size, its traits kept.
+    static func scaled(_ font: PlatformFont, by factor: CGFloat) -> PlatformFont {
+        #if os(macOS)
+        NSFont(descriptor: font.fontDescriptor, size: font.pointSize * factor) ?? font
+        #else
+        UIFont(descriptor: font.fontDescriptor, size: font.pointSize * factor)
+        #endif
     }
 
     /// `decorate` over a range of a text (a paragraph given another kind; marks put on or taken off).
@@ -432,7 +553,7 @@ enum NoteMarkdown {
                 ? codeText(attributed, range: text)
                 : inlineMarkdown(attributed, range: text, kind: kind, closes: !(openEnded && isLast))
             let mark = listMark(in: attributed, at: range.location)
-            let block = NoteBlock(kind: kind, indent: indent, text: body, marker: mark.marker, start: mark.start)
+            let block = NoteBlock(kind: kind, indent: indent, text: body, marker: mark.marker, start: mark.start, indentWidths: mark.widths)
             let number = next(counters: &counters, kind: kind, indent: indent, start: mark.start)
             lines.append(block.mark(number: number) + block.text)
             location = range.location + range.length
@@ -483,17 +604,19 @@ enum NoteMarkdown {
         return kind(of: attributed.attributes(at: location, effectiveRange: nil))
     }
 
-    /// A list item's or quote's mark as written (`NoteBlock.marker`) and a numbered list's start (`NoteBlock.start`).
-    typealias ListMark = (marker: String?, start: Int?)
+    /// A list item's or quote's mark as written (`NoteBlock.marker`), a numbered list's start (`NoteBlock.start`) and a
+    /// list item's whitespace per level as written (`NoteBlock.indentWidths`).
+    typealias ListMark = (marker: String?, start: Int?, widths: [String])
 
     /// A paragraph's mark as it was written (`.noteMarker`) and its list's start (`.noteListStart`).
     static func listMark(in attributed: NSAttributedString, at location: Int) -> ListMark {
-        guard location < attributed.length else { return (nil, nil) }
+        guard location < attributed.length else { return (nil, nil, []) }
         return listMark(of: attributed.attributes(at: location, effectiveRange: nil))
     }
 
     static func listMark(of attributes: [NSAttributedString.Key: Any]) -> ListMark {
-        (attributes[.noteMarker] as? String, attributes[.noteListStart] as? Int)
+        let widths = (attributes[.noteIndentWidths] as? String).map { $0.components(separatedBy: "|") } ?? []
+        return (attributes[.noteMarker] as? String, attributes[.noteListStart] as? Int, widths)
     }
 
     static func kind(of attributes: [NSAttributedString.Key: Any]) -> (NoteBlock.Kind, Int) {
@@ -539,7 +662,8 @@ enum NoteMarkdown {
                 highlight: attributes[.noteHighlight] != nil,
                 code: isLink ? nil : (attributes[.noteCode] as? String).map { $0.isEmpty ? "`" : $0 },
                 order: order,
-                link: link
+                link: link,
+                escaped: !isLink && attributes[.noteEscape] != nil
             ))
         }
         return NoteInline.markdown(runs, closes: closes)
@@ -550,8 +674,11 @@ enum NoteMarkdown {
     /// - Parameters:
     ///   - marker: the mark as it was written (`NoteBlock.marker`), kept on bullets, numbered items and quotes.
     ///   - start: a numbered item's list start (`NoteBlock.start`).
-    static func paragraphAttributes(kind: NoteBlock.Kind, indent: Int, marker: String? = nil, start: Int? = nil) -> [NSAttributedString.Key: Any] {
+    ///   - widths: a list item's whitespace per level as written (`NoteBlock.indentWidths`).
+    static func paragraphAttributes(kind: NoteBlock.Kind, indent: Int, marker: String? = nil, start: Int? = nil,
+                                    widths: [String] = []) -> [NSAttributedString.Key: Any] {
         var attributes: [NSAttributedString.Key: Any] = [.paragraphStyle: paragraphStyle(kind: kind, indent: indent)]
+        if kind.isList, !widths.isEmpty { attributes[.noteIndentWidths] = widths.joined(separator: "|") }
         if let marker = NoteBlock.written(kind, marker: marker) { attributes[.noteMarker] = marker }
         if kind == .numbered, let start, start != 1 { attributes[.noteListStart] = start }
         switch kind {
@@ -568,7 +695,13 @@ enum NoteMarkdown {
     }
 
     /// The paragraph-level attributes a plain paragraph must not carry.
-    static let blockKeys: [NSAttributedString.Key] = [.noteBlock, .noteIndent, .noteMarker, .noteListStart]
+    static let blockKeys: [NSAttributedString.Key] = [.noteBlock, .noteIndent, .noteMarker, .noteListStart, .noteIndentWidths]
+
+    /// Where the marker of a list item at `indent` starts: a step per level, smaller ones from the fifth on, so eight
+    /// levels leave room for the text on a phone.
+    static func listHead(indent: Int) -> CGFloat {
+        indentStep * CGFloat(min(indent, 4)) + indentStep * 0.6 * CGFloat(max(0, indent - 4))
+    }
 
     static func paragraphStyle(kind: NoteBlock.Kind, indent: Int) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
@@ -577,13 +710,13 @@ enum NoteMarkdown {
         switch kind {
         case .heading(let level): style.paragraphSpacingBefore = level > 3 ? 8 : 12
         case .bullet, .numbered:
-            let head = indentStep * CGFloat(indent)
+            let head = listHead(indent: indent)
             style.firstLineHeadIndent = head
             style.headIndent = head + markerWidth
             style.tabStops = [NSTextTab(textAlignment: .left, location: head + markerWidth)]
             style.defaultTabInterval = markerWidth
         case .checklist:
-            let head = indentStep * CGFloat(indent)
+            let head = listHead(indent: indent)
             style.firstLineHeadIndent = head
             style.headIndent = head + checkboxSize + checkboxGap
         case .quote:
@@ -661,9 +794,12 @@ enum NoteMarkdown {
     static func colorTags(in text: NSMutableAttributedString, range: NSRange, kind: NoteBlock.Kind, pendingURLEnd: Int? = nil) {
         guard range.length > 0 else { return }
         let line = (text.string as NSString).substring(with: range)
-        // The fences of a code block ("```") are dimmed: they frame the code, they are not part of it.
-        let isFence = kind == .code && NoteRichText.isFence(line.trimmingCharacters(in: .newlines))
-        text.addAttribute(.foregroundColor, value: isFence ? secondaryColor : textColor(kind: kind), range: range)
+        // The fences of a code block ("```") and of a math block ("$$") are dimmed: they frame it, they are not part of it.
+        let trimmed = line.trimmingCharacters(in: .newlines)
+        let isFence = kind == .code && (NoteRichText.isFence(trimmed) || NoteRichText.isMathFence(trimmed))
+        // A footnote's definition (`[^1]: …`): its line in the secondary color.
+        let definition = kind == .paragraph ? footnoteDefinition(in: line) : nil
+        text.addAttribute(.foregroundColor, value: isFence || definition != nil ? secondaryColor : textColor(kind: kind), range: range)
         // In code a "#" is no tag (`NoteText.tags` skips fenced blocks too).
         guard kind != .code else { return }
         for tag in NoteText.tagRanges(in: line) {
@@ -673,6 +809,124 @@ enum NoteMarkdown {
             text.addAttribute(.foregroundColor, value: tagColor, range: NSRange(location: location, length: tag.length))
         }
         colorLinks(in: text, range: range, line: line, pendingURLEnd: pendingURLEnd)
+        styleFootnotesAndMath(in: text, range: range, line: line, kind: kind, definition: definition)
+    }
+
+    // MARK: - Footnotes and math
+
+    private static let footnoteDefinitionPattern = try! NSRegularExpression(pattern: #"^ {0,3}\[\^([^\]\s\[]+)\]:"#)
+
+    /// The mark of a footnote's definition at the start of a line (`[^1]:`) and its label.
+    static func footnoteDefinition(in line: String) -> (mark: NSRange, label: String)? {
+        guard line.contains("[^"), let match = footnoteDefinitionPattern.firstMatch(in: line, range: NSRange(location: 0, length: (line as NSString).length)) else { return nil }
+        return (match.range, (line as NSString).substring(with: match.range(at: 1)))
+    }
+
+    /// Footnote references (`[^1]`) raised, smaller and in the accent color; the line of a footnote's definition smaller,
+    /// its mark in the accent color; math (`$x$`, `$$x$$`) monospaced on a tint, its dollar signs dimmed. Their text stays
+    /// as typed: only looks (`.noteFootnote`, `.noteFootnoteLine`, `.noteMath` and `decorate`), set again whenever the
+    /// paragraph is; never in code, a link's address or with escaped dollar signs.
+    static func styleFootnotesAndMath(in text: NSMutableAttributedString, range: NSRange, line: String, kind: NoteBlock.Kind,
+                                      definition: (mark: NSRange, label: String)?) {
+        var touched: [NSRange] = []
+        text.enumerateAttributes(in: range, options: []) { attributes, run, _ in
+            if attributes[.noteFootnote] != nil || attributes[.noteFootnoteLine] != nil || attributes[.noteMath] != nil { touched.append(run) }
+        }
+        for run in touched {
+            for key in [NSAttributedString.Key.noteFootnote, .noteFootnoteLine, .noteMath] { text.removeAttribute(key, range: run) }
+        }
+        func holds(_ found: NSRange, _ keys: [NSAttributedString.Key]) -> Bool {
+            var result = false
+            text.enumerateAttributes(in: found, options: []) { attributes, _, stop in
+                if keys.contains(where: { attributes[$0] != nil }) { result = true; stop.pointee = true }
+            }
+            return result
+        }
+        if line.contains("[^") || line.contains("$") {
+            for span in NoteInline.spans(in: line) where span.kind == .footnote || span.kind == .math {
+                let found = NSRange(location: range.location + span.range.location, length: span.range.length)
+                guard NSMaxRange(found) <= NSMaxRange(range), !holds(found, [.noteCode, .attachment]) else { continue }
+                if span.kind == .footnote {
+                    if let definition, span.range.location == definition.mark.location { continue }
+                    text.addAttributes([.noteFootnote: "ref:" + (span.destination ?? ""), .foregroundColor: tagColor], range: found)
+                } else {
+                    let markers = span.markers.map { NSRange(location: range.location + $0.location, length: $0.length) }
+                    if markers.contains(where: { holds($0, [.noteEscape]) }) { continue }
+                    text.addAttribute(.noteMath, value: true, range: found)
+                    for marker in markers { text.addAttribute(.foregroundColor, value: secondaryColor, range: marker) }
+                }
+                touched.append(found)
+            }
+        }
+        if let definition {
+            var body = range
+            if body.length > 0, (text.string as NSString).character(at: NSMaxRange(body) - 1) == 0x0A { body.length -= 1 }
+            text.addAttribute(.noteFootnoteLine, value: true, range: body)
+            let mark = NSRange(location: range.location + definition.mark.location, length: definition.mark.length)
+            text.addAttributes([.noteFootnote: "def:" + definition.label, .foregroundColor: tagColor], range: mark)
+            touched.append(body)
+        }
+        for run in touched { decorate(text, range: run, kind: kind) }
+    }
+
+    // MARK: - Syntax colors of code blocks
+
+    /// Syntax colors (`CodeHighlight`) for the fenced code blocks of `text` whose fence names a language: all of them,
+    /// or only the block around `location` (a line of it typed). Blocks over `CodeHighlight.maxLength` and blocks
+    /// without a known language keep the code's own color. Fences pair within each run of code lines.
+    static func highlightCode(in text: NSMutableAttributedString, at location: Int? = nil) {
+        let string = text.string as NSString
+        guard string.length > 0 else { return }
+        func isCode(_ paragraph: NSRange) -> Bool {
+            paragraph.length > 0 && paragraph.location < string.length
+                && text.attribute(.noteBlock, at: paragraph.location, effectiveRange: nil) as? String == "code"
+        }
+        func paragraph(at index: Int) -> NSRange { string.paragraphRange(for: NSRange(location: min(index, string.length), length: 0)) }
+        var from = 0, to = string.length
+        if let location {
+            let here = paragraph(at: location)
+            guard isCode(here) else { return }
+            from = here.location
+            while from > 0, case let above = paragraph(at: from - 1), isCode(above) { from = above.location }
+            to = NSMaxRange(here)
+            while to < string.length, case let below = paragraph(at: to), isCode(below) { to = NSMaxRange(below) }
+        }
+        var open: (language: CodeHighlight.Language?, start: Int, fence: Int)?
+        func finish(at end: Int, closing: Int) {
+            guard let block = open else { return }
+            open = nil
+            if let location, location < block.fence || location >= closing { return }
+            var code = NSRange(location: block.start, length: max(0, end - block.start))
+            if code.length > 0, string.character(at: NSMaxRange(code) - 1) == 0x0A { code.length -= 1 }
+            guard code.length > 0 else { return }
+            text.addAttribute(.foregroundColor, value: textColor(kind: .code), range: code)
+            guard let language = block.language, code.length <= CodeHighlight.maxLength else { return }
+            CodeHighlight.apply(CodeHighlight.spans(in: string.substring(with: code), language: language), to: text, offset: code.location)
+        }
+        var index = from
+        while index < to {
+            let current = paragraph(at: index)
+            let next = NSMaxRange(current)
+            guard next > index else { break }
+            if isCode(current) {
+                var content = current
+                if string.character(at: NSMaxRange(content) - 1) == 0x0A { content.length -= 1 }
+                let line = string.substring(with: content)
+                if NoteRichText.isFence(line) {
+                    if open != nil {
+                        finish(at: current.location, closing: next)
+                    } else {
+                        let info = String(line.drop { $0 == " " }.drop { $0 == "`" })
+                        open = (CodeHighlight.language(of: info), next, current.location)
+                    }
+                }
+            } else if open != nil {
+                // A block without its closing fence ends with its run of code lines.
+                finish(at: current.location, closing: current.location)
+            }
+            index = next
+        }
+        finish(at: to, closing: to + 1)
     }
 
     // MARK: - Links
@@ -719,7 +973,7 @@ enum NoteMarkdown {
             if span.kind == .bareURL, let pendingURLEnd, NSMaxRange(found) == pendingURLEnd { continue }
             var inside = false
             text.enumerateAttributes(in: found, options: []) { attributes, _, stop in
-                if attributes[.noteLink] != nil || attributes[.noteCode] != nil || attributes[.attachment] != nil {
+                if attributes[.noteLink] != nil || attributes[.noteCode] != nil || attributes[.attachment] != nil || attributes[.noteEscape] != nil {
                     inside = true
                     stop.pointee = true
                 }

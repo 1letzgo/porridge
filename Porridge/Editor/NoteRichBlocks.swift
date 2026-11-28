@@ -99,6 +99,12 @@ enum NoteRichText {
         return line.count - trimmed.count <= 3 && trimmed.hasPrefix("```")
     }
 
+    /// "$$" alone on its line (up to three spaces in front, spaces after): the start or end of a math block.
+    static func isMathFence(_ line: String) -> Bool {
+        let trimmed = line.drop { $0 == " " }
+        return line.count - trimmed.count <= 3 && trimmed.trimmingCharacters(in: .whitespaces) == "$$"
+    }
+
     private static let setextPattern = try! NSRegularExpression(pattern: #"^ {0,3}-+[ \t]*$"#)
 
     /// A line of a paragraph's text: not empty, no list item, heading or quote.

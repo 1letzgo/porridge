@@ -12,7 +12,7 @@ final class EditorRoundTripTests: XCTestCase {
     /// `testOpeningNeverWritesBack`). Each fixture below that is changed names its normalization.
     static let allowedNormalizations = [
         "number": "numbered items count on by one from their list's first number (`1. a`, `3. b` is `1. a`, `2. b`)",
-        "indent": "list indentation is two spaces per level (a tab counts 2, odd spaces round down, at most 4 levels)",
+        "indent": "one space in front of an item of a list's first level is dropped (` - a` is `- a`); deeper levels keep their whitespace as written",
         "check": "a checklist item is written `- [ ] ` / `- [x] ` (`* [ ]`, `+ [X]` too: the form `Todos.subtasks` reads); an empty `- [ ]` gets its space",
         "heading": "the space after `#` is one space",
         "entryLink": "a link to an entry carries its entry's current title, escaped as `EntryLinks.escape` does",
@@ -163,7 +163,7 @@ final class EditorRoundTripTests: XCTestCase {
         assertRoundTrip(Self.nestedLists)
         XCTAssertEqual(roundTrip("1) a\n3. b"), "1) a\n2. b", Self.allowedNormalizations["number"]!)
         XCTAssertEqual(roundTrip("5. a\n9. b"), "5. a\n6. b", Self.allowedNormalizations["number"]!)
-        XCTAssertEqual(roundTrip("- a\n\t- b\n   - c"), "- a\n  - b\n  - c", Self.allowedNormalizations["indent"]!)
+        XCTAssertEqual(roundTrip(" - a\n\t- b\n   - c"), "- a\n\t- b\n   - c", Self.allowedNormalizations["indent"]!)
         XCTAssertEqual(roundTrip("- [X] done\n- [ ]"), "- [x] done\n- [ ] ", Self.allowedNormalizations["check"]!)
         XCTAssertEqual(roundTrip("* [ ] a\n+ [X] b\n  * [x] c"), "- [ ] a\n- [x] b\n  - [x] c", Self.allowedNormalizations["check"]!)
         XCTAssertEqual(roundTrip("#   Title"), "# Title", Self.allowedNormalizations["heading"]!)
@@ -270,8 +270,9 @@ final class EditorRoundTripTests: XCTestCase {
         // Inside code nothing is a mark (the backticks are hidden too).
         XCTAssertEqual(shown("`**x**` and **y**"), "**x** and y")
         XCTAssertEqual(traits("`**x**` and **y**", at: "x")?.bold, false)
-        // Escapes are shown as typed and are no marks.
-        XCTAssertEqual(shown("\\*not\\* *yes*"), "\\*not\\* yes")
+        // Escapes are no marks; their backslash is hidden and written back.
+        XCTAssertEqual(shown("\\*not\\* *yes*"), "*not* yes")
+        assertRoundTrip("\\*not\\* *yes*")
         // Addresses keep their underscores and stars.
         XCTAssertEqual(shown("https://x.com/a_b_c_ and *x*"), "https://x.com/a_b_c_ and x")
         XCTAssertEqual(shown("[a_b](https://x.com/_y_)"), "a_b", "a link shows its text; its address has no marks")
@@ -400,7 +401,7 @@ final class EditorRoundTripTests: XCTestCase {
             ("[t](<https://x.y/a b>)", "t", "t", "https://x.y/a b"),
             ("[wiki](https://en.wikipedia.org/wiki/Foo_(bar))", "wiki", "wiki", "https://en.wikipedia.org/wiki/Foo_(bar)"),
             ("[t](https://x.y/a\\)b)", "t", "t", "https://x.y/a)b"),
-            ("[a \\[b\\] c](https://x.y)", "a \\[b\\] c", "c", "https://x.y"),
+            ("[a \\[b\\] c](https://x.y)", "a [b] c", "c", "https://x.y"),
             ("[a [b] c](https://x.y)", "a [b] c", "c", "https://x.y"),
             ("[ spaced ](https://x.y)", " spaced ", "spaced", "https://x.y"),
             ("[mail](mailto:a@b.de) and [call](tel:+4930123)", "mail and call", "call", "tel:+4930123"),

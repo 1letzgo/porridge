@@ -1,20 +1,21 @@
 import Foundation
 
 /// Inline Markdown of one line or paragraph, read by the CommonMark rules (plus GFM's `~~`, bare URLs and footnote
-/// references, and `==` highlights): which spans there are, where their content is and where their marks are.
+/// references, `==` highlights and `$…$` math): which spans there are, where their content is and where their marks are.
 /// Pure (no UIKit/AppKit); every range counts UTF-16 units, as `NSString` does.
 ///
 /// Read: `**`/`__` (strong), `*`/`_` (emphasis) by the delimiter-run rules (left/right-flanking, `_` not inside
 /// words, the rule of three), code spans with any number of backticks (nothing inside them is a mark), `~~`, `==`,
 /// `[text](url)` (the text has spans of its own, the address none), `![alt](src)`, `<url>` autolinks, bare
-/// `https://`/`http://`/`www.`/`mailto:` addresses, footnote references `[^n]`, links to entries (`EntryLinks`; before every
-/// other kind: nothing runs into them) and backslash escapes (`\*` is a star, no mark).
+/// `https://`/`http://`/`www.`/`mailto:` addresses, footnote references `[^n]`, math (`$x$` and `$$x$$`: nothing inside
+/// is a mark; not for prices, see `mathClose`), links to entries (`EntryLinks`; before every other kind: nothing runs
+/// into them) and backslash escapes (`\*` is a star, no mark).
 ///
 /// `markdown(_:)` writes styled runs back: the editor's way from fonts to `**`/`*` marks, with the delimiters a
 /// span was written with (`__`, `_`) and the nesting it had.
 enum NoteInline {
     enum Kind: Hashable {
-        case strong, emphasis, strikethrough, highlight, code, link, image, entryLink, autolink, bareURL, footnote, escape
+        case strong, emphasis, strikethrough, highlight, code, link, image, entryLink, autolink, bareURL, footnote, escape, math
     }
 
     struct Span: Equatable {
@@ -23,7 +24,8 @@ enum NoteInline {
         var content: NSRange
         /// The marks, in order (`**` and `**`; `[` and `](url)`; the backslash of an escape). Bare URLs have none.
         var markers: [NSRange]
-        /// The delimiter as written: `**`, `__`, `*`, `_`, `~~`, `==`, the backticks of a code span; empty for others.
+        /// The delimiter as written: `**`, `__`, `*`, `_`, `~~`, `==`, the backticks of a code span, `$` or `$$` of math;
+        /// empty for others.
         var delimiter = ""
         /// The address of a link, image, autolink or bare URL; the label of a footnote reference.
         var destination: String?
@@ -114,6 +116,16 @@ enum NoteInline {
                     } else {
                         i += n
                     }
+                case 0x24: // $
+                    let n = runLength(i, upper)
+                    if n <= 2, let close = mathClose(i + n, upper, count: n) {
+                        spans.append(Span(kind: .math, content: NSRange(location: i + n, length: close - i - n),
+                                          markers: [NSRange(location: i, length: n), NSRange(location: close, length: n)],
+                                          delimiter: String(repeating: "$", count: n)))
+                        i = close + n
+                    } else {
+                        i += n
+                    }
                 case 0x21 where i + 1 < upper && units[i + 1] == 0x5B: // ![
                     if let link = link(i + 1, upper) {
                         spans.append(Span(kind: .image, content: NSRange(location: i + 2, length: link.labelEnd - i - 2),
@@ -195,6 +207,34 @@ enum NoteInline {
             return nil
         }
 
+        /// Where the math opened by `count` dollar signs before `from` closes (nil: no math). Only in pairs: the next
+        /// dollar sign must close it. `$`: no whitespace right inside either sign, and no digit right after the closing
+        /// one, so prices are no math (`$5 and $10`, `$5-$10`). `$$`: the next `$$`, something but spaces between.
+        /// A backslash takes the next character along (`$\$$` is math holding `\$`).
+        func mathClose(_ from: Int, _ upper: Int, count: Int) -> Int? {
+            guard from < upper, count == 1 || count == 2 else { return nil }
+            if count == 1, Self.isWhitespace(scalar(at: from)) { return nil }
+            var j = from
+            var hasContent = false
+            while j < upper {
+                if entries[j] != nil { return nil }
+                let c = units[j]
+                if c == 0x5C { j += 2; hasContent = true; continue }
+                if c == 0x24 {
+                    let m = runLength(j, upper)
+                    guard m == count, j > from, hasContent else { return nil }
+                    if count == 1 {
+                        if Self.isWhitespace(scalar(before: j)) { return nil }
+                        if j + 1 < upper, (0x30...0x39).contains(units[j + 1]) { return nil }
+                    }
+                    return j
+                }
+                if c != 0x20, c != 0x09 { hasContent = true }
+                j += 1
+            }
+            return nil
+        }
+
         /// The `]` that closes the `[` at `open` (nesting brackets, skipping escapes); nil when the line has none.
         func labelEnd(_ open: Int, _ upper: Int) -> Int? {
             var depth = 0
@@ -214,12 +254,13 @@ enum NoteInline {
         }
 
         /// `[label](destination "title")` from the `[` at `open`.
-        func link(_ open: Int, _ upper: Int) -> (labelEnd: Int, destination: String, end: Int)? {
+        func link(_ open: Int, _ upper: Int) -> (labelEnd: Int, destination: String, end: Int, destinationRange: Range<Int>)? {
             guard let close = labelEnd(open, upper), close + 1 < upper, units[close + 1] == 0x28 else { return nil }
             var j = close + 2
             func skipSpaces() { while j < upper, units[j] == 0x20 || units[j] == 0x09 { j += 1 } }
             skipSpaces()
             let destination: String
+            let destinationStart = j
             if j < upper, units[j] == 0x3C {
                 let start = j + 1
                 j += 1
@@ -246,6 +287,7 @@ enum NoteInline {
                 }
                 destination = string(start, min(j, upper))
             }
+            let destinationEnd = min(j, upper)
             skipSpaces()
             if j < upper, units[j] == 0x22 || units[j] == 0x27 || units[j] == 0x28 {
                 let closer: UInt16 = units[j] == 0x28 ? 0x29 : units[j]
@@ -259,7 +301,7 @@ enum NoteInline {
                 skipSpaces()
             }
             guard j < upper, units[j] == 0x29 else { return nil }
-            return (close, destination, j + 1)
+            return (close, destination, j + 1, destinationStart..<destinationEnd)
         }
 
         /// `[^label]` from the `[` at `open`: the end after `]`.
@@ -494,6 +536,8 @@ enum NoteInline {
         var order: [Trait] = []
         /// The `[…](…)` link the run is text of; nil: none.
         var link: LinkMark?
+        /// Characters read with a backslash in front (`\*`, `\[`): written back with it (ASCII punctuation only).
+        var escaped = false
 
         var traits: [Trait] {
             var result: [Trait] = []
@@ -571,7 +615,8 @@ enum NoteInline {
             if run.traits.count < 2 { run.order = [] }
             if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strong == run.strong,
                last.emphasis == run.emphasis, last.emphasisOutside == run.emphasisOutside, last.strike == run.strike,
-               last.highlight == run.highlight, last.code == run.code, last.order == run.order, last.link == run.link {
+               last.highlight == run.highlight, last.code == run.code, last.order == run.order, last.link == run.link,
+               last.escaped == run.escaped {
                 last.text += run.text
                 if let code = last.code { last.code = codeDelimiter(for: last.text, preferred: code) }
                 runs[runs.count - 1] = last
@@ -585,6 +630,46 @@ enum NoteInline {
                 + (run.code.map { [.code($0)] } ?? []) + (run.link.map { [.link($0)] } ?? [])
         }
         let runMarks = runs.map(marks)
+        // The text of a link whose square brackets would not pair (one typed into it, or a link put in with one) has
+        // them escaped, so none ends the link; brackets read as they pair stay as written (`[a [b] c](u)`). A
+        // backslash at its end is doubled (it would escape the closing `]`).
+        var escapesBrackets = [Bool](repeating: false, count: runs.count)
+        var doublesBackslash = [Bool](repeating: false, count: runs.count)
+        var first = 0
+        while first < runs.count {
+            guard let link = runs[first].link else { first += 1; continue }
+            var end = first
+            while end < runs.count, runs[end].link == link { end += 1 }
+            var depth = 0, broken = false
+            for r in first..<end where !runs[r].escaped {
+                for unit in runs[r].text.utf16 {
+                    if unit == 0x5B { depth += 1 } else if unit == 0x5D { depth -= 1; if depth < 0 { broken = true } }
+                }
+            }
+            if broken || depth != 0 {
+                for r in first..<end where !runs[r].escaped && runs[r].code == nil { escapesBrackets[r] = true }
+            }
+            if let last = (first..<end).last(where: { runs[$0].code == nil }), !runs[last].escaped {
+                let slashes = runs[last].text.utf16.reversed().prefix { $0 == 0x5C }.count
+                if slashes % 2 == 1 { doublesBackslash[last] = true }
+            }
+            first = end
+        }
+        func written(_ index: Int) -> String {
+            let run = runs[index]
+            if run.escaped {
+                var text = ""
+                for character in run.text {
+                    if let ascii = character.asciiValue, Scanner.isASCIIPunctuation(UInt16(ascii)) { text.append("\\") }
+                    text.append(character)
+                }
+                return text
+            }
+            var text = run.text
+            if escapesBrackets[index] { text = escapeLinkText(text) }
+            if doublesBackslash[index] { text += "\\" }
+            return text
+        }
         /// How long `mark` lasts from run `index` (UTF-16 units) and the run after it.
         func extent(_ mark: Mark, from index: Int) -> (length: Int, next: Int) {
             var j = index, length = 0
@@ -643,20 +728,27 @@ enum NoteInline {
                 out += token
                 open.append((mark, token))
             }
-            out += run.text
+            out += written(index)
         }
         if closes { for entry in open.reversed() { out += entry.mark.closer(entry.token) } }
         return out
     }
 
     /// A line as text to read (list previews, titles from the first line): the marks of bold, italic, struck
-    /// through, highlighted and code left out, a `[text](url)` link only its text, the rest as typed.
+    /// through, highlighted and code left out, a `[text](url)` link only its text, footnote references (`[^1]`) and the
+    /// backslash of escapes left out (a footnote's definition keeps its `[^1]:`), the rest as typed.
     static func plain(_ text: String) -> String {
-        guard text.contains(where: { "*_~=`[".contains($0) }) else { return text }
+        guard text.contains(where: { "*_~=`[\\".contains($0) }) else { return text }
         var hidden = IndexSet()
+        let source = Array(text.utf16)
         for span in spans(in: text) {
             switch span.kind {
-            case .strong, .emphasis, .strikethrough, .highlight, .code, .link:
+            case .footnote:
+                let end = NSMaxRange(span.range)
+                let isDefinition = source[..<span.range.location].allSatisfy { $0 == 0x20 } && span.range.location <= 3
+                    && end < source.count && source[end] == 0x3A
+                if !isDefinition { hidden.insert(integersIn: span.range.location..<end) }
+            case .strong, .emphasis, .strikethrough, .highlight, .code, .link, .escape:
                 for marker in span.markers { hidden.insert(integersIn: marker.location..<(marker.location + marker.length)) }
             default: continue
             }
@@ -705,6 +797,17 @@ enum NoteInline {
     /// The text of a link with its square brackets escaped, so none of them ends the link's text.
     static func escapeLinkText(_ text: String) -> String {
         text.replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+    }
+
+    /// A link's tail as written (`(url "title")`, `.noteLink`) with another address: the title and the spaces around
+    /// stay as they were (Edit Link… that changes only the address). Nil when the tail is no link's.
+    static func tail(_ tail: String, replacingDestinationWith url: String) -> String? {
+        let text = "[x]" + tail
+        let scanner = Scanner(text)
+        guard let link = scanner.link(0, scanner.units.count), link.end == scanner.units.count else { return nil }
+        let before = scanner.string(3, link.destinationRange.lowerBound)
+        let after = scanner.string(link.destinationRange.upperBound, scanner.units.count)
+        return before + linkDestination(url) + after
     }
 
     /// `[text](url)` for a link put in.

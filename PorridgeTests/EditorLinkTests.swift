@@ -183,11 +183,17 @@ final class EditorLinkTests: XCTestCase {
         let request2 = try XCTUnwrap(coordinator.linkRequest())
         step { _ = coordinator.applyLink(request2, text: "", url: "a@b.de") }
         XCTAssertEqual(markdown, "[a@b.de](mailto:a@b.de)")
-        // Brackets in the text are escaped.
+        // Brackets in the text are shown as typed; pairs stay as written, one alone is escaped so it does not end the text.
         try makeEditor("")
         let request3 = try XCTUnwrap(coordinator.linkRequest())
         step { _ = coordinator.applyLink(request3, text: "a [b]", url: "https://x.y") }
-        XCTAssertEqual(markdown, "[a \\[b\\]](https://x.y)")
+        XCTAssertEqual(markdown, "[a [b]](https://x.y)")
+        XCTAssertEqual(textView.text, "a [b]")
+        try makeEditor("")
+        let request4 = try XCTUnwrap(coordinator.linkRequest())
+        step { _ = coordinator.applyLink(request4, text: "x ] y", url: "https://x.y") }
+        XCTAssertEqual(markdown, "[x \\] y](https://x.y)")
+        XCTAssertEqual(textView.text, "x ] y", "no backslash in the editor")
         // No link in code.
         try makeEditor("```\nx\n```")
         textView.selectedRange = NSRange(location: 4, length: 1)
@@ -210,8 +216,9 @@ final class EditorLinkTests: XCTestCase {
         XCTAssertEqual(undo.undoActionName, "Edit Link")
         textView.selectedRange = NSRange(location: range(of: "here").location + 1, length: 0)
         let request2 = try XCTUnwrap(coordinator.linkRequest())
+        // Only the address changes: its title stays.
         step { _ = coordinator.applyLink(request2, text: "here", url: "z.y") }
-        XCTAssertEqual(markdown, "Go [here](https://z.y) now")
+        XCTAssertEqual(markdown, "Go [here](https://z.y \"Title\") now")
         // Remove Link: the text stays.
         textView.selectedRange = NSRange(location: range(of: "here").location + 1, length: 0)
         step { controller.removeLink() }
@@ -219,7 +226,7 @@ final class EditorLinkTests: XCTestCase {
         XCTAssertNil(attribute(.underlineStyle, at: "here"))
         XCTAssertEqual(undo.undoActionName, "Remove Link")
         undoStep()
-        XCTAssertEqual(markdown, "Go [here](https://z.y) now")
+        XCTAssertEqual(markdown, "Go [here](https://z.y \"Title\") now")
         // An empty address removes an edited link.
         try makeEditor("**[b](u)**")
         textView.selectedRange = NSRange(location: 0, length: 1)
