@@ -219,6 +219,7 @@ final class NoteEditorController {
         case .quote: perform(.setKind(.quote))
         case .divider: perform(.insertBlock(.divider))
         case .code: perform(.insertCodeBlock)
+        case .callout: perform(.insertCallout("note"))
         case .table: insertTable()
         case .photo: imagePicker = .photos
         case .imageFile: imagePicker = .files
@@ -270,7 +271,15 @@ final class NoteEditorController {
 
 /// The choices of the insert menu.
 enum NoteInsertItem: CaseIterable, Identifiable {
-    case heading, checklist, table, photo, imageFile, divider, quote, code
+    case heading, checklist, table, photo, imageFile, divider, quote, callout, code
+
+    /// The kinds of callouts the insert menu offers (`> [!note]` …), with their titles and symbols.
+    static var calloutKinds: [(kind: String, title: String, symbol: String)] {
+        NoteMarkdown.calloutKinds.map { kind in
+            let style = NoteMarkdown.calloutStyle(kind)
+            return (kind, style.title, style.symbol)
+        }
+    }
 
     var id: Self { self }
 
@@ -283,6 +292,7 @@ enum NoteInsertItem: CaseIterable, Identifiable {
         case .imageFile: String(localized: "Image from Files")
         case .divider: String(localized: "Divider")
         case .quote: String(localized: "Quote")
+        case .callout: String(localized: "Callout")
         case .code: String(localized: "Code Block")
         }
     }
@@ -296,6 +306,7 @@ enum NoteInsertItem: CaseIterable, Identifiable {
         case .imageFile: "folder"
         case .divider: "minus"
         case .quote: "text.quote"
+        case .callout: "info.square"
         case .code: "chevron.left.forwardslash.chevron.right"
         }
     }

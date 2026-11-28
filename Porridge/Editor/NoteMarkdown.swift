@@ -54,6 +54,21 @@ extension NSAttributedString.Key {
     static let noteFootnoteLine = NSAttributedString.Key("PorridgeNoteFootnoteLine")
     /// Looks only: on inline math (`$x$`, `$$x$$`), its dollar signs included: monospaced on a tint.
     static let noteMath = NSAttributedString.Key("PorridgeNoteMath")
+    /// A line of a list item without a mark of its own (indented under the item, `NoteMarkdown.continuation`):
+    /// "<item's level>|<its whitespace as written>". Shown with the item's hanging indent, the whitespace hidden and
+    /// written back in front of the text.
+    static let noteContinuation = NSAttributedString.Key("PorridgeNoteContinuation")
+    /// A Setext heading (`Title` over `===` or `---`): its underline as written, written back on the line after it.
+    static let noteSetext = NSAttributedString.Key("PorridgeNoteSetext")
+    /// The first line of a callout (`> [!note] Title`): its `[!note]` and the spaces after it as written; the line
+    /// shows an icon (an attachment, its marker) and the title.
+    static let noteCallout = NSAttributedString.Key("PorridgeNoteCallout")
+    /// Looks only: on every line of a callout, its kind ("note", "tip", "warning", …): the color of its bar.
+    static let noteCalloutKind = NSAttributedString.Key("PorridgeNoteCalloutKind")
+    /// On a character read from an entity (`&amp;` shown as "&"): the entity as written, written back so.
+    static let noteEntity = NSAttributedString.Key("PorridgeNoteEntity")
+    /// Looks only: on the picture symbol in front of the text of an image with a web address (never written).
+    static let noteImageSymbol = NSAttributedString.Key("PorridgeNoteImageSymbol")
 }
 
 /// The note as rich text for the text view, and back to Markdown for storage. Markdown stays the format of
@@ -83,21 +98,48 @@ enum NoteMarkdown {
     /// Tables, images and dividers become one attachment character each (`NoteBlockAttachment`) that keeps its
     /// Markdown; lines in fenced code blocks are `code` paragraphs.
     static func attributed(from markdown: String) -> NSAttributedString {
-        let result = NSMutableAttributedString()
         let segments = NoteRichText.scan(markdown)
         // Lines of a `$$` block are shown like code: as typed, monospaced on the tint.
         let math = mathBlockLines(segments)
+        // `[text][label]` links read the note's definitions (outside code).
+        var definitions: [String: String] = [:]
+        if markdown.contains("]:") {
+            var lines: [String] = []
+            for (index, segment) in segments.enumerated() where !math.contains(index) {
+                if case .line(let line, false) = segment { lines.append(line) }
+            }
+            definitions = NoteInline.referenceDefinitions(in: lines)
+        }
+        return NoteInline.$referenceDefinitions.withValue(definitions) { attributed(segments: segments, math: math, markdown: markdown) }
+    }
+
+    private static func attributed(segments: [NoteSegment], math: Set<Int>, markdown: String) -> NSAttributedString {
+        let result = NSMutableAttributedString()
         var blocks: [NoteBlock?] = segments.enumerated().map { index, segment in
             guard case .line(let line, let code) = segment else { return nil }
             return code || math.contains(index) ? NoteBlock(kind: .code, text: line) : NoteBlock.parse(line: line)
         }
+        // Setext headings: the line of text is a heading, its underline is kept on it (`.noteSetext`) and not shown.
+        var underlines: [Int: String] = [:]
+        if markdown.contains("\n=") || markdown.contains("-") {
+            for (index, underline) in setextHeadings(segments, blocks: blocks, math: math) {
+                underlines[index] = underline
+                let level = underline.contains("=") ? 1 : 2
+                blocks[index] = NoteBlock(kind: .heading(level), text: blocks[index]?.text ?? "")
+                blocks[index + 1] = nil
+            }
+        }
         nestLists(&blocks)
+        let continuations = continuationLines(segments, blocks: blocks)
+        let callouts = calloutLines(blocks)
         var counters: [Int: Int] = [:]
         // The number each level's list starts with: every item of a list carries it (`.noteListStart`), so the numbers
         // count on from it when an item is added, moved or taken away.
         var starts: [Int: Int] = [:]
         for (i, segment) in segments.enumerated() {
-            let isLast = i == segments.count - 1
+            // The underline of a Setext heading is part of its heading.
+            if i > 0, underlines[i - 1] != nil { continue }
+            let isLast = i == segments.count - 1 || (underlines[i] != nil && i + 1 == segments.count - 1)
             var block: NoteBlock
             switch segment {
             case .block(let rich, let source):
@@ -111,24 +153,239 @@ enum NoteMarkdown {
             case .line:
                 block = blocks[i] ?? NoteBlock()
             }
-            if block.kind == .numbered {
+            let continuation = continuations[i]
+            if let continuation { block.text = String(block.text.dropFirst(continuation.space.count)) }
+            let callout = callouts[i]
+            if let header = callout?.header { block.text = header.title }
+            if block.countingKind == .numbered {
                 if counters.filter({ $0.key <= block.indent })[block.indent] == nil { starts[block.indent] = block.start ?? 1 }
                 let start = starts[block.indent] ?? 1
                 block.start = start == 1 ? nil : start
             }
-            let number = next(counters: &counters, kind: block.kind, indent: block.indent, start: block.start)
+            // A line of a list item counts on its list.
+            let number = continuation != nil ? 0 : next(counters: &counters, kind: block.countingKind, indent: block.indent, start: block.start)
             let paragraph = NSMutableAttributedString(attributedString: inline(block.text, kind: block.kind))
             if !isLast { paragraph.append(NSAttributedString(string: "\n")) }
-            paragraph.insert(marker(kind: block.kind, number: number), at: 0)
+            if let header = callout?.header {
+                paragraph.insert(calloutIcon(kind: callout?.kind ?? "note", label: header.title.isEmpty), at: 0)
+                markCalloutTitle(paragraph, from: 1)
+            } else {
+                paragraph.insert(marker(kind: block.kind, number: number, marker: block.marker), at: 0)
+            }
             let whole = NSRange(location: 0, length: paragraph.length)
             paragraph.addAttributes(paragraphAttributes(kind: block.kind, indent: block.indent, marker: block.marker, start: block.start,
                                                         widths: block.indentWidths), range: whole)
+            if let continuation {
+                paragraph.addAttributes([.noteContinuation: "\(continuation.level)|" + continuation.space,
+                                         .paragraphStyle: continuationStyle(level: continuation.level)], range: whole)
+            }
+            if let underline = underlines[i] { paragraph.addAttribute(.noteSetext, value: underline, range: whole) }
+            if let callout {
+                paragraph.addAttribute(.noteCalloutKind, value: callout.kind, range: whole)
+                if let header = callout.header { paragraph.addAttribute(.noteCallout, value: header.raw, range: whole) }
+            }
             colorTags(in: paragraph, range: whole, kind: block.kind)
             result.append(paragraph)
         }
         if markdown.contains("```") { highlightCode(in: result) }
         return result
     }
+
+    // MARK: - Setext headings, lines of list items, callouts
+
+    private static let setextEquals = try! NSRegularExpression(pattern: #"^ {0,3}=+[ \t]*$"#)
+
+    /// The Setext headings (CommonMark): a line of text (no list, heading, quote, block or code; nothing in front of it)
+    /// right over `===` (a Title) or `---` (a Heading), after an empty line, a heading, a block or the note's start (a
+    /// line right under other text would be part of its paragraph: left as typed). Line index → its underline.
+    static func setextHeadings(_ segments: [NoteSegment], blocks: [NoteBlock?], math: Set<Int>) -> [(Int, String)] {
+        var result: [(Int, String)] = []
+        var i = 0
+        while i + 1 < segments.count {
+            defer { i += 1 }
+            guard case .line(let text, false) = segments[i], case .line(let underline, false) = segments[i + 1],
+                  !math.contains(i), !math.contains(i + 1), let block = blocks[i], block.kind == .paragraph,
+                  let first = text.first, first != " ", first != "\t", !text.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            let whole = NSRange(location: 0, length: (underline as NSString).length)
+            let isUnderline = (underline.contains("=") && setextEquals.firstMatch(in: underline, range: whole) != nil)
+                || NoteRichText.isSetextUnderline(underline)
+            guard isUnderline, NoteInline.referenceDefinition(in: text) == nil, footnoteDefinition(in: text) == nil else { continue }
+            if i > 0 {
+                switch segments[i - 1] {
+                case .block: break
+                case .line(let above, let code):
+                    let isHeading = !code && (blocks[i - 1]?.kind.headingLevel ?? 0) > 0
+                    guard above.trimmingCharacters(in: .whitespaces).isEmpty || isHeading else { continue }
+                }
+            }
+            if let last = result.last, last.0 == i - 1 { continue }
+            result.append((i, underline))
+            i += 1
+        }
+        return result
+    }
+
+    /// A line of a list item without a mark: its item's level and its whitespace as written (hidden in the editor).
+    typealias Continuation = (level: Int, space: String)
+
+    /// The lines of list items without a mark of their own: text indented under an item (right under it, or under
+    /// another such line), or after empty lines indented by two columns or more (a further paragraph of the item).
+    static func continuationLines(_ segments: [NoteSegment], blocks: [NoteBlock?]) -> [Int: Continuation] {
+        var result: [Int: Continuation] = [:]
+        var owner: Int?
+        var afterEmpty = false
+        for (index, block) in blocks.enumerated() {
+            guard let block, case .line = segments[index] else { owner = nil; continue }
+            if block.isList {
+                owner = block.indent
+                afterEmpty = false
+                continue
+            }
+            guard block.kind == .paragraph else { owner = nil; continue }
+            let text = block.text
+            if text.trimmingCharacters(in: .whitespaces).isEmpty {
+                afterEmpty = true
+                continue
+            }
+            let space = NoteBlock.leadingSpace(text)
+            guard let level = owner, !space.isEmpty else { owner = nil; continue }
+            let columns = space.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
+            if afterEmpty, columns < 2 { owner = nil; continue }
+            result[index] = (level, space)
+        }
+        return result
+    }
+
+    /// The paragraph style of a line of a list item: the item's hanging indent.
+    static func continuationStyle(level: Int) -> NSParagraphStyle {
+        let style = NSMutableParagraphStyle()
+        style.paragraphSpacing = 4
+        style.lineSpacing = 2
+        let head = listHead(indent: level) + markerWidth
+        style.firstLineHeadIndent = head
+        style.headIndent = head
+        return style
+    }
+
+    /// A paragraph's line of a list item (`.noteContinuation`): its item's level and its whitespace as written.
+    static func continuation(of attributes: [NSAttributedString.Key: Any]) -> Continuation? {
+        guard let value = attributes[.noteContinuation] as? String, let bar = value.firstIndex(of: "|") else { return nil }
+        return (Int(value[..<bar]) ?? 0, String(value[value.index(after: bar)...]))
+    }
+
+    private static let calloutPattern = try! NSRegularExpression(pattern: #"^\[!([A-Za-z][A-Za-z0-9_-]{0,23})\]([+-]?)([ \t]*)(.*)$"#)
+
+    /// The callout mark at the start of a quote's first line (`[!note] Title`, GitHub and Obsidian): its kind (lower
+    /// case), the mark with the spaces after it as written, and the title.
+    static func calloutHeader(_ text: String) -> (kind: String, raw: String, title: String)? {
+        guard text.hasPrefix("[!") else { return nil }
+        let ns = text as NSString
+        guard let m = calloutPattern.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return nil }
+        let title = ns.substring(with: m.range(at: 4))
+        let raw = ns.substring(with: NSRange(location: 0, length: m.range(at: 4).location))
+        return (ns.substring(with: m.range(at: 1)).lowercased(), raw, title)
+    }
+
+    /// The lines of callouts: a quote whose first line starts with `[!kind]`, each line with the callout's kind, its
+    /// first line also with its mark and title.
+    static func calloutLines(_ blocks: [NoteBlock?]) -> [Int: (kind: String, header: (raw: String, title: String)?)] {
+        var result: [Int: (kind: String, header: (raw: String, title: String)?)] = [:]
+        var current: String?
+        var previousQuote = false
+        for (index, block) in blocks.enumerated() {
+            guard let block, block.kind == .quote else { current = nil; previousQuote = false; continue }
+            if !previousQuote, let header = calloutHeader(block.text) {
+                current = header.kind
+                result[index] = (header.kind, (header.raw, header.title))
+            } else if let current {
+                result[index] = (current, nil)
+            }
+            previousQuote = true
+        }
+        return result
+    }
+
+    /// The five kinds of GitHub's alerts; other kinds (Obsidian has more) look like a note.
+    static let calloutKinds = ["note", "tip", "important", "warning", "caution"]
+
+    static func calloutStyle(_ kind: String) -> (symbol: String, title: String, color: PlatformColor) {
+        #if os(macOS)
+        let colors: [PlatformColor] = [.systemBlue, .systemGreen, .systemPurple, .systemOrange, .systemRed]
+        #else
+        let colors: [PlatformColor] = [.systemBlue, .systemGreen, .systemPurple, .systemOrange, .systemRed]
+        #endif
+        switch kind {
+        case "tip", "hint", "success", "check", "done": return ("lightbulb", String(localized: "Tip"), colors[1])
+        case "important": return ("exclamationmark.bubble", String(localized: "Important"), colors[2])
+        case "warning", "attention", "question", "help", "faq": return ("exclamationmark.triangle", String(localized: "Warning"), colors[3])
+        case "caution", "danger", "error", "failure", "fail", "missing", "bug": return ("exclamationmark.octagon", String(localized: "Caution"), colors[4])
+        case "note": return ("info.circle", String(localized: "Note"), colors[0])
+        default: return ("info.circle", kind.prefix(1).uppercased() + kind.dropFirst(), colors[0])
+        }
+    }
+
+    /// The title of a callout's first line: bold in its color (its letters are bold by the line, not by a mark).
+    static func markCalloutTitle(_ paragraph: NSMutableAttributedString, from start: Int) {
+        let range = NSRange(location: start, length: paragraph.length - start)
+        guard range.length > 0 else { return }
+        paragraph.enumerateAttribute(.font, in: range, options: []) { value, run, _ in
+            guard let font = value as? PlatformFont, paragraph.attribute(.attachment, at: run.location, effectiveRange: nil) == nil else { return }
+            paragraph.addAttribute(.font, value: withTraits(font, bold: true, italic: isItalic(font)), range: run)
+        }
+    }
+
+    /// The icon of a callout's first line (its marker, one attachment character), with the kind's name after it when the
+    /// line has no title of its own.
+    static func calloutIcon(kind: String, label: Bool) -> NSAttributedString {
+        let style = calloutStyle(kind)
+        let font = withTraits(baseFont(kind: .paragraph), bold: true, italic: false)
+        let text = label ? NSAttributedString(string: style.title, attributes: [.font: font, .foregroundColor: style.color]) : nil
+        let iconSize = (font.pointSize * 1.05).rounded()
+        let gap: CGFloat = 6
+        let width = iconSize + gap + (text.map { ceil($0.size().width) + gap } ?? 0)
+        let height = ceil(max(iconSize, font.ascender - font.descender))
+        let attachment = NSTextAttachment()
+        #if os(macOS)
+        let configuration = NSImage.SymbolConfiguration(pointSize: iconSize * 0.85, weight: .semibold).applying(.init(paletteColors: [style.color]))
+        let symbol = NSImage(systemSymbolName: style.symbol, accessibilityDescription: style.title)?.withSymbolConfiguration(configuration)
+        attachment.image = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
+            if let symbol {
+                let size = symbol.size
+                symbol.draw(in: NSRect(x: (iconSize - size.width) / 2, y: (height - size.height) / 2, width: size.width, height: size.height))
+            }
+            text?.draw(at: NSPoint(x: iconSize + gap, y: (height - (font.ascender - font.descender)) / 2 - font.descender * 0))
+            return true
+        }
+        #else
+        let configuration = UIImage.SymbolConfiguration(pointSize: iconSize * 0.85, weight: .semibold)
+        let symbol = UIImage(systemName: style.symbol, withConfiguration: configuration)
+        let asset = UIImageAsset()
+        for appearance in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: appearance)
+            let renderer = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: UIGraphicsImageRendererFormat(for: traits))
+            let image = renderer.image { _ in
+                traits.performAsCurrent {
+                    if let symbol = symbol?.withTintColor(style.color.resolvedColor(with: traits), renderingMode: .alwaysOriginal) {
+                        let size = symbol.size
+                        symbol.draw(in: CGRect(x: (iconSize - size.width) / 2, y: (height - size.height) / 2, width: size.width, height: size.height))
+                    }
+                    text?.draw(at: CGPoint(x: iconSize + gap, y: (height - (font.ascender - font.descender)) / 2))
+                }
+            }
+            asset.register(image, with: traits)
+        }
+        attachment.image = asset.image(with: .current)
+        #endif
+        attachment.bounds = CGRect(x: 0, y: font.descender, width: width, height: height)
+        #if !os(macOS)
+        attachment.accessibilityLabel = style.title
+        #endif
+        let result = NSMutableAttributedString(attachment: attachment)
+        result.addAttributes([.font: baseFont(kind: .quote), .noteCalloutKind: kind], range: NSRange(location: 0, length: result.length))
+        return result
+    }
+
+    static func calloutColor(_ kind: String) -> PlatformColor { calloutStyle(kind).color }
 
     /// The lines of `$$` blocks: a line `$$`, lines of text, a line `$$` (no empty line, block or code between; an
     /// unclosed `$$` is text).
@@ -221,12 +478,20 @@ enum NoteMarkdown {
     }
 
     /// What stands in front of the text of a paragraph: the list marker, the checkbox, or nothing.
-    static func marker(kind: NoteBlock.Kind, number: Int) -> NSAttributedString {
+    /// - Parameter marker: the mark as written (`NoteBlock.marker`): a checklist item of a numbered list has its
+    ///   number in front of its box.
+    static func marker(kind: NoteBlock.Kind, number: Int, marker: String? = nil) -> NSAttributedString {
         switch kind {
-        case .bullet: markerText("•\t")
-        case .numbered: markerText("\(max(0, number)).\t")
-        case .checklist(let checked): checkbox(checked: checked)
-        default: NSAttributedString()
+        case .bullet: return markerText("•\t")
+        case .numbered: return markerText("\(max(0, number)).\t")
+        case .checklist(let checked):
+            guard NoteBlock.isNumberedChecklist(kind, marker: marker) else { return checkbox(checked: checked) }
+            let result = NSMutableAttributedString(attributedString: markerText("\(max(0, number)).\t"))
+            // The paragraph's start carries whether it is ticked (`kind(of:)` reads it there).
+            result.addAttribute(.noteChecked, value: checked, range: NSRange(location: 0, length: result.length))
+            result.append(checkbox(checked: checked))
+            return result
+        default: return NSAttributedString()
         }
     }
 
@@ -251,9 +516,23 @@ enum NoteMarkdown {
             guard head == "•" || isNumber else { return 0 }
             return (text[...tab] as NSString).length
         case .checklist:
-            let isBox = attributed.attribute(.attachment, at: paragraph.location, effectiveRange: nil) != nil
-                && attributed.attribute(.noteEntryLink, at: paragraph.location, effectiveRange: nil) == nil
-            return isBox ? 1 : 0
+            func isBox(_ location: Int) -> Bool {
+                location < attributed.length && attributed.attribute(.attachment, at: location, effectiveRange: nil) != nil
+                    && attributed.attribute(.noteEntryLink, at: location, effectiveRange: nil) == nil
+            }
+            if isBox(paragraph.location) { return 1 }
+            // A numbered checklist item: its number ("3.\t"), then the box.
+            let text = (attributed.string as NSString).substring(with: NSRange(location: paragraph.location, length: min(paragraph.length, 6)))
+            guard let tab = text.firstIndex(of: "\t") else { return 0 }
+            let head = text[..<tab]
+            guard head.count > 1, head.last == ".", head.dropLast().allSatisfy(\.isNumber) else { return 0 }
+            let length = (text[...tab] as NSString).length
+            return isBox(paragraph.location + length) ? length + 1 : 0
+        case .quote:
+            // A callout's icon.
+            let isIcon = attributed.attribute(.attachment, at: paragraph.location, effectiveRange: nil) != nil
+                && attributed.attribute(.noteCallout, at: paragraph.location, effectiveRange: nil) != nil
+            return isIcon ? 1 : 0
         default:
             return 0
         }
@@ -272,7 +551,18 @@ enum NoteMarkdown {
         let pieces = inlinePieces(text)
         let result = NSMutableAttributedString()
         if let pieces, NoteInline.markdown(pieces.map(\.run)) == text {
-            for piece in pieces { result.append(inlineString(piece, kind: kind)) }
+            var previousLink: String?
+            for piece in pieces {
+                // An image with a web address: a picture symbol in front of its text (never written back).
+                if let link = piece.run.link, link.image, link.id != previousLink {
+                    var attributes = inlineAttributes(kind: kind, bold: false, italic: false)
+                    attributes[.noteLink] = linkValue(link)
+                    attributes[.noteLinkURL] = piece.linkURL ?? ""
+                    result.append(imageSymbol(attributes: attributes))
+                }
+                previousLink = piece.run.link?.id
+                result.append(inlineString(piece, kind: kind))
+            }
         } else {
             // As typed: only links to entries are links.
             for piece in inlinePieces(text, marks: false) ?? [] { result.append(inlineString(piece, kind: kind)) }
@@ -323,6 +613,7 @@ enum NoteMarkdown {
         var order = [[NoteInline.Trait]](repeating: [], count: length)
         var link = [NoteInline.LinkMark?](repeating: nil, count: length)
         var escaped = [Bool](repeating: false, count: length)
+        var entities = [String?](repeating: nil, count: length)
         var linkURLs: [String: String] = [:]
         var links: [Int: EntryLinks.Link] = [:]
         let spans = NoteInline.spans(in: text)
@@ -352,15 +643,32 @@ enum NoteMarkdown {
                     }
                 }
             case .link where marks:
-                // Only its text is shown; `[` and `](url)` are kept with it to be written back as they were.
+                // Only its text is shown; `[` and `](url)` (a reference link's `][label]`) are kept with it to be written
+                // back as they were.
                 for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
-                guard let close = span.markers.last, close.length > 1 else { continue }
+                guard let close = span.markers.last, close.length >= 1 else { continue }
                 let mark = NoteInline.LinkMark(id: UUID().uuidString, tail: ns.substring(with: NSRange(location: close.location + 1, length: close.length - 1)))
                 linkURLs[mark.id] = NoteInline.unescapeDestination(span.destination ?? "")
                 for i in span.content.location..<(span.content.location + span.content.length) where link[i] == nil {
                     link[i] = mark
                     order[i].append(.link)
                 }
+            case .image where marks:
+                // An image with a web address: its text (alt) as a link to it, never loaded.
+                let address = NoteInline.unescapeDestination(span.destination ?? "")
+                guard span.content.length > 0, NoteLinks.isWebAddress(address), let close = span.markers.last, close.length > 1 else { continue }
+                for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
+                let mark = NoteInline.LinkMark(id: UUID().uuidString, tail: ns.substring(with: NSRange(location: close.location + 1, length: close.length - 1)), image: true)
+                linkURLs[mark.id] = address
+                for i in span.content.location..<(span.content.location + span.content.length) where link[i] == nil {
+                    link[i] = mark
+                    order[i].append(.link)
+                }
+            case .entity where marks:
+                // Shown as its character, the first of its letters standing for it; written back as written.
+                guard span.content.length > 1 else { continue }
+                for i in (span.content.location + 1)..<NSMaxRange(span.content) { hidden[i] = true }
+                entities[span.content.location] = ns.substring(with: span.content)
             case .escape where marks:
                 // The backslash is hidden; the character carries it (`.noteEscape`) and is written back with it.
                 for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
@@ -381,11 +689,15 @@ enum NoteMarkdown {
                                  strong: strong[index] ?? "**", emphasis: emphasis[index] ?? "*",
                                  emphasisOutside: strong[index] != nil && emphasis[index] != nil && outside[index],
                                  strike: strike[index], highlight: highlight[index], code: code[index],
-                                 order: order[index].count > 1 ? order[index] : [], link: link[index], escaped: escaped[index])
+                                 order: order[index].count > 1 ? order[index] : [], link: link[index], escaped: escaped[index],
+                                 entity: entities[index])
         }
         func flush(to end: Int) {
             guard runStart >= 0, end > runStart else { runStart = -1; return }
             current.text = ns.substring(with: NSRange(location: runStart, length: end - runStart))
+            if let entity = current.entity, let character = NoteInline.entityCharacter(entity) {
+                current.text = String(repeating: character, count: current.text.utf16.count)
+            }
             pieces.append(InlinePiece(run: current, start: runStart, linkURL: current.link.flatMap { linkURLs[$0.id] }))
             runStart = -1
         }
@@ -428,6 +740,7 @@ enum NoteMarkdown {
         if run.strike { attributes[.noteStrike] = true }
         if run.highlight { attributes[.noteHighlight] = true }
         if run.escaped { attributes[.noteEscape] = true }
+        if let entity = run.entity { attributes[.noteEntity] = entity }
         if let code = run.code { attributes[.noteCode] = code }
         if !run.order.isEmpty { attributes[.noteMarkOrder] = String(run.order.map(\.rawValue)) }
         decorate(&attributes, kind: kind)
@@ -549,13 +862,29 @@ enum NoteMarkdown {
             }
             let marker = markerLength(in: attributed, paragraph: range)
             let text = NSRange(location: content.location + marker, length: max(0, content.length - marker))
+            let first = attributed.attributes(at: range.location, effectiveRange: nil)
+            let callout = kind == .quote ? first[.noteCallout] as? String : nil
             let body = kind == .code
                 ? codeText(attributed, range: text)
-                : inlineMarkdown(attributed, range: text, kind: kind, closes: !(openEnded && isLast))
-            let mark = listMark(in: attributed, at: range.location)
+                : inlineMarkdown(attributed, range: text, kind: kind, closes: !(openEnded && isLast), boldByKind: callout != nil)
+            let mark = listMark(of: first)
             let block = NoteBlock(kind: kind, indent: indent, text: body, marker: mark.marker, start: mark.start, indentWidths: mark.widths)
-            let number = next(counters: &counters, kind: kind, indent: indent, start: mark.start)
-            lines.append(block.mark(number: number) + block.text)
+            if kind == .paragraph, let continuation = continuation(of: first) {
+                // A line of a list item: its whitespace as written; it does not end its list's numbering.
+                lines.append(continuation.space + body)
+            } else if let callout {
+                lines.append(block.mark(number: 0) + callout + body)
+            } else {
+                let number = next(counters: &counters, kind: block.countingKind, indent: indent, start: mark.start)
+                lines.append(block.mark(number: number) + block.text)
+                if kind.headingLevel > 0, let underline = first[.noteSetext] as? String, !(openEnded && isLast) {
+                    // A Setext heading: its text, then its underline.
+                    lines[lines.count - 1] = body
+                    lines.append(underline)
+                } else if kind.headingLevel > 0, first[.noteSetext] != nil {
+                    lines[lines.count - 1] = body
+                }
+            }
             location = range.location + range.length
         }
         // A text that ends with a newline has one more, empty, paragraph (no characters, so no kind).
@@ -639,9 +968,11 @@ enum NoteMarkdown {
 
     /// The text of a paragraph with `**` and `*` (or the `__`/`_` it was read with) around bold and italic runs
     /// (`NoteInline.markdown`). In a heading, whose letters are all bold, only runs read from marks are bold.
-    static func inlineMarkdown(_ attributed: NSAttributedString, range: NSRange, kind: NoteBlock.Kind, closes: Bool = true) -> String {
+    /// - Parameter boldByKind: the line's letters are bold by its look (a callout's title), not by marks.
+    static func inlineMarkdown(_ attributed: NSAttributedString, range: NSRange, kind: NoteBlock.Kind, closes: Bool = true,
+                               boldByKind: Bool = false) -> String {
         var runs: [NoteInline.StyledRun] = []
-        let heading = kind.headingLevel > 0
+        let heading = kind.headingLevel > 0 || boldByKind
         attributed.enumerateAttributes(in: range, options: []) { attributes, runRange, _ in
             let isLink = attributes[.noteEntryLink] != nil
             guard attributes[.attachment] == nil || isLink else { return }
@@ -663,7 +994,8 @@ enum NoteMarkdown {
                 code: isLink ? nil : (attributes[.noteCode] as? String).map { $0.isEmpty ? "`" : $0 },
                 order: order,
                 link: link,
-                escaped: !isLink && attributes[.noteEscape] != nil
+                escaped: !isLink && attributes[.noteEscape] != nil,
+                entity: isLink ? nil : attributes[.noteEntity] as? String
             ))
         }
         return NoteInline.markdown(runs, closes: closes)
@@ -677,10 +1009,11 @@ enum NoteMarkdown {
     ///   - widths: a list item's whitespace per level as written (`NoteBlock.indentWidths`).
     static func paragraphAttributes(kind: NoteBlock.Kind, indent: Int, marker: String? = nil, start: Int? = nil,
                                     widths: [String] = []) -> [NSAttributedString.Key: Any] {
-        var attributes: [NSAttributedString.Key: Any] = [.paragraphStyle: paragraphStyle(kind: kind, indent: indent)]
+        let numberedChecklist = NoteBlock.isNumberedChecklist(kind, marker: marker)
+        var attributes: [NSAttributedString.Key: Any] = [.paragraphStyle: paragraphStyle(kind: kind, indent: indent, numbered: numberedChecklist)]
         if kind.isList, !widths.isEmpty { attributes[.noteIndentWidths] = widths.joined(separator: "|") }
         if let marker = NoteBlock.written(kind, marker: marker) { attributes[.noteMarker] = marker }
-        if kind == .numbered, let start, start != 1 { attributes[.noteListStart] = start }
+        if kind == .numbered || numberedChecklist, let start, start != 1 { attributes[.noteListStart] = start }
         switch kind {
         case .heading(let level): attributes[.noteBlock] = "h\(level)"
         case .quote: attributes[.noteBlock] = "quote"
@@ -695,7 +1028,14 @@ enum NoteMarkdown {
     }
 
     /// The paragraph-level attributes a plain paragraph must not carry.
-    static let blockKeys: [NSAttributedString.Key] = [.noteBlock, .noteIndent, .noteMarker, .noteListStart, .noteIndentWidths]
+    static let blockKeys: [NSAttributedString.Key] = [.noteBlock, .noteIndent, .noteMarker, .noteListStart, .noteIndentWidths,
+                                                      .noteContinuation, .noteSetext, .noteCallout, .noteCalloutKind]
+
+    /// The attributes of a whole paragraph (its kind, mark, look) found on its characters: kept on text put in for a
+    /// part of it (a span formatted as typed, a line pasted).
+    static func paragraphLevel(_ attributes: [NSAttributedString.Key: Any]) -> [NSAttributedString.Key: Any] {
+        attributes.filter { blockKeys.contains($0.key) || $0.key == .paragraphStyle }
+    }
 
     /// Where the marker of a list item at `indent` starts: a step per level, smaller ones from the fifth on, so eight
     /// levels leave room for the text on a phone.
@@ -703,7 +1043,8 @@ enum NoteMarkdown {
         indentStep * CGFloat(min(indent, 4)) + indentStep * 0.6 * CGFloat(max(0, indent - 4))
     }
 
-    static func paragraphStyle(kind: NoteBlock.Kind, indent: Int) -> NSParagraphStyle {
+    /// - Parameter numbered: a checklist item of a numbered list (its number, then its box).
+    static func paragraphStyle(kind: NoteBlock.Kind, indent: Int, numbered: Bool = false) -> NSParagraphStyle {
         let style = NSMutableParagraphStyle()
         style.paragraphSpacing = 4
         style.lineSpacing = 2
@@ -719,6 +1060,11 @@ enum NoteMarkdown {
             let head = listHead(indent: indent)
             style.firstLineHeadIndent = head
             style.headIndent = head + checkboxSize + checkboxGap
+            if numbered {
+                style.headIndent += markerWidth
+                style.tabStops = [NSTextTab(textAlignment: .left, location: head + markerWidth)]
+                style.defaultTabInterval = markerWidth
+            }
         case .quote:
             style.firstLineHeadIndent = 14
             style.headIndent = 14
@@ -797,11 +1143,19 @@ enum NoteMarkdown {
         // The fences of a code block ("```") and of a math block ("$$") are dimmed: they frame it, they are not part of it.
         let trimmed = line.trimmingCharacters(in: .newlines)
         let isFence = kind == .code && (NoteRichText.isFence(trimmed) || NoteRichText.isMathFence(trimmed))
-        // A footnote's definition (`[^1]: …`): its line in the secondary color.
+        // A footnote's definition (`[^1]: …`) and a reference link's (`[a]: url`): its line in the secondary color.
         let definition = kind == .paragraph ? footnoteDefinition(in: line) : nil
-        text.addAttribute(.foregroundColor, value: isFence || definition != nil ? secondaryColor : textColor(kind: kind), range: range)
+        let reference = kind == .paragraph && definition == nil && line.contains("]:") ? NoteInline.referenceDefinition(in: line.trimmingCharacters(in: .newlines)) : nil
+        var color = isFence || definition != nil || reference != nil ? secondaryColor : textColor(kind: kind)
+        if kind == .quote, let callout = text.attribute(.noteCallout, at: range.location, effectiveRange: nil) as? String,
+           let header = calloutHeader(callout) {
+            // A callout's title in its color.
+            color = calloutColor(header.kind)
+        }
+        text.addAttribute(.foregroundColor, value: color, range: range)
         // In code a "#" is no tag (`NoteText.tags` skips fenced blocks too).
         guard kind != .code else { return }
+        dimHardBreak(in: text, range: range, line: line, kind: kind)
         for tag in NoteText.tagRanges(in: line) {
             let location = range.location + tag.location
             // Inside inline code a "#" is text too.
@@ -809,7 +1163,20 @@ enum NoteMarkdown {
             text.addAttribute(.foregroundColor, value: tagColor, range: NSRange(location: location, length: tag.length))
         }
         colorLinks(in: text, range: range, line: line, pendingURLEnd: pendingURLEnd)
-        styleFootnotesAndMath(in: text, range: range, line: line, kind: kind, definition: definition)
+        styleFootnotesAndMath(in: text, range: range, line: line, kind: kind, definition: definition, reference: reference != nil)
+    }
+
+    /// A hard line break's backslash at a line's end (`text\`) dimmed; two spaces at its end are a break too (not seen).
+    /// Never in headings, where it is text.
+    static func dimHardBreak(in text: NSMutableAttributedString, range: NSRange, line: String, kind: NoteBlock.Kind) {
+        guard kind.headingLevel == 0, line.hasSuffix("\\") || line.hasSuffix("\\\n") else { return }
+        var end = NSMaxRange(range)
+        if (text.string as NSString).character(at: end - 1) == 0x0A { end -= 1 }
+        let last = end - 1
+        guard last >= range.location, (text.string as NSString).character(at: last) == 0x5C else { return }
+        let attributes = text.attributes(at: last, effectiveRange: nil)
+        guard attributes[.noteEscape] == nil, attributes[.noteCode] == nil, attributes[.noteLink] == nil, attributes[.noteMath] == nil else { return }
+        text.addAttribute(.foregroundColor, value: secondaryColor, range: NSRange(location: last, length: 1))
     }
 
     // MARK: - Footnotes and math
@@ -827,7 +1194,7 @@ enum NoteMarkdown {
     /// as typed: only looks (`.noteFootnote`, `.noteFootnoteLine`, `.noteMath` and `decorate`), set again whenever the
     /// paragraph is; never in code, a link's address or with escaped dollar signs.
     static func styleFootnotesAndMath(in text: NSMutableAttributedString, range: NSRange, line: String, kind: NoteBlock.Kind,
-                                      definition: (mark: NSRange, label: String)?) {
+                                      definition: (mark: NSRange, label: String)?, reference: Bool = false) {
         var touched: [NSRange] = []
         text.enumerateAttributes(in: range, options: []) { attributes, run, _ in
             if attributes[.noteFootnote] != nil || attributes[.noteFootnoteLine] != nil || attributes[.noteMath] != nil { touched.append(run) }
@@ -857,6 +1224,13 @@ enum NoteMarkdown {
                 }
                 touched.append(found)
             }
+        }
+        if reference {
+            // A reference link's definition looks like a footnote's: smaller, secondary.
+            var body = range
+            if body.length > 0, (text.string as NSString).character(at: NSMaxRange(body) - 1) == 0x0A { body.length -= 1 }
+            text.addAttribute(.noteFootnoteLine, value: true, range: body)
+            touched.append(body)
         }
         if let definition {
             var body = range
@@ -935,11 +1309,14 @@ enum NoteMarkdown {
     static var linkColor: PlatformColor { tagColor }
 
     /// `.noteLink`'s value: the link's identity and what follows its text as written.
-    static func linkValue(_ link: NoteInline.LinkMark) -> String { link.id + "|" + link.tail }
+    /// An image (`![alt](https://…)`) has a "!" in front of its identity.
+    static func linkValue(_ link: NoteInline.LinkMark) -> String { (link.image ? "!" : "") + link.id + "|" + link.tail }
 
     static func linkMark(from value: String) -> NoteInline.LinkMark? {
         guard let bar = value.firstIndex(of: "|") else { return nil }
-        return NoteInline.LinkMark(id: String(value[..<bar]), tail: String(value[value.index(after: bar)...]))
+        let id = value[..<bar]
+        return NoteInline.LinkMark(id: String(id.hasPrefix("!") ? id.dropFirst() : id), tail: String(value[value.index(after: bar)...]),
+                                   image: id.hasPrefix("!"))
     }
 
     /// A new link's `.noteLink` value for `url` (a link put in or edited).
@@ -1047,6 +1424,30 @@ enum NoteMarkdown {
         #else
         font.fontDescriptor.symbolicTraits.contains(.traitItalic)
         #endif
+    }
+
+    // MARK: Picture symbol
+
+    /// The picture symbol in front of an image with a web address (an attachment: never written back).
+    static func imageSymbol(attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+        let font = baseFont(kind: .paragraph)
+        let size = (font.pointSize * 0.95).rounded()
+        let attachment = NSTextAttachment()
+        #if os(macOS)
+        let configuration = NSImage.SymbolConfiguration(pointSize: size * 0.85, weight: .regular).applying(.init(paletteColors: [linkColor]))
+        attachment.image = NSImage(systemSymbolName: "photo", accessibilityDescription: "Image")?.withSymbolConfiguration(configuration)
+        #else
+        let configuration = UIImage.SymbolConfiguration(pointSize: size * 0.85, weight: .regular)
+        attachment.image = UIImage(systemName: "photo", withConfiguration: configuration)?.withTintColor(linkColor, renderingMode: .alwaysOriginal)
+        #endif
+        let imageSize = attachment.image?.size ?? CGSize(width: size, height: size)
+        attachment.bounds = CGRect(x: 0, y: -2, width: imageSize.width + 4, height: imageSize.height)
+        let result = NSMutableAttributedString(attachment: attachment)
+        var all = attributes
+        all[.noteImageSymbol] = true
+        all.removeValue(forKey: .attachment)
+        result.addAttributes(all, range: NSRange(location: 0, length: result.length))
+        return result
     }
 
     // MARK: Checkbox

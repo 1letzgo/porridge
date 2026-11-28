@@ -279,7 +279,7 @@ final class Note {
 /// Helpers around the Markdown text of a note that need no UI.
 enum NoteText {
     private static let tagRegex = try! NSRegularExpression(pattern: #"(?<![\p{L}\p{N}_&#/])#([\p{L}\p{N}_][\p{L}\p{N}_-]*)"#)
-    private static let marks = try! NSRegularExpression(pattern: #"^\s*(#{1,6}\s+|>\s?|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+\.\s+)"#)
+    private static let marks = try! NSRegularExpression(pattern: #"^\s*(#{1,6}\s+|>\s?(?:\[![A-Za-z][A-Za-z0-9_-]*\][+-]?\s*)?|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+\[[ xX]\]\s+|\d+\.\s+)"#)
 
     /// Where the tags (`#word`) are in a line.
     static func tagRanges(in line: String) -> [NSRange] {
@@ -313,6 +313,8 @@ enum NoteText {
             if line.hasPrefix("```") { return nil }
             // Tables read as their cells; their row of dashes, dividers and images are no text.
             if NoteRichText.isDivider(line) || MarkdownTable.isDelimiterRow(line) || NoteImageRef(line: line) != nil { return nil }
+            // A Setext heading's `===` is no text either.
+            if line.contains("="), line.allSatisfy({ $0 == "=" || $0 == " " || $0 == "\t" }) { return nil }
             if line.hasPrefix("|"), MarkdownTable.isRow(line) {
                 line = MarkdownTable.splitRow(line).filter { !$0.isEmpty }.joined(separator: " · ")
             }

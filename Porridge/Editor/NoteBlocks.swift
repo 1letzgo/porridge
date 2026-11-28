@@ -22,8 +22,9 @@ struct NoteBlock: Identifiable, Equatable {
     var text = ""
     /// How the line's mark was written where the editor's own form differs, so it is written back the same: a
     /// bullet's `* ` or `+ ` (or `-` with more spaces), a numbered item's delimiter and space after the number (`) `),
-    /// a quote's `>` without its space (`>>`, `>x`) or with a tab. nil: `- `, `. `, `> `. Checklists have none: they
-    /// are always written `- [ ] ` / `- [x] ` (the form `Todos.subtasks` reads).
+    /// a quote's `>` without its space (`>>`, `>x`) or with a tab. nil: `- `, `. `, `> `. A checklist has one only
+    /// in a numbered list (`1. [ ] x`: its delimiter and spaces, `. `, `) `, and its list's `start`); else it is always
+    /// written `- [ ] ` / `- [x] ` (the form `Todos.subtasks` reads).
     var marker: String?
     /// A numbered item: the number its list starts with (nil: 1). `parse(line:)` gives the line's own number; a text
     /// read as a whole (`NoteMarkdown.attributed`) gives every item of a list the number of its first item.
@@ -45,6 +46,7 @@ struct NoteBlock: Identifiable, Equatable {
     private static func re(_ pattern: String) -> NSRegularExpression { try! NSRegularExpression(pattern: pattern) }
     private static let headingMark = re(#"^(#{1,6})[ \t]+(.*)$"#)
     private static let checklistMark = re(#"^([ \t]*)[-*+][ \t]+\[([ xX])\](?:[ \t]+(.*))?$"#)
+    private static let numberedChecklistMark = re(#"^([ \t]*)(\d{1,3})([.)][ \t]+)\[([ xX])\](?:[ \t]+(.*))?$"#)
     private static let bulletMark = re(#"^([ \t]*)([-*+][ \t]+)(.*)$"#)
     private static let numberMark = re(#"^([ \t]*)(\d{1,3})([.)][ \t]+)(.*)$"#)
     private static let quoteMark = re(#"^>([ \t]?)(.*)$"#)
@@ -72,6 +74,12 @@ struct NoteBlock: Identifiable, Equatable {
         if let m = checklistMark.firstMatch(in: line, range: whole) {
             return NoteBlock(kind: .checklist(checked: group(m, 2) != " "), indent: level(group(m, 1)), text: group(m, 3),
                              indentWidths: widths(group(m, 1)))
+        }
+        if line.contains("["), let m = numberedChecklistMark.firstMatch(in: line, range: whole) {
+            // A checklist in a numbered list (`1. [ ] x`): its number and delimiter are kept, its box ticks.
+            let number = Int(group(m, 2)) ?? 1
+            return NoteBlock(kind: .checklist(checked: group(m, 4) != " "), indent: level(group(m, 1)), text: group(m, 5),
+                             marker: group(m, 3), start: number == 1 ? nil : number, indentWidths: widths(group(m, 1)))
         }
         if let m = bulletMark.firstMatch(in: line, range: whole) {
             let mark = group(m, 2)
@@ -107,8 +115,19 @@ struct NoteBlock: Identifiable, Equatable {
         var counters: [Int: Int] = [:]
         // The same counting as `NoteMarkdown.next`: items at a level count on from their list's start, deeper levels
         // start over, and a paragraph that is no list ends every list.
-        return blocks.map { NoteMarkdown.next(counters: &counters, kind: $0.kind, indent: $0.indent, start: $0.start) }
+        return blocks.map { NoteMarkdown.next(counters: &counters, kind: $0.countingKind, indent: $0.indent, start: $0.start) }
     }
+
+    /// A checklist item in a numbered list (`1. [ ] x`).
+    var isNumberedChecklist: Bool { Self.isNumberedChecklist(kind, marker: marker) }
+
+    static func isNumberedChecklist(_ kind: Kind, marker: String?) -> Bool {
+        if case .checklist = kind, let marker, numberMarker(marker) != nil { return true }
+        return false
+    }
+
+    /// The kind a line counts as in numbering: a numbered checklist item is a numbered item.
+    var countingKind: Kind { isNumberedChecklist ? .numbered : kind }
 
     /// The whitespace in front of a list item at `level`: its list's as written (`indentWidths`), a level deeper than
     /// it had going on by the list's first step; two spaces per level without.
@@ -133,7 +152,9 @@ struct NoteBlock: Identifiable, Equatable {
         case .heading(let level): return String(repeating: "#", count: level) + " "
         case .bullet: return space + (marker.flatMap(Self.bulletMarker) ?? "- ")
         case .numbered: return space + "\(number)" + (marker.flatMap(Self.numberMarker) ?? ". ")
-        case .checklist(let checked): return space + (checked ? "- [x] " : "- [ ] ")
+        case .checklist(let checked):
+            if let marker, let delimiter = Self.numberMarker(marker) { return space + "\(number)" + delimiter + (checked ? "[x] " : "[ ] ") }
+            return space + (checked ? "- [x] " : "- [ ] ")
         case .quote: return marker.flatMap(Self.quoteMarker) ?? "> "
         case .code: return ""
         }
@@ -145,7 +166,7 @@ struct NoteBlock: Identifiable, Equatable {
         return mark
     }
 
-    private static func numberMarker(_ mark: String) -> String? {
+    static func numberMarker(_ mark: String) -> String? {
         guard let first = mark.first, ".)".contains(first), mark.count > 1, mark.dropFirst().allSatisfy({ $0 == " " || $0 == "\t" }) else { return nil }
         return mark
     }
@@ -160,7 +181,7 @@ struct NoteBlock: Identifiable, Equatable {
         guard let marker else { return nil }
         switch kind {
         case .bullet: return bulletMarker(marker)
-        case .numbered: return numberMarker(marker)
+        case .numbered, .checklist: return numberMarker(marker)
         case .quote: return quoteMarker(marker)
         default: return nil
         }

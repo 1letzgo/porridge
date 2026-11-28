@@ -35,6 +35,11 @@ enum NoteEditorCommand {
     case insertBlock(RichBlock)
     /// A fenced code block ("```", an empty line, "```") with the cursor in it.
     case insertCodeBlock
+    /// A callout of a kind ("note", "tip", "important", "warning", "caution") after the cursor's paragraph, the cursor
+    /// on its first line of text.
+    case insertCallout(String)
+    /// A line of the list item at the cursor without a mark of its own (Shift-Return).
+    case lineInItem
 }
 
 /// The note as one native text view (TextKit 2), the same editing logic on both platforms:
@@ -171,9 +176,26 @@ final class NoteTextCoordinator: NSObject {
         // At the start of a heading or quote the cut-off text ends before its hidden "# " or "> ": the cursor is after it.
         let paragraph = paragraphRange(at: location)
         guard location == paragraph.location else { return before }
+        return before + hiddenLead(of: paragraph)
+    }
+
+    /// What the Markdown of a heading, quote or line of a list item has in front of its text that the editor does not
+    /// show (`# `, `> `, the whitespace of a line of a list item; nothing for a Setext heading).
+    func hiddenLead(of paragraph: NSRange) -> Int {
         let (kind, _) = kind(of: paragraph)
-        guard kind == .quote || kind.headingLevel > 0 else { return before }
-        return before + NoteBlock(kind: kind, indent: 0, text: "", marker: listMark(of: paragraph).marker).mark(number: 1).count
+        let attributes = paragraph.length > 0 ? storage?.attributes(at: paragraph.location, effectiveRange: nil) ?? [:] : textView?.typingAttributes ?? [:]
+        if kind == .paragraph, let continuation = NoteMarkdown.continuation(of: attributes) { return continuation.space.count }
+        guard kind == .quote || kind.headingLevel > 0, attributes[.noteSetext] == nil else { return 0 }
+        return NoteBlock(kind: kind, indent: 0, text: "", marker: listMark(of: paragraph).marker).mark(number: 1).count
+    }
+
+    /// A line of a list item without a mark of its own (`.noteContinuation`): its item's level and whitespace.
+    func continuation(of paragraph: NSRange) -> NoteMarkdown.Continuation? {
+        guard let storage else { return nil }
+        let attributes = paragraph.length > 0 && paragraph.location < storage.length
+            ? storage.attributes(at: paragraph.location, effectiveRange: nil) : textView?.typingAttributes ?? [:]
+        guard NoteMarkdown.kind(of: attributes).0 == .paragraph else { return nil }
+        return NoteMarkdown.continuation(of: attributes)
     }
 
     func blur() {
@@ -282,7 +304,9 @@ final class NoteTextCoordinator: NSObject {
         let selection = textView.selectedRange
         let (oldKind, oldIndent) = self.kind(of: paragraph)
         let old = listMark(of: paragraph)
-        let sameFamily = (oldKind == .bullet && kind == .bullet) || (oldKind == .numbered && kind == .numbered) || (oldKind == .quote && kind == .quote)
+        var sameFamily = (oldKind == .bullet && kind == .bullet) || (oldKind == .numbered && kind == .numbered) || (oldKind == .quote && kind == .quote)
+        // A checklist item ticked or moved keeps its number in a numbered list.
+        if case .checklist = oldKind, case .checklist = kind { sameFamily = true }
         // A list item keeps its list's whitespace as written (`indentWidths`) as long as it stays a list item.
         let widths = oldKind.isList && kind.isList ? old.widths : []
         let mark: NoteMarkdown.ListMark = given ?? (sameFamily ? (old.marker, oldIndent == indent ? old.start : nil, widths) : (nil, nil, widths))
@@ -290,7 +314,7 @@ final class NoteTextCoordinator: NSObject {
         storage.beginEditing()
         // The marker of the old kind goes, the one of the new kind comes.
         let oldMarker = markerLength(of: range)
-        let marker = NoteMarkdown.marker(kind: kind, number: 1)
+        let marker = NoteMarkdown.marker(kind: kind, number: 1, marker: mark.marker)
         storage.replaceCharacters(in: NSRange(location: range.location, length: oldMarker), with: marker)
         range.length += marker.length - oldMarker
         for key in NoteMarkdown.blockKeys { storage.removeAttribute(key, range: range) }
@@ -309,7 +333,7 @@ final class NoteTextCoordinator: NSObject {
             let shifted = selection.location + (selection.location >= paragraph.location + oldMarker ? marker.length - oldMarker : 0)
             textView.selectedRange = NSRange(location: max(range.location + marker.length, min(shifted, storage.length)), length: selection.length)
         }
-        if kind == .numbered { renumber() }
+        if kind == .numbered || NoteBlock.isNumberedChecklist(kind, marker: mark.marker) { renumber() }
         if range.length == 0 {
             // No characters to carry the kind: what is typed next gets it.
             var typing = NoteMarkdown.inlineAttributes(kind: kind, bold: false, italic: false)
@@ -341,18 +365,29 @@ final class NoteTextCoordinator: NSObject {
         while location < storage.length {
             let paragraph = paragraphRange(at: location)
             let (kind, indent) = kind(of: paragraph)
-            let mark: NoteMarkdown.ListMark = kind == .numbered ? listMark(of: paragraph) : (nil, nil, [])
-            let number = NoteMarkdown.next(counters: &counters, kind: kind, indent: indent, start: mark.start)
+            // A line of a list item does not end its list's numbering.
+            if kind == .paragraph, continuation(of: paragraph) != nil {
+                location = paragraph.location + max(paragraph.length, 1)
+                continue
+            }
+            let listMark: NoteMarkdown.ListMark = kind.isList ? listMark(of: paragraph) : (nil, nil, [])
+            let numberedChecklist = NoteBlock.isNumberedChecklist(kind, marker: listMark.marker)
+            let mark: NoteMarkdown.ListMark = kind == .numbered || numberedChecklist ? listMark : (nil, nil, [])
+            let number = NoteMarkdown.next(counters: &counters, kind: numberedChecklist ? .numbered : kind, indent: indent, start: mark.start)
             var length = paragraph.length
-            if kind == .numbered {
-                let old = markerLength(of: paragraph)
+            if kind == .numbered || numberedChecklist {
+                // A numbered checklist item: its number in front of the box.
+                let old = markerLength(of: paragraph) - (numberedChecklist ? 1 : 0)
                 let marker = NoteMarkdown.marker(kind: .numbered, number: number)
                 if (storage.string as NSString).substring(with: NSRange(location: paragraph.location, length: old)) != marker.string {
                     changed = true
                     guard apply else { break }
                     storage.replaceCharacters(in: NSRange(location: paragraph.location, length: old), with: marker)
-                    storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: .numbered, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths),
+                    storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths),
                                           range: NSRange(location: paragraph.location, length: marker.length))
+                    if case .checklist(let checked) = kind {
+                        storage.addAttribute(.noteChecked, value: checked, range: NSRange(location: paragraph.location, length: marker.length))
+                    }
                     let delta = marker.length - old
                     length += delta
                     if selection.location >= paragraph.location + old { selection.location += delta }
@@ -387,10 +422,17 @@ final class NoteTextCoordinator: NSObject {
             typing = storage.attributes(at: min(index, storage.length - 1), effectiveRange: nil)
             typing[.foregroundColor] = NoteMarkdown.textColor(kind: kind(of: paragraph).0)
         } else if paragraph.length > 0 {
-            // Only a marker (or a newline): the kind of the paragraph, the font of the body.
+            // Only a marker (or a newline): the kind of the paragraph, the font of the body; a line of a list item and
+            // a callout's line keep theirs.
             let (kind, indent) = kind(of: paragraph)
             typing = NoteMarkdown.inlineAttributes(kind: kind, bold: false, italic: false)
-            typing.merge(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent)) { $1 }
+            let mark = listMark(of: paragraph)
+            typing.merge(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths)) { $1 }
+            let own = storage.attributes(at: paragraph.location, effectiveRange: nil)
+            for key in [NSAttributedString.Key.noteContinuation, .noteCalloutKind, .noteCallout] where own[key] != nil {
+                typing[key] = own[key]
+                if key == .noteContinuation { typing[.paragraphStyle] = own[.paragraphStyle] }
+            }
         } else {
             typing = textView.typingAttributes
             if typing[.paragraphStyle] == nil {
@@ -405,6 +447,8 @@ final class NoteTextCoordinator: NSObject {
         typing[.kern] = nil
         // What is typed is never read as escaped (its backslash is not there), nor a footnote's raised reference.
         typing[.noteEscape] = nil
+        typing[.noteEntity] = nil
+        typing[.noteImageSymbol] = nil
         typing[.noteFootnote] = nil
         keepLinkTyping(&typing, paragraph: paragraph)
         // No background but that of a highlight or inline code being typed on.
@@ -441,9 +485,10 @@ final class NoteTextCoordinator: NSObject {
         // which the text view records itself).
         let paragraph = paragraphRange(at: range.location)
         let kind = kind(of: paragraph).0
-        let typed = replacement == "\n" && range.length == 0 && kind == .paragraph && controller.linkSearch == nil
+        let isContinuation = kind == .paragraph && continuation(of: paragraph) != nil
+        let typed = replacement == "\n" && range.length == 0 && kind == .paragraph && !isContinuation && controller.linkSearch == nil
             ? typedBlock(at: range.location, paragraph: paragraph) : nil
-        let mayChange = (replacement == "\n" && range.length == 0 && kind != .paragraph)
+        let mayChange = (replacement == "\n" && range.length == 0 && (kind != .paragraph || isContinuation))
             || (replacement.isEmpty && range.length == 1 && kind != .paragraph && kind != .code)
             || (range.length == 0 && !replacement.isEmpty && range.location < textStart(of: paragraph))
         if let typed {
@@ -470,6 +515,34 @@ final class NoteTextCoordinator: NSObject {
         // Return while entries are offered after "[[": the highlighted one is linked.
         if replacement == "\n", range.length == 0, controller.chooseHighlightedLink() { return false }
 
+        if replacement == "\n", range.length == 0, kind == .paragraph, continuation(of: paragraph) != nil {
+            // Return in a line of a list item: the item's next item; on an empty such line it is plain text again.
+            if textLength == 0 {
+                restyle(paragraph, kind: .paragraph, indent: 0)
+                commit()
+                return false
+            }
+            guard let owner = listItem(above: paragraph) else { return true }
+            var next = owner.kind
+            if case .checklist = next { next = .checklist(checked: false) }
+            let newline = NSMutableAttributedString(string: "\n", attributes: textView.typingAttributes)
+            newline.append(NoteMarkdown.marker(kind: next, number: 1, marker: owner.mark.marker))
+            isAdjusting = true
+            storage.replaceCharacters(in: range, with: newline)
+            // The text after the cursor goes along into the new item.
+            let item = paragraphRange(at: range.location + 1)
+            for key in NoteMarkdown.blockKeys { storage.removeAttribute(key, range: item) }
+            storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: next, indent: owner.indent, marker: owner.mark.marker, start: owner.mark.start,
+                                                                   widths: owner.mark.widths), range: item)
+            isAdjusting = false
+            textView.selectedRange = NSRange(location: range.location + newline.length, length: 0)
+            renumberIfNeeded()
+            resetTypingAttributes()
+            textView.didRestyle()
+            commit()
+            return false
+        }
+
         if replacement == "\n", range.length == 0 {
             switch kind {
             case .bullet, .numbered, .checklist:
@@ -489,30 +562,40 @@ final class NoteTextCoordinator: NSObject {
                 if case .checklist = kind { next = .checklist(checked: false) }
                 let mark = listMark(of: paragraph)
                 let newline = NSMutableAttributedString(string: "\n", attributes: textView.typingAttributes)
-                newline.append(NoteMarkdown.marker(kind: next, number: 1))
+                newline.append(NoteMarkdown.marker(kind: next, number: 1, marker: mark.marker))
                 newline.addAttributes(NoteMarkdown.paragraphAttributes(kind: next, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths),
                                       range: NSRange(location: 0, length: newline.length))
                 isAdjusting = true
                 storage.replaceCharacters(in: range, with: newline)
                 isAdjusting = false
                 textView.selectedRange = NSRange(location: range.location + newline.length, length: 0)
-                if kind == .numbered { renumber() }
+                if kind == .numbered || NoteBlock.isNumberedChecklist(kind, marker: mark.marker) { renumber() }
                 resetTypingAttributes()
                 textView.didRestyle()
                 commit()
                 return false
             case .quote:
                 // Return in a quote goes on with the quote (consecutive "> " lines are one quote); Return on an
-                // empty quote line ends it.
-                if textLength == 0 {
+                // empty quote line ends it (a callout's first line, its title empty, goes on).
+                let own = paragraph.location < storage.length ? storage.attributes(at: paragraph.location, effectiveRange: nil) : textView.typingAttributes
+                if textLength == 0, own[.noteCallout] == nil {
                     restyle(paragraph, kind: .paragraph, indent: 0)
                     commit()
                     return false
                 }
                 var quote = NoteMarkdown.inlineAttributes(kind: .quote, bold: false, italic: false)
                 quote.merge(NoteMarkdown.paragraphAttributes(kind: .quote, indent: 0)) { $1 }
+                // A callout goes on: its bar keeps the callout's color.
+                if let callout = own[.noteCalloutKind] { quote[.noteCalloutKind] = callout }
                 isAdjusting = true
                 storage.replaceCharacters(in: range, with: NSAttributedString(string: "\n", attributes: quote))
+                if own[.noteCallout] != nil {
+                    // The new line is no callout's first line: no mark, its text not bold by the title's look.
+                    let line = paragraphRange(at: range.location + 1)
+                    storage.removeAttribute(.noteCallout, range: line)
+                    storage.addAttributes(NoteMarkdown.paragraphAttributes(kind: .quote, indent: 0), range: line)
+                    unboldTitle(in: line)
+                }
                 isAdjusting = false
                 textView.selectedRange = NSRange(location: range.location + 1, length: 0)
                 // An empty last line has no characters to carry the kind: what is typed next gets it.
@@ -555,6 +638,16 @@ final class NoteTextCoordinator: NSObject {
                 } else {
                     restyle(paragraph, kind: .paragraph, indent: 0)
                 }
+                commit()
+                return false
+            }
+            if kind == .quote, range.location == start - 1, start > paragraph.location {
+                // Backspace on a callout's icon: the line is a quote again (its title stays, its mark goes).
+                let line = restyle(paragraph, kind: .quote, indent: 0, mark: (listMark(of: paragraph).marker, nil, []))
+                isAdjusting = true
+                unboldTitle(in: line)
+                isAdjusting = false
+                resetTypingAttributes()
                 commit()
                 return false
             }
@@ -673,6 +766,31 @@ final class NoteTextCoordinator: NSObject {
         return (block.marker, block.kind == .numbered ? block.start : nil, [])
     }
 
+    /// Whether any of `range` is code: a code block's line, inline code or math (no spelling, no corrections there).
+    func isCode(_ range: NSRange) -> Bool {
+        guard let storage, storage.length > 0 else { return false }
+        let clipped = NSIntersectionRange(range, NSRange(location: 0, length: storage.length))
+        var found = false
+        storage.enumerateAttributes(in: clipped.length > 0 ? clipped : NSRange(location: min(range.location, storage.length - 1), length: 1), options: []) { attributes, _, stop in
+            if attributes[.noteBlock] as? String == "code" || attributes[.noteCode] != nil || attributes[.noteMath] != nil { found = true; stop.pointee = true }
+        }
+        return found
+    }
+
+    #if !os(macOS)
+    /// iOS: typing in code is not corrected (the keyboard's autocorrection is off while the cursor is in code). Spelling
+    /// marks cannot be kept off a range in UITextView: they stay checked for the whole text.
+    func updateCorrection() {
+        guard let textView else { return }
+        let location = textView.selectedRange.location
+        let inCode = isCode(NSRange(location: location, length: 0)) || (location > 0 && isCode(NSRange(location: location - 1, length: 1)))
+        let wanted: UITextAutocorrectionType = inCode ? .no : .default
+        guard textView.autocorrectionType != wanted else { return }
+        textView.autocorrectionType = wanted
+        if textView.isFirstResponder { textView.reloadInputViews() }
+    }
+    #endif
+
     /// The cursor never sits inside a marker or in front of a checkbox.
     func selectionChanged() {
         guard let textView, !isAdjusting else { return }
@@ -688,6 +806,9 @@ final class NoteTextCoordinator: NSObject {
         resetTypingAttributes()
         updateLinkSearch()
         updateCursorLink()
+        #if !os(macOS)
+        updateCorrection()
+        #endif
     }
 
     /// A click on a checkbox ticks it. `index` is the insertion point nearest the click (either side of the box),
@@ -697,6 +818,7 @@ final class NoteTextCoordinator: NSObject {
         guard let storage, textView?.isEditable == true else { return false }
         for candidate in [index, index - 1] where candidate >= 0 && candidate < storage.length {
             guard storage.attribute(.attachment, at: candidate, effectiveRange: nil) != nil,
+                  storage.attribute(.noteChecked, at: candidate, effectiveRange: nil) != nil,
                   storage.attribute(.noteRawBlock, at: candidate, effectiveRange: nil) == nil,
                   storage.attribute(.noteEntryLink, at: candidate, effectiveRange: nil) == nil else { continue }
             // Without a layout to ask (never with TextKit 2) the nearest box counts, as before.
@@ -1074,6 +1196,10 @@ final class NoteTextCoordinator: NSObject {
             converted = NSMutableAttributedString(attributedString: NoteMarkdown.inline(line, kind: kind))
             let whole = NSRange(location: 0, length: converted.length)
             converted.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent, marker: mark.marker, start: mark.start, widths: mark.widths), range: whole)
+            if selection.location >= start, paragraph.length > 0, paragraph.location < storage.length {
+                // The paragraph's own (a line of a list item, a Setext heading, a callout) stay.
+                converted.addAttributes(NoteMarkdown.paragraphLevel(storage.attributes(at: paragraph.location, effectiveRange: nil)), range: whole)
+            }
             NoteMarkdown.colorTags(in: converted, range: whole, kind: kind)
             insertedLength = converted.length
         } else {
@@ -1167,7 +1293,8 @@ final class NoteTextCoordinator: NSObject {
         if partial, !hasBlock(first) {
             let (kind, _) = kind(of: first)
             let length = min(contentEnd, end) - range.location
-            if length > 0, kind != .paragraph {
+            let hasOwn = continuation(of: first) != nil
+            if length > 0, kind != .paragraph || hasOwn {
                 let piece = NSRange(location: 0, length: length)
                 for key in NoteMarkdown.blockKeys { part.removeAttribute(key, range: piece) }
                 if kind.headingLevel > 0 {
@@ -1224,7 +1351,134 @@ final class NoteTextCoordinator: NSObject {
         case .insertCodeBlock:
             insertCodeBlock()
             return
+        case .insertCallout(let kind):
+            insertCallout(kind)
+            return
+        case .lineInItem:
+            if !insertLineInItem() { type("\n") }
+            return
         }
+        textView.didRestyle()
+        commit()
+    }
+
+    /// A callout's title is bold by its look: text that leaves it (a new line, the mark taken away) is bold only where
+    /// a mark made it so.
+    func unboldTitle(in range: NSRange) {
+        guard let storage, range.length > 0 else { return }
+        storage.enumerateAttributes(in: range, options: []) { attributes, run, _ in
+            guard attributes[.attachment] == nil, attributes[.noteStrongMark] == nil, let font = attributes[.font] as? PlatformFont,
+                  NoteMarkdown.isBold(font) else { return }
+            storage.addAttribute(.font, value: NoteMarkdown.withTraits(font, bold: false, italic: NoteMarkdown.isItalic(font)), range: run)
+        }
+        NoteMarkdown.decorate(storage, range: range, kind: .quote)
+    }
+
+    /// A Setext heading's paragraph (its underline kept on it).
+    func isSetextHeading(_ paragraph: NSRange) -> Bool {
+        guard let storage, paragraph.length > 0, paragraph.location < storage.length else { return false }
+        return storage.attribute(.noteSetext, at: paragraph.location, effectiveRange: nil) != nil
+    }
+
+    /// The list item a line without a mark belongs to: the nearest list item above it (lines of it, empty lines
+    /// between). Its kind, level and mark.
+    func listItem(above paragraph: NSRange) -> (kind: NoteBlock.Kind, indent: Int, mark: NoteMarkdown.ListMark)? {
+        var location = paragraph.location
+        while location > 0 {
+            let above = paragraphRange(at: location - 1)
+            let (kind, indent) = kind(of: above)
+            if kind.isList { return (kind, indent, listMark(of: above)) }
+            let empty = contentRange(of: above).length == 0
+            guard kind == .paragraph, empty || continuation(of: above) != nil else { return nil }
+            location = above.location
+        }
+        return nil
+    }
+
+    /// Shift-Return in a list item (or a line of one): a new line of the item without a mark (its whitespace the
+    /// item's text column as Markdown has it), the text after the cursor on it. One step of Undo. False outside lists.
+    @discardableResult
+    func insertLineInItem() -> Bool {
+        guard let storage, let textView, textView.isEditable else { return false }
+        let selection = textView.selectedRange
+        let paragraph = paragraphRange(at: selection.location)
+        guard selection.location >= textStart(of: paragraph), NSMaxRange(selection) <= NSMaxRange(contentRange(of: paragraph)) else { return false }
+        let (kind, indent) = kind(of: paragraph)
+        let value: String
+        if kind.isList {
+            let mark = listMark(of: paragraph)
+            let space = NoteBlock.indentation(for: indent, widths: mark.widths)
+            // The column of the item's text: the width of its mark (`- `, `1. `, a checklist's `- `).
+            let head = NoteBlock(kind: kind, indent: 0, text: "", marker: mark.marker).mark(number: 1)
+            let width: Int
+            if case .checklist = kind { width = NoteBlock.isNumberedChecklist(kind, marker: mark.marker) ? head.count - 4 : 2 } else { width = head.count }
+            value = "\(indent)|" + space + String(repeating: " ", count: max(2, width))
+        } else if let continuation = continuation(of: paragraph) {
+            value = "\(continuation.level)|" + continuation.space
+        } else {
+            return false
+        }
+        let level = Int(value.prefix { $0 != "|" }) ?? 0
+        withStructuralUndo(String(localized: "New Line in Item")) {
+            isAdjusting = true
+            storage.replaceCharacters(in: selection, with: NSAttributedString(string: "\n", attributes: textView.typingAttributes))
+            isAdjusting = false
+            var line = paragraphRange(at: selection.location + 1)
+            line = restyle(line, kind: .paragraph, indent: 0)
+            var attributes: [NSAttributedString.Key: Any] = [.noteContinuation: value, .paragraphStyle: NoteMarkdown.continuationStyle(level: level)]
+            if line.length > 0 {
+                isAdjusting = true
+                storage.addAttributes(attributes, range: line)
+                isAdjusting = false
+            }
+            textView.selectedRange = NSRange(location: selection.location + 1, length: 0)
+            if line.length == 0 || contentRange(of: line).length == 0 {
+                // Nothing to carry it yet: what is typed next.
+                var typing = NoteMarkdown.inlineAttributes(kind: .paragraph, bold: false, italic: false)
+                typing.merge(attributes) { $1 }
+                attributes = typing
+                textView.typingAttributes = typing
+            }
+            resetTypingAttributes()
+            renumberIfNeeded()
+        }
+        textView.didRestyle()
+        commit()
+        return true
+    }
+
+    /// A callout (`> [!kind]` and an empty line of it) after the cursor's paragraph (in its place when empty), the
+    /// cursor on its line of text. One step of Undo ("Insert Callout").
+    func insertCallout(_ kind: String) {
+        withStructuralUndo(String(localized: "Insert Callout")) { insertCalloutNow(kind) }
+    }
+
+    private func insertCalloutNow(_ kind: String) {
+        guard let storage, let textView, textView.isEditable else { return }
+        flush()
+        let piece = NSMutableAttributedString()
+        guard let point = insertionPoint(piece) else { return }
+        let (at, hasNewline) = point
+        var quote = NoteMarkdown.inlineAttributes(kind: .quote, bold: false, italic: false)
+        quote.merge(NoteMarkdown.paragraphAttributes(kind: .quote, indent: 0)) { $1 }
+        quote[.noteCalloutKind] = kind
+        let header = NSMutableAttributedString(attributedString: NoteMarkdown.attributed(from: "> [!\(kind)]"))
+        header.append(NSAttributedString(string: "\n", attributes: header.attributes(at: 0, effectiveRange: nil).filter { $0.key != .attachment }))
+        piece.append(header)
+        let body = at + piece.length
+        isAdjusting = true
+        storage.replaceCharacters(in: NSRange(location: at, length: 0), with: piece)
+        // The line of text: a line of the callout (an empty last line has no characters: what is typed next).
+        let line = paragraphRange(at: body)
+        if line.length > 0, line.location == body {
+            for key in NoteMarkdown.blockKeys { storage.removeAttribute(key, range: line) }
+            storage.addAttributes(quote, range: line)
+        }
+        isAdjusting = false
+        textView.selectedRange = NSRange(location: min(body, storage.length), length: 0)
+        textView.typingAttributes = quote
+        resetTypingAttributes()
+        renumberIfNeeded()
         textView.didRestyle()
         commit()
     }
@@ -1238,7 +1492,8 @@ final class NoteTextCoordinator: NSObject {
         while location < string.length {
             let paragraph = paragraphRange(at: location)
             let content = contentRange(of: paragraph)
-            let lines = NoteMarkdown.blockLines(in: storage, content: content)?.reduce(0) { $0 + $1.components(separatedBy: "\n").count } ?? 1
+            let lines = NoteMarkdown.blockLines(in: storage, content: content)?.reduce(0) { $0 + $1.components(separatedBy: "\n").count }
+                ?? (isSetextHeading(paragraph) ? 2 : 1)
             if line + lines > index { return paragraph.location }
             line += lines
             location = paragraph.location + max(paragraph.length, 1)
@@ -1276,6 +1531,8 @@ final class NoteTextCoordinator: NSObject {
             ? (current.location > 0 ? paragraphRange(at: current.location - 1) : nil)
             : (current.location + current.length < string.length ? paragraphRange(at: current.location + current.length) : nil)
         if hasBlock(current) || neighbor.map(hasBlock) == true { return }
+        // Nor a Setext heading (its text and underline are two lines).
+        if isSetextHeading(current) || neighbor.map(isSetextHeading) == true { return }
         let line = markdownLine(at: min(textView.selectedRange.location, string.length))
         let moved = Todos.moveLine(line, by: up ? -1 : 1, in: markdown)
         guard moved != markdown else { return }
@@ -1482,6 +1739,8 @@ final class NoteTextCoordinator: NSObject {
         let formatted = NSMutableAttributedString(attributedString: NoteMarkdown.inline(line, kind: kind))
         let whole = NSRange(location: 0, length: formatted.length)
         formatted.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent), range: whole)
+        // The paragraph's own (its mark as written, a line of a list item, a Setext heading, a callout) stay.
+        formatted.addAttributes(NoteMarkdown.paragraphLevel(storage.attributes(at: start, effectiveRange: nil)), range: whole)
         NoteMarkdown.colorTags(in: formatted, range: whole, kind: kind)
         let caret = start + NoteMarkdown.shownOffset(cursor, in: pieces)
         // The key typed stays a step of its own: Undo takes back the format, not the key.
@@ -1648,6 +1907,16 @@ final class NotePlatformTextView: NSTextView {
     func didRestyle() {
         needsDisplay = true
     }
+
+    /// Shift-Return in a list item: a line of the item without a mark (`insertLineInItem`).
+    override func keyDown(with event: NSEvent) {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
+        if (event.keyCode == 36 || event.keyCode == 76), flags == .shift, !hasMarkedText(), isEditable,
+           let coordinator, coordinator.insertLineInItem() {
+            return
+        }
+        super.keyDown(with: event)
+    }
 }
 
 /// The text view fills the visible height (a click below the last line still lands in the editor);
@@ -1681,6 +1950,18 @@ extension NoteTextCoordinator: NSTextViewDelegate {
     func textDidEndEditing(_ notification: Notification) {
         controller.isEditing = false
         flush()
+    }
+
+    /// No spelling marks in code (a code block's lines, inline code, math); the rest of the text keeps them.
+    func textView(_ textView: NSTextView, shouldSetSpellingState value: Int, range affectedCharRange: NSRange) -> Int {
+        value != 0 && isCode(affectedCharRange) ? 0 : value
+    }
+
+    /// Nor corrections or replacements in code: what the checker found there is dropped.
+    func textView(_ view: NSTextView, didCheckTextIn range: NSRange, types checkingTypes: NSTextCheckingTypes,
+                  options: [NSSpellChecker.OptionKey: Any] = [:], results: [NSTextCheckingResult],
+                  orthography: NSOrthography, wordCount: Int) -> [NSTextCheckingResult] {
+        results.filter { !isCode($0.range) }
     }
 
     func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -1866,6 +2147,8 @@ enum NoteKeyCommands {
         case inline(String)
         case moveLine(up: Bool)
         case link
+        /// Shift-Return: a line of the list item without a mark; elsewhere a new line.
+        case lineInItem
     }
 
     struct Item {
@@ -1902,6 +2185,7 @@ enum NoteKeyCommands {
             Item(title: String(localized: "Highlight"), input: "h", modifiers: shift, action: .inline("==")),
             Item(title: String(localized: "Code"), input: "c", modifiers: option, action: .inline("`")),
             Item(title: String(localized: "Add Link…"), input: "k", modifiers: option, action: .link),
+            Item(title: String(localized: "New Line in Item"), input: "\r", modifiers: .shift, action: .lineInItem),
         ]
     }()
 
@@ -1932,6 +2216,7 @@ extension NoteTextCoordinator {
         case .inline(let mark): perform(.toggleInline(mark))
         case .moveLine(let up): perform(.moveLine(up: up))
         case .link: controller.beginLink()
+        case .lineInItem: perform(.lineInItem)
         }
     }
 }

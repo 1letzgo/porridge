@@ -300,7 +300,20 @@ final class NoteEditorView: NSView {
     @objc private func showInsertMenu(_ sender: NSButton) {
         let menu = NSMenu(title: "Insert")
         for item in NoteInsertItem.allCases where item != .photo {
-            if item.isImage {
+            if item == .callout {
+                // Note, Tip, Important, Warning, Caution (`> [!note]` …).
+                let callouts = NSMenu(title: item.title)
+                for callout in NoteInsertItem.calloutKinds {
+                    callouts.add(callout.title, symbol: callout.symbol, enabled: isEditable) { [weak self] in
+                        self?.focus()
+                        self?.controller.perform(.insertCallout(callout.kind))
+                    }
+                }
+                let entry = menu.addItem(withTitle: item.title, action: nil, keyEquivalent: "")
+                entry.image = NSImage(systemSymbolName: item.systemImage, accessibilityDescription: nil)
+                entry.submenu = callouts
+                entry.isEnabled = isEditable
+            } else if item.isImage {
                 menu.add("Image…", symbol: "photo", enabled: isEditable && controller.canInsertImages) { [weak self] in self?.chooseImages() }
             } else {
                 menu.add(item.title, symbol: item.systemImage, enabled: isEditable) { [weak self] in self?.controller.insert(item) }

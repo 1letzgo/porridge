@@ -15,7 +15,7 @@ import Foundation
 /// span was written with (`__`, `_`) and the nesting it had.
 enum NoteInline {
     enum Kind: Hashable {
-        case strong, emphasis, strikethrough, highlight, code, link, image, entryLink, autolink, bareURL, footnote, escape, math
+        case strong, emphasis, strikethrough, highlight, code, link, image, entryLink, autolink, bareURL, footnote, escape, math, entity
     }
 
     struct Span: Equatable {
@@ -41,6 +41,44 @@ enum NoteInline {
             }
             return NSRange(location: lower, length: upper - lower)
         }
+    }
+
+    /// The reference definitions of the note being read (`[label]: url "title"`, normalized label → address as
+    /// written), set while a whole note is read (`NoteMarkdown.attributed`, `RichCopy.html`): `[text][label]`,
+    /// `[text][]` and `[label]` are links only where their label is defined. Empty: none is a link.
+    @TaskLocal static var referenceDefinitions: [String: String] = [:]
+
+    /// A reference link's label as CommonMark matches it: case folded, runs of whitespace as one space, trimmed.
+    static func normalizedLabel(_ label: String) -> String {
+        label.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
+    }
+
+    private static let definitionPattern = try! NSRegularExpression(
+        pattern: #"^ {0,3}\[((?:[^\[\]\\]|\\.)+)\]:[ \t]*(<[^>\n]*>|\S+)(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$"#)
+
+    /// A reference definition line (`[label]: url "title"`, up to three spaces in front; not a footnote's `[^1]:`): its
+    /// label, its address (without `<…>`) and the range of its `[label]:` mark. Nil for every other line.
+    static func referenceDefinition(in line: String) -> (label: String, destination: String, mark: NSRange)? {
+        guard line.contains("]:"), let first = line.first(where: { $0 != " " }), first == "[" else { return nil }
+        let ns = line as NSString
+        guard let match = definitionPattern.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) else { return nil }
+        let label = ns.substring(with: match.range(at: 1))
+        guard !label.hasPrefix("^"), !label.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        var destination = ns.substring(with: match.range(at: 2))
+        if destination.hasPrefix("<"), destination.hasSuffix(">") { destination = String(destination.dropFirst().dropLast()) }
+        let mark = NSRange(location: 0, length: match.range(at: 1).location + match.range(at: 1).length + 2)
+        return (label, destination, mark)
+    }
+
+    /// The reference definitions of a note's lines (outside code; the first of a label counts).
+    static func referenceDefinitions(in lines: [String]) -> [String: String] {
+        var result: [String: String] = [:]
+        for line in lines where line.contains("]:") {
+            guard let definition = referenceDefinition(in: line) else { continue }
+            let key = normalizedLabel(definition.label)
+            if result[key] == nil { result[key] = unescapeDestination(definition.destination) }
+        }
+        return result
     }
 
     /// The spans of `text`, ordered by where they start (an outer span before the spans inside it).
@@ -70,6 +108,8 @@ enum NoteInline {
         let units: [UInt16]
         /// Links to entries by where they start.
         let entries: [Int: EntryLinks.Link]
+        /// The reference definitions a `[text][label]` may use (none on a definition's own line).
+        let references: [String: String]
 
         init(_ text: String) {
             self.text = text
@@ -77,6 +117,8 @@ enum NoteInline {
             var entries: [Int: EntryLinks.Link] = [:]
             for link in EntryLinks.links(in: text) { entries[link.range.location] = link }
             self.entries = entries
+            let definitions = NoteInline.referenceDefinitions
+            references = definitions.isEmpty || NoteInline.referenceDefinition(in: text) != nil ? [:] : definitions
         }
 
         func string(_ lower: Int, _ upper: Int) -> String {
@@ -148,6 +190,14 @@ enum NoteInline {
                                           markers: [NSRange(location: i, length: 2), NSRange(location: end - 1, length: 1)],
                                           destination: string(i + 2, end - 1)))
                         i = end
+                    } else if let reference = reference(i, upper) {
+                        // `[text][label]`, `[text][]`, `[label]`: a link by a definition of the note; written back as it
+                        // stands (`]` and the label are its tail).
+                        spans.append(Span(kind: .link, content: NSRange(location: i + 1, length: reference.labelEnd - i - 1),
+                                          markers: [NSRange(location: i, length: 1), NSRange(location: reference.labelEnd, length: reference.end - reference.labelEnd)],
+                                          destination: reference.destination))
+                        spans += scan(i + 1, reference.labelEnd)
+                        i = reference.end
                     } else {
                         i += 1
                     }
@@ -168,6 +218,14 @@ enum NoteInline {
                         delimiters.append(Delimiter(char: c, start: i, count: n, original: n, canOpen: canOpen, canClose: canClose))
                     }
                     i += n
+                case 0x26: // &
+                    if let entity = entity(i, upper) {
+                        spans.append(Span(kind: .entity, content: NSRange(location: i, length: entity.end - i), markers: [],
+                                          destination: entity.character))
+                        i = entity.end
+                    } else {
+                        i += 1
+                    }
                 case 0x68, 0x48, 0x77, 0x57, 0x6D, 0x4D: // h H w W m M
                     if let end = bareURL(i, upper) {
                         spans.append(Span(kind: .bareURL, content: NSRange(location: i, length: end - i), markers: [], destination: string(i, end)))
@@ -302,6 +360,47 @@ enum NoteInline {
             }
             guard j < upper, units[j] == 0x29 else { return nil }
             return (close, destination, j + 1, destinationStart..<destinationEnd)
+        }
+
+        /// `[text][label]`, `[text][]` or `[label]` from the `[` at `open` whose label is defined (`references`): where
+        /// its text ends, its address and its end. A label holds no unescaped bracket; `[^…]` is no label.
+        func reference(_ open: Int, _ upper: Int) -> (labelEnd: Int, destination: String, end: Int)? {
+            guard !references.isEmpty, let close = labelEnd(open, upper), close > open + 1 else { return nil }
+            func label(_ lower: Int, _ end: Int) -> String? {
+                var j = lower
+                while j < end {
+                    if units[j] == 0x5C { j += 2; continue }
+                    if units[j] == 0x5B || units[j] == 0x5D { return nil }
+                    j += 1
+                }
+                let raw = string(lower, end)
+                return raw.hasPrefix("^") || raw.trimmingCharacters(in: .whitespaces).isEmpty ? nil : raw
+            }
+            if close + 1 < upper, units[close + 1] == 0x5B {
+                var k = close + 2
+                while k < upper, units[k] != 0x5D {
+                    if units[k] == 0x5C { k += 1 } else if units[k] == 0x5B { return nil }
+                    k += 1
+                }
+                guard k < upper else { return nil }
+                // `[text][]`: the text is the label.
+                let name = k == close + 2 ? label(open + 1, close) : label(close + 2, k)
+                guard let name, let destination = references[NoteInline.normalizedLabel(name)] else { return nil }
+                return (close, destination, k + 1)
+            }
+            guard let name = label(open + 1, close), let destination = references[NoteInline.normalizedLabel(name)] else { return nil }
+            return (close, destination, close + 1)
+        }
+
+        /// An entity (`&amp;`, `&#39;`, `&#x1F600;`) from the `&` at `open`: its end after `;` and the character it
+        /// stands for. Only the named ones of `NoteInline.namedEntities`.
+        func entity(_ open: Int, _ upper: Int) -> (end: Int, character: String)? {
+            var j = open + 1
+            while j < upper, j - open <= 10, Self.isASCIIAlphanumeric(units[j]) || units[j] == 0x23 { j += 1 }
+            guard j < upper, units[j] == 0x3B, j > open + 1 else { return nil }
+            let name = string(open + 1, j)
+            guard let character = NoteInline.entityCharacter(name) else { return nil }
+            return (j + 1, character)
         }
 
         /// `[^label]` from the `[` at `open`: the end after `]`.
@@ -512,6 +611,8 @@ enum NoteInline {
     struct LinkMark: Hashable {
         var id: String
         var tail: String
+        /// An image with a web address (`![alt](https://…)`), shown as a link to it: written with `![`.
+        var image = false
     }
 
     /// A piece of text with the traits the editor gives it, and the delimiters it was read with.
@@ -538,6 +639,9 @@ enum NoteInline {
         var link: LinkMark?
         /// Characters read with a backslash in front (`\*`, `\[`): written back with it (ASCII punctuation only).
         var escaped = false
+        /// Characters read from an entity (`&amp;` shown as "&"): written back as it (each character that is still the
+        /// entity's).
+        var entity: String?
 
         var traits: [Trait] {
             var result: [Trait] = []
@@ -572,7 +676,7 @@ enum NoteInline {
             case .strong(let d), .emphasis(let d), .code(let d): d
             case .strike: "~~"
             case .highlight: "=="
-            case .link: "["
+            case .link(let link): link.image ? "![" : "["
             }
         }
         /// What closes it: the delimiter again; a link's `]` and its address as written.
@@ -616,7 +720,7 @@ enum NoteInline {
             if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strong == run.strong,
                last.emphasis == run.emphasis, last.emphasisOutside == run.emphasisOutside, last.strike == run.strike,
                last.highlight == run.highlight, last.code == run.code, last.order == run.order, last.link == run.link,
-               last.escaped == run.escaped {
+               last.escaped == run.escaped, last.entity == run.entity {
                 last.text += run.text
                 if let code = last.code { last.code = codeDelimiter(for: last.text, preferred: code) }
                 runs[runs.count - 1] = last
@@ -657,6 +761,10 @@ enum NoteInline {
         }
         func written(_ index: Int) -> String {
             let run = runs[index]
+            if let entity = run.entity, let character = entityCharacter(entity) {
+                // Only a character that is still the entity's is written as the entity (a replacement typed over it is not).
+                return run.text.map { String($0) == character ? entity : String($0) }.joined()
+            }
             if run.escaped {
                 var text = ""
                 for character in run.text {
@@ -738,11 +846,18 @@ enum NoteInline {
     /// through, highlighted and code left out, a `[text](url)` link only its text, footnote references (`[^1]`) and the
     /// backslash of escapes left out (a footnote's definition keeps its `[^1]:`), the rest as typed.
     static func plain(_ text: String) -> String {
-        guard text.contains(where: { "*_~=`[\\".contains($0) }) else { return text }
+        guard text.contains(where: { "*_~=`[\\&".contains($0) }) else { return text }
         var hidden = IndexSet()
+        var replaced: [Int: String] = [:]
         let source = Array(text.utf16)
         for span in spans(in: text) {
             switch span.kind {
+            case .entity:
+                hidden.insert(integersIn: span.content.location..<NSMaxRange(span.content))
+                replaced[span.content.location] = span.destination
+            case .link where span.markers.count == 2 && span.markers[1].length > 1 && source[span.markers[1].location + 1] == 0x5B:
+                // `[text][ref]`, `[text][]`: its text (shortcut references `[x]` stay, they are mostly text).
+                for marker in span.markers { hidden.insert(integersIn: marker.location..<(marker.location + marker.length)) }
             case .footnote:
                 let end = NSMaxRange(span.range)
                 let isDefinition = source[..<span.range.location].allSatisfy { $0 == 0x20 } && span.range.location <= 3
@@ -755,8 +870,47 @@ enum NoteInline {
         }
         guard !hidden.isEmpty else { return text }
         var units: [UInt16] = []
-        for (i, unit) in text.utf16.enumerated() where !hidden.contains(i) { units.append(unit) }
+        for (i, unit) in text.utf16.enumerated() {
+            if let character = replaced[i] { units.append(contentsOf: character.utf16) }
+            if !hidden.contains(i) { units.append(unit) }
+        }
         return String(utf16CodeUnits: units, count: units.count)
+    }
+
+    // MARK: - Entities
+
+    /// The named entities the editor shows as their character (HTML's common ones; every other name stays as typed).
+    static let namedEntities: [String: String] = [
+        "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{00A0}", "copy": "©", "reg": "®",
+        "trade": "™", "hellip": "…", "mdash": "—", "ndash": "–", "lsquo": "‘", "rsquo": "’", "ldquo": "“", "rdquo": "”",
+        "laquo": "«", "raquo": "»", "bdquo": "„", "sbquo": "‚", "euro": "€", "pound": "£", "yen": "¥", "cent": "¢",
+        "deg": "°", "times": "×", "divide": "÷", "plusmn": "±", "middot": "·", "bull": "•", "para": "¶", "sect": "§",
+        "frac12": "½", "frac14": "¼", "frac34": "¾", "larr": "←", "rarr": "→", "uarr": "↑", "darr": "↓", "harr": "↔",
+        "auml": "ä", "ouml": "ö", "uuml": "ü", "Auml": "Ä", "Ouml": "Ö", "Uuml": "Ü", "szlig": "ß", "eacute": "é",
+        "egrave": "è", "agrave": "à", "ccedil": "ç", "check": "✓", "hearts": "♥", "star": "☆", "infin": "∞",
+        "ne": "≠", "le": "≤", "ge": "≥", "asymp": "≈", "micro": "µ", "minus": "−", "prime": "′", "Prime": "″",
+    ]
+
+    /// The character of an entity as written (`&amp;`) or of its name (`amp`, `#39`, `#x1F600`); nil for an unknown
+    /// name, a number that is no character, NUL or a control character.
+    static func entityCharacter(_ entity: String) -> String? {
+        var name = Substring(entity)
+        if name.hasPrefix("&") { name = name.dropFirst() }
+        if name.hasSuffix(";") { name = name.dropLast() }
+        guard !name.isEmpty else { return nil }
+        if name.hasPrefix("#") {
+            let digits = name.dropFirst()
+            let value: UInt32?
+            if digits.first == "x" || digits.first == "X" {
+                let hex = digits.dropFirst()
+                value = hex.count <= 6 && !hex.isEmpty ? UInt32(hex, radix: 16) : nil
+            } else {
+                value = digits.count <= 7 && !digits.isEmpty && digits.allSatisfy(\.isASCII) ? UInt32(digits) : nil
+            }
+            guard let value, value >= 0x20, value != 0x7F, !(0x80..<0xA0).contains(value), let scalar = Unicode.Scalar(value) else { return nil }
+            return String(Character(scalar))
+        }
+        return namedEntities[String(name)]
     }
 
     // MARK: - Link addresses

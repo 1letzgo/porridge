@@ -430,6 +430,21 @@ enum RichCopy {
     /// The note's Markdown as a small HTML document: headings, paragraphs, nested lists, checklists (☐ ☑), quotes,
     /// code blocks, tables, dividers; bold, italic, struck through, code and links inline. Images are left out.
     static func html(fromMarkdown markdown: String) -> String {
+        let segments = NoteRichText.scan(markdown)
+        var definitions: [String: String] = [:]
+        if markdown.contains("]:") {
+            definitions = NoteInline.referenceDefinitions(in: segments.compactMap { if case .line(let line, false) = $0 { line } else { nil } })
+        }
+        return NoteInline.$referenceDefinitions.withValue(definitions) { html(segments: segments) }
+    }
+
+    private static func html(segments: [NoteSegment]) -> String {
+        // Setext headings (`Title` over `===`): the heading, its underline left out.
+        let blocks: [NoteBlock?] = segments.map { if case .line(let line, false) = $0 { NoteBlock.parse(line: line) } else { nil } }
+        var setext: [Int: Int] = [:]
+        for (index, underline) in NoteMarkdown.setextHeadings(segments, blocks: blocks, math: []) {
+            setext[index] = underline.contains("=") ? 1 : 2
+        }
         var body = ""
         // The open lists, outermost first: "ul", "ol" or "check".
         var lists: [String] = []
@@ -451,7 +466,8 @@ enum RichCopy {
             if inQuote { body += "</blockquote>"; inQuote = false }
         }
 
-        for segment in NoteRichText.scan(markdown) {
+        for (index, segment) in segments.enumerated() {
+            if index > 0, setext[index - 1] != nil { continue }
             switch segment {
             case .block(let block, _):
                 closeLists(to: 0)
@@ -486,11 +502,25 @@ enum RichCopy {
                     }
                     continue
                 }
+                if let level = setext[index] {
+                    closeLists(to: 0)
+                    closeQuote()
+                    body += "<h\(level)>" + inlineHTML(line) + "</h\(level)>"
+                    continue
+                }
+                // A reference link's definition is no text.
+                if NoteInline.referenceDefinition(in: line) != nil { continue }
                 let block = NoteBlock.parse(line: line)
+                // A line of a list item without a mark: a line break in the item.
+                if !lists.isEmpty, block.kind == .paragraph, line.first == " " || line.first == "\t",
+                   !line.trimmingCharacters(in: .whitespaces).isEmpty {
+                    body += "<br>" + inlineHTML(hardBreakless(line.trimmingCharacters(in: .whitespaces)))
+                    continue
+                }
                 let kind: String? = switch block.kind {
                 case .bullet: "ul"
                 case .numbered: "ol"
-                case .checklist: "check"
+                case .checklist: block.isNumberedChecklist ? "ol" : "check"
                 default: nil
                 }
                 if let kind {
@@ -510,13 +540,22 @@ enum RichCopy {
                         lists.append(kind)
                     }
                     if case .checklist(let checked) = block.kind { body += checked ? "☑ " : "☐ " }
-                    body += inlineHTML(block.text)
+                    body += inlineHTML(hardBreakless(block.text))
                     continue
                 }
                 closeLists(to: 0)
                 if block.kind == .quote {
-                    if !inQuote { body += "<blockquote>"; inQuote = true }
-                    body += "<p>" + inlineHTML(block.text) + "</p>"
+                    if !inQuote {
+                        body += "<blockquote>"
+                        inQuote = true
+                        // A callout: its title (or its kind's name) first.
+                        if let header = NoteMarkdown.calloutHeader(block.text) {
+                            let title = header.title.isEmpty ? escape(NoteMarkdown.calloutStyle(header.kind).title) : inlineHTML(header.title)
+                            body += "<p><strong>" + title + "</strong></p>"
+                            continue
+                        }
+                    }
+                    body += "<p>" + inlineHTML(hardBreakless(block.text)) + "</p>"
                     continue
                 }
                 closeQuote()
@@ -525,7 +564,7 @@ enum RichCopy {
                 } else if line.trimmingCharacters(in: .whitespaces).isEmpty {
                     body += "<p><br></p>"
                 } else {
-                    body += "<p>" + inlineHTML(line) + "</p>"
+                    body += "<p>" + inlineHTML(hardBreakless(line)) + "</p>"
                 }
             }
         }
@@ -533,6 +572,12 @@ enum RichCopy {
         closeQuote()
         if let lines = code { body += codeHTML(lines) }
         return "<html><head><meta charset=\"utf-8\"></head><body>" + body + "</body></html>"
+    }
+
+    /// A line without the backslash of a hard line break at its end (`text\`; an escaped one, `\\`, stays).
+    static func hardBreakless(_ line: String) -> String {
+        let slashes = line.reversed().prefix { $0 == "\\" }.count
+        return slashes % 2 == 1 ? String(line.dropLast()) : line
     }
 
     private static func opening(_ kind: String) -> String {
@@ -565,6 +610,16 @@ enum RichCopy {
             case .code: tag = ("<code>", "</code>")
             case .escape: tag = ("", "")
             case .link: tag = ("<a href=\"" + escape(NoteInline.unescapeDestination(span.destination ?? "")) + "\">", "</a>")
+            case .image:
+                // An image with a web address: a link to it with its text (never `<img>`, nothing is loaded).
+                let address = NoteInline.unescapeDestination(span.destination ?? "")
+                guard NoteLinks.isWebAddress(address), span.content.length > 0 else { continue }
+                tag = ("<a href=\"" + escape(address) + "\">", "</a>")
+            case .entity:
+                // As written: it is HTML already.
+                opens[span.content.location, default: []].append(ns.substring(with: span.content))
+                hidden.insert(integersIn: span.content.location..<NSMaxRange(span.content))
+                continue
             case .autolink, .bareURL:
                 var address = span.destination ?? ""
                 if span.kind == .autolink, !address.contains(":") { address = "mailto:" + address }

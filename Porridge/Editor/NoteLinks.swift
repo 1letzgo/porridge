@@ -10,6 +10,12 @@ enum NoteLinks {
     /// The schemes a tap or click opens; any other is never handed to the system.
     static let openableSchemes: Set<String> = ["http", "https", "mailto", "tel", "porridge"]
 
+    /// An `http://` or `https://` address (an image with one is shown as a link to it, never loaded).
+    static func isWebAddress(_ address: String) -> Bool {
+        let lower = address.lowercased()
+        return (lower.hasPrefix("https://") && lower.count > 8) || (lower.hasPrefix("http://") && lower.count > 7)
+    }
+
     /// The URL a link's address opens, or nil (another scheme, no address). `www.` gets `https://`, an e-mail
     /// address without a scheme `mailto:`; spaces and other characters a URL cannot hold are percent-encoded.
     static func openableURL(_ address: String) -> URL? {
@@ -258,8 +264,10 @@ extension NoteTextCoordinator {
         var value = NoteMarkdown.newLinkValue(url: url)
         if request.isEdit, let old = storage.attribute(.noteLink, at: request.range.location, effectiveRange: nil) as? String,
            let mark = NoteMarkdown.linkMark(from: old),
-           let tail = url == request.url ? mark.tail : NoteInline.tail(mark.tail, replacingDestinationWith: url) {
-            value = NoteMarkdown.linkValue(NoteInline.LinkMark(id: UUID().uuidString, tail: tail))
+           var tail = url == request.url ? mark.tail : NoteInline.tail(mark.tail, replacingDestinationWith: url) {
+            // A reference link by its text (`[label]`, `[label][]`) keeps its label when its text changes.
+            if (tail.isEmpty || tail == "[]"), text != request.original { tail = "[" + request.original + "]" }
+            value = NoteMarkdown.linkValue(NoteInline.LinkMark(id: UUID().uuidString, tail: tail, image: mark.image))
         }
         withStructuralUndo(request.isEdit ? String(localized: "Edit Link") : String(localized: "Add Link")) {
             isAdjusting = true

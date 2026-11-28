@@ -158,8 +158,6 @@ extension NoteTextCoordinator {
         let before = NoteMarkdown.markdown(from: storage.attributedSubstring(from: NSRange(location: 0, length: location)), openEnded: true).count
         let paragraph = paragraphRange(at: location)
         guard afterMark, location == paragraph.location else { return before }
-        let (kind, _) = kind(of: paragraph)
-        guard kind == .quote || kind.headingLevel > 0 else { return before }
-        return before + NoteBlock(kind: kind, indent: 0, text: "", marker: listMark(of: paragraph).marker).mark(number: 1).count
+        return before + hiddenLead(of: paragraph)
     }
 }

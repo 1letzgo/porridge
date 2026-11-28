@@ -158,8 +158,13 @@ private struct NoteFormatButtons {
             Button { controller.perform(.setKind(.numbered)) } label: { Label("Numbered List", systemImage: "list.number") }
             Button { controller.perform(.setKind(.quote)) } label: { Label("Quote", systemImage: "text.quote") }
             Divider()
-            Button { controller.perform(.moveLine(up: true)) } label: { Label("Move Line Up", systemImage: "arrow.up") }
-            Button { controller.perform(.moveLine(up: false)) } label: { Label("Move Line Down", systemImage: "arrow.down") }
+            // One row (the menu is taller than a phone's screen): moving lines, and a line of the list item without a
+            // mark (Shift-Return with a keyboard).
+            ControlGroup {
+                Button { controller.perform(.moveLine(up: true)) } label: { Label("Move Line Up", systemImage: "arrow.up") }
+                Button { controller.perform(.moveLine(up: false)) } label: { Label("Move Line Down", systemImage: "arrow.down") }
+                Button { controller.perform(.lineInItem) } label: { Label("New Line in Item", systemImage: "arrow.turn.down.right") }
+            }
         } label: {
             Text("Aa").font(.title3.weight(.semibold))
         }
@@ -171,7 +176,18 @@ private struct NoteFormatButtons {
         Menu {
             let images = controller.canInsertImages
             ForEach(NoteInsertItem.allCases.filter { images || !$0.isImage }) { item in
-                Button { controller.insert(item) } label: { Label(item.title, systemImage: item.systemImage) }
+                if item == .callout {
+                    // Note, Tip, Important, Warning, Caution (`> [!note]` …).
+                    Menu {
+                        ForEach(NoteInsertItem.calloutKinds, id: \.kind) { callout in
+                            Button { controller.perform(.insertCallout(callout.kind)) } label: { Label(callout.title, systemImage: callout.symbol) }
+                        }
+                    } label: {
+                        Label(item.title, systemImage: item.systemImage)
+                    }
+                } else {
+                    Button { controller.insert(item) } label: { Label(item.title, systemImage: item.systemImage) }
+                }
             }
             Divider()
             // A link on the selection (or a new one at the cursor); in a link: edit, open, copy or remove it.

@@ -99,6 +99,30 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertTrue(app.buttons["Heading 6"].exists)
     }
 
+    /// Insert › Callout › Tip puts a callout in after the line, the cursor on its line of text.
+    func testInsertACallout() throws {
+        let app = launchApp()
+        app.newNote()
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "Plan")
+        app.buttons["Insert"].tap()
+        let callout = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Callout'")).firstMatch
+        // A tap right after typing may not open the menu yet.
+        if !callout.waitForExistence(timeout: 3) { app.buttons["Insert"].tap() }
+        XCTAssertTrue(callout.waitForExistence(timeout: 5), "Callout missing in the Insert menu")
+        callout.tap()
+        let tip = app.buttons["Tip"]
+        XCTAssertTrue(tip.waitForExistence(timeout: 5), "Tip missing under Callout")
+        XCTAssertTrue(app.buttons["Caution"].exists)
+        tip.tap()
+        typeInBody(app, "Hint")
+        let value = editor.value as? String ?? ""
+        XCTAssertTrue(value.hasPrefix("Plan\n") && value.hasSuffix("\nHint"), "callout not put in: \(value)")
+        Self.shoot("callout")
+    }
+
     /// ⋯ › Find in Note opens the text view's find bar over the note, which finds the word in the text; Details
     /// counts the note's words.
     func testFindInNoteAndWordCount() throws {
@@ -163,7 +187,9 @@ final class NotesFeaturesTests: XCTestCase {
         // The cursor is at the end of the new link: the Insert menu is about it.
         app.buttons["Insert"].tap()
         XCTAssertTrue(app.buttons["Edit Link…"].waitForExistence(timeout: 5), "Edit Link… missing in a link")
-        XCTAssertTrue(app.buttons["Remove Link"].exists, "Remove Link missing in a link")
+        // The menu is taller than a phone's screen since Callout: Remove Link may be further down.
+        if !app.buttons["Remove Link"].waitForExistence(timeout: 2) { app.buttons["Edit Link…"].swipeUp() }
+        XCTAssertTrue(app.buttons["Remove Link"].waitForExistence(timeout: 5), "Remove Link missing in a link")
         app.buttons["Remove Link"].tap()
         XCTAssertEqual(editor.value as? String, "Read docs and Site", "the text stays")
     }

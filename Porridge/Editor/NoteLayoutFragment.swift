@@ -12,6 +12,8 @@ final class NoteLayoutFragment: NSTextLayoutFragment {
     enum Decoration: Equatable {
         case quote
         case code
+        /// A line of a callout: a quote's bar in the callout's color (`.noteCalloutKind`).
+        case callout(String)
     }
 
     static let quoteBarWidth: CGFloat = 3
@@ -31,7 +33,9 @@ final class NoteLayoutFragment: NSTextLayoutFragment {
     static func decoration(for paragraph: NSAttributedString) -> Decoration? {
         guard paragraph.length > 0 else { return nil }
         switch paragraph.attribute(.noteBlock, at: 0, effectiveRange: nil) as? String {
-        case "quote": return .quote
+        case "quote":
+            if let kind = paragraph.attribute(.noteCalloutKind, at: 0, effectiveRange: nil) as? String { return .callout(kind) }
+            return .quote
         case "code": return .code
         default: return nil
         }
@@ -45,7 +49,7 @@ final class NoteLayoutFragment: NSTextLayoutFragment {
         let frame = layoutFragmentFrame
         let height = frame.height
         switch decoration {
-        case .quote:
+        case .quote, .callout:
             return CGRect(x: Self.quoteBarInset - frame.minX, y: 0, width: Self.quoteBarWidth, height: height)
         case .code:
             var width = textLayoutManager?.textContainer?.size.width ?? frame.width
@@ -75,7 +79,12 @@ final class NoteLayoutFragment: NSTextLayoutFragment {
     /// The color in the appearance the text is drawn in (light or dark): the Mac's current drawing appearance,
     /// iOS's current traits (both set by the text view while it draws).
     private var resolvedColor: PlatformColor {
-        let color = decoration == .quote ? NoteMarkdown.quoteBarColor : NoteMarkdown.codeBackground
+        let color: PlatformColor
+        switch decoration {
+        case .quote: color = NoteMarkdown.quoteBarColor
+        case .code: color = NoteMarkdown.codeBackground
+        case .callout(let kind): color = NoteMarkdown.calloutColor(kind)
+        }
         #if os(macOS)
         return color
         #else

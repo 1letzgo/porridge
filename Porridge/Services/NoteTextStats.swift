@@ -67,9 +67,10 @@ struct NoteTextStats: Equatable {
 
     // MARK: Reading the Markdown
 
-    /// A heading's `#`s, a quote's `>`s, a list's or checklist's mark at a line's start.
+    /// A heading's `#`s, a quote's `>`s (and a callout's `[!note]`), a list's or checklist's mark (a numbered
+    /// checklist's `1. [ ]` too) at a line's start.
     private static let blockMark = try! NSRegularExpression(
-        pattern: #"^[ \t]*(?:>[ \t]?)*[ \t]*(?:#{1,6}(?:[ \t]+|$)|[-*+][ \t]+\[[ xX]\](?:[ \t]+|$)|[-*+](?:[ \t]+|$)|\d{1,9}[.)](?:[ \t]+|$))?"#)
+        pattern: #"^[ \t]*(?:>[ \t]?)*[ \t]*(?:\[![A-Za-z][A-Za-z0-9_-]*\][+-]?(?:[ \t]+|$)|#{1,6}(?:[ \t]+|$)|[-*+][ \t]+\[[ xX]\](?:[ \t]+|$)|[-*+](?:[ \t]+|$)|\d{1,9}[.)][ \t]+\[[ xX]\](?:[ \t]+|$)|\d{1,9}[.)](?:[ \t]+|$))?"#)
     /// The `===` under a Setext heading.
     private static let setextUnderline = try! NSRegularExpression(pattern: #"^ {0,3}=+[ \t]*$"#)
 
@@ -89,6 +90,10 @@ struct NoteTextStats: Equatable {
                 continue
             }
             if NoteRichText.isDivider(line) || MarkdownTable.isDelimiterRow(line) || NoteImageRef(line: line) != nil { continue }
+            // A reference link's definition (`[a]: https://…`) is no text.
+            if NoteInline.referenceDefinition(in: line) != nil { continue }
+            // The backslash of a hard line break at a line's end is no text.
+            if line.hasSuffix("\\") { line = RichCopy.hardBreakless(line) }
             let whole = NSRange(location: 0, length: (line as NSString).length)
             if setextUnderline.firstMatch(in: line, range: whole) != nil { continue }
             if line.trimmingCharacters(in: .whitespaces).hasPrefix("|"), MarkdownTable.isRow(line) {
