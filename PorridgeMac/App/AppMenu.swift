@@ -129,6 +129,10 @@ enum AppMenu {
         item(menu, "Highlight", #selector(NoteEditorView.toggleHighlight(_:)), "h", [.command, .shift])
         item(menu, "Code", #selector(NoteEditorView.toggleCode(_:)), "c", [.command, .option])
         menu.addItem(.separator())
+        // ⌘K is Search or Ask, ⇧⌘K New Chat: links take ⌥⌘K. The title says Edit Link… in a link (`validateMenuItem`).
+        item(menu, "Insert Link…", #selector(NoteEditorView.editLink(_:)), "k", [.command, .option], symbol: "link.badge.plus")
+        item(menu, "Remove Link", #selector(NoteEditorView.removeLink(_:)))
+        menu.addItem(.separator())
         item(menu, "Title", #selector(NoteEditorView.makeHeading1(_:)), "1", [.command, .option])
         item(menu, "Heading", #selector(NoteEditorView.makeHeading2(_:)), "2", [.command, .option])
         item(menu, "Subheading", #selector(NoteEditorView.makeHeading3(_:)), "3", [.command, .option])

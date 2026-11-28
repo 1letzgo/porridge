@@ -128,7 +128,7 @@ enum RichPaste {
                 } else {
                     let lead = String(label.prefix { $0.isWhitespace })
                     let trail = String(label.reversed().prefix { $0.isWhitespace })
-                    out += lead + "[" + trimmed + "](" + link + ")" + trail
+                    out += lead + "[" + trimmed + "](" + NoteInline.linkDestination(link) + ")" + trail
                 }
             } else {
                 out += marked(group, boldAllowed: boldAllowed, escapeBrackets: false)
@@ -541,8 +541,8 @@ enum RichCopy {
     }
 
     /// One line's marks and links as HTML, read as the editor reads them (`NoteInline`): `**`/`__` strong, `*`/`_`
-    /// em, `~~` s, `==` mark, code spans, `[text](url)` and links to entries as links; escapes lose their backslash.
-    /// The rest (bare addresses, `<url>`, footnotes, images) is text.
+    /// em, `~~` s, `==` mark, code spans, `[text](url)`, `<url>` (without its angle brackets), bare addresses and links
+    /// to entries as links; escapes lose their backslash. The rest (footnotes, images) is text.
     static func inlineHTML(_ text: String) -> String {
         let ns = text as NSString
         var hidden = IndexSet()
@@ -557,7 +557,12 @@ enum RichCopy {
             case .highlight: tag = ("<mark>", "</mark>")
             case .code: tag = ("<code>", "</code>")
             case .escape: tag = ("", "")
-            case .link: tag = ("<a href=\"" + escape(span.destination ?? "") + "\">", "</a>")
+            case .link: tag = ("<a href=\"" + escape(NoteInline.unescapeDestination(span.destination ?? "")) + "\">", "</a>")
+            case .autolink, .bareURL:
+                var address = span.destination ?? ""
+                if span.kind == .autolink, !address.contains(":") { address = "mailto:" + address }
+                if address.lowercased().hasPrefix("www.") { address = "https://" + address }
+                tag = ("<a href=\"" + escape(address) + "\">", "</a>")
             case .entryLink:
                 // Its label as the entry link reads it (only `\[`, `\]`, `\\` are escapes there).
                 let label = EntryLinks.unescape(ns.substring(with: span.content))

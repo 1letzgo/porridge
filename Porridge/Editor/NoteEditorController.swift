@@ -158,6 +158,36 @@ final class NoteEditorController {
         updateLinkSearch(nil)
     }
 
+    // MARK: Links
+
+    /// A link to add or edit: the screen shows `LinkEditorView` for it.
+    var linkRequest: LinkEditRequest?
+    /// The link at the cursor (Edit Link…, Open Link, Copy Link, Remove Link in the menus); nil: none.
+    private(set) var cursorLink: CursorLink?
+
+    func updateCursorLink(_ link: CursorLink?) {
+        if cursorLink != link { cursorLink = link }
+    }
+
+    /// Add Link… or Edit Link…: the sheet for the link at the cursor, the selection or a new link at the cursor.
+    /// Nothing where no link can go (code, a block, several lines).
+    func beginLink() {
+        linkRequest = coordinator?.linkRequest()
+    }
+
+    /// The sheet's Done: the link into the note (one step of Undo).
+    func finishLink(_ request: LinkEditRequest, text: String, url: String) {
+        linkRequest = nil
+        coordinator?.applyLink(request, text: text, url: url)
+    }
+
+    func cancelLink() { linkRequest = nil }
+    /// After the link sheet: typing goes on where the cursor is.
+    func refocus() { coordinator?.refocus() }
+    func removeLink() { coordinator?.removeLink() }
+    func openLink() { coordinator?.openLinkAtCursor() }
+    func copyLink() { coordinator?.copyLinkAtCursor() }
+
     // MARK: Insert menu
 
     /// One of the choices of the insert menu (the "+" in the format bar).

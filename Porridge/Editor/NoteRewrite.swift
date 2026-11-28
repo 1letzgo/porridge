@@ -80,14 +80,38 @@ extension NoteTextCoordinator {
 
 #if os(iOS)
 extension NoteTextCoordinator {
-    /// "Rewrite with AI…" in the menu over a selection.
+    /// The menu over a selection or the cursor: in a link Open Link, Copy Link (and while editing Edit Link…, Remove
+    /// Link); over a selection Add Link… and "Rewrite with AI…".
     @objc(textView:editMenuForTextInRange:suggestedActions:)
     func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
-        guard range.length > 0, textView.isEditable else { return nil }
-        let rewrite = UIAction(title: "Rewrite with AI…", image: UIImage(systemName: "wand.and.stars")) { [weak self] _ in
-            self?.controller.beginRewrite()
+        var items: [UIMenuElement] = []
+        let link = cursorLink()
+        if link != nil {
+            items.append(UIAction(title: String(localized: "Open Link"), image: UIImage(systemName: "safari")) { [weak self] _ in
+                self?.controller.openLink()
+            })
+            items.append(UIAction(title: String(localized: "Copy Link"), image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in
+                self?.controller.copyLink()
+            })
         }
-        return UIMenu(children: suggestedActions + [rewrite])
+        if textView.isEditable, link != nil || range.length > 0 {
+            let title = link?.isOwn == true ? String(localized: "Edit Link…") : String(localized: "Add Link…")
+            items.append(UIAction(title: title, image: UIImage(systemName: "link.badge.plus")) { [weak self] _ in
+                self?.controller.beginLink()
+            })
+        }
+        if textView.isEditable, link?.isOwn == true {
+            items.append(UIAction(title: String(localized: "Remove Link"), image: UIImage(systemName: "xmark.circle"), attributes: .destructive) { [weak self] _ in
+                self?.controller.removeLink()
+            })
+        }
+        if range.length > 0, textView.isEditable {
+            items.append(UIAction(title: "Rewrite with AI…", image: UIImage(systemName: "wand.and.stars")) { [weak self] _ in
+                self?.controller.beginRewrite()
+            })
+        }
+        guard !items.isEmpty else { return nil }
+        return UIMenu(children: suggestedActions + items)
     }
 }
 #endif

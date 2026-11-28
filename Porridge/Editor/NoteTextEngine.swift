@@ -61,6 +61,8 @@ final class NoteTextCoordinator: NSObject {
     /// Typing attributes for the cursor at a place (after a span just formatted: plain, not the span's), kept while
     /// the cursor stays there (`resetTypingAttributes` would take the span's from the character before it).
     var typingOverride: (location: Int, attributes: [NSAttributedString.Key: Any])?
+    /// iOS: the text was being edited when the last touch began (a tap on a link then puts the cursor, not opens it).
+    var touchBeganWhileEditing = false
 
     init(text: NoteTextBinding, controller: NoteEditorController) {
         self.text = text
@@ -382,9 +384,28 @@ final class NoteTextCoordinator: NSObject {
         typing[.noteRawBlock] = nil
         typing[.noteEntryLink] = nil
         typing[.kern] = nil
+        keepLinkTyping(&typing, paragraph: paragraph)
         // No background but that of a highlight or inline code being typed on.
         NoteMarkdown.decorate(&typing, kind: kind(of: paragraph).0)
         textView.typingAttributes = typing
+    }
+
+    /// Typed inside the text of a `[text](url)` link, the text is the link's; at its start or end (or after a bare
+    /// address) it is not.
+    func keepLinkTyping(_ typing: inout [NSAttributedString.Key: Any], paragraph: NSRange) {
+        guard typing[.noteLink] != nil || typing[.noteLinkURL] != nil, let storage, let textView else { return }
+        let cursor = textView.selectedRange.location
+        let content = contentRange(of: paragraph)
+        let link = typing[.noteLink] as? String
+        let inside = link != nil && cursor > textStart(of: paragraph) && cursor < NSMaxRange(content) && cursor < storage.length
+            && storage.attribute(.noteLink, at: cursor, effectiveRange: nil) as? String == link
+        if inside {
+            typing[.foregroundColor] = NoteMarkdown.linkColor
+        } else {
+            typing[.noteLink] = nil
+            typing[.noteLinkURL] = nil
+            typing[.underlineStyle] = nil
+        }
     }
 
     // MARK: Editing rules
@@ -393,7 +414,7 @@ final class NoteTextCoordinator: NSObject {
     func shouldChange(in range: NSRange, replacement: String) -> Bool {
         // Undo and Redo put back text as it was: no rules on top.
         guard let textView, !isAdjusting, !isReplayingUndo else { return true }
-        typedMarkEnd = range.length == 0 && replacement.utf16.count == 1 && "*_~`=".contains(replacement) ? range.location + 1 : nil
+        typedMarkEnd = range.length == 0 && replacement.utf16.count == 1 && "*_~`=)".contains(replacement) ? range.location + 1 : nil
         // Only a key that a rule may take over is recorded as a step of the editor's own (most keys are typing,
         // which the text view records itself).
         let paragraph = paragraphRange(at: range.location)
@@ -568,6 +589,7 @@ final class NoteTextCoordinator: NSObject {
         renumberIfNeeded()
         recolor(paragraphRange(at: textView.selectedRange.location))
         updateLinkSearch()
+        updateCursorLink()
         commit()
     }
 
@@ -587,9 +609,11 @@ final class NoteTextCoordinator: NSObject {
         let range = NSRange(location: start, length: max(0, content.location + content.length - start))
         guard range.length > 0 else { return }
         isAdjusting = true
-        NoteMarkdown.colorTags(in: storage, range: range, kind: kind(of: paragraph).0)
+        // A bare address being typed (the cursor at its end) is a link once a space or Return follows.
+        NoteMarkdown.colorTags(in: storage, range: range, kind: kind(of: paragraph).0, pendingURLEnd: textView?.selectedRange.location)
         isAdjusting = false
-        if let textView, textView.typingAttributes[.foregroundColor] as? PlatformColor == NoteMarkdown.tagColor {
+        if let textView, textView.typingAttributes[.foregroundColor] as? PlatformColor == NoteMarkdown.tagColor,
+           textView.typingAttributes[.noteLink] == nil {
             textView.typingAttributes[.foregroundColor] = NoteMarkdown.textColor(kind: kind(of: paragraph).0)
         }
     }
@@ -622,6 +646,7 @@ final class NoteTextCoordinator: NSObject {
         }
         resetTypingAttributes()
         updateLinkSearch()
+        updateCursorLink()
     }
 
     /// A click on a checkbox ticks it. `index` is the insertion point nearest the click (either side of the box),
@@ -1271,7 +1296,7 @@ final class NoteTextCoordinator: NSObject {
 
     // MARK: Formatting as it is typed
 
-    /// The key just typed closed a span (`**bold**`, `_it_`, `~~gone~~`, `==this==`, `` `code` ``): its marks are
+    /// The key just typed closed a span (`**bold**`, `_it_`, `~~gone~~`, `==this==`, `` `code` ``, `[text](url)`): its marks are
     /// hidden and it is formatted at once, as opening the note would show it. Only the paragraph is set again; the
     /// cursor stays after the span, and what is typed next is without the span's format. One step of Undo of its
     /// own: Undo brings back the marks as typed (and typing on does not format them again). Never in a code line,
@@ -1295,7 +1320,7 @@ final class NoteTextCoordinator: NSObject {
         let before = NoteMarkdown.inlineMarkdown(storage, range: NSRange(location: start, length: end - start), kind: kind, closes: false)
         guard line.hasPrefix(before) else { return }
         let cursor = (before as NSString).length
-        let formats: Set<NoteInline.Kind> = [.strong, .emphasis, .strikethrough, .highlight, .code]
+        let formats: Set<NoteInline.Kind> = [.strong, .emphasis, .strikethrough, .highlight, .code, .link, .entryLink]
         guard let span = NoteInline.spans(in: line).first(where: { formats.contains($0.kind) && $0.markers.last.map(NSMaxRange) == cursor }),
               let pieces = NoteMarkdown.inlinePieces(line), NoteInline.markdown(pieces.map(\.run)) == line else { return }
         let formatted = NSMutableAttributedString(attributedString: NoteMarkdown.inline(line, kind: kind))
@@ -1309,7 +1334,8 @@ final class NoteTextCoordinator: NSObject {
             undo.beginUndoGrouping()
         }
         replaceAsUndoStep(NSRange(location: start, length: contentEnd - start), with: formatted,
-                          actionName: Self.markName(span.delimiter.hasPrefix("`") ? "`" : span.delimiter)) {
+                          actionName: span.kind == .link || span.kind == .entryLink
+                            ? String(localized: "Add Link") : Self.markName(span.delimiter.hasPrefix("`") ? "`" : span.delimiter)) {
             textView.selectedRange = NSRange(location: min(caret, storage.length), length: 0)
             // Typed on, the text is without the format of the spans that end here (`***x***`: both); the marks
             // around them stay.
@@ -1328,6 +1354,10 @@ final class NoteTextCoordinator: NSObject {
                 case .emphasis: typing[.noteEmphasisMark] = nil; italic = false
                 case .strikethrough: typing[.noteStrike] = nil
                 case .highlight: typing[.noteHighlight] = nil
+                case .link, .entryLink:
+                    typing[.noteLink] = nil
+                    typing[.noteLinkURL] = nil
+                    typing[.underlineStyle] = nil
                 default: typing[.noteCode] = nil
                 }
             }
@@ -1372,6 +1402,10 @@ final class NotePlatformTextView: NSTextView {
         if let coordinator, coordinator.toggleCheckbox(near: index, at: inContainer) { return }
         if let coordinator, coordinator.tapBlock(near: index, at: inContainer) { return }
         if let coordinator, coordinator.tapEntryLink(near: index, at: inContainer) { return }
+        // A link opens with ⌘-click, or a click while the text is not being edited (a click in the text being
+        // edited puts the cursor there, as in any text).
+        if let coordinator, event.modifierFlags.contains(.command) || window?.firstResponder !== self || !isEditable,
+           coordinator.tapLink(near: index, at: inContainer) { return }
         super.mouseDown(with: event)
     }
 
@@ -1392,6 +1426,8 @@ final class NotePlatformTextView: NSTextView {
 
     override func paste(_ sender: Any?) {
         let board = NSPasteboard.general
+        // An address pasted over a selection makes the selection a link to it.
+        if let coordinator, let string = board.string(forType: .string), coordinator.pasteLinkOverSelection(string) { return }
         if let coordinator, board.string(forType: .string) == nil, coordinator.controller.canInsertImages,
            board.availableType(from: [.fileURL]) == nil,
            let data = board.data(forType: .png) ?? board.data(forType: .tiff).flatMap({ NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }) {
@@ -1600,6 +1636,12 @@ final class NotePlatformTextView: UITextView {
         if coordinator?.tapEntryLink(near: index, at: inContainer) == true {
             // A tap on a link opens its entry; it does not start typing here.
             DispatchQueue.main.async { [weak self] in _ = self?.resignFirstResponder() }
+            return
+        }
+        // A link opens with a tap while the text is not being edited; while it is, a tap puts the cursor there (the
+        // menu over the cursor has Open Link).
+        if let coordinator, !(isEditable && coordinator.touchBeganWhileEditing), coordinator.tapLink(near: index, at: inContainer) {
+            DispatchQueue.main.async { [weak self] in _ = self?.resignFirstResponder() }
         }
     }
 
@@ -1619,6 +1661,9 @@ final class NotePlatformTextView: UITextView {
 
     override func paste(_ sender: Any?) {
         let board = UIPasteboard.general
+        // An address pasted over a selection makes the selection a link to it.
+        if let coordinator, selectedRange.length > 0, board.hasStrings, let string = board.string,
+           coordinator.pasteLinkOverSelection(string) { return }
         if let coordinator, !board.hasStrings, board.hasImages, coordinator.controller.canInsertImages,
            let data = board.image?.pngData() {
             coordinator.controller.insertImage(data: data, fileExtension: "png", name: "Pasted Image")
@@ -1663,6 +1708,12 @@ extension NoteTextCoordinator: UITextViewDelegate, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         true
+    }
+
+    /// Whether the text was being edited when the touch began (a tap that starts editing does not count).
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        touchBeganWhileEditing = textView?.isFirstResponder == true
+        return true
     }
 }
 #endif

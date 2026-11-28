@@ -205,7 +205,7 @@ final class EditorRoundTripTests: XCTestCase {
         XCTAssertEqual(shown("\\*not\\* *yes*"), "\\*not\\* yes")
         // Addresses keep their underscores and stars.
         XCTAssertEqual(shown("https://x.com/a_b_c_ and *x*"), "https://x.com/a_b_c_ and x")
-        XCTAssertEqual(shown("[a_b](https://x.com/_y_)"), "[a_b](https://x.com/_y_)")
+        XCTAssertEqual(shown("[a_b](https://x.com/_y_)"), "a_b", "a link shows its text; its address has no marks")
         // Python's dunder names are bold by the rules (as in every CommonMark editor).
         XCTAssertEqual(shown("__init__"), "init")
         // Unclosed marks are text.
@@ -318,6 +318,131 @@ final class EditorRoundTripTests: XCTestCase {
         XCTAssertEqual(NoteInline.plain("a == b"), "a == b")
     }
 
+    // MARK: - Links
+
+    func testLinksShowTheirTextAndComeBackAsWritten() {
+        let id = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+        EntryLinks.lookup = { $0 == id ? EntryLinks.Target(title: "Plan", symbol: "doc") : nil }
+        defer { EntryLinks.lookup = { _ in nil } }
+        for (line, text, probe, url) in [
+            ("See [the site](https://example.com) now", "See the site now", "site", "https://example.com"),
+            ("[t](https://x.y \"A title\")", "t", "t", "https://x.y"),
+            ("[t](https://x.y 'single')", "t", "t", "https://x.y"),
+            ("[t](<https://x.y/a b>)", "t", "t", "https://x.y/a b"),
+            ("[wiki](https://en.wikipedia.org/wiki/Foo_(bar))", "wiki", "wiki", "https://en.wikipedia.org/wiki/Foo_(bar)"),
+            ("[t](https://x.y/a\\)b)", "t", "t", "https://x.y/a)b"),
+            ("[a \\[b\\] c](https://x.y)", "a \\[b\\] c", "c", "https://x.y"),
+            ("[a [b] c](https://x.y)", "a [b] c", "c", "https://x.y"),
+            ("[ spaced ](https://x.y)", " spaced ", "spaced", "https://x.y"),
+            ("[mail](mailto:a@b.de) and [call](tel:+4930123)", "mail and call", "call", "tel:+4930123"),
+        ] {
+            XCTAssertEqual(shown(line), text, line)
+            XCTAssertEqual(attribute(.noteLinkURL, line, at: probe) as? String, url, line)
+            assertRoundTrip(line)
+        }
+        // Underlined in the link color; the text after it is not.
+        let line = "See [the site](https://example.com) now"
+        XCTAssertEqual(attribute(.underlineStyle, line, at: "the site") as? Int, NSUnderlineStyle.single.rawValue)
+        XCTAssertEqual(attribute(.foregroundColor, line, at: "the site") as? UIColor, NoteMarkdown.linkColor)
+        XCTAssertNil(attribute(.underlineStyle, line, at: "now"))
+        XCTAssertNil(attribute(.noteLinkURL, line, at: "now"))
+        // A link to an entry is before a link: still one attachment.
+        let entry = "[Plan](porridge://entry/\(id.uuidString)) and [web](https://x.y)"
+        assertRoundTrip(entry)
+        XCTAssertEqual(shown(entry), "\u{FFFC} and web")
+    }
+
+    func testFormattingInsideAndAroundLinks() {
+        for line in ["[**bold** and *it*](https://x.y)", "**[a](https://x.y)**", "*[a](https://x.y)* b", "[`code`](https://x.y)",
+                     "~~[a](https://x.y)~~", "[a ~~b~~ ==c==](https://x.y)", "**see [a](https://x.y) now**", "[**a**](https://x.y)",
+                     "[a](https://x.y)[b](https://x.y)", "[a](https://x.y) [b](https://z.y)", "_[a](u)_ and __[b](v)__",
+                     "# A [heading](https://x.y) link", "- [ ] [task](https://x.y) item", "> [quoted](https://x.y)"] {
+            assertRoundTrip(line)
+            XCTAssertFalse(shown(line).contains("](") || shown(line).contains("**"), "\(line) shows \(shown(line))")
+        }
+        XCTAssertEqual(traits("**[a](https://x.y)**", at: "a")?.bold, true)
+        XCTAssertEqual(traits("[**bold** b](https://x.y)", at: "bold")?.bold, true)
+        XCTAssertEqual(traits("[**bold** b](https://x.y)", at: " b")?.bold, false)
+        XCTAssertEqual(attribute(.noteLinkURL, "[`code`](https://x.y)", at: "code") as? String, "https://x.y")
+        // Two links side by side stay two.
+        XCTAssertEqual(shown("[a](https://x.y)[b](https://x.y)"), "ab")
+    }
+
+    func testAutolinksAndBareAddressesAreColoredAsTyped() {
+        let line = "Mail <a@b.de> or <https://x.y/a_b> or see https://example.com/a_b_c. and www.x.de, mailto:c@d.de!"
+        XCTAssertEqual(shown(line), line, "their text stays as typed")
+        assertRoundTrip(line)
+        XCTAssertEqual(attribute(.noteLinkURL, line, at: "<a@b.de>") as? String, "mailto:a@b.de")
+        XCTAssertEqual(attribute(.noteLinkURL, line, at: "<https") as? String, "https://x.y/a_b")
+        XCTAssertEqual(attribute(.noteLinkURL, line, at: "https://example") as? String, "https://example.com/a_b_c")
+        XCTAssertEqual(attribute(.noteLinkURL, line, at: "www.x.de") as? String, "www.x.de")
+        XCTAssertEqual(attribute(.noteLinkURL, line, at: "mailto:c") as? String, "mailto:c@d.de")
+        XCTAssertNil(attribute(.noteLinkURL, line, at: ". and"), "the full stop after an address is no part of it")
+        XCTAssertNil(attribute(.noteLinkURL, line, at: ", mailto"))
+        XCTAssertNil(attribute(.noteLinkURL, line, at: "!"))
+        XCTAssertEqual(attribute(.underlineStyle, line, at: "www.x.de") as? Int, NSUnderlineStyle.single.rawValue)
+        // Not in code, not as part of another word.
+        XCTAssertNil(attribute(.noteLinkURL, "`https://x.y` and ```\nhttps://x.y\n```", at: "https"))
+        XCTAssertNil(attribute(.noteLinkURL, "awww.x.de", at: "www"))
+    }
+
+    func testImagesReferencesAndEmptyLinksStayAsTyped() {
+        for line in ["![alt](pic.png)", "see [text][ref] here", "[ref]: https://x.y", "[](https://x.y)", "[open](no close", "[a] (https://x.y)"] {
+            XCTAssertEqual(shown(line), line, line)
+            assertRoundTrip(line)
+        }
+    }
+
+    func testWritingLinksFromRuns() {
+        typealias Run = NoteInline.StyledRun
+        let a = NoteInline.LinkMark(id: "a", tail: "(https://x.y \"T\")"), b = NoteInline.LinkMark(id: "b", tail: "(u)")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "go ", link: a), Run(text: "now", bold: true, link: a), Run(text: " x")]),
+                       "[go **now**](https://x.y \"T\") x")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "a", link: a), Run(text: "b", link: b)]), "[a](https://x.y \"T\")[b](u)")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "x", bold: true, link: b)]), "[**x**](u)")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "x", bold: true, order: [.strong, .link], link: b)]), "**[x](u)**")
+        XCTAssertEqual(NoteInline.markdown([Run(text: "a", code: "`", link: b)]), "[`a`](u)")
+        // Cut off at the cursor: the link stays open.
+        XCTAssertEqual(NoteInline.markdown([Run(text: "a "), Run(text: "go", link: b)], closes: false), "a [go")
+        // Addresses as written.
+        XCTAssertEqual(NoteInline.linkDestination("https://x.y/a_(b)"), "https://x.y/a_(b)")
+        XCTAssertEqual(NoteInline.linkDestination("https://x.y/a b"), "<https://x.y/a b>")
+        XCTAssertEqual(NoteInline.linkDestination("https://x.y/a)"), "<https://x.y/a)>")
+        XCTAssertEqual(NoteInline.unescapeDestination("https://x.y/a\\)b\\q"), "https://x.y/a)b\\q")
+        XCTAssertEqual(NoteInline.linkMarkdown(text: "a [b]", url: "https://x.y"), "[a \\[b\\]](https://x.y)")
+    }
+
+    func testPreviewLinesShowTheTextOfLinks() {
+        XCTAssertEqual(NoteText.plainLines("Read [the **docs**](https://x.y) first\nand <https://a.b> www.c.de"),
+                       ["Read the docs first", "and <https://a.b> www.c.de"])
+        XCTAssertEqual(NoteInline.plain("![pic](a.png) [x][ref]"), "![pic](a.png) [x][ref]")
+    }
+
+    func testOnlySomeSchemesOpen() {
+        XCTAssertEqual(NoteLinks.openableURL("https://x.y/a")?.absoluteString, "https://x.y/a")
+        XCTAssertEqual(NoteLinks.openableURL("HTTP://x.y")?.scheme?.lowercased(), "http")
+        XCTAssertEqual(NoteLinks.openableURL("www.x.de/a")?.absoluteString, "https://www.x.de/a")
+        XCTAssertEqual(NoteLinks.openableURL("mailto:a@b.de")?.absoluteString, "mailto:a@b.de")
+        XCTAssertEqual(NoteLinks.openableURL("a@b.de")?.absoluteString, "mailto:a@b.de")
+        XCTAssertEqual(NoteLinks.openableURL("tel:+4930123")?.absoluteString, "tel:+4930123")
+        XCTAssertEqual(NoteLinks.openableURL("porridge://entry/x")?.scheme, "porridge")
+        XCTAssertNotNil(NoteLinks.openableURL("https://x.y/a b"), "a space is encoded")
+        for blocked in ["javascript:alert(1)", "file:///etc/passwd", "data:text/html,x", "ftp://x.y", "shortcuts://run", "x.y", "", "/relative", "#anchor"] {
+            XCTAssertNil(NoteLinks.openableURL(blocked), blocked)
+        }
+        XCTAssertEqual(NoteLinks.normalized(" example.com/a "), "https://example.com/a")
+        XCTAssertEqual(NoteLinks.normalized("localhost:8080"), "https://localhost:8080")
+        XCTAssertEqual(NoteLinks.normalized("a@b.de"), "mailto:a@b.de")
+        XCTAssertEqual(NoteLinks.normalized("http://x.y"), "http://x.y")
+        XCTAssertEqual(NoteLinks.normalized("tel:123"), "tel:123")
+        XCTAssertEqual(NoteLinks.normalized("  "), "")
+        XCTAssertEqual(NoteLinks.pastedAddress(" https://x.y/a?b=1\n"), "https://x.y/a?b=1")
+        XCTAssertEqual(NoteLinks.pastedAddress("www.x.de"), "https://www.x.de")
+        XCTAssertNil(NoteLinks.pastedAddress("see https://x.y"))
+        XCTAssertNil(NoteLinks.pastedAddress("https://"))
+        XCTAssertNil(NoteLinks.pastedAddress("javascript:x"))
+    }
+
     // MARK: - Tokenizer
 
     func testTokenizerKinds() {
@@ -380,6 +505,7 @@ final class EditorRoundTripTests: XCTestCase {
         XCTAssertEqual(RichCopy.inlineHTML("__a__ _b_ 2 * 3 * 4"), "<strong>a</strong> <em>b</em> 2 * 3 * 4")
         XCTAssertEqual(RichCopy.inlineHTML("`**x**` ~~y~~ ==z=="), "<code>**x**</code> <s>y</s> <mark>z</mark>")
         XCTAssertEqual(RichCopy.inlineHTML("\\*no\\* [a *b*](https://x.y)"), "*no* <a href=\"https://x.y\">a <em>b</em></a>")
+        XCTAssertEqual(RichCopy.inlineHTML("[t](<https://x.y/a b> \"T\") <https://z.y>"), "<a href=\"https://x.y/a b\">t</a> <a href=\"https://z.y\">https://z.y</a>")
         XCTAssertEqual(RichCopy.inlineHTML("snake_case <b>"), "snake_case &lt;b&gt;")
     }
 

@@ -108,6 +108,7 @@ final class NoteEditorView: NSView {
             ("Strikethrough", "strikethrough", #selector(toggleStrikethrough(_:))),
             ("Highlight", "highlighter", #selector(toggleHighlight(_:))),
             ("Code", "chevron.left.forwardslash.chevron.right", #selector(toggleCode(_:))),
+            ("Add Link…", "link.badge.plus", #selector(editLink(_:))),
         ] as [(String, String, Selector)] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         }
@@ -173,6 +174,10 @@ final class NoteEditorView: NSView {
             guard let self, let request = self.controller.rewriteRequest else { return }
             self.presentRewrite(request)
         }
+        links = Observing { [weak self] in
+            guard let self, let request = self.controller.linkRequest else { return }
+            self.presentLinkEditor(request)
+        }
         // After "[[": the entries to link, under the cursor.
         linkSuggestions = Observing { [weak self] in
             guard let self else { return }
@@ -195,6 +200,39 @@ final class NoteEditorView: NSView {
     private weak var tableSheet: NSViewController?
     private var rewrites: Observing?
     private weak var rewriteSheet: NSViewController?
+    private var links: Observing?
+    private weak var linkSheet: NSViewController?
+
+    // MARK: Links
+
+    /// Insert Link… (⌥⌘K) or Edit Link… in a link: the link sheet for the selection, the link or the cursor.
+    @objc func editLink(_ sender: Any?) {
+        guard isEditable else { return }
+        controller.beginLink()
+        if controller.linkRequest == nil { NSSound.beep() }
+    }
+
+    /// Remove Link: the link at the cursor is plain text again.
+    @objc func removeLink(_ sender: Any?) { controller.removeLink() }
+
+    private func presentLinkEditor(_ request: LinkEditRequest) {
+        guard linkSheet == nil, let host = window?.contentViewController else { return }
+        let view = LinkEditorView(request: request) { [weak self, weak host] result in
+            guard let self else { return }
+            if let sheet = self.linkSheet { host?.dismiss(sheet) }
+            self.linkSheet = nil
+            if let result {
+                self.controller.finishLink(request, text: result.text, url: result.url)
+            } else {
+                self.controller.cancelLink()
+            }
+            self.focus()
+        }
+        let sheet = NSHostingController(rootView: view)
+        sheet.title = request.isEdit ? "Edit Link" : "Add Link"
+        linkSheet = sheet
+        host.presentAsSheet(sheet)
+    }
 
     // MARK: Rewrite with AI
 
@@ -259,6 +297,10 @@ final class NoteEditorView: NSView {
             }
         }
         menu.addItem(.separator())
+        menu.add(controller.cursorLink?.isOwn == true ? String(localized: "Edit Link…") : String(localized: "Add Link…"), symbol: "link.badge.plus", enabled: isEditable) { [weak self] in
+            self?.focus()
+            self?.editLink(nil)
+        }
         // "[[" at the cursor: the entries to link come up under it.
         menu.add(String(localized: "Link to Entry [["), symbol: "link", enabled: isEditable) { [weak self] in
             self?.focus()
@@ -388,6 +430,10 @@ final class NoteEditorView: NSView {
 
     @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(rewriteWithAI(_:)) { return controller.canRewrite }
+        if item.action == #selector(editLink(_:)), item.keyEquivalent == "k" {
+            item.title = controller.cursorLink?.isOwn == true ? String(localized: "Edit Link…") : String(localized: "Insert Link…")
+        }
+        if item.action == #selector(removeLink(_:)) { return isEditable && controller.cursorLink?.isOwn == true }
         return isEditable
     }
 }

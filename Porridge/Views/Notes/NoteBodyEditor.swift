@@ -173,6 +173,20 @@ private struct NoteFormatButtons {
                 Button { controller.insert(item) } label: { Label(item.title, systemImage: item.systemImage) }
             }
             Divider()
+            // A link on the selection (or a new one at the cursor); in a link: edit, open, copy or remove it.
+            let link = controller.cursorLink
+            Button { controller.beginLink() } label: {
+                Label(link?.isOwn == true ? "Edit Link…" : "Add Link…", systemImage: "link.badge.plus")
+            }
+            .keyboardShortcut("k", modifiers: [.command, .option])
+            .accessibilityIdentifier("EditorAddLink")
+            if link != nil {
+                Button { controller.openLink() } label: { Label("Open Link", systemImage: "safari") }
+                Button { controller.copyLink() } label: { Label("Copy Link", systemImage: "doc.on.doc") }
+            }
+            if link?.isOwn == true {
+                Button(role: .destructive) { controller.removeLink() } label: { Label("Remove Link", systemImage: "xmark.circle") }
+            }
             // "[[" at the cursor: the entries to link come up above the keyboard.
             Button { controller.beginEntryLink() } label: { Label("Link to Entry [[", systemImage: "link") }
             // A note template's text at the cursor.
@@ -209,7 +223,7 @@ private struct NoteFormatButtons {
     }
 }
 
-/// What the editor asks the screen to show: the table editor, the photo picker, the file importer. On the editor
+/// What the editor asks the screen to show: the table editor, the link sheet, the photo picker, the file importer. On the editor
 /// itself, so they stay while the keyboard and its bar go away.
 private struct NoteEditorPresentations: ViewModifier {
     let controller: NoteEditorController
@@ -224,6 +238,12 @@ private struct NoteEditorPresentations: ViewModifier {
                     controller.finishTable(request, table: table, delete: delete)
                 }
                 .interactiveDismissDisabled()
+            }
+            .sheet(item: $controller.linkRequest, onDismiss: { controller.refocus() }) { request in
+                LinkEditorView(request: request) { result in
+                    if let result { controller.finishLink(request, text: result.text, url: result.url) } else { controller.cancelLink() }
+                }
+                .presentationDetents([.medium])
             }
             .sheet(item: $controller.rewriteRequest) { request in
                 AIRewriteView(request: request) { text, insertBelow in

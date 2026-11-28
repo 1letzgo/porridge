@@ -7,7 +7,7 @@ import Foundation
 /// Read: `**`/`__` (strong), `*`/`_` (emphasis) by the delimiter-run rules (left/right-flanking, `_` not inside
 /// words, the rule of three), code spans with any number of backticks (nothing inside them is a mark), `~~`, `==`,
 /// `[text](url)` (the text has spans of its own, the address none), `![alt](src)`, `<url>` autolinks, bare
-/// `https://`/`http://`/`www.` addresses, footnote references `[^n]`, links to entries (`EntryLinks`; before every
+/// `https://`/`http://`/`www.`/`mailto:` addresses, footnote references `[^n]`, links to entries (`EntryLinks`; before every
 /// other kind: nothing runs into them) and backslash escapes (`\*` is a star, no mark).
 ///
 /// `markdown(_:)` writes styled runs back: the editor's way from fonts to `**`/`*` marks, with the delimiters a
@@ -156,7 +156,7 @@ enum NoteInline {
                         delimiters.append(Delimiter(char: c, start: i, count: n, original: n, canOpen: canOpen, canClose: canClose))
                     }
                     i += n
-                case 0x68, 0x48, 0x77, 0x57: // h H w W
+                case 0x68, 0x48, 0x77, 0x57, 0x6D, 0x4D: // h H w W m M
                     if let end = bareURL(i, upper) {
                         spans.append(Span(kind: .bareURL, content: NSRange(location: i, length: end - i), markers: [], destination: string(i, end)))
                         i = end
@@ -299,7 +299,7 @@ enum NoteInline {
             return j + 1
         }
 
-        /// A bare address (`https://`, `http://`, `www.`) from `start`, at the start of a word: its end, trailing
+        /// A bare address (`https://`, `http://`, `www.`, `mailto:`) from `start`, at the start of a word: its end, trailing
         /// punctuation and an unbalanced ")" left out.
         func bareURL(_ start: Int, _ upper: Int) -> Int? {
             if start > 0 {
@@ -314,7 +314,8 @@ enum NoteInline {
                 return true
             }
             let prefixLength: Int
-            if has("https://") { prefixLength = 8 } else if has("http://") { prefixLength = 7 } else if has("www.") { prefixLength = 4 } else { return nil }
+            if has("https://") { prefixLength = 8 } else if has("http://") { prefixLength = 7 } else if has("www.") { prefixLength = 4 }
+            else if has("mailto:") { prefixLength = 7 } else { return nil }
             var j = start + prefixLength
             while j < upper {
                 let c = units[j]
@@ -461,7 +462,14 @@ enum NoteInline {
 
     /// The kinds of marks the editor shows as formatting (`Trait.code` letters for `.noteMarkOrder`).
     enum Trait: Character, CaseIterable {
-        case strong = "b", emphasis = "i", strike = "s", highlight = "h", code = "c"
+        case strong = "b", emphasis = "i", strike = "s", highlight = "h", code = "c", link = "l"
+    }
+
+    /// A `[text](url)` link around runs: which link it is (runs of one link share it, two links side by side differ)
+    /// and what follows its text as written, `](url "title")` without the `]`: `(url "title")`.
+    struct LinkMark: Hashable {
+        var id: String
+        var tail: String
     }
 
     /// A piece of text with the traits the editor gives it, and the delimiters it was read with.
@@ -482,11 +490,14 @@ enum NoteInline {
         /// The backticks of a code span around it; nil: no code.
         var code: String?
         /// The marks around it as read, outer to inner (`**~~x~~**` is strong, strike): which is outside where
-        /// several begin together. Empty: the default order (strong, emphasis, strike, highlight; code inside).
+        /// several begin together. Empty: the default order (link, strong, emphasis, strike, highlight; code inside).
         var order: [Trait] = []
+        /// The `[…](…)` link the run is text of; nil: none.
+        var link: LinkMark?
 
         var traits: [Trait] {
             var result: [Trait] = []
+            if link != nil { result.append(.link) }
             if bold { result.append(.strong) }
             if italic { result.append(.emphasis) }
             if strike { result.append(.strike) }
@@ -497,10 +508,11 @@ enum NoteInline {
     }
 
     private enum Mark: Equatable {
-        case strong(String), emphasis(String), strike, highlight, code(String)
+        case strong(String), emphasis(String), strike, highlight, code(String), link(LinkMark)
 
         var isEmphasis: Bool { if case .emphasis = self { true } else { false } }
         var isCode: Bool { if case .code = self { true } else { false } }
+        var isLink: Bool { if case .link = self { true } else { false } }
         var trait: Trait {
             switch self {
             case .strong: .strong
@@ -508,6 +520,7 @@ enum NoteInline {
             case .strike: .strike
             case .highlight: .highlight
             case .code: .code
+            case .link: .link
             }
         }
         var delimiter: String {
@@ -515,7 +528,13 @@ enum NoteInline {
             case .strong(let d), .emphasis(let d), .code(let d): d
             case .strike: "~~"
             case .highlight: "=="
+            case .link: "["
             }
+        }
+        /// What closes it: the delimiter again; a link's `]` and its address as written.
+        func closer(_ token: String) -> String {
+            if case .link(let link) = self { return "]" + link.tail }
+            return token
         }
     }
 
@@ -535,8 +554,8 @@ enum NoteInline {
         return String(repeating: "`", count: n)
     }
 
-    /// The runs as Markdown: bold, italic, struck through, highlighted and code as marks around them, each written
-    /// with its own delimiter. Only what changes is closed and opened; a mark that ends closes the ones opened
+    /// The runs as Markdown: bold, italic, struck through, highlighted, code and links as marks around them, each
+    /// written with its own delimiter (a link: `[` and `](url)` as it was read). Only what changes is closed and opened; a mark that ends closes the ones opened
     /// inside it. Marks open after leading whitespace (a run of whitespace opens nothing but code). Where two begin
     /// together, the one that lasts longer is outside; at equal length the order read (`StyledRun.order`). Code is
     /// always innermost (nothing inside a code span is a mark). `_`/`__` become `*`/`**` where a letter or digit
@@ -552,7 +571,7 @@ enum NoteInline {
             if run.traits.count < 2 { run.order = [] }
             if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strong == run.strong,
                last.emphasis == run.emphasis, last.emphasisOutside == run.emphasisOutside, last.strike == run.strike,
-               last.highlight == run.highlight, last.code == run.code, last.order == run.order {
+               last.highlight == run.highlight, last.code == run.code, last.order == run.order, last.link == run.link {
                 last.text += run.text
                 if let code = last.code { last.code = codeDelimiter(for: last.text, preferred: code) }
                 runs[runs.count - 1] = last
@@ -563,7 +582,7 @@ enum NoteInline {
         func marks(_ run: StyledRun) -> [Mark] {
             (run.bold ? [.strong(run.strong)] : []) + (run.italic ? [.emphasis(run.emphasis)] : [])
                 + (run.strike ? [.strike] : []) + (run.highlight ? [.highlight] : [])
-                + (run.code.map { [.code($0)] } ?? [])
+                + (run.code.map { [.code($0)] } ?? []) + (run.link.map { [.link($0)] } ?? [])
         }
         let runMarks = runs.map(marks)
         /// How long `mark` lasts from run `index` (UTF-16 units) and the run after it.
@@ -577,6 +596,7 @@ enum NoteInline {
         func rank(_ mark: Mark, in run: StyledRun) -> Int {
             if let index = run.order.firstIndex(of: mark.trait) { return index }
             switch mark {
+            case .link: return 9
             case .strong: return run.emphasisOutside ? 11 : 10
             case .emphasis: return run.emphasisOutside ? 10 : 11
             case .strike: return 12
@@ -593,16 +613,17 @@ enum NoteInline {
         for (index, run) in runs.enumerated() {
             let wanted = runMarks[index]
             let blank = run.text.allSatisfy(\.isWhitespace)
-            var new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode) }
+            // Code and links open on whitespace too (`[ x](u)` keeps its space inside).
+            var new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode || mark.isLink) }
             // Nothing opens inside code: the code span closes first and opens again inside the new marks.
             var close = open.firstIndex { !wanted.contains($0.mark) }
             if new.contains(where: { !$0.isCode }), let code = open.firstIndex(where: { $0.mark.isCode }) {
                 close = min(close ?? code, code)
             }
             if let first = close {
-                for entry in open[first...].reversed() { out += entry.token }
+                for entry in open[first...].reversed() { out += entry.mark.closer(entry.token) }
                 open.removeSubrange(first...)
-                new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode) }
+                new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode || mark.isLink) }
             }
             let ordered = new.sorted { a, b in
                 if a.isCode != b.isCode { return b.isCode }
@@ -624,18 +645,18 @@ enum NoteInline {
             }
             out += run.text
         }
-        if closes { for entry in open.reversed() { out += entry.token } }
+        if closes { for entry in open.reversed() { out += entry.mark.closer(entry.token) } }
         return out
     }
 
     /// A line as text to read (list previews, titles from the first line): the marks of bold, italic, struck
-    /// through, highlighted and code left out, the rest as typed.
+    /// through, highlighted and code left out, a `[text](url)` link only its text, the rest as typed.
     static func plain(_ text: String) -> String {
-        guard text.contains(where: { "*_~=`".contains($0) }) else { return text }
+        guard text.contains(where: { "*_~=`[".contains($0) }) else { return text }
         var hidden = IndexSet()
         for span in spans(in: text) {
             switch span.kind {
-            case .strong, .emphasis, .strikethrough, .highlight, .code:
+            case .strong, .emphasis, .strikethrough, .highlight, .code, .link:
                 for marker in span.markers { hidden.insert(integersIn: marker.location..<(marker.location + marker.length)) }
             default: continue
             }
@@ -644,5 +665,50 @@ enum NoteInline {
         var units: [UInt16] = []
         for (i, unit) in text.utf16.enumerated() where !hidden.contains(i) { units.append(unit) }
         return String(utf16CodeUnits: units, count: units.count)
+    }
+
+    // MARK: - Link addresses
+
+    /// The address of a link as written between `(` and `)`: as it is, or in `<…>` when it has spaces, angle
+    /// brackets, backslashes or parentheses that do not pair (CommonMark would end it there).
+    static func linkDestination(_ url: String) -> String {
+        var depth = 0, balanced = true
+        for character in url {
+            if character == "(" { depth += 1 }
+            if character == ")" { depth -= 1; if depth < 0 { balanced = false } }
+        }
+        if depth != 0 { balanced = false }
+        let plain = balanced && !url.isEmpty && !url.contains(where: { $0.isWhitespace || $0 == "<" || $0 == ">" || $0 == "\\" })
+        if plain { return url }
+        return "<" + url.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "<", with: "\\<").replacingOccurrences(of: ">", with: "\\>") + ">"
+    }
+
+    /// An address as read (`Span.destination`) without its backslash escapes (a backslash before ASCII punctuation):
+    /// what is opened.
+    static func unescapeDestination(_ raw: String) -> String {
+        guard raw.contains("\\") else { return raw }
+        let units = Array(raw.utf16)
+        var out: [UInt16] = []
+        var i = 0
+        while i < units.count {
+            if units[i] == 0x5C, i + 1 < units.count, Scanner.isASCIIPunctuation(units[i + 1]) {
+                out.append(units[i + 1])
+                i += 2
+            } else {
+                out.append(units[i])
+                i += 1
+            }
+        }
+        return String(utf16CodeUnits: out, count: out.count)
+    }
+
+    /// The text of a link with its square brackets escaped, so none of them ends the link's text.
+    static func escapeLinkText(_ text: String) -> String {
+        text.replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+    }
+
+    /// `[text](url)` for a link put in.
+    static func linkMarkdown(text: String, url: String) -> String {
+        "[" + escapeLinkText(text) + "](" + linkDestination(url) + ")"
     }
 }

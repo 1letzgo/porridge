@@ -32,6 +32,11 @@ extension NSAttributedString.Key {
     static let noteCode = NSAttributedString.Key("PorridgeNoteCode")
     /// On text with several marks read: their order outer to inner (`NoteInline.Trait` letters, "bs" for `**~~x~~**`).
     static let noteMarkOrder = NSAttributedString.Key("PorridgeNoteMarkOrder")
+    /// On the text of a `[text](url)` link: which link and its address as written (`NoteMarkdown.linkValue`), so it is
+    /// written back as it was read.
+    static let noteLink = NSAttributedString.Key("PorridgeNoteLink")
+    /// On every link the editor shows (`[text](url)`, `<url>`, a bare address): the address a tap or click opens.
+    static let noteLinkURL = NSAttributedString.Key("PorridgeNoteLinkURL")
 }
 
 /// The note as rich text for the text view, and back to Markdown for storage. Markdown stays the format of
@@ -146,8 +151,9 @@ enum NoteMarkdown {
     }
 
     /// Bold (`**`, `__`) and italic (`*`, `_`) as fonts, struck through (`~~`), highlighted (`==`) and code spans
-    /// (monospaced on a tint) of one line, read by the CommonMark rules (`NoteInline`): their marks are hidden,
-    /// everything else stays as typed (links, escapes). Each run keeps the delimiter it was written with
+    /// (monospaced on a tint) and `[text](url)` links (only the text, in the link color) of one line, read by the
+    /// CommonMark rules (`NoteInline`): their marks are hidden, everything else stays as typed (images, reference
+    /// links, autolinks and bare addresses, which are colored as links by `colorLinks`, escapes). Each run keeps the delimiter it was written with
     /// (`.noteStrongMark`, `.noteEmphasisMark`, `.noteCode`) and the order of its marks (`.noteMarkOrder`), so `__x__`
     /// is written back as `__x__` and `~~**x**~~` as such. A line whose marks the editor could not write back as they
     /// stand (bold inside bold, say) is shown as typed, marks and all: opening a note never changes its text.
@@ -171,6 +177,8 @@ enum NoteMarkdown {
         var link: EntryLinks.Link?
         /// Where its text starts in the line's Markdown (UTF-16).
         var start = 0
+        /// The address of the `[text](url)` link it is text of.
+        var linkURL: String?
 
         /// How many characters it is in the editor (a link to an entry is one).
         var shownLength: Int { link == nil ? run.text.utf16.count : 1 }
@@ -190,7 +198,8 @@ enum NoteMarkdown {
         return shown
     }
 
-    /// The line as runs of the same traits. Without `marks` only links to entries are taken apart.
+    /// The line as runs of the same traits (a `[text](url)` link's text is runs with its `NoteInline.LinkMark`, the
+    /// address to open in `InlinePiece.linkURL`). Without `marks` only links to entries are taken apart.
     static func inlinePieces(_ text: String, marks: Bool = true) -> [InlinePiece]? {
         let ns = text as NSString
         let length = ns.length
@@ -203,6 +212,8 @@ enum NoteMarkdown {
         var highlight = [Bool](repeating: false, count: length)
         var code = [String?](repeating: nil, count: length)
         var order = [[NoteInline.Trait]](repeating: [], count: length)
+        var link = [NoteInline.LinkMark?](repeating: nil, count: length)
+        var linkURLs: [String: String] = [:]
         var links: [Int: EntryLinks.Link] = [:]
         let spans = NoteInline.spans(in: text)
         let strongStarts = Set(spans.filter { $0.kind == .strong }.map(\.range.location))
@@ -230,6 +241,16 @@ enum NoteMarkdown {
                     default: if code[i] == nil { code[i] = span.delimiter; order[i].append(.code) }
                     }
                 }
+            case .link where marks:
+                // Only its text is shown; `[` and `](url)` are kept with it to be written back as they were.
+                for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
+                guard let close = span.markers.last, close.length > 1 else { continue }
+                let mark = NoteInline.LinkMark(id: UUID().uuidString, tail: ns.substring(with: NSRange(location: close.location + 1, length: close.length - 1)))
+                linkURLs[mark.id] = NoteInline.unescapeDestination(span.destination ?? "")
+                for i in span.content.location..<(span.content.location + span.content.length) where link[i] == nil {
+                    link[i] = mark
+                    order[i].append(.link)
+                }
             case .entryLink:
                 guard let id = span.entryID else { continue }
                 links[span.range.location] = EntryLinks.Link(id: id, label: EntryLinks.unescape(ns.substring(with: span.content)), range: span.range)
@@ -246,12 +267,12 @@ enum NoteMarkdown {
                                  strong: strong[index] ?? "**", emphasis: emphasis[index] ?? "*",
                                  emphasisOutside: strong[index] != nil && emphasis[index] != nil && outside[index],
                                  strike: strike[index], highlight: highlight[index], code: code[index],
-                                 order: order[index].count > 1 ? order[index] : [])
+                                 order: order[index].count > 1 ? order[index] : [], link: link[index])
         }
         func flush(to end: Int) {
             guard runStart >= 0, end > runStart else { runStart = -1; return }
             current.text = ns.substring(with: NSRange(location: runStart, length: end - runStart))
-            pieces.append(InlinePiece(run: current, start: runStart))
+            pieces.append(InlinePiece(run: current, start: runStart, linkURL: current.link.flatMap { linkURLs[$0.id] }))
             runStart = -1
         }
         while i < length {
@@ -283,6 +304,10 @@ enum NoteMarkdown {
     private static func inlineString(_ piece: InlinePiece, kind: NoteBlock.Kind) -> NSAttributedString {
         let run = piece.run
         var attributes = inlineAttributes(kind: kind, bold: run.bold, italic: run.italic)
+        if let link = run.link {
+            attributes[.noteLink] = linkValue(link)
+            attributes[.noteLinkURL] = piece.linkURL ?? ""
+        }
         if run.bold { attributes[.noteStrongMark] = run.strong }
         if run.italic { attributes[.noteEmphasisMark] = run.emphasis }
         if run.emphasisOutside { attributes[.noteEmphasisOutside] = true }
@@ -473,6 +498,7 @@ enum NoteMarkdown {
             let strongMark = attributes[.noteStrongMark] as? String
             let bold = (font.map(isBold) ?? false) && (!heading || strongMark != nil)
             let order = (attributes[.noteMarkOrder] as? String).map { $0.compactMap(NoteInline.Trait.init(rawValue:)) } ?? []
+            let link = isLink ? nil : (attributes[.noteLink] as? String).flatMap(linkMark(from:))
             runs.append(NoteInline.StyledRun(
                 text: text, bold: bold, italic: font.map(isItalic) ?? false,
                 strong: strongMark == "__" ? "__" : "**",
@@ -481,7 +507,8 @@ enum NoteMarkdown {
                 strike: attributes[.noteStrike] != nil,
                 highlight: attributes[.noteHighlight] != nil,
                 code: isLink ? nil : (attributes[.noteCode] as? String).map { $0.isEmpty ? "`" : $0 },
-                order: order
+                order: order,
+                link: link
             ))
         }
         return NoteInline.markdown(runs, closes: closes)
@@ -591,8 +618,10 @@ enum NoteMarkdown {
         #endif
     }
 
-    /// `#tags` in the accent color; the rest in the color of the kind. `range` is the text after the marker.
-    static func colorTags(in text: NSMutableAttributedString, range: NSRange, kind: NoteBlock.Kind) {
+    /// `#tags` in the accent color; links in the accent color, underlined (`colorLinks`); the rest in the color of the
+    /// kind. `range` is the text after the marker. `pendingURLEnd`: where the cursor is while typing, a bare address
+    /// ending there is not a link yet (it is once a space or Return follows, or the paragraph is set again).
+    static func colorTags(in text: NSMutableAttributedString, range: NSRange, kind: NoteBlock.Kind, pendingURLEnd: Int? = nil) {
         guard range.length > 0 else { return }
         let line = (text.string as NSString).substring(with: range)
         // The fences of a code block ("```") are dimmed: they frame the code, they are not part of it.
@@ -605,6 +634,63 @@ enum NoteMarkdown {
             // Inside inline code a "#" is text too.
             if text.attribute(.noteCode, at: location, effectiveRange: nil) != nil { continue }
             text.addAttribute(.foregroundColor, value: tagColor, range: NSRange(location: location, length: tag.length))
+        }
+        colorLinks(in: text, range: range, line: line, pendingURLEnd: pendingURLEnd)
+    }
+
+    // MARK: - Links
+
+    /// The color of links: the accent, as tags, but underlined.
+    static var linkColor: PlatformColor { tagColor }
+
+    /// `.noteLink`'s value: the link's identity and what follows its text as written.
+    static func linkValue(_ link: NoteInline.LinkMark) -> String { link.id + "|" + link.tail }
+
+    static func linkMark(from value: String) -> NoteInline.LinkMark? {
+        guard let bar = value.firstIndex(of: "|") else { return nil }
+        return NoteInline.LinkMark(id: String(value[..<bar]), tail: String(value[value.index(after: bar)...]))
+    }
+
+    /// A new link's `.noteLink` value for `url` (a link put in or edited).
+    static func newLinkValue(url: String) -> String {
+        linkValue(NoteInline.LinkMark(id: UUID().uuidString, tail: "(" + NoteInline.linkDestination(url) + ")"))
+    }
+
+    /// Links in `range`: the text of `[text](url)` links (`.noteLink`), `<url>` autolinks and bare addresses
+    /// (`https://`, `http://`, `www.`, `mailto:`) in the link color, underlined, with the address to open
+    /// (`.noteLinkURL`). Autolinks and bare addresses keep their text as typed; never in code or a link of its own.
+    static func colorLinks(in text: NSMutableAttributedString, range: NSRange, line: String, pendingURLEnd: Int? = nil) {
+        var linked: [NSRange] = [], stale: [NSRange] = []
+        text.enumerateAttributes(in: range, options: []) { attributes, run, _ in
+            if attributes[.noteLink] != nil {
+                linked.append(run)
+            } else if attributes[.noteLinkURL] != nil {
+                stale.append(run)
+            }
+        }
+        for run in stale {
+            text.removeAttribute(.noteLinkURL, range: run)
+            text.removeAttribute(.underlineStyle, range: run)
+        }
+        for run in linked {
+            text.addAttributes([.foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue], range: run)
+        }
+        guard line.contains("<") || line.contains(":") || line.range(of: "www.", options: .caseInsensitive) != nil else { return }
+        for span in NoteInline.spans(in: line) where span.kind == .bareURL || span.kind == .autolink {
+            let found = NSRange(location: range.location + span.range.location, length: span.range.length)
+            guard NSMaxRange(found) <= NSMaxRange(range) else { continue }
+            if span.kind == .bareURL, let pendingURLEnd, NSMaxRange(found) == pendingURLEnd { continue }
+            var inside = false
+            text.enumerateAttributes(in: found, options: []) { attributes, _, stop in
+                if attributes[.noteLink] != nil || attributes[.noteCode] != nil || attributes[.attachment] != nil {
+                    inside = true
+                    stop.pointee = true
+                }
+            }
+            if inside { continue }
+            var address = span.destination ?? ""
+            if span.kind == .autolink, !address.contains(":") { address = "mailto:" + address }
+            text.addAttributes([.foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue, .noteLinkURL: address], range: found)
         }
     }
 

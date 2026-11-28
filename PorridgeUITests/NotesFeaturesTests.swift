@@ -77,6 +77,38 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, "Plan old new x")
     }
 
+    /// "[docs](https://x.y)" shows only "docs" once its ")" is typed; Insert › Add Link… puts a link in from its sheet,
+    /// and in a link the Insert menu offers Edit Link… and Remove Link.
+    func testLinksFromTypingAndTheInsertMenu() throws {
+        let app = launchApp()
+        app.newNote()
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "Read [docs](https://x.y) and ")
+        XCTAssertEqual(editor.value as? String, "Read docs and ", "the link's marks stayed")
+        app.buttons["Insert"].tap()
+        let add = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "EditorAddLink", "Add Link…")).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Add Link… missing in the Insert menu")
+        add.tap()
+        let text = app.textFields["LinkText"]
+        XCTAssertTrue(text.waitForExistence(timeout: 5), "link sheet missing")
+        text.tap()
+        text.typeText("Site")
+        let url = app.textFields["LinkURL"]
+        url.tap()
+        url.typeText("example.com")
+        app.buttons["LinkDone"].tap()
+        XCTAssertTrue(text.waitForNonExistence(timeout: 5), "link sheet stayed")
+        XCTAssertEqual(editor.value as? String, "Read docs and Site")
+        // The cursor is at the end of the new link: the Insert menu is about it.
+        app.buttons["Insert"].tap()
+        XCTAssertTrue(app.buttons["Edit Link…"].waitForExistence(timeout: 5), "Edit Link… missing in a link")
+        XCTAssertTrue(app.buttons["Remove Link"].exists, "Remove Link missing in a link")
+        app.buttons["Remove Link"].tap()
+        XCTAssertEqual(editor.value as? String, "Read docs and Site", "the text stays")
+    }
+
     func testHeadScrollsAwayWithTheText() throws {
         let app = launchApp()
         app.newNote()
