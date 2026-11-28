@@ -1,0 +1,552 @@
+import Foundation
+
+/// Inline Markdown of one line or paragraph, read by the CommonMark rules (plus GFM's `~~`, bare URLs and footnote
+/// references, and `==` highlights): which spans there are, where their content is and where their marks are.
+/// Pure (no UIKit/AppKit); every range counts UTF-16 units, as `NSString` does.
+///
+/// Read: `**`/`__` (strong), `*`/`_` (emphasis) by the delimiter-run rules (left/right-flanking, `_` not inside
+/// words, the rule of three), code spans with any number of backticks (nothing inside them is a mark), `~~`, `==`,
+/// `[text](url)` (the text has spans of its own, the address none), `![alt](src)`, `<url>` autolinks, bare
+/// `https://`/`http://`/`www.` addresses, footnote references `[^n]`, links to entries (`EntryLinks`; before every
+/// other kind: nothing runs into them) and backslash escapes (`\*` is a star, no mark).
+///
+/// `markdown(_:)` writes styled runs back: the editor's way from fonts to `**`/`*` marks, with the delimiters a
+/// span was written with (`__`, `_`) and the nesting it had.
+enum NoteInline {
+    enum Kind: Hashable {
+        case strong, emphasis, strikethrough, highlight, code, link, image, entryLink, autolink, bareURL, footnote, escape
+    }
+
+    struct Span: Equatable {
+        var kind: Kind
+        /// What the span holds, without its marks (an escape: the escaped character).
+        var content: NSRange
+        /// The marks, in order (`**` and `**`; `[` and `](url)`; the backslash of an escape). Bare URLs have none.
+        var markers: [NSRange]
+        /// The delimiter as written: `**`, `__`, `*`, `_`, `~~`, `==`, the backticks of a code span; empty for others.
+        var delimiter = ""
+        /// The address of a link, image, autolink or bare URL; the label of a footnote reference.
+        var destination: String?
+        /// The entry a link to an entry points to.
+        var entryID: UUID?
+
+        /// Marks and content together.
+        var range: NSRange {
+            var lower = content.location, upper = content.location + content.length
+            for marker in markers {
+                lower = min(lower, marker.location)
+                upper = max(upper, marker.location + marker.length)
+            }
+            return NSRange(location: lower, length: upper - lower)
+        }
+    }
+
+    /// The spans of `text`, ordered by where they start (an outer span before the spans inside it).
+    static func spans(in text: String) -> [Span] {
+        let scanner = Scanner(text)
+        var result = scanner.scan(0, scanner.units.count)
+        result.sort {
+            let a = $0.range, b = $1.range
+            return a.location != b.location ? a.location < b.location : a.length > b.length
+        }
+        return result
+    }
+
+    // MARK: - Scanner
+
+    private struct Delimiter {
+        var char: UInt16
+        var start: Int
+        var count: Int
+        let original: Int
+        let canOpen: Bool
+        let canClose: Bool
+    }
+
+    private struct Scanner {
+        let text: String
+        let units: [UInt16]
+        /// Links to entries by where they start.
+        let entries: [Int: EntryLinks.Link]
+
+        init(_ text: String) {
+            self.text = text
+            units = Array(text.utf16)
+            var entries: [Int: EntryLinks.Link] = [:]
+            for link in EntryLinks.links(in: text) { entries[link.range.location] = link }
+            self.entries = entries
+        }
+
+        func string(_ lower: Int, _ upper: Int) -> String {
+            String(utf16CodeUnits: Array(units[lower..<upper]), count: upper - lower)
+        }
+
+        func scan(_ lower: Int, _ upper: Int) -> [Span] {
+            var spans: [Span] = []
+            var delimiters: [Delimiter] = []
+            var i = lower
+            while i < upper {
+                let c = units[i]
+                if let link = entries[i], link.range.location + link.range.length <= upper {
+                    let end = link.range.location + link.range.length
+                    let label = labelEnd(i, upper) ?? (i + 1)
+                    spans.append(Span(kind: .entryLink, content: NSRange(location: i + 1, length: label - i - 1),
+                                      markers: [NSRange(location: i, length: 1), NSRange(location: label, length: end - label)],
+                                      destination: string(label + 2, end - 1), entryID: link.id))
+                    i = end
+                    continue
+                }
+                switch c {
+                case 0x5C: // \
+                    if i + 1 < upper, Self.isASCIIPunctuation(units[i + 1]) {
+                        spans.append(Span(kind: .escape, content: NSRange(location: i + 1, length: 1), markers: [NSRange(location: i, length: 1)]))
+                        i += 2
+                    } else {
+                        i += 1
+                    }
+                case 0x60: // `
+                    let n = runLength(i, upper)
+                    if let close = closingTicks(i + n, upper, count: n) {
+                        spans.append(Span(kind: .code, content: NSRange(location: i + n, length: close - i - n),
+                                          markers: [NSRange(location: i, length: n), NSRange(location: close, length: n)],
+                                          delimiter: String(repeating: "`", count: n)))
+                        i = close + n
+                    } else {
+                        i += n
+                    }
+                case 0x21 where i + 1 < upper && units[i + 1] == 0x5B: // ![
+                    if let link = link(i + 1, upper) {
+                        spans.append(Span(kind: .image, content: NSRange(location: i + 2, length: link.labelEnd - i - 2),
+                                          markers: [NSRange(location: i, length: 2), NSRange(location: link.labelEnd, length: link.end - link.labelEnd)],
+                                          destination: link.destination))
+                        i = link.end
+                    } else {
+                        i += 2
+                    }
+                case 0x5B: // [
+                    if let link = link(i, upper) {
+                        spans.append(Span(kind: .link, content: NSRange(location: i + 1, length: link.labelEnd - i - 1),
+                                          markers: [NSRange(location: i, length: 1), NSRange(location: link.labelEnd, length: link.end - link.labelEnd)],
+                                          destination: link.destination))
+                        // The text of a link has marks of its own; none runs out of it.
+                        spans += scan(i + 1, link.labelEnd)
+                        i = link.end
+                    } else if let end = footnote(i, upper) {
+                        spans.append(Span(kind: .footnote, content: NSRange(location: i + 2, length: end - i - 3),
+                                          markers: [NSRange(location: i, length: 2), NSRange(location: end - 1, length: 1)],
+                                          destination: string(i + 2, end - 1)))
+                        i = end
+                    } else {
+                        i += 1
+                    }
+                case 0x3C: // <
+                    if let end = autolink(i, upper) {
+                        spans.append(Span(kind: .autolink, content: NSRange(location: i + 1, length: end - i - 2),
+                                          markers: [NSRange(location: i, length: 1), NSRange(location: end - 1, length: 1)],
+                                          destination: string(i + 1, end - 1)))
+                        i = end
+                    } else {
+                        i += 1
+                    }
+                case 0x2A, 0x5F, 0x7E, 0x3D: // * _ ~ =
+                    let n = runLength(i, upper)
+                    if (c == 0x7E || c == 0x3D) && n != 2 { i += n; continue }
+                    let (canOpen, canClose) = flanking(i, i + n, char: c)
+                    if canOpen || canClose {
+                        delimiters.append(Delimiter(char: c, start: i, count: n, original: n, canOpen: canOpen, canClose: canClose))
+                    }
+                    i += n
+                case 0x68, 0x48, 0x77, 0x57: // h H w W
+                    if let end = bareURL(i, upper) {
+                        spans.append(Span(kind: .bareURL, content: NSRange(location: i, length: end - i), markers: [], destination: string(i, end)))
+                        i = end
+                    } else {
+                        i += 1
+                    }
+                default:
+                    i += 1
+                }
+            }
+            spans += Self.pair(&delimiters)
+            return spans
+        }
+
+        // MARK: Pieces
+
+        func runLength(_ i: Int, _ upper: Int) -> Int {
+            var j = i
+            while j < upper, units[j] == units[i] { j += 1 }
+            return j - i
+        }
+
+        /// Where the closing run of exactly `count` backticks starts; nil when there is none (before a link to an entry).
+        func closingTicks(_ from: Int, _ upper: Int, count: Int) -> Int? {
+            var j = from
+            while j < upper {
+                if entries[j] != nil { return nil }
+                if units[j] == 0x60 {
+                    let m = runLength(j, upper)
+                    if m == count { return j }
+                    j += m
+                } else {
+                    j += 1
+                }
+            }
+            return nil
+        }
+
+        /// The `]` that closes the `[` at `open` (nesting brackets, skipping escapes); nil when the line has none.
+        func labelEnd(_ open: Int, _ upper: Int) -> Int? {
+            var depth = 0
+            var j = open
+            while j < upper {
+                let c = units[j]
+                if c == 0x5C { j += 2; continue }
+                if j > open, entries[j] != nil { return nil }
+                if c == 0x5B { depth += 1 }
+                if c == 0x5D {
+                    depth -= 1
+                    if depth == 0 { return j }
+                }
+                j += 1
+            }
+            return nil
+        }
+
+        /// `[label](destination "title")` from the `[` at `open`.
+        func link(_ open: Int, _ upper: Int) -> (labelEnd: Int, destination: String, end: Int)? {
+            guard let close = labelEnd(open, upper), close + 1 < upper, units[close + 1] == 0x28 else { return nil }
+            var j = close + 2
+            func skipSpaces() { while j < upper, units[j] == 0x20 || units[j] == 0x09 { j += 1 } }
+            skipSpaces()
+            let destination: String
+            if j < upper, units[j] == 0x3C {
+                let start = j + 1
+                j += 1
+                while j < upper, units[j] != 0x3E, units[j] != 0x3C {
+                    if units[j] == 0x5C { j += 1 }
+                    j += 1
+                }
+                guard j < upper, units[j] == 0x3E else { return nil }
+                destination = string(start, j)
+                j += 1
+            } else {
+                let start = j
+                var depth = 0
+                while j < upper {
+                    let c = units[j]
+                    if c == 0x20 || c == 0x09 { break }
+                    if c == 0x5C, j + 1 < upper { j += 2; continue }
+                    if c == 0x28 { depth += 1 }
+                    if c == 0x29 {
+                        if depth == 0 { break }
+                        depth -= 1
+                    }
+                    j += 1
+                }
+                destination = string(start, min(j, upper))
+            }
+            skipSpaces()
+            if j < upper, units[j] == 0x22 || units[j] == 0x27 || units[j] == 0x28 {
+                let closer: UInt16 = units[j] == 0x28 ? 0x29 : units[j]
+                j += 1
+                while j < upper, units[j] != closer {
+                    if units[j] == 0x5C { j += 1 }
+                    j += 1
+                }
+                guard j < upper else { return nil }
+                j += 1
+                skipSpaces()
+            }
+            guard j < upper, units[j] == 0x29 else { return nil }
+            return (close, destination, j + 1)
+        }
+
+        /// `[^label]` from the `[` at `open`: the end after `]`.
+        func footnote(_ open: Int, _ upper: Int) -> Int? {
+            guard open + 2 < upper, units[open + 1] == 0x5E else { return nil }
+            var j = open + 2
+            while j < upper, units[j] != 0x5D {
+                if units[j] == 0x20 || units[j] == 0x09 || units[j] == 0x5B { return nil }
+                j += 1
+            }
+            guard j < upper, j > open + 2 else { return nil }
+            return j + 1
+        }
+
+        /// `<scheme:…>` or `<name@host>` from the `<` at `open`: the end after `>`.
+        func autolink(_ open: Int, _ upper: Int) -> Int? {
+            var j = open + 1
+            var hasColon = false, hasAt = false
+            // Scheme: a letter, then 1–31 letters, digits, "+", ".", "-", then ":".
+            var k = j
+            while k < upper, Self.isASCIIAlphanumeric(units[k]) || units[k] == 0x2B || units[k] == 0x2E || units[k] == 0x2D { k += 1 }
+            if k < upper, units[k] == 0x3A, k - j >= 2, k - j <= 32, Self.isASCIILetter(units[j]) { hasColon = true }
+            while j < upper {
+                let c = units[j]
+                if c == 0x3E { break }
+                if c == 0x3C || c == 0x20 || c == 0x09 || entries[j] != nil { return nil }
+                if c == 0x40 { hasAt = true }
+                j += 1
+            }
+            guard j < upper, j > open + 1, hasColon || hasAt else { return nil }
+            if !hasColon {
+                // An e-mail address: no backslash, something before and after the "@".
+                let body = string(open + 1, j)
+                let parts = body.split(separator: "@", omittingEmptySubsequences: false)
+                guard parts.count == 2, !parts[0].isEmpty, parts[1].contains("."), !body.contains("\\") else { return nil }
+            }
+            return j + 1
+        }
+
+        /// A bare address (`https://`, `http://`, `www.`) from `start`, at the start of a word: its end, trailing
+        /// punctuation and an unbalanced ")" left out.
+        func bareURL(_ start: Int, _ upper: Int) -> Int? {
+            if start > 0 {
+                let before = units[start - 1]
+                let allowed = before == 0x2A || before == 0x5F || before == 0x7E || before == 0x28
+                guard allowed || Self.isWhitespace(scalar(before: start)) else { return nil }
+            }
+            func has(_ prefix: String) -> Bool {
+                let p = Array(prefix.utf16)
+                guard start + p.count <= upper else { return false }
+                for (k, unit) in p.enumerated() where Self.lowercased(units[start + k]) != unit { return false }
+                return true
+            }
+            let prefixLength: Int
+            if has("https://") { prefixLength = 8 } else if has("http://") { prefixLength = 7 } else if has("www.") { prefixLength = 4 } else { return nil }
+            var j = start + prefixLength
+            while j < upper {
+                let c = units[j]
+                if c == 0x3C || entries[j] != nil { break }
+                if c < 0x80 ? (c == 0x20 || c == 0x09) : Self.isWhitespace(scalar(at: j)) { break }
+                j += 1
+            }
+            // Trailing punctuation is no part of it; a ")" only when it closes a "(" of the address.
+            while j > start + prefixLength {
+                let last = units[j - 1]
+                if [0x3F, 0x21, 0x2E, 0x2C, 0x3A, 0x2A, 0x5F, 0x7E, 0x27, 0x22, 0x3B].contains(last) { j -= 1; continue }
+                if last == 0x29 {
+                    var open = 0, close = 0
+                    for k in start..<j { if units[k] == 0x28 { open += 1 } else if units[k] == 0x29 { close += 1 } }
+                    if close > open { j -= 1; continue }
+                }
+                break
+            }
+            guard j > start + prefixLength, Self.isASCIIAlphanumeric(units[start + prefixLength]) else { return nil }
+            return j
+        }
+
+        // MARK: Flanking
+
+        func scalar(before index: Int) -> Unicode.Scalar? {
+            guard index > 0 else { return nil }
+            let c = units[index - 1]
+            if UTF16.isTrailSurrogate(c), index >= 2, UTF16.isLeadSurrogate(units[index - 2]) {
+                return Unicode.Scalar(0x10000 + ((UInt32(units[index - 2]) - 0xD800) << 10) + (UInt32(c) - 0xDC00))
+            }
+            return Unicode.Scalar(c)
+        }
+
+        func scalar(at index: Int) -> Unicode.Scalar? {
+            guard index < units.count else { return nil }
+            let c = units[index]
+            if UTF16.isLeadSurrogate(c), index + 1 < units.count, UTF16.isTrailSurrogate(units[index + 1]) {
+                return Unicode.Scalar(0x10000 + ((UInt32(c) - 0xD800) << 10) + (UInt32(units[index + 1]) - 0xDC00))
+            }
+            return Unicode.Scalar(c)
+        }
+
+        /// Whether the run `[start, end)` of `char` may open and may close (CommonMark 0.31, 6.2). The start and the
+        /// end of the line count as whitespace.
+        func flanking(_ start: Int, _ end: Int, char: UInt16) -> (Bool, Bool) {
+            let before = scalar(before: start), after = scalar(at: end)
+            let beforeSpace = Self.isWhitespace(before), afterSpace = Self.isWhitespace(after)
+            let beforePunct = Self.isPunctuation(before), afterPunct = Self.isPunctuation(after)
+            let left = !afterSpace && (!afterPunct || beforeSpace || beforePunct)
+            let right = !beforeSpace && (!beforePunct || afterSpace || afterPunct)
+            if char == 0x5F {
+                return (left && (!right || beforePunct), right && (!left || afterPunct))
+            }
+            return (left, right)
+        }
+
+        // MARK: Pairing
+
+        /// CommonMark's "process emphasis": closers from left to right, each with the nearest opener of its kind.
+        static func pair(_ delimiters: inout [Delimiter]) -> [Span] {
+            var spans: [Span] = []
+            var c = 0
+            while c < delimiters.count {
+                let closer = delimiters[c]
+                guard closer.canClose, closer.count > 0 else { c += 1; continue }
+                var o = c - 1
+                var found = false
+                while o >= 0 {
+                    let opener = delimiters[o]
+                    if opener.char == closer.char, opener.canOpen, opener.count > 0 {
+                        let simple = closer.char == 0x7E || closer.char == 0x3D
+                        // The rule of three: a run that may both open and close pairs only when the lengths add up to
+                        // no multiple of 3, unless both are.
+                        let three = !simple && (opener.canClose || closer.canOpen)
+                            && (opener.original + closer.original) % 3 == 0
+                            && !(opener.original % 3 == 0 && closer.original % 3 == 0)
+                        if !three { found = true; break }
+                    }
+                    o -= 1
+                }
+                guard found else {
+                    if !closer.canOpen { delimiters[c].count = 0 }
+                    c += 1
+                    continue
+                }
+                let opener = delimiters[o]
+                let char = closer.char
+                let use: Int
+                let kind: Kind
+                switch char {
+                case 0x7E: use = 2; kind = .strikethrough
+                case 0x3D: use = 2; kind = .highlight
+                default:
+                    use = opener.count >= 2 && closer.count >= 2 ? 2 : 1
+                    kind = use == 2 ? .strong : .emphasis
+                }
+                let open = NSRange(location: opener.start + opener.count - use, length: use)
+                let close = NSRange(location: closer.start, length: use)
+                let contentStart = open.location + use
+                spans.append(Span(kind: kind, content: NSRange(location: contentStart, length: close.location - contentStart),
+                                  markers: [open, close],
+                                  delimiter: String(repeating: Character(Unicode.Scalar(char)!), count: use)))
+                delimiters[o].count -= use
+                delimiters[c].start += use
+                delimiters[c].count -= use
+                for k in (o + 1)..<c { delimiters[k].count = 0 }
+                if delimiters[c].count == 0 { c += 1 }
+            }
+            return spans
+        }
+
+        // MARK: Characters
+
+        static func isWhitespace(_ scalar: Unicode.Scalar?) -> Bool {
+            guard let scalar else { return true }
+            switch scalar.value {
+            case 0x09, 0x0A, 0x0C, 0x0D, 0x20: return true
+            default: return scalar.properties.generalCategory == .spaceSeparator
+            }
+        }
+
+        static func isPunctuation(_ scalar: Unicode.Scalar?) -> Bool {
+            guard let scalar else { return false }
+            if scalar.value < 0x80 { return isASCIIPunctuation(UInt16(scalar.value)) }
+            switch scalar.properties.generalCategory {
+            case .connectorPunctuation, .dashPunctuation, .openPunctuation, .closePunctuation, .initialPunctuation,
+                 .finalPunctuation, .otherPunctuation, .mathSymbol, .currencySymbol, .modifierSymbol, .otherSymbol:
+                return true
+            default:
+                return false
+            }
+        }
+
+        static func isASCIIPunctuation(_ c: UInt16) -> Bool {
+            (0x21...0x2F).contains(c) || (0x3A...0x40).contains(c) || (0x5B...0x60).contains(c) || (0x7B...0x7E).contains(c)
+        }
+
+        static func isASCIILetter(_ c: UInt16) -> Bool { (0x41...0x5A).contains(c) || (0x61...0x7A).contains(c) }
+        static func isASCIIAlphanumeric(_ c: UInt16) -> Bool { isASCIILetter(c) || (0x30...0x39).contains(c) }
+        static func lowercased(_ c: UInt16) -> UInt16 { (0x41...0x5A).contains(c) ? c + 0x20 : c }
+    }
+
+    // MARK: - Writing marks
+
+    /// A piece of text with the traits the editor gives it, and the delimiters it was read with.
+    struct StyledRun: Equatable {
+        var text: String
+        var bold = false
+        var italic = false
+        /// `**` or `__`.
+        var strong = "**"
+        /// `*` or `_`.
+        var emphasis = "*"
+        /// Where bold and italic begin together: italic is the outer one (`_**x**_`), not bold (`**_x_**`).
+        var emphasisOutside = false
+    }
+
+    private enum Mark: Equatable {
+        case strong(String), emphasis(String)
+
+        var isEmphasis: Bool { if case .emphasis = self { true } else { false } }
+        var delimiter: String {
+            switch self {
+            case .strong(let d), .emphasis(let d): d
+            }
+        }
+    }
+
+    /// The runs as Markdown: bold and italic as marks around them, each written with its own delimiter. Only what
+    /// changes is closed and opened; a mark that ends closes the ones opened inside it. Marks open after leading
+    /// whitespace (a run of whitespace opens nothing). Where two begin together, the one that lasts longer is
+    /// outside. `_`/`__` become `*`/`**` where a letter or digit stands right outside (an underscore would not be a
+    /// mark there). - Parameter closes: false leaves marks open at the end (text cut off at the cursor).
+    static func markdown(_ input: [StyledRun], closes: Bool = true) -> String {
+        var runs: [StyledRun] = []
+        for var run in input where !run.text.isEmpty {
+            if !run.bold { run.strong = "**" }
+            if !run.italic { run.emphasis = "*" }
+            if !(run.bold && run.italic) { run.emphasisOutside = false }
+            if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strong == run.strong,
+               last.emphasis == run.emphasis, last.emphasisOutside == run.emphasisOutside {
+                last.text += run.text
+                runs[runs.count - 1] = last
+            } else {
+                runs.append(run)
+            }
+        }
+        func marks(_ run: StyledRun) -> [Mark] {
+            (run.bold ? [.strong(run.strong)] : []) + (run.italic ? [.emphasis(run.emphasis)] : [])
+        }
+        let runMarks = runs.map(marks)
+        /// How long `mark` lasts from run `index` (UTF-16 units) and the run after it.
+        func extent(_ mark: Mark, from index: Int) -> (length: Int, next: Int) {
+            var j = index, length = 0
+            while j < runs.count, runMarks[j].contains(mark) { length += runs[j].text.utf16.count; j += 1 }
+            return (length, j)
+        }
+        func isWordCharacter(_ character: Character?) -> Bool {
+            guard let character else { return false }
+            return character.isLetter || character.isNumber
+        }
+        var out = ""
+        var open: [(mark: Mark, token: String)] = []
+        for (index, run) in runs.enumerated() {
+            let wanted = runMarks[index]
+            if let first = open.firstIndex(where: { !wanted.contains($0.mark) }) {
+                for entry in open[first...].reversed() { out += entry.token }
+                open.removeSubrange(first...)
+            }
+            if !run.text.allSatisfy(\.isWhitespace) {
+                let new = wanted.filter { mark in !open.contains { $0.mark == mark } }
+                let ordered = new.sorted { a, b in
+                    let ea = extent(a, from: index).length, eb = extent(b, from: index).length
+                    if ea != eb { return ea > eb }
+                    return a.isEmphasis == run.emphasisOutside
+                }
+                for mark in ordered {
+                    var token = mark.delimiter
+                    if token.hasPrefix("_") {
+                        let next = extent(mark, from: index).next
+                        let after = next < runs.count ? runs[next].text.first : nil
+                        if isWordCharacter(out.last) || isWordCharacter(after) {
+                            token = String(repeating: "*", count: token.count)
+                        }
+                    }
+                    out += token
+                    open.append((mark, token))
+                }
+            }
+            out += run.text
+        }
+        if closes { for entry in open.reversed() { out += entry.token } }
+        return out
+    }
+}

@@ -18,6 +18,12 @@ extension NSAttributedString.Key {
     static let noteIndent = NSAttributedString.Key("PorridgeNoteIndent")
     /// On the checkbox attachment: whether it is ticked.
     static let noteChecked = NSAttributedString.Key("PorridgeNoteChecked")
+    /// On bold text read from marks: the delimiter it was written with (`**` or `__`).
+    static let noteStrongMark = NSAttributedString.Key("PorridgeNoteStrongMark")
+    /// On italic text read from marks: the delimiter it was written with (`*` or `_`).
+    static let noteEmphasisMark = NSAttributedString.Key("PorridgeNoteEmphasisMark")
+    /// On text both bold and italic: the italic mark stood outside the bold one (`_**x**_`).
+    static let noteEmphasisOutside = NSAttributedString.Key("PorridgeNoteEmphasisOutside")
 }
 
 /// The note as rich text for the text view, and back to Markdown for storage. Markdown stays the format of
@@ -131,68 +137,114 @@ enum NoteMarkdown {
         }
     }
 
-    /// Bold (`**`) and italic (`*`) of one line as fonts; everything else stays as typed.
+    /// Bold (`**`, `__`) and italic (`*`, `_`) of one line as fonts, read by the CommonMark rules (`NoteInline`):
+    /// their marks are hidden, everything else stays as typed (code spans, `~~`, `==`, links, escapes). Each run
+    /// keeps the delimiter it was written with (`.noteStrongMark`, `.noteEmphasisMark`), so `__x__` is written back
+    /// as `__x__`. A line whose marks the editor could not write back as they stand (bold inside bold, say) is shown
+    /// as typed, marks and all: opening a note never changes its text.
     static func inline(_ text: String, kind: NoteBlock.Kind) -> NSAttributedString {
         // Code is shown as typed.
         if kind == .code { return NSAttributedString(string: text, attributes: inlineAttributes(kind: kind, bold: false, italic: false)) }
+        let pieces = inlinePieces(text)
         let result = NSMutableAttributedString()
-        // Links to entries are pieces of their own (their labels hold no marks); the text between them is taken
-        // apart into characters piece by piece, by UTF-16 ranges, so nothing in it can be taken for a link.
-        enum Piece { case character(Character), link(EntryLinks.Link) }
-        let ns = text as NSString
-        var pieces: [Piece] = []
-        var texts: [String] = []
-        var location = 0
-        for link in EntryLinks.links(in: text) {
-            let between = ns.substring(with: NSRange(location: location, length: link.range.location - location))
-            texts.append(between)
-            pieces += between.map(Piece.character)
-            pieces.append(.link(link))
-            location = link.range.location + link.range.length
+        if let pieces, NoteInline.markdown(pieces.map(\.run)) == text {
+            for piece in pieces { result.append(inlineString(piece, kind: kind)) }
+        } else {
+            // As typed: only links to entries are links.
+            for piece in inlinePieces(text, marks: false) ?? [] { result.append(inlineString(piece, kind: kind)) }
         }
-        let rest = ns.substring(from: location)
-        texts.append(rest)
-        pieces += rest.map(Piece.character)
-        // Marks are only marks when they come in pairs; otherwise the stars are text. No pair runs across a link.
-        let plain = texts.joined(separator: "\n")
-        let strong = occurrences(of: "**", in: plain)
-        let emphasis = occurrences(of: "*", in: plain) - 2 * strong
-        let strongPairs = strong % 2 == 0 && strong > 0
-        let emphasisPairs = emphasis % 2 == 0 && emphasis > 0
-        var bold = false, italic = false
-        var run = ""
-        func flush() {
-            guard !run.isEmpty else { return }
-            result.append(NSAttributedString(string: run, attributes: inlineAttributes(kind: kind, bold: bold, italic: italic)))
-            run = ""
-        }
-        func isStar(_ index: Int) -> Bool {
-            guard index < pieces.count, case .character("*") = pieces[index] else { return false }
-            return true
-        }
-        var i = 0
-        while i < pieces.count {
-            switch pieces[i] {
-            case .link(let link):
-                flush()
-                result.append(entryLinkString(id: link.id, label: link.label, attributes: inlineAttributes(kind: kind, bold: bold, italic: italic)))
-                i += 1
-            case .character(let character):
-                if strongPairs, isStar(i), isStar(i + 1) {
-                    flush(); bold.toggle(); i += 2
-                } else if emphasisPairs, character == "*" {
-                    flush(); italic.toggle(); i += 1
-                } else {
-                    run.append(character); i += 1
-                }
-            }
-        }
-        flush()
         return result
     }
 
-    private static func occurrences(of needle: String, in text: String) -> Int {
-        text.components(separatedBy: needle).count - 1
+    /// A run of a line with its traits, or a link to an entry (its run holds the link's Markdown as written).
+    struct InlinePiece {
+        var run: NoteInline.StyledRun
+        var link: EntryLinks.Link?
+    }
+
+    /// The line as runs of the same traits. Without `marks` only links to entries are taken apart.
+    static func inlinePieces(_ text: String, marks: Bool = true) -> [InlinePiece]? {
+        let ns = text as NSString
+        let length = ns.length
+        guard length > 0 else { return [] }
+        var hidden = [Bool](repeating: false, count: length)
+        var strong = [String?](repeating: nil, count: length)
+        var emphasis = [String?](repeating: nil, count: length)
+        var outside = [Bool](repeating: false, count: length)
+        var links: [Int: EntryLinks.Link] = [:]
+        let spans = NoteInline.spans(in: text)
+        let strongStarts = Set(spans.filter { $0.kind == .strong }.map(\.range.location))
+        for span in spans {
+            switch span.kind {
+            case .strong where marks, .emphasis where marks:
+                for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
+                let isStrong = span.kind == .strong
+                // Italic around bold that begins with it: `_**x**_`.
+                let around = !isStrong && strongStarts.contains(span.content.location)
+                for i in span.content.location..<(span.content.location + span.content.length) {
+                    if isStrong {
+                        if strong[i] == nil { strong[i] = span.delimiter }
+                    } else {
+                        if emphasis[i] == nil { emphasis[i] = span.delimiter }
+                        if around { outside[i] = true }
+                    }
+                }
+            case .entryLink:
+                guard let id = span.entryID else { continue }
+                links[span.range.location] = EntryLinks.Link(id: id, label: EntryLinks.unescape(ns.substring(with: span.content)), range: span.range)
+            default:
+                continue
+            }
+        }
+        var pieces: [InlinePiece] = []
+        var i = 0
+        var runStart = -1
+        var current = NoteInline.StyledRun(text: "")
+        func style(at index: Int) -> NoteInline.StyledRun {
+            NoteInline.StyledRun(text: "", bold: strong[index] != nil, italic: emphasis[index] != nil,
+                                 strong: strong[index] ?? "**", emphasis: emphasis[index] ?? "*",
+                                 emphasisOutside: strong[index] != nil && emphasis[index] != nil && outside[index])
+        }
+        func flush(to end: Int) {
+            guard runStart >= 0, end > runStart else { runStart = -1; return }
+            current.text = ns.substring(with: NSRange(location: runStart, length: end - runStart))
+            pieces.append(InlinePiece(run: current))
+            runStart = -1
+        }
+        while i < length {
+            if let link = links[i] {
+                flush(to: i)
+                var run = style(at: i)
+                run.text = ns.substring(with: link.range)
+                pieces.append(InlinePiece(run: run, link: link))
+                i = link.range.location + link.range.length
+                continue
+            }
+            if hidden[i] {
+                flush(to: i)
+                i += 1
+                continue
+            }
+            let here = style(at: i)
+            if runStart < 0 || here != current {
+                flush(to: i)
+                current = here
+                runStart = i
+            }
+            i += 1
+        }
+        flush(to: length)
+        return pieces
+    }
+
+    private static func inlineString(_ piece: InlinePiece, kind: NoteBlock.Kind) -> NSAttributedString {
+        let run = piece.run
+        var attributes = inlineAttributes(kind: kind, bold: run.bold, italic: run.italic)
+        if run.bold { attributes[.noteStrongMark] = run.strong }
+        if run.italic { attributes[.noteEmphasisMark] = run.emphasis }
+        if run.emphasisOutside { attributes[.noteEmphasisOutside] = true }
+        if let link = piece.link { return entryLinkString(id: link.id, label: link.label, attributes: attributes) }
+        return NSAttributedString(string: run.text, attributes: attributes)
     }
 
     // MARK: - Attributed → Markdown
@@ -288,12 +340,11 @@ enum NoteMarkdown {
         }
     }
 
-    /// The text of a paragraph with `**` and `*` around bold and italic runs.
+    /// The text of a paragraph with `**` and `*` (or the `__`/`_` it was read with) around bold and italic runs
+    /// (`NoteInline.markdown`). In a heading, whose letters are all bold, only runs read from marks are bold.
     static func inlineMarkdown(_ attributed: NSAttributedString, range: NSRange, kind: NoteBlock.Kind, closes: Bool = true) -> String {
-        var out = ""
-        var bold = false, italic = false
-        var headingBold = false
-        if case .heading = kind { headingBold = true }
+        var runs: [NoteInline.StyledRun] = []
+        let heading = kind.headingLevel > 0
         attributed.enumerateAttributes(in: range, options: []) { attributes, runRange, _ in
             let isLink = attributes[.noteEntryLink] != nil
             guard attributes[.attachment] == nil || isLink else { return }
@@ -301,33 +352,16 @@ enum NoteMarkdown {
                 ? (0..<runRange.length).compactMap { entryLinkMarkdown(in: attributed, at: runRange.location + $0) }.joined()
                 : (attributed.string as NSString).substring(with: runRange)
             let font = attributes[.font] as? PlatformFont
-            let runBold = !headingBold && (font.map(isBold) ?? false)
-            let runItalic = font.map(isItalic) ?? false
-            // Marks around whitespace are not marks in Markdown: open them after the space, close before it.
-            if text.allSatisfy(\.isWhitespace) {
-                if italic { out += "*"; italic = false }
-                if bold { out += "**"; bold = false }
-                out += text
-                return
-            }
-            // Italic sits inside bold. Only what changes is closed and opened: italic words in a bold sentence
-            // are "**a *b* c**", not bold closed and opened again around them.
-            if bold != runBold {
-                if italic { out += "*"; italic = false }
-                out += "**"
-                bold = runBold
-            }
-            if italic != runItalic {
-                out += "*"
-                italic = runItalic
-            }
-            out += text
+            let strongMark = attributes[.noteStrongMark] as? String
+            let bold = (font.map(isBold) ?? false) && (!heading || strongMark != nil)
+            runs.append(NoteInline.StyledRun(
+                text: text, bold: bold, italic: font.map(isItalic) ?? false,
+                strong: strongMark == "__" ? "__" : "**",
+                emphasis: attributes[.noteEmphasisMark] as? String == "_" ? "_" : "*",
+                emphasisOutside: attributes[.noteEmphasisOutside] as? Bool ?? false
+            ))
         }
-        if closes {
-            if italic { out += "*" }
-            if bold { out += "**" }
-        }
-        return out
+        return NoteInline.markdown(runs, closes: closes)
     }
 
     // MARK: - Attributes

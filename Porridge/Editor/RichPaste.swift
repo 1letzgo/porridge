@@ -537,60 +537,51 @@ enum RichCopy {
         kind == "ol" ? "</ol>" : "</ul>"
     }
 
-    private static let linkPattern = try! NSRegularExpression(pattern: #"(?<!!)\[((?:\\.|[^\]\\\n])*)\]\(([^)\s]+)\)"#)
-
-    /// One line's marks and links as HTML.
+    /// One line's marks and links as HTML, read as the editor reads them (`NoteInline`): `**`/`__` strong, `*`/`_`
+    /// em, `~~` del, code spans, `[text](url)` and links to entries as links; escapes lose their backslash. The rest
+    /// (`==`, bare addresses, `<url>`, footnotes, images) is text.
     static func inlineHTML(_ text: String) -> String {
         let ns = text as NSString
-        var out = ""
-        var location = 0
-        for match in linkPattern.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
-            out += marksHTML(ns.substring(with: NSRange(location: location, length: match.range.location - location)))
-            let label = ns.substring(with: match.range(at: 1)).replacingOccurrences(of: #"\\(.)"#, with: "$1", options: .regularExpression)
-            let url = ns.substring(with: match.range(at: 2))
-            out += "<a href=\"" + escape(url) + "\">" + marksHTML(label) + "</a>"
-            location = match.range.location + match.range.length
+        var hidden = IndexSet()
+        var opens: [Int: [String]] = [:]
+        var closes: [Int: [String]] = [:]
+        for span in NoteInline.spans(in: text) {
+            let tag: (open: String, close: String)
+            switch span.kind {
+            case .strong: tag = ("<strong>", "</strong>")
+            case .emphasis: tag = ("<em>", "</em>")
+            case .strikethrough: tag = ("<del>", "</del>")
+            case .code: tag = ("<code>", "</code>")
+            case .escape: tag = ("", "")
+            case .link: tag = ("<a href=\"" + escape(span.destination ?? "") + "\">", "</a>")
+            case .entryLink:
+                // Its label as the entry link reads it (only `\[`, `\]`, `\\` are escapes there).
+                let label = EntryLinks.unescape(ns.substring(with: span.content))
+                tag = ("<a href=\"" + escape(span.destination ?? "") + "\">" + escape(label), "</a>")
+                hidden.insert(integersIn: span.content.location..<(span.content.location + span.content.length))
+            default: continue
+            }
+            for marker in span.markers { hidden.insert(integersIn: marker.location..<(marker.location + marker.length)) }
+            let end = span.content.location + span.content.length
+            // Outer spans come first: they open first and close last.
+            opens[span.content.location, default: []].append(tag.open)
+            closes[end, default: []].insert(tag.close, at: 0)
         }
-        out += marksHTML(ns.substring(from: location))
-        return out
-    }
-
-    /// `**`, `*`, `~~` and `` ` `` as tags, when they come in pairs (like the editor reads them); the rest escaped.
-    private static func marksHTML(_ text: String) -> String {
-        func count(_ needle: String) -> Int { text.components(separatedBy: needle).count - 1 }
-        let strong = count("**")
-        let strongPairs = strong > 0 && strong % 2 == 0
-        let emphasis = count("*") - 2 * strong
-        let emphasisPairs = emphasis > 0 && emphasis % 2 == 0
-        let strike = count("~~")
-        let strikePairs = strike > 0 && strike % 2 == 0
-        let ticks = count("`")
-        let codePairs = ticks > 0 && ticks % 2 == 0
-        let characters = Array(text)
+        var cuts = Set(opens.keys).union(closes.keys)
+        for range in hidden.rangeView { cuts.insert(range.lowerBound); cuts.insert(range.upperBound) }
+        cuts.insert(0)
+        cuts.insert(ns.length)
+        let points = cuts.filter { $0 <= ns.length }.sorted()
         var out = ""
-        var bold = false, italic = false, struck = false, inCode = false
-        var i = 0
-        while i < characters.count {
-            let character = characters[i]
-            let next = i + 1 < characters.count ? characters[i + 1] : nil
-            if codePairs, character == "`" {
-                inCode.toggle(); out += inCode ? "<code>" : "</code>"; i += 1
-            } else if inCode {
-                out += escape(String(character)); i += 1
-            } else if strongPairs, character == "*", next == "*" {
-                bold.toggle(); out += bold ? "<strong>" : "</strong>"; i += 2
-            } else if emphasisPairs, character == "*" {
-                italic.toggle(); out += italic ? "<em>" : "</em>"; i += 1
-            } else if strikePairs, character == "~", next == "~" {
-                struck.toggle(); out += struck ? "<del>" : "</del>"; i += 2
-            } else {
-                out += escape(String(character)); i += 1
+        for (index, point) in points.enumerated() {
+            out += (closes[point] ?? []).joined()
+            out += (opens[point] ?? []).joined()
+            guard index + 1 < points.count else { break }
+            let next = points[index + 1]
+            if !hidden.contains(point) {
+                out += escape(ns.substring(with: NSRange(location: point, length: next - point)))
             }
         }
-        if inCode { out += "</code>" }
-        if struck { out += "</del>" }
-        if italic { out += "</em>" }
-        if bold { out += "</strong>" }
         return out
     }
 

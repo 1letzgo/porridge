@@ -1,0 +1,389 @@
+import XCTest
+import UIKit
+@testable import Porridge
+
+/// The editor's way from Markdown to rich text and back (`NoteMarkdown`, `NoteInline`) over texts as they come in:
+/// AI summaries, imported reminders, templates, Obsidian/Bear notes, entry links, tables, code, lists, quotes,
+/// underscores in words, stars in sums, emoji and umlauts. What comes back must be the text itself, or the text
+/// with one of the normalizations listed in `allowedNormalizations` (all older than the inline reader).
+@MainActor
+final class EditorRoundTripTests: XCTestCase {
+    /// The changes the editor makes to a text it writes back (only after an edit: opening never writes, see
+    /// `testOpeningNeverWritesBack`). Each fixture below that is changed names its normalization.
+    static let allowedNormalizations = [
+        "bullet": "`* ` and `+ ` items are written `- `",
+        "number": "numbered items are counted from 1 per level (`1)` and `3.` become `1.`, `2.` …)",
+        "indent": "list indentation is two spaces per level (a tab counts 2, odd spaces round down, at most 4 levels)",
+        "quote": "`>x` is `> x`, `>> x` is `> > x` (one quote level whose text starts with `>`)",
+        "check": "`[X]` is `[x]`; an empty checklist item `- [ ]` gets its space: `- [ ] `",
+        "heading": "the space after `#` is one space",
+        "entryLink": "a link to an entry carries its entry's current title, escaped as `EntryLinks.escape` does",
+    ]
+
+    private func roundTrip(_ markdown: String) -> String {
+        NoteMarkdown.markdown(from: NoteMarkdown.attributed(from: markdown))
+    }
+
+    private func assertRoundTrip(_ markdown: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(roundTrip(markdown), markdown, file: file, line: line)
+    }
+
+    /// The visible text of a Markdown line (marks hidden).
+    private func shown(_ markdown: String) -> String {
+        NoteMarkdown.attributed(from: markdown).string
+    }
+
+    private func traits(_ markdown: String, at text: String) -> (bold: Bool, italic: Bool)? {
+        let attributed = NoteMarkdown.attributed(from: markdown)
+        let range = (attributed.string as NSString).range(of: text)
+        guard range.location != NSNotFound, let font = attributed.attribute(.font, at: range.location, effectiveRange: nil) as? UIFont else { return nil }
+        return (NoteMarkdown.isBold(font), NoteMarkdown.isItalic(font))
+    }
+
+    // MARK: - Corpus
+
+    static let aiSummary = """
+    ## Summary
+    The team agreed to ship **version 2.3** by *Friday*, pending the **QA sign-off**.
+
+    ### Key Points
+    - **Budget:** €12,500 approved for the *pilot* phase
+    - **Timeline:** kickoff on 3 Dec, review on 17 Dec
+      - Sub-point with *nested emphasis* and a `config_value`
+    - Risks: ***critical*** dependency on the vendor API
+
+    ### Decisions
+    1. Use `snake_case` for the new fields
+    2. Keep the old endpoint until **Q2**
+
+    ### Action Items
+    - [ ] **Anna:** send the contract draft
+    - [ ] **Tom:** check the numbers (2 * 3 * 4 = 24)
+    - [x] Book the room
+    """
+
+    static let reminders = """
+    Groceries
+    - [ ] Milk
+    - [ ] Eggs (12)
+    - [x] Bread
+    - [ ] Call mum re: Sunday — "bring cake?"
+    Notes from Reminders: due 28.11.2026, priority !!
+    """
+
+    static let template = """
+    # Meeting: {{title}}
+    **Date:** {{date}}
+    **Attendees:**
+
+    ## Agenda
+    1.
+    2.
+
+    ## Notes
+
+    ## Next Steps
+    - [ ]\u{20}
+    """
+
+    static let obsidian = """
+    # Project __Phoenix__
+    Tags: #project #2026 #work_in_progress
+    Link: [[Some Wiki Page]] and [[Other|alias]]
+    _Started_ on 2026-11-01, see https://example.com/docs/my_file_name.pdf?x=1&y=2.
+    > [!note] A callout
+    > with *two* lines
+    Footnote here[^1] and another[^long-note].
+    [^1]: The first footnote.
+    ==highlighted== and ~~struck~~ text, H~2~O stays.
+    Escaped \\*stars\\* and \\_underscores\\_ and a backslash \\\\ at the end
+    Bear style: *italic* /not italic/ and ::highlight::
+    <https://autolink.example.org/path_with_underscores> and <mail@example.com>
+    """
+
+    static let codeAndTables = """
+    Inline `**not bold**` and ``code with ` tick`` here.
+    ```swift
+    let total = a * b * c
+    func do_it(_ x: Int) -> Int { x ** 2 }
+    ```
+    | Name | Value |
+    | --- | --- |
+    | **a** | 1 |
+    | b_c | 2 |
+
+    After the table.
+    ---
+    The end.
+    """
+
+    static let nestedLists = """
+    - one
+      - two
+        - three
+          - four
+      - back to two
+    1. first
+    2. second
+    3. third
+    - [ ] open
+      - [x] nested done
+    > quote with **bold**
+    > and a second line
+    """
+
+    static let wordsAndSums = """
+    snake_case_name and __init__ and my_file_v2_final.txt
+    2 * 3 * 4 = 24 and 2*3*4 and 5 * x
+    a*b*c and a_b_c and *a*b and **a**b
+    URL: http://example.com/a_b_c_d and www.example.com/x_y_z.
+    Price: $5 * 2, rating ****, separator ** alone
+    Ünïcödé **fett ä** und *kursiv ß* 🎉 **🎉 party 🎉** _émoji_ 👨‍👩‍👧
+    """
+
+    static let marksAndNesting = """
+    **bold** *italic* __bold__ _italic_ ***both*** ___both___
+    **a *b* c** and *a **b** c* and _a **b** c_ and __a *b* c__
+    **_x_** and _**x**_ and *__x__* and __*x*__
+    ***a** b* and ***a* b** and *a **b***
+    *a*_b_ and **a**__b__
+    unclosed **bold and *italic
+    """
+
+    func testCorpusComesBackUnchanged() {
+        for fixture in [Self.aiSummary, Self.reminders, Self.template, Self.obsidian, Self.codeAndTables,
+                        Self.wordsAndSums, Self.marksAndNesting] {
+            let back = roundTrip(fixture).components(separatedBy: "\n")
+            let lines = fixture.components(separatedBy: "\n")
+            XCTAssertEqual(back.count, lines.count)
+            for (a, b) in zip(back, lines) where a != b { XCTFail("\(a) ≠ \(b)") }
+            XCTAssertEqual(roundTrip(fixture), fixture)
+        }
+    }
+
+    func testListsComeBackWithTheirNormalizations() {
+        assertRoundTrip(Self.nestedLists)
+        XCTAssertEqual(roundTrip("* a\n+ b"), "- a\n- b", Self.allowedNormalizations["bullet"]!)
+        XCTAssertEqual(roundTrip("1) a\n3. b"), "1. a\n2. b", Self.allowedNormalizations["number"]!)
+        // A continuation line is a paragraph of its own: the list after it counts from 1 again.
+        XCTAssertEqual(roundTrip("1. a\n   more\n2. b"), "1. a\n   more\n1. b", Self.allowedNormalizations["number"]!)
+        XCTAssertEqual(roundTrip("- a\n\t- b\n   - c"), "- a\n  - b\n  - c", Self.allowedNormalizations["indent"]!)
+        XCTAssertEqual(roundTrip(">x\n>> y"), "> x\n> > y", Self.allowedNormalizations["quote"]!)
+        XCTAssertEqual(roundTrip("- [X] done\n- [ ]"), "- [x] done\n- [ ] ", Self.allowedNormalizations["check"]!)
+        XCTAssertEqual(roundTrip("#   Title"), "# Title", Self.allowedNormalizations["heading"]!)
+    }
+
+    func testEntryLinksComeBack() {
+        let id = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+        EntryLinks.lookup = { $0 == id ? EntryLinks.Target(title: "Plan", symbol: "doc") : nil }
+        defer { EntryLinks.lookup = { _ in nil } }
+        let text = "See [Plan](porridge://entry/\(id.uuidString)) and **[Plan](porridge://entry/\(id.uuidString)) bold** _[Plan](porridge://entry/\(id.uuidString))_"
+        assertRoundTrip(text)
+        // "entryLink": the label is the entry's title now.
+        XCTAssertEqual(roundTrip("[Old](porridge://entry/\(id.uuidString))"), "[Plan](porridge://entry/\(id.uuidString))", Self.allowedNormalizations["entryLink"]!)
+        let link = NoteMarkdown.attributed(from: text)
+        XCTAssertEqual(link.string.filter { $0 == "\u{FFFC}" }.count, 3, "every entry link is one attachment")
+    }
+
+    // MARK: - What is bold and italic
+
+    func testBoldAndItalicByTheCommonMarkRules() {
+        XCTAssertEqual(shown("__bold__ and _it_"), "bold and it")
+        XCTAssertEqual(traits("__bold__ and _it_", at: "bold")?.bold, true)
+        XCTAssertEqual(traits("__bold__ and _it_", at: "it")?.italic, true)
+        // Underscores inside words are text.
+        XCTAssertEqual(shown("snake_case_name my_file_v2.txt"), "snake_case_name my_file_v2.txt")
+        // Stars between spaces are text; an odd one does not stop the pairs around it.
+        XCTAssertEqual(shown("2 * 3 * 4"), "2 * 3 * 4")
+        XCTAssertEqual(shown("a * b and *c*"), "a * b and c")
+        XCTAssertEqual(traits("a * b and *c*", at: "c")?.italic, true)
+        XCTAssertEqual(shown("**a** and * b"), "a and * b")
+        // Inside code nothing is a mark.
+        XCTAssertEqual(shown("`**x**` and **y**"), "`**x**` and y")
+        XCTAssertEqual(traits("`**x**` and **y**", at: "x")?.bold, false)
+        // Escapes are shown as typed and are no marks.
+        XCTAssertEqual(shown("\\*not\\* *yes*"), "\\*not\\* yes")
+        // Addresses keep their underscores and stars.
+        XCTAssertEqual(shown("https://x.com/a_b_c_ and *x*"), "https://x.com/a_b_c_ and x")
+        XCTAssertEqual(shown("[a_b](https://x.com/_y_)"), "[a_b](https://x.com/_y_)")
+        // Python's dunder names are bold by the rules (as in every CommonMark editor).
+        XCTAssertEqual(shown("__init__"), "init")
+        // Unclosed marks are text.
+        XCTAssertEqual(shown("**open and *open"), "**open and *open")
+    }
+
+    func testTheDelimiterAsWrittenIsKept() {
+        let attributed = NSMutableAttributedString(attributedString: NoteMarkdown.attributed(from: "__a__ _b_ **c** *d*"))
+        XCTAssertEqual(NoteMarkdown.markdown(from: attributed), "__a__ _b_ **c** *d*")
+        // Typing inside a span keeps its delimiter.
+        let at = (attributed.string as NSString).range(of: "a").location + 1
+        attributed.insert(NSAttributedString(string: "x", attributes: attributed.attributes(at: at - 1, effectiveRange: nil)), at: at)
+        XCTAssertEqual(NoteMarkdown.markdown(from: attributed), "__ax__ _b_ **c** *d*")
+        // Typed right before an underscore span, a letter makes the underscore no mark: stars instead.
+        attributed.insert(NSAttributedString(string: "z", attributes: NoteMarkdown.inlineAttributes(kind: .paragraph, bold: false, italic: false)), at: 0)
+        XCTAssertEqual(NoteMarkdown.markdown(from: attributed), "z**ax** _b_ **c** *d*")
+    }
+
+    func testLinesTheEditorCannotWriteBackAreShownAsTyped() {
+        // Bold inside bold has no font of its own.
+        let line = "**a **b** c**"
+        XCTAssertEqual(roundTrip(line), line)
+        XCTAssertEqual(shown(line), line)
+    }
+
+    func testHeadingsKeepTheirMarks() {
+        assertRoundTrip("# **Bold** title")
+        assertRoundTrip("## A __b__ and _c_")
+        XCTAssertEqual(shown("# **Bold** title"), "Bold title")
+    }
+
+    // MARK: - Tokenizer
+
+    func testTokenizerKinds() {
+        func kinds(_ text: String) -> [NoteInline.Kind] { NoteInline.spans(in: text).map(\.kind) }
+        XCTAssertEqual(kinds("~~gone~~"), [.strikethrough])
+        XCTAssertEqual(kinds("~gone~ ~~~x~~~"), [])
+        XCTAssertEqual(kinds("==mark=="), [.highlight])
+        XCTAssertEqual(kinds("a == b"), [])
+        XCTAssertEqual(kinds("``a ` b``"), [.code])
+        XCTAssertEqual(kinds("`open"), [])
+        XCTAssertEqual(kinds("[a *b*](https://x.y)"), [.link, .emphasis])
+        XCTAssertEqual(kinds("![alt](pic.png)"), [.image])
+        XCTAssertEqual(kinds("<https://x.y/z>"), [.autolink])
+        XCTAssertEqual(kinds("<a@b.de>"), [.autolink])
+        XCTAssertEqual(kinds("<not a link>"), [])
+        XCTAssertEqual(kinds("see https://x.y/(a)."), [.bareURL])
+        XCTAssertEqual(kinds("www.x.de"), [.bareURL])
+        XCTAssertEqual(kinds("awww.x.de"), [])
+        XCTAssertEqual(kinds("note[^1]"), [.footnote])
+        XCTAssertEqual(kinds("\\*"), [.escape])
+        XCTAssertEqual(kinds("\\a"), [])
+        XCTAssertEqual(kinds("**a**"), [.strong])
+        XCTAssertEqual(kinds("***a***"), [.emphasis, .strong])
+        XCTAssertEqual(kinds("*a **b** c*"), [.emphasis, .strong])
+        XCTAssertEqual(kinds("snake_case_x"), [])
+        XCTAssertEqual(kinds("*foo**bar**baz*"), [.emphasis, .strong])
+        XCTAssertEqual(kinds("**foo*"), [.emphasis])
+        let id = UUID()
+        let entry = "[T *x*](porridge://entry/\(id.uuidString))"
+        XCTAssertEqual(kinds(entry), [.entryLink], "an entry link is before a link, and has no marks inside")
+        XCTAssertEqual(NoteInline.spans(in: entry).first?.entryID, id)
+        // `**` inside code is no mark.
+        XCTAssertEqual(kinds("**a `**` b**"), [.strong, .code])
+    }
+
+    func testTokenizerRanges() {
+        let spans = NoteInline.spans(in: "x **ab** [l](u) `c` \\*")
+        let strong = spans.first { $0.kind == .strong }!
+        XCTAssertEqual(strong.content, NSRange(location: 4, length: 2))
+        XCTAssertEqual(strong.markers, [NSRange(location: 2, length: 2), NSRange(location: 6, length: 2)])
+        XCTAssertEqual(strong.delimiter, "**")
+        let link = spans.first { $0.kind == .link }!
+        XCTAssertEqual(link.content, NSRange(location: 10, length: 1))
+        XCTAssertEqual(link.destination, "u")
+        XCTAssertEqual(link.range, NSRange(location: 9, length: 6))
+        let code = spans.first { $0.kind == .code }!
+        XCTAssertEqual(code.content, NSRange(location: 17, length: 1))
+        let escape = spans.first { $0.kind == .escape }!
+        XCTAssertEqual(escape.markers, [NSRange(location: 20, length: 1)])
+        // Emoji count as two units and are punctuation (symbols) next to a mark.
+        let emoji = NoteInline.spans(in: "🎉**a**🎉")
+        XCTAssertEqual(emoji.first?.content, NSRange(location: 4, length: 1))
+        let underscore = NoteInline.spans(in: "_x_")
+        XCTAssertEqual(underscore.first?.delimiter, "_")
+    }
+
+    // MARK: - Copying uses the same rule
+
+    func testCopiedHTMLReadsMarksLikeTheEditor() {
+        XCTAssertEqual(RichCopy.inlineHTML("__a__ _b_ 2 * 3 * 4"), "<strong>a</strong> <em>b</em> 2 * 3 * 4")
+        XCTAssertEqual(RichCopy.inlineHTML("`**x**` ~~y~~"), "<code>**x**</code> <del>y</del>")
+        XCTAssertEqual(RichCopy.inlineHTML("\\*no\\* [a *b*](https://x.y)"), "*no* <a href=\"https://x.y\">a <em>b</em></a>")
+        XCTAssertEqual(RichCopy.inlineHTML("snake_case <b>"), "snake_case &lt;b&gt;")
+    }
+
+    // MARK: - Opening never writes; the cursor in the Markdown
+
+    private func makeEditor(_ markdown: String) -> (NotePlatformTextView, NoteTextCoordinator, NoteEditorController, () -> Int, UIWindow) {
+        var stored = markdown
+        var writes = 0
+        let controller = NoteEditorController()
+        let coordinator = NoteTextCoordinator(text: NoteTextBinding(get: { stored }, set: { stored = $0; writes += 1 }), controller: controller)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 360, height: 800))
+        let textView = NotePlatformTextView(usingTextLayoutManager: true)
+        textView.frame = window.bounds
+        textView.coordinator = coordinator
+        textView.delegate = coordinator
+        window.addSubview(textView)
+        coordinator.textView = textView
+        coordinator.load(markdown)
+        controller.bind(coordinator)
+        return (textView, coordinator, controller, { writes }, window)
+    }
+
+    func testOpeningNeverWritesBack() {
+        let normalized = "* a\n1) b\n>> c\n- [X] d\n**a **b** c** __x__ _y_"
+        XCTAssertNotEqual(roundTrip(normalized), normalized, "the fixture has normalizations")
+        let (_, coordinator, _, writes, window) = makeEditor(normalized)
+        coordinator.flush()
+        XCTAssertEqual(writes(), 0, "showing a note writes nothing")
+        _ = window
+    }
+
+    func testTheCursorCountsTheHiddenMarks() {
+        let markdown = "Hi __bold__ and _it_ 🎉 **x**"
+        let (textView, coordinator, controller, _, window) = makeEditor(markdown)
+        controller.isEditing = true
+        let shownText = textView.text! as NSString
+        func offset(after visible: String) -> Int {
+            let range = shownText.range(of: visible)
+            textView.selectedRange = NSRange(location: range.location + range.length, length: 0)
+            return coordinator.cursorOffset()
+        }
+        XCTAssertEqual(String(markdown.prefix(offset(after: "bo"))), "Hi __bo")
+        XCTAssertEqual(String(markdown.prefix(offset(after: "bold"))), "Hi __bold")
+        XCTAssertEqual(String(markdown.prefix(offset(after: "and i"))), "Hi __bold__ and _i")
+        XCTAssertEqual(String(markdown.prefix(offset(after: "🎉 "))), "Hi __bold__ and _it_ 🎉 ")
+        let cut = NoteMarkdown.attributed(from: markdown)
+        let before = cut.attributedSubstring(from: NSRange(location: 0, length: (cut.string as NSString).range(of: "bo").location + 2))
+        XCTAssertEqual(NoteMarkdown.markdown(from: before, openEnded: true), "Hi __bo")
+        XCTAssertEqual(NoteMarkdown.markdown(from: before), "Hi __bo__")
+        _ = window
+    }
+
+    // MARK: - Speed
+
+    static func longText() -> String {
+        let all = [aiSummary, reminders, template, obsidian, codeAndTables, nestedLists, wordsAndSums, marksAndNesting].joined(separator: "\n\n")
+        var text = ""
+        while text.utf16.count < 50_000 { text += all + "\n\n" }
+        return text
+    }
+
+    func testLongTextRoundTrip() {
+        let text = Self.longText()
+        XCTAssertGreaterThan(text.utf16.count, 50_000)
+        let started = Date()
+        let attributed = NoteMarkdown.attributed(from: text)
+        let loaded = Date()
+        let back = NoteMarkdown.markdown(from: attributed)
+        let written = Date()
+        print("EditorRoundTrip: \(text.utf16.count) characters, load \(Int(loaded.timeIntervalSince(started) * 1000)) ms, write \(Int(written.timeIntervalSince(loaded) * 1000)) ms")
+        XCTAssertEqual(back, text)
+    }
+
+    func testMeasureLoading() {
+        let text = Self.longText()
+        measure { _ = NoteMarkdown.attributed(from: text) }
+    }
+
+    func testMeasureWritingBack() {
+        let attributed = NoteMarkdown.attributed(from: Self.longText())
+        measure { _ = NoteMarkdown.markdown(from: attributed) }
+    }
+
+    func testMeasureTokenizer() {
+        let lines = Self.longText().components(separatedBy: "\n")
+        measure { for line in lines { _ = NoteInline.spans(in: line) } }
+    }
+}

@@ -726,7 +726,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case 0: TodoBridge.setDue(Todos.dueKey(for: .today), todos)
         case 1: TodoBridge.setDue(Todos.dueKey(for: .tomorrow), todos)
         case 2: TodoBridge.setDue(Todos.dueKey(for: .nextWeek), todos)
-        // This Weekend: for a menu item with tag 5 (the Note menu does not have one yet).
+        // This Weekend (tag 5, after the others were numbered).
         case 5: TodoBridge.setDue(Todos.dueKey(for: .thisWeekend), todos)
         case 3: DueDatePicker.present(for: todos, anchor: nil, window: window)
         default: TodoBridge.setDue(nil, todos)

@@ -193,6 +193,7 @@ enum AppMenu {
         let dueAction = #selector(MainWindowController.setDueDate(_:))
         item(due, "Today", dueAction, "t", [.command, .control], symbol: "star", tag: 0)
         item(due, "Tomorrow", dueAction, "m", [.command, .control], symbol: "sunrise", tag: 1)
+        item(due, "This Weekend", dueAction, symbol: "sofa", tag: 5)
         item(due, "Next Week", dueAction, "w", [.command, .control], symbol: "calendar.badge.clock", tag: 2)
         item(due, "Pick Date…", dueAction, "p", [.command, .control], symbol: "calendar", tag: 3)
         let repeatItem = item(due, "Repeat", #selector(MainWindowController.entrySubmenu(_:)), symbol: "repeat", tag: EntrySubmenu.repeatRule.rawValue)
