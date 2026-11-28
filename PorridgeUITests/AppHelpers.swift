@@ -265,9 +265,16 @@ extension XCUIApplication {
 
     func goBack() {
         buttons["Back"].firstMatch.tap()
-        // The list is back once the entry's title is gone and the round button is "+" again (on the entry it is Record).
+        // The list is back once the entry's title is gone and the round button is the place's own again (on the entry
+        // it is Record): "+", on Search Chat, on To-dos New To-do, on Today Record Meeting while one is near.
         _ = titleField.waitForNonExistence(timeout: 10)
-        XCTAssertTrue(addButton.waitForExistence(timeout: 10), "list missing after going back")
+        XCTAssertTrue(placeButton.waitForExistence(timeout: 10), "list missing after going back")
+    }
+
+    /// The round button right of the tab bar as a place shows it (`TabBarAction`): "+" (`PlaceAdd`), Chat on Search
+    /// (`PlaceOpenChat`), New To-do on To-dos (`PlaceNewTodo`) or Record Meeting on Today; not the note's Record.
+    var placeButton: XCUIElement {
+        buttons.matching(NSPredicate(format: "identifier IN %@", ["PlaceAdd", "PlaceOpenChat", "PlaceNewTodo", "PlaceRecordMeeting"])).firstMatch
     }
 
     /// Earlier runs leave notes behind, so a new row can be below the fold.

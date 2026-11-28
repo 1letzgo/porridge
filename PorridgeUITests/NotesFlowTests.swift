@@ -72,6 +72,10 @@ final class NotesFlowTests: XCTestCase {
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 10), "settings missing after going back")
         app.goBack()
+        // Back on Search: its round button is Chat (e6872e9); "+" is on the other places.
+        XCTAssertTrue(app.buttons["PlaceOpenChat"].waitForExistence(timeout: 5), "Search's Chat missing after going back")
+        app.openTab("Inbox")
+        XCTAssertTrue(app.addButton.waitForExistence(timeout: 5))
         app.addButton.tap()
         XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5), "plus did not open the Add sheet")
     }
@@ -117,10 +121,14 @@ final class NotesFlowTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.addButton.waitForExistence(timeout: 30))
         XCTAssertTrue(app.addButton.isHittable, "the tab bar's + is cut off")
+        // Search's round button is Chat (e6872e9), To-dos' New To-do; each place's own button stays whole.
         for tab in ["Inbox", "Bowls", "Search", "Today"] {
             app.openTab(tab)
-            XCTAssertTrue(app.addButton.isHittable, "\(tab): the tab bar's + is cut off")
+            let button = tab == "Search" ? app.buttons["PlaceOpenChat"] : app.placeButton
+            XCTAssertTrue(button.waitForExistence(timeout: 5) && button.isHittable, "\(tab): the round button right of the tab bar is cut off")
         }
+        app.openTab("Inbox")
+        XCTAssertTrue(app.addButton.waitForExistence(timeout: 5))
         app.addButton.tap()
         sleep(1)
         let attachment = XCTAttachment(screenshot: app.screenshot())

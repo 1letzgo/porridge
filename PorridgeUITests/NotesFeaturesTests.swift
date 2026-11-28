@@ -148,7 +148,11 @@ final class NotesFeaturesTests: XCTestCase {
         tip.tap()
         typeInBody(app, "Hint")
         let value = editor.value as? String ?? ""
-        XCTAssertTrue(value.hasPrefix("Plan\n") && value.hasSuffix("\nHint"), "callout not put in: \(value)")
+        // A keyboard that completes "Plan" (a German one, inline predictions) may leave a space after it: the callout
+        // still goes after the line.
+        let lines = value.components(separatedBy: "\n")
+        XCTAssertTrue(lines.count >= 3 && lines[0].trimmingCharacters(in: .whitespaces) == "Plan" && value.hasSuffix("\nHint"),
+                      "callout not put in: \(value.debugDescription)")
         Self.shoot("callout")
     }
 
