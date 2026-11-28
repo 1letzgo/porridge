@@ -159,11 +159,11 @@ final class TodoFlowTests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 5), "Undo did not bring the to-do back")
         XCTAssertEqual(open.count, before, "not every to-do is open again after Undo")
 
-        // No own "+ To-do" in the bar: a new to-do comes from "+" › To-do of the tab bar.
+        // No own "+ To-do" in the bar: a new to-do comes from the tab bar's round button, New To-do on this page.
         XCTAssertFalse(app.buttons["TodosAdd"].exists, "Open To-dos still has its own New To-do")
         app.create("To-do")
-        XCTAssertTrue(app.waitForTitleField(), "+ › To-do did not make a to-do")
-        XCTAssertTrue(app.switches["To-do"].firstMatch.waitForExistence(timeout: 5), "+ › To-do made a note, not a to-do")
+        XCTAssertTrue(app.waitForTitleField(), "New To-do did not make a to-do")
+        XCTAssertTrue(app.switches["To-do"].firstMatch.waitForExistence(timeout: 5), "New To-do made a note, not a to-do")
     }
 }
 

@@ -125,6 +125,9 @@ struct NotesView: View {
     @State private var keyboardShown = false
     /// The open note's dictation, offered to the tab bar's round button while its page is in front (`TabBarAction`).
     @State private var recordSlot = TabBarRecordSlot()
+    /// The time Today's round button goes by (`TabBarMeeting`): set again when an appointment's lead, start or end
+    /// comes, so the button turns into Record Meeting and back by itself.
+    @State private var tabBarNow = Date()
 
     /// The note that is open, a new one not saved yet included.
     private var selectedNote: Note? {
@@ -279,13 +282,14 @@ struct NotesView: View {
         // choosing several the selection bar takes its place; with the keyboard up the pages lose the room, and the
         // keyboard covers the bar.
         let layout = TabBarLayout(width: screenWidth)
-        let showsBar = !isSelecting
+        // "+", New To-do, Record Meeting, New Chat, or record on a note being edited; nothing while choosing several
+        // (owner, 2026-11-28).
+        let action = TabBarAction.for(tabBarSituation)
+        let showsBar = action.showsBar
         let room = showsBar && !keyboardShown ? max(0, layout.contentInset - bottomSafeArea) : 0
         let selected = place.tab
         // Today and the Inbox count what waits there; To-dos has no badge (owner).
         let badges: [Place: Int] = [.today: Places.todayCount(notes), .inbox: inboxCount]
-        // "+", or record on a note being edited (owner, 2026-11-28).
-        let action = TabBarAction.for(recordSlot.situation)
         return TabView(selection: Binding(get: { place.tab }, set: { chooseTab($0) })) {
             ForEach(Place.tabs, id: \.self) { shown in
                 // The app's own bowl is an image, not an SF Symbol (`Places.bowlsSymbol`).
@@ -327,6 +331,14 @@ struct NotesView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .ignoresSafeArea()
                 .transition(.opacity)
+            }
+        }
+        // Today's round button follows the clock: Record Meeting from ten minutes before an appointment to its end.
+        .task(id: "\(TodayCalendar.shared.appointments.hashValue)-\(scenePhase)") {
+            while !Task.isCancelled {
+                tabBarNow = Date()
+                guard let next = TabBarMeeting.nextChange(TodayCalendar.shared.appointments, now: tabBarNow) else { return }
+                try? await Task.sleep(for: .seconds(max(1, next.timeIntervalSinceNow + 0.5)))
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
@@ -1407,8 +1419,9 @@ struct NotesView: View {
             trashButton
             bowlSortMenu
         case .todos:
-            // No own "+ To-do" (owner, round 9): a new to-do comes from "+" › To-do (the tab bar's on a phone, the
-            // blue toolbar item on an iPad) or File › New To-do ⇧⌘N. Select as in the Inbox: several to-dos at once
+            // No own "+ To-do" (owner, round 9): a new to-do comes from the tab bar's round button, New To-do here
+            // (owner, 2026-11-28), on a phone, from "+" › To-do (the blue toolbar item) on an iPad, or File › New To-do
+            // ⇧⌘N. Select as in the Inbox: several to-dos at once
             // into a bowl, done, deleted.
             if isSelecting {
                 doneSelectingButton
@@ -1571,11 +1584,33 @@ struct NotesView: View {
             plusLongPressed = false
             return
         }
-        switch TabBarAction.for(recordSlot.situation) {
+        switch TabBarAction.for(tabBarSituation) {
         case .add: openAdd()
+        case .newTodo:
+            // As the Add sheet's To-do: into the Inbox (To-dos is no bowl), opened without the keyboard.
+            addInto = nil
+            addTyped(todo: true)
+        case .recordMeeting(let appointment):
+            // As the appointment row's Record Meeting.
+            guard !showRecorder else { return }
+            startRecording(for: appointment)
+        case .newChat: withAnimation(.snappy) { chatNavigation.startNew() }
         case .record, .stopRecording: recordSlot.perform()
-        case .polishing: break
+        case .polishing, .hidden: break
         }
+    }
+
+    /// Where one is, for the round button (`TabBarAction.for`): choosing several, the open note's dictation, the page in
+    /// front of the tab's stack (an entry's page over it counts as no place of its own).
+    private var tabBarSituation: TabBarSituation {
+        let shown = page
+        let meeting: CalendarAppointment? = shown == .today && TodayCalendar.shared.status == .granted
+            ? TabBarMeeting.pick(TodayCalendar.shared.appointments, now: tabBarNow) : nil
+        let place = TabBarPlace.of(
+            page: shown, entryInFront: currentPath.last?.isPage == false, showsToday: todayDay == nil,
+            meeting: meeting, chatHasConversation: chatNavigation.openID != nil || chatNavigation.showsList
+        )
+        return TabBarSituation(place: place, note: recordSlot.situation.note, isSelecting: isSelecting)
     }
 
     private func longPressAdd() {

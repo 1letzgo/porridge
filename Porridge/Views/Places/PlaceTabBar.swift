@@ -86,7 +86,8 @@ struct PlaceTabBar: View {
     let layout: TabBarLayout
     let selection: Place
     var badges: [Place: Int] = [:]
-    /// What the round button does here (`TabBarAction.for`): "+", or record on a note being edited.
+    /// What the round button does here (`TabBarAction.for`): "+", New To-do, Record Meeting, New Chat, or record on a
+    /// note being edited.
     var action: TabBarAction = .add
     /// The open note's dictation, for the pulse while it records.
     var recording: TabBarRecordSlot?

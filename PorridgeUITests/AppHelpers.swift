@@ -192,15 +192,23 @@ extension XCUIApplication {
     func create(_ option: String) {
         // An alert that is still going away has a "Create" of its own.
         _ = alerts.firstMatch.waitForNonExistence(timeout: 5)
-        // "+" is right of the tab bar on every tab (it hides only while choosing several); on an open note it is
-        // Record (`PlaceRecord`), so the list is first.
+        // The round button right of the tab bar hides only while choosing several; on an open note it is Record
+        // (`PlaceRecord`), so the list is first.
         if buttons["PlaceRecord"].exists, buttons["Back"].firstMatch.exists {
             buttons["Back"].firstMatch.tap()
             _ = buttons["PlaceRecord"].waitForNonExistence(timeout: 5)
         }
+        // On To-dos the round button is New To-do (`PlaceNewTodo`): the same new to-do as the Add sheet's To-do.
+        let newTodo = buttons["PlaceNewTodo"]
+        if option == "To-do", newTodo.exists, newTodo.isHittable {
+            newTodo.tap()
+            return
+        }
+        // Elsewhere it may be New To-do, Record Meeting (Today during an appointment) or New Chat: the Inbox always
+        // has "+".
         var plus = addButton
         if !(plus.waitForExistence(timeout: 5) && plus.isHittable) {
-            openTab("Today")
+            openTab("Inbox")
             plus = addButton
         }
         XCTAssertTrue(plus.waitForExistence(timeout: 30), "plus button missing")
