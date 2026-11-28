@@ -18,9 +18,17 @@ struct TodoMark: Hashable, Sendable {
     /// How a to-do repeats (`TodoRepeat.raw`).
     static let repeatRule = TodoMark(TodoRepeat.storageKey, todoOnly: true)
 
+    /// When to remind of the to-do: "yyyy-MM-dd'T'HH:mm" in floating local time (the same wall clock time wherever
+    /// the device is), from a time typed in the title (`TodoDateParser`). Stored only for now: nothing shows or
+    /// schedules it yet.
+    static let remind = TodoMark("@remind", todoOnly: true)
+
+    /// A title whose date the user took back with Undo (`Undoable.dueFromTitle`): this very title is not read again.
+    static let keptTitle = TodoMark("@keptTitle", todoOnly: true)
+
     /// The marks this version knows. Those with `isTodoOnly` are cleared when a to-do turns back into a note; marks
     /// it does not know (from a newer version) are left as they are.
-    static let known: [TodoMark] = [.repeatRule]
+    static let known: [TodoMark] = [.repeatRule, .remind, .keptTitle]
 }
 
 /// Reading and writing the marks of `Note.todoSuggestionsRaw`. Values are strings only; every other key, known or

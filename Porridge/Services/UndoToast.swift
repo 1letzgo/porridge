@@ -253,6 +253,53 @@ enum Undoable {
         }
     }
 
+    /// A to-do's title was confirmed (Return, or the field left after typing): a day at its end or start ("Call Mom
+    /// tomorrow", `TodoDateParser`) becomes its due day and leaves the title, with the toast "Due Tomorrow" whose Undo
+    /// puts back the title as typed and no due day; that title is then not read again (`TodoMark.keptTitle`). Only for
+    /// an open to-do without a due day; a time typed with it is kept as `TodoMark.remind`. Returns whether it changed.
+    @discardableResult
+    static func dueFromTitle(_ note: Note, in context: ModelContext, now: Date = Date(), calendar: Calendar = .current,
+                             locale: Locale = .current, toast: UndoToast = .shared) -> Bool {
+        guard note.isTodo, !note.isDone, !note.isDeleted, note.todoDue == nil, note.canBeTodo,
+              !BowlSharing.shared.isReadOnly(note) else { return false }
+        let typed = note.title
+        guard note.mark(.keptTitle) != typed,
+              let found = TodoDateParser.parse(typed, now: now, calendar: calendar, locale: locale) else { return false }
+        let oldDue = note.todoDueDay
+        note.title = found.title
+        note.titleIsCustom = true
+        note.todoDueDay = found.dueDay
+        note.setMark(.remind, found.remind)
+        note.updatedAt = now
+        if note.modelContext != nil { try? context.save() }
+
+        let label = Todos.dueLabel(found.dueDay, now: now, calendar: calendar, locale: locale)
+        let message: String
+        if let hour = found.hour, let minute = found.minute,
+           let time = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now) {
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.timeStyle = .short
+            formatter.dateStyle = .none
+            message = String(localized: "Due \(label) at \(formatter.string(from: time))")
+        } else {
+            message = String(localized: "Due \(label)")
+        }
+        let shortened = found.title, day = found.dueDay, remind = found.remind
+        toast.offer(message, systemImage: "calendar") {
+            // Only what this changed and nobody changed since.
+            if note.title == shortened { note.title = typed }
+            if note.todoDueDay == day { note.todoDueDay = oldDue }
+            if let remind, note.mark(.remind) == remind { note.setMark(.remind, nil) }
+            note.setMark(.keptTitle, typed)
+            note.updatedAt = Date()
+            if note.modelContext != nil { try? context.save() }
+        }
+        return true
+    }
+
     /// Moves notes to Recently Deleted.
     static func trash(_ notes: [Note], in context: ModelContext) {
         let saved = notes.filter { $0.modelContext != nil && !$0.isDeleted }

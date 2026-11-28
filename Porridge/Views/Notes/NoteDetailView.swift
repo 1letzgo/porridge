@@ -83,6 +83,8 @@ struct NoteDetailView: View {
     /// What someone else did to the note in a shared bowl, as it was when the note was opened ("Changed by Ben").
     @State private var openedActivity: String?
     @FocusState private var focused: Bool
+    /// The title as it was when the title field took the focus: confirmed changed, a to-do reads a day in it.
+    @State private var titleAtFocus: String?
     @Query(sort: \NoteFolder.name) private var bowls: [NoteFolder]
     /// Height of one line of the title (title2, bold), as the text field lays it out: the box stands centered on it.
     @ScaledMetric(relativeTo: .title2) private var titleLineHeight: CGFloat = 28
@@ -262,6 +264,8 @@ struct NoteDetailView: View {
             // Typing of the last moment reaches the note now: once this screen is gone, `onChange(of: note.text)`
             // no longer runs, and a new note that was never stored would be dropped by the list.
             commitTyping()
+            // Leaving the page from the title confirms it too.
+            confirmTitle()
             saveIfFilled()
             try? context.save()
         }
@@ -277,6 +281,9 @@ struct NoteDetailView: View {
         .onChange(of: note.title) {
             note.updatedAt = Date()
             saveIfFilled()
+        }
+        .onChange(of: focused) { _, isFocused in
+            if isFocused { titleAtFocus = note.title } else { confirmTitle() }
         }
         .sheet(item: $details) { request in
             EntryDetailsSheet(note: note, activity: openedActivity, section: request.section) { openNote($0) }
@@ -1271,6 +1278,16 @@ struct NoteDetailView: View {
     }
 
     /// Stores a new note the first time it has a title or text.
+    /// Return or leaving the title after typing in it: a to-do takes a day typed at its end or start as its due day
+    /// ("Call Mom tomorrow", `Undoable.dueFromTitle`, with the undo toast).
+    private func confirmTitle() {
+        guard let before = titleAtFocus else { return }
+        titleAtFocus = nil
+        guard note.title != before, !isLocked else { return }
+        saveIfFilled()
+        withAnimation(.snappy) { _ = Undoable.dueFromTitle(note, in: context) }
+    }
+
     private func saveIfFilled() {
         guard note.modelContext == nil, !(note.text.isEmpty && note.title.isEmpty) else { return }
         context.insert(note)

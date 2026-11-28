@@ -46,6 +46,49 @@ final class TabBarPlacesFlowTests: XCTestCase {
         XCTAssertFalse(newTodo.exists)
     }
 
+    /// A day typed at the end of a new to-do's title (owner, 2026-11-28, `TodoDateParser`): Return takes it out of the
+    /// title as the due day with the toast "Due Tomorrow"; Undo puts the title back without a day. Another new to-do
+    /// keeps its day and stands under Upcoming.
+    func testNewTodoTakesTheDayFromItsTitle() {
+        let app = launchApp()
+        app.openTodos()
+        let newTodo = app.buttons["PlaceNewTodo"]
+        XCTAssertTrue(waitHittable(newTodo), "the round button is not New To-do on To-dos")
+
+        // Undo first.
+        newTodo.tap()
+        XCTAssertTrue(app.waitForTitleField(), "New To-do opened nothing")
+        let kept = unique("Call Mom")
+        app.titleField.tap()
+        app.titleField.typeText(kept + " tomorrow\n")
+        XCTAssertTrue(app.staticTexts["Due Tomorrow"].waitForExistence(timeout: 5), "no toast for the due day")
+        XCTAssertEqual(app.titleField.value as? String, kept, "the day stayed in the title")
+        app.buttons["Undo"].firstMatch.tap()
+        let typed = expectation(for: NSPredicate(format: "value == %@", kept + " tomorrow"), evaluatedWith: app.titleField)
+        wait(for: [typed], timeout: 5)
+        app.buttons["Back"].firstMatch.tap()
+
+        // Then one that keeps its day.
+        XCTAssertTrue(waitHittable(newTodo), "back on To-dos the button is not New To-do")
+        newTodo.tap()
+        XCTAssertTrue(app.waitForTitleField(), "New To-do opened nothing")
+        let title = unique("Call Dad")
+        app.titleField.tap()
+        app.titleField.typeText(title + " tomorrow\n")
+        XCTAssertTrue(app.staticTexts["Due Tomorrow"].waitForExistence(timeout: 5), "no toast for the due day")
+        let shortened = expectation(for: NSPredicate(format: "value == %@", title), evaluatedWith: app.titleField)
+        wait(for: [shortened], timeout: 5)
+        app.buttons["Back"].firstMatch.tap()
+
+        let row = app.cells.containing(.staticText, identifier: title).firstMatch
+        XCTAssertTrue(app.reveal(row), "the to-do is not on To-dos under its short title")
+        let upcoming = app.staticTexts["Upcoming"].firstMatch
+        XCTAssertTrue(upcoming.exists, "no Upcoming section")
+        XCTAssertGreaterThan(row.frame.minY, upcoming.frame.minY, "the to-do is not under Upcoming")
+        // The undone one keeps its whole title and no day.
+        XCTAssertTrue(app.reveal(app.staticTexts[kept + " tomorrow"].firstMatch), "the undone to-do lost its title")
+    }
+
     func testChoosingSeveralHidesTheButton() {
         let app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",

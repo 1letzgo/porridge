@@ -35,6 +35,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     // Head
     private let todoBox = TodoCheckboxButton()
     private let titleField = WrappingTitleField()
+    /// Typed in the title since it was last confirmed (`confirmTitle`).
+    private var titleEdited = false
     private let sourcePill = PillButton(title: "", symbol: "arrow.turn.up.left", tint: .brandSky, target: nil, action: nil)
     private let linkButton = NSButton()
     /// Facts and set values; a click on a value opens Details at its section.
@@ -530,6 +532,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     /// The last letters typed go to the note, and the note is stored.
     func flushEditing() {
         editor?.flush()
+        // Leaving the page from the title confirms it too.
+        confirmTitle()
         if note.modelContext != nil { library.save() }
     }
 
@@ -903,7 +907,24 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         titleField.invalidateIntrinsicContentSize()
         note.titleIsCustom = true
         note.updatedAt = Date()
+        titleEdited = true
         saveIfFilled()
+    }
+
+    func controlTextDidEndEditing(_ obj: Notification) {
+        guard (obj.object as? NSTextField) === titleField else { return }
+        confirmTitle()
+    }
+
+    /// Return or leaving the title after typing in it: a to-do takes a day typed at its end or start as its due day
+    /// ("Call Mom tomorrow", `Undoable.dueFromTitle`, with the undo toast and ⌘Z).
+    private func confirmTitle() {
+        guard titleEdited else { return }
+        titleEdited = false
+        guard !isLocked, Undoable.dueFromTitle(note, in: library.context) else { return }
+        if titleField.currentEditor() == nil { titleField.stringValue = note.title }
+        titleField.invalidateIntrinsicContentSize()
+        render()
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
