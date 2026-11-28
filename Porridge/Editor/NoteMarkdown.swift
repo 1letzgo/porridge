@@ -82,6 +82,8 @@ extension NSAttributedString.Key {
     /// A code paragraph that is no fenced block's line: "indented" (an indented code block) or "html" (an HTML block,
     /// shown as typed, dimmed and monospaced, without the code tint). Written back as typed, like code.
     static let noteCodeKind = NSAttributedString.Key("PorridgeNoteCodeKind")
+    /// On a callout's icon: whether it shows the kind's name after it (the line has no title of its own).
+    static let noteCalloutLabel = NSAttributedString.Key("PorridgeNoteCalloutLabel")
 }
 
 /// The note as rich text for the text view, and back to Markdown for storage. Markdown stays the format of
@@ -208,6 +210,8 @@ enum NoteMarkdown {
                 paragraph.addAttribute(.noteSetext, value: "", range: whole)
             }
             if let rawKind = raw[i] { paragraph.addAttribute(.noteCodeKind, value: rawKind, range: whole) }
+            // A `$$` block's lines: Return on its closing `$$` ends it, as on a code fence.
+            else if math.contains(i) { paragraph.addAttribute(.noteCodeKind, value: "math", range: whole) }
             if let callout {
                 paragraph.addAttribute(.noteCalloutKind, value: callout.kind, range: whole)
                 if let header = callout.header { paragraph.addAttribute(.noteCallout, value: header.raw, range: whole) }
@@ -590,7 +594,7 @@ enum NoteMarkdown {
         attachment.accessibilityLabel = style.title
         #endif
         let result = NSMutableAttributedString(attachment: attachment)
-        result.addAttributes([.font: baseFont(kind: .quote), .noteCalloutKind: kind], range: NSRange(location: 0, length: result.length))
+        result.addAttributes([.font: baseFont(kind: .quote), .noteCalloutKind: kind, .noteCalloutLabel: label], range: NSRange(location: 0, length: result.length))
         return result
     }
 

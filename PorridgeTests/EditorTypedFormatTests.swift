@@ -352,4 +352,99 @@ final class EditorTypedFormatTests: XCTestCase {
         type("- a [ ] b")
         XCTAssertNil(attribute(.noteChecked, at: "a"))
     }
+
+    // MARK: - Math blocks, definitions below, callout titles
+
+    func testAMathBlockIsShownAsItsClosingIsTyped() throws {
+        try makeEditor("Intro\n\n")
+        typeAtEnd("$$\nx^2 + *y*\n$")
+        XCTAssertNil(attribute(.noteCodeKind, at: "x^2"), "not before the block is closed")
+        type("$")
+        XCTAssertEqual(attribute(.noteCodeKind, at: "x^2") as? String, "math")
+        XCTAssertEqual(screen, "Intro\n\n$$\nx^2 + *y*\n$$", "as typed, its stars no marks")
+        XCTAssertEqual(undo.undoActionName, "Insert Math Block")
+        undoStep()
+        XCTAssertNil(attribute(.noteCodeKind, at: "x^2"))
+        XCTAssertEqual(stored, "Intro\n\n$$\nx^2 + *y*\n$$")
+        redoStep()
+        XCTAssertEqual(attribute(.noteCodeKind, at: "x^2") as? String, "math")
+        // Return on the closing line leaves the block.
+        type("\nafter")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Intro\n\n$$\nx^2 + *y*\n$$\nafter")
+        XCTAssertNil(attribute(.noteCodeKind, at: "after"))
+        assertShownAsOpened()
+        // An empty line between: no block.
+        try makeEditor("")
+        type("$$\n\nx\n$$")
+        XCTAssertNil(attribute(.noteCodeKind, at: "x"))
+    }
+
+    func testADefinitionTypedBelowItsReferencesMakesThemLinks() throws {
+        try makeEditor("See [the site][d] and [d].\n\n")
+        XCTAssertEqual(screen, "See [the site][d] and [d].\n\n")
+        typeAtEnd("[d]: https://x.y")
+        XCTAssertEqual(screen, "See the site and d.\n\n[d]: https://x.y")
+        XCTAssertEqual(attribute(.noteLinkURL, at: "the site") as? String, "https://x.y", "the whole address, typed on after the first letter")
+        type(" ")
+        coordinator.flush()
+        XCTAssertEqual(stored, "See [the site][d] and [d].\n\n[d]: https://x.y ")
+        assertShownAsOpened()
+        // One step of Undo brings back the references as typed (typing on does not set them again); Redo the links.
+        for _ in 0..<30 where undo.undoActionName != "Add Link" { undoStep() }
+        XCTAssertEqual(undo.undoActionName, "Add Link")
+        undoStep()
+        XCTAssertTrue(screen.hasPrefix("See [the site][d]"), screen)
+        redoStep()
+        XCTAssertTrue(screen.hasPrefix("See the site and d."), screen)
+        // The definition taken away: text again, one step.
+        try makeEditor("See [a][d].\n[d]: https://x.y")
+        XCTAssertEqual(screen.components(separatedBy: "\n").first, "See a.")
+        textView.selectedRange = NSRange(location: (screen as NSString).length, length: 0)
+        for _ in 0..<11 { backspace() }
+        coordinator.flush()
+        XCTAssertEqual(stored, "See [a][d].\n[d]: ")
+        XCTAssertEqual(screen, "See [a][d].\n[d]: ")
+        XCTAssertEqual(undo.undoActionName, "Remove Link")
+        assertShownAsOpened()
+    }
+
+    private func backspace() {
+        step {
+            let range = NSRange(location: textView.selectedRange.location - 1, length: 1)
+            if coordinator.textView(textView, shouldChangeTextIn: range, replacementText: "") { textView.deleteBackward() }
+        }
+    }
+
+    private func calloutHasLabel() -> Bool? {
+        attribute(.noteCalloutLabel, at: "\u{FFFC}") as? Bool
+    }
+
+    func testACalloutsTitleTakesTheNameAway() throws {
+        try makeEditor("")
+        type("> [!tip]")
+        XCTAssertEqual(calloutHasLabel(), true, "no title yet: the kind's name")
+        type(" Plan")
+        XCTAssertEqual(calloutHasLabel(), false, "a title of its own")
+        XCTAssertEqual(NoteMarkdown.attributed(from: "> [!tip] Plan").attribute(.noteCalloutLabel, at: 0, effectiveRange: nil) as? Bool, false)
+        // Deleted again: the name is back; Undo of the typing too.
+        for _ in 0..<4 { backspace() }
+        XCTAssertEqual(calloutHasLabel(), true)
+        undoStep()
+        XCTAssertEqual(calloutHasLabel(), false)
+        coordinator.flush()
+        XCTAssertTrue(stored.hasPrefix("> [!tip] P"), stored)
+        // Insert › Callout, then a title typed on its first line.
+        try makeEditor("Text")
+        textView.selectedRange = NSRange(location: 4, length: 0)
+        step { controller.perform(.insertCallout("warning")) }
+        XCTAssertEqual(calloutHasLabel(), true)
+        let icon = (screen as NSString).range(of: "\u{FFFC}").location
+        textView.selectedRange = NSRange(location: icon + 1, length: 0)
+        coordinator.selectionChanged()
+        type("Careful")
+        XCTAssertEqual(calloutHasLabel(), false)
+        coordinator.flush()
+        XCTAssertTrue(stored.contains("> [!warning]Careful") || stored.contains("> [!warning] Careful"), stored)
+    }
 }

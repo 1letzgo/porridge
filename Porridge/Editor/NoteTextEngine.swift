@@ -68,6 +68,11 @@ final class NoteTextCoordinator: NSObject {
     var typingOverride: (location: Int, attributes: [NSAttributedString.Key: Any])?
     /// iOS: the text was being edited when the last touch began (a tap on a link then puts the cursor, not opens it).
     var touchBeganWhileEditing = false
+    /// The note's reference definitions as last shown (`shownReferenceDefinitions`): a definition typed, changed or
+    /// taken away sets its references again (`refreshReferences`). Nil until read.
+    var shownDefinitions: [String: String]?
+    /// The last key touched a line with "]:" or typed "]" or ":": the definitions may have changed.
+    var definitionsMayChange = false
 
     init(text: NoteTextBinding, controller: NoteEditorController) {
         self.text = text
@@ -87,6 +92,7 @@ final class NoteTextCoordinator: NSObject {
         isAdjusting = true
         storage.setAttributedString(NoteMarkdown.attributed(from: markdown))
         isAdjusting = false
+        shownDefinitions = markdown.contains("]:") ? shownReferenceDefinitions() : [:]
         // The note's own text as the editor writes it back (links carry their entries' current titles): until it
         // differs from this, nothing was edited and nothing is written. A text that is not the note's (typing
         // merged with ticks from outside) has none: it is written with the next flush.
@@ -496,6 +502,12 @@ final class NoteTextCoordinator: NSObject {
         typedMarkEnd = range.length == 0 && replacement.utf16.count == 1
             && ("*_~`=)>;]".contains(replacement) || (afterBackslash && "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~".contains(replacement)))
             ? range.location + 1 : nil
+        // A reference definition may be typed, changed or taken away (`refreshReferences` after the change).
+        if replacement.contains("]") || replacement.contains(":")
+            || string.substring(with: string.paragraphRange(for: NSRange(location: min(range.location, string.length),
+                                                                       length: min(range.length, string.length - min(range.location, string.length))))).contains("]:") {
+            definitionsMayChange = true
+        }
         // Only a key that a rule may take over is recorded as a step of the editor's own (most keys are typing,
         // which the text view records itself).
         let paragraph = paragraphRange(at: range.location)
@@ -646,6 +658,19 @@ final class NoteTextCoordinator: NSObject {
                         commit()
                         return false
                     }
+                    if rawKind == "math" {
+                        // Return on a `$$` block's closing `$$` leaves the block; inside it, lines stay its lines.
+                        guard NoteRichText.isMathFence(string.substring(with: content)), paragraph.location > 0,
+                              storage.attribute(.noteCodeKind, at: paragraph.location - 1, effectiveRange: nil) as? String == "math" else { return true }
+                        isAdjusting = true
+                        storage.replaceCharacters(in: range, with: NSAttributedString(string: "\n", attributes: textView.typingAttributes))
+                        isAdjusting = false
+                        restyle(paragraphRange(at: range.location + 1), kind: .paragraph, indent: 0)
+                        textView.selectedRange = NSRange(location: range.location + 1, length: 0)
+                        resetTypingAttributes()
+                        commit()
+                        return false
+                    }
                     guard rawKind == "indented" else { return true }
                     let space = NoteBlock.leadingSpace(string.substring(with: content))
                     isAdjusting = true
@@ -740,6 +765,7 @@ final class NoteTextCoordinator: NSObject {
         guard let textView, !isAdjusting else { return }
         if isReplayingUndo {
             // Undo and Redo bring back a text as it was: no shortcut, no numbers; it is written to the note.
+            refreshCalloutIcon(paragraphRange(at: textView.selectedRange.location))
             commit()
             return
         }
@@ -772,10 +798,15 @@ final class NoteTextCoordinator: NSObject {
             commit()
             return
         }
-        if formatTypedCallout() || formatTypedIndentedCode() {
+        if formatTypedCallout() || formatTypedIndentedCode() || formatTypedMathBlock() {
             typedMarkEnd = nil
         } else {
             formatTypedSpan()
+        }
+        refreshCalloutIcon(paragraphRange(at: textView.selectedRange.location))
+        if definitionsMayChange {
+            definitionsMayChange = false
+            refreshReferences()
         }
         renumberIfNeeded()
         recolor(paragraphRange(at: textView.selectedRange.location))
@@ -2107,6 +2138,175 @@ final class NoteTextCoordinator: NSObject {
         }
         textView.didRestyle()
         return true
+    }
+
+    /// The second `$` of a line `$$` that closes a math block (a line `$$`, lines of text, this line; no empty line
+    /// between, as opening the note reads it, `NoteMarkdown.mathBlockLines`): the block's lines are shown as its lines at
+    /// once (as typed, monospaced on the tint). One step of Undo of its own ("Insert Math Block"); the Markdown stays as
+    /// typed.
+    func formatTypedMathBlock() -> Bool {
+        guard let storage, let textView, textView.selectedRange.length == 0, !isComposing else { return false }
+        let location = textView.selectedRange.location
+        let paragraph = paragraphRange(at: location)
+        let content = contentRange(of: paragraph)
+        guard paragraph.location > 0, location == NSMaxRange(content), location > 0, string.character(at: location - 1) == 0x24,
+              kind(of: paragraph).0 == .paragraph, textStart(of: paragraph) == paragraph.location, continuation(of: paragraph) == nil,
+              NoteRichText.isMathFence(string.substring(with: content)) else { return false }
+        // Up to its opening `$$`: lines of text, none empty, no block or code.
+        var first = paragraph.location
+        var opening: Int?
+        var lines = 0
+        while first > 0 {
+            let above = paragraphRange(at: first - 1)
+            let text = string.substring(with: contentRange(of: above))
+            let aboveKind = kind(of: above).0
+            guard !text.trimmingCharacters(in: .whitespaces).isEmpty, !hasBlock(above), aboveKind != .code else { break }
+            first = above.location
+            lines += 1
+            if aboveKind == .paragraph, textStart(of: above) == above.location, continuation(of: above) == nil, NoteRichText.isMathFence(text) {
+                opening = first
+                break
+            }
+        }
+        guard let opening else { return false }
+        // Read as opening the note reads it, with the note up to this line (only for this key).
+        let prefix = NoteMarkdown.markdown(from: storage.attributedSubstring(from: NSRange(location: 0, length: NSMaxRange(content))))
+        let segments = NoteRichText.scan(prefix)
+        let math = NoteMarkdown.mathBlockLines(segments)
+        guard let last = segments.indices.last, math.contains(last), last - lines >= 0, math.contains(last - lines),
+              case .line(let fence, false) = segments[last - lines], NoteRichText.isMathFence(fence) else { return false }
+        let block = NoteMarkdown.markdown(from: storage.attributedSubstring(from: NSRange(location: opening, length: NSMaxRange(content) - opening)))
+        let piece = NSMutableAttributedString(attributedString: NoteMarkdown.attributed(from: block))
+        guard piece.string == block, piece.length > 0 else { return false }
+        // Every line of it a line of the block.
+        var allMath = true
+        (piece.string as NSString).enumerateSubstrings(in: NSRange(location: 0, length: piece.length), options: [.byParagraphs, .substringNotRequired]) { _, range, _, stop in
+            if range.length == 0 || piece.attribute(.noteCodeKind, at: range.location, effectiveRange: nil) as? String != "math" { allMath = false; stop.pointee = true }
+        }
+        guard allMath else { return false }
+        if paragraph.length > content.length {
+            piece.append(NSAttributedString(string: "\n", attributes: piece.attributes(at: piece.length - 1, effectiveRange: nil)))
+        }
+        separateTypedKey()
+        typingOverride = nil
+        let caret = opening + (block as NSString).length
+        replaceAsUndoStep(NSRange(location: opening, length: NSMaxRange(paragraph) - opening), with: piece,
+                          actionName: String(localized: "Insert Math Block")) {
+            textView.selectedRange = NSRange(location: caret, length: 0)
+            resetTypingAttributes()
+        }
+        textView.didRestyle()
+        #if !os(macOS)
+        updateCorrection()
+        #endif
+        return true
+    }
+
+    /// A callout's icon shows the kind's name only while the line has no title of its own (as opening the note shows
+    /// it): a title typed takes the name away, a title deleted brings it back. Looks only: the icon is never written.
+    func refreshCalloutIcon(_ paragraph: NSRange) {
+        guard let storage, let textView, paragraph.length > 0, paragraph.location < storage.length,
+              storage.attribute(.noteCallout, at: paragraph.location, effectiveRange: nil) != nil,
+              storage.attribute(.attachment, at: paragraph.location, effectiveRange: nil) != nil,
+              let kind = storage.attribute(.noteCalloutKind, at: paragraph.location, effectiveRange: nil) as? String else { return }
+        let titleIsEmpty = contentRange(of: paragraph).length <= 1
+        let hasLabel = storage.attribute(.noteCalloutLabel, at: paragraph.location, effectiveRange: nil) as? Bool ?? true
+        guard hasLabel != titleIsEmpty else { return }
+        let icon = NSMutableAttributedString(attributedString: NoteMarkdown.calloutIcon(kind: kind, label: titleIsEmpty))
+        var own = storage.attributes(at: paragraph.location, effectiveRange: nil)
+        own[.attachment] = nil
+        own[.noteCalloutLabel] = nil
+        icon.addAttributes(own, range: NSRange(location: 0, length: icon.length))
+        let selection = textView.selectedRange
+        let typing = textView.typingAttributes
+        isAdjusting = true
+        storage.replaceCharacters(in: NSRange(location: paragraph.location, length: 1), with: icon)
+        isAdjusting = false
+        textView.selectedRange = selection
+        textView.typingAttributes = typing
+        textView.didRestyle()
+    }
+
+    /// A line of text set again as opening the note shows it with `definitions` (its reference links), or nil when it
+    /// would not come back exactly. The content from the paragraph's text start to its end.
+    private func shownLine(_ paragraph: NSRange, definitions: [String: String]) -> NSAttributedString? {
+        guard let storage else { return nil }
+        let (kind, indent) = kind(of: paragraph)
+        let start = textStart(of: paragraph)
+        let end = NSMaxRange(contentRange(of: paragraph))
+        guard end > start, kind != .code, !hasBlock(paragraph) else { return nil }
+        let line = NoteMarkdown.inlineMarkdown(storage, range: NSRange(location: start, length: end - start), kind: kind)
+        let shown: NSAttributedString? = NoteInline.$referenceDefinitions.withValue(definitions) {
+            guard let pieces = NoteMarkdown.inlinePieces(line), NoteInline.markdown(pieces.map(\.run)) == line else { return nil }
+            return NoteMarkdown.inline(line, kind: kind)
+        }
+        guard let shown else { return nil }
+        let formatted = NSMutableAttributedString(attributedString: shown)
+        let whole = NSRange(location: 0, length: formatted.length)
+        formatted.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent), range: whole)
+        formatted.addAttributes(NoteMarkdown.paragraphLevel(storage.attributes(at: start, effectiveRange: nil)), range: whole)
+        NoteMarkdown.colorTags(in: formatted, range: whole, kind: kind)
+        return formatted
+    }
+
+    /// A reference definition (`[label]: url`) typed, changed or taken away: the note's references to it are links now (or
+    /// text again), as opening the note shows them. A label defined or taken away is one step of Undo of its own ("Add
+    /// Link", "Remove Link"; Undo brings back the lines as they were shown); a changed address only changes where the
+    /// links lead. The Markdown stays as typed.
+    func refreshReferences() {
+        guard let storage, let textView else { return }
+        let old = shownDefinitions ?? [:]
+        let new = shownReferenceDefinitions()
+        shownDefinitions = new
+        guard new != old else { return }
+        var changed = Set(new.keys).symmetricDifference(old.keys)
+        for (label, url) in new where old[label] != nil && old[label] != url { changed.insert(label) }
+        let labelsChanged = Set(new.keys) != Set(old.keys)
+        // The lines that may refer to a changed label (never the definitions' own lines).
+        var lines: [(NSRange, NSAttributedString)] = []
+        let text = string
+        text.enumerateSubstrings(in: NSRange(location: 0, length: text.length), options: [.byParagraphs, .substringNotRequired]) { _, range, _, _ in
+            guard range.length > 2 else { return }
+            // Its Markdown has a "[": shown as typed, or a link already (its brackets hidden).
+            var hasLink = false
+            storage.enumerateAttribute(.noteLink, in: range, options: []) { value, _, stop in
+                if value != nil { hasLink = true; stop.pointee = true }
+            }
+            guard hasLink || text.range(of: "[", options: [], range: range).location != NSNotFound else { return }
+            let paragraph = self.paragraphRange(at: range.location)
+            let start = self.textStart(of: paragraph)
+            let end = NSMaxRange(self.contentRange(of: paragraph))
+            guard end > start else { return }
+            // Its Markdown names a changed label (links keep theirs in their tail).
+            let lower = NoteMarkdown.inlineMarkdown(storage, range: NSRange(location: start, length: end - start), kind: self.kind(of: paragraph).0).lowercased()
+            guard changed.contains(where: { lower.contains($0) }), NoteInline.referenceDefinition(in: lower) == nil,
+                  let shown = self.shownLine(paragraph, definitions: new) else { return }
+            let current = storage.attributedSubstring(from: NSRange(location: start, length: end - start))
+            // A label defined or taken away changes what is shown; an address changed only where its links lead.
+            guard shown.string != current.string || !labelsChanged else { return }
+            lines.append((NSRange(location: start, length: end - start), shown))
+        }
+        guard !lines.isEmpty else { return }
+        let selection = textView.selectedRange
+        var delta = 0
+        for (range, shown) in lines where NSMaxRange(range) <= selection.location { delta += shown.length - range.length }
+        let apply = {
+            self.isAdjusting = true
+            storage.beginEditing()
+            for (range, shown) in lines.reversed() { storage.replaceCharacters(in: range, with: shown) }
+            storage.endEditing()
+            self.isAdjusting = false
+            textView.selectedRange = NSRange(location: min(max(0, selection.location + delta), storage.length), length: 0)
+            self.resetTypingAttributes()
+        }
+        if labelsChanged {
+            separateTypedKey()
+            let added = !Set(new.keys).subtracting(old.keys).isEmpty
+            withStructuralUndo(added ? String(localized: "Add Link") : String(localized: "Remove Link"), apply)
+        } else {
+            apply()
+        }
+        textView.didRestyle()
     }
 }
 
