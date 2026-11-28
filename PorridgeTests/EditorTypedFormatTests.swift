@@ -318,4 +318,38 @@ final class EditorTypedFormatTests: XCTestCase {
         coordinator.flush()
         XCTAssertFalse(controller.hasPlannedStore)
     }
+
+    // MARK: - A box typed after a list's mark
+
+    func testABoxTypedInAListItemMakesAChecklistItem() throws {
+        // Key by key, as a keyboard types it: "- " becomes a bullet first, then "[ ] " its box.
+        for (typed, markdown, checked) in [("- [ ] box", "- [ ] box", false), ("* [ ] box", "- [ ] box", false),
+                                          ("- [x] box", "- [x] box", true), ("1. [ ] box", "1. [ ] box", false),
+                                          ("3) [X] box", "3) [x] box", true)] {
+            try makeEditor("Intro\n")
+            typeAtEnd(typed)
+            coordinator.flush()
+            XCTAssertEqual(stored, "Intro\n" + markdown, typed)
+            XCTAssertEqual(attribute(.noteChecked, at: "\u{FFFC}") as? Bool, checked, typed)
+            XCTAssertTrue(screen.hasSuffix("\u{FFFC}box"), "\(typed): \(screen.debugDescription)")
+            assertShownAsOpened()
+        }
+        // One step of Undo: the item with its "[ ] " as typed; Redo the box again.
+        try makeEditor("")
+        type("- [ ] ")
+        XCTAssertEqual(undo.undoActionName, "Format")
+        undoStep()
+        XCTAssertEqual(stored, "- [ ] ")
+        XCTAssertNil(attribute(.noteChecked, at: "["), "a bullet with its text as typed")
+        redoStep()
+        XCTAssertEqual(stored, "- [ ] ")
+        XCTAssertNotNil(attribute(.noteChecked, at: "\u{FFFC}"))
+        type("milk")
+        coordinator.flush()
+        XCTAssertEqual(stored, "- [ ] milk")
+        // Not later in an item's text, nor an escaped bracket.
+        try makeEditor("")
+        type("- a [ ] b")
+        XCTAssertNil(attribute(.noteChecked, at: "a"))
+    }
 }

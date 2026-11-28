@@ -768,6 +768,10 @@ final class NoteTextCoordinator: NSObject {
                 return
             }
         }
+        if (kind == .bullet || kind == .numbered), typedChecklistBox(paragraph, kind: kind) {
+            commit()
+            return
+        }
         if formatTypedCallout() || formatTypedIndentedCode() {
             typedMarkEnd = nil
         } else {
@@ -778,6 +782,35 @@ final class NoteTextCoordinator: NSObject {
         updateLinkSearch()
         updateCursorLink()
         commit()
+    }
+
+    /// `[ ] ` or `[x] ` typed at the start of a list item's text (`- ` and `1. ` became an item as they were typed): the
+    /// item is a checklist item, ticked for `[x] `, a numbered one keeping its number (`1. [ ] `). One step of Undo
+    /// ("Format") that brings back the item with `[ ] ` as typed. The Markdown is as typed (`- [ ] `, `1. [ ] `; `* [ ] ` is
+    /// written `- [ ] ` as every checklist).
+    private func typedChecklistBox(_ paragraph: NSRange, kind: NoteBlock.Kind) -> Bool {
+        guard let storage, let textView, textView.selectedRange.length == 0, !isComposing else { return false }
+        let start = textStart(of: paragraph)
+        let cursor = textView.selectedRange.location
+        guard cursor == start + 4, cursor <= NSMaxRange(contentRange(of: paragraph)) else { return false }
+        let box = string.substring(with: NSRange(location: start, length: 4))
+        guard ["[ ] ", "[x] ", "[X] "].contains(box),
+              storage.attribute(.noteEscape, at: start, effectiveRange: nil) == nil,
+              storage.attribute(.noteLink, at: start, effectiveRange: nil) == nil else { return false }
+        let (_, indent) = self.kind(of: paragraph)
+        let mark = listMark(of: paragraph)
+        // A numbered item keeps its number and delimiter (`1. `, `3) `); a bullet's checklist is written `- [ ] `.
+        let marker: String? = kind == .numbered ? (mark.marker ?? ". ") : nil
+        separateTypedKey()
+        withStructuralUndo(String(localized: "Format")) {
+            isAdjusting = true
+            storage.deleteCharacters(in: NSRange(location: start, length: 4))
+            isAdjusting = false
+            textView.selectedRange = NSRange(location: start, length: 0)
+            restyle(paragraphRange(at: start), kind: .checklist(checked: box != "[ ] "), indent: indent,
+                    mark: (marker, kind == .numbered ? mark.start : nil, mark.widths))
+        }
+        return true
     }
 
     private func renumberIfNeeded() {
