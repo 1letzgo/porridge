@@ -86,7 +86,12 @@ struct PlaceTabBar: View {
     let layout: TabBarLayout
     let selection: Place
     var badges: [Place: Int] = [:]
+    /// What the round button does here (`TabBarAction.for`): "+", or record on a note being edited.
+    var action: TabBarAction = .add
+    /// The open note's dictation, for the pulse while it records.
+    var recording: TabBarRecordSlot?
     var onSelect: (Place) -> Void
+    /// A tap on the round button, whatever its action.
     var onAdd: () -> Void
     var onAddLongPress: () -> Void
 
@@ -106,7 +111,10 @@ struct PlaceTabBar: View {
             .accessibilityAddTraits(.isTabBar)
             .accessibilityIdentifier("PlaceTabBar")
 
-            TabBarAddButton(diameter: layout.diameter, onTap: onAdd, onLongPress: onAddLongPress)
+            TabBarAddButton(
+                diameter: layout.diameter, action: action, recording: recording,
+                onTap: onAdd, onLongPress: onAddLongPress
+            )
                 .frame(width: layout.diameter, height: layout.diameter)
         }
         .frame(width: layout.groupWidth, height: TabBarLayout.height)

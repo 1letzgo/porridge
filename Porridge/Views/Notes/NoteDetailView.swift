@@ -33,6 +33,10 @@ struct NoteDetailView: View {
     @Environment(\.openURL) private var openURL
     /// iPad of regular width: the system's navigation bar instead of the app's own (`ChromeBar`).
     @Environment(\.usesSystemBars) private var usesSystemBars
+    /// The phone's tab bar: its round button records into this note while the page is in front (`TabBarAction`).
+    @Environment(\.tabBarRecordSlot) private var tabBarRecord
+    /// This page's own mark for its offer to the tab bar (a page of the same note can be made twice while it is pushed).
+    @State private var recordPage = UUID()
     @State private var dictation = InlineDictation()
     @State private var didStartRecording = false
     @State private var showExport = false
@@ -187,15 +191,20 @@ struct NoteDetailView: View {
         })
         .overlay(alignment: .bottomTrailing) {
             // Dictation starts from the mic in the editor bar; while it runs (the keyboard is away) this button stops it.
+            // On the phone the tab bar's round button is the record button (`TabBarAction`): only the time stands
+            // here, above it.
             if tab == .note, canDictate, dictation.phase != .idle {
-                DictationButton(dictation: dictation) {
+                DictationButton(dictation: dictation, showsButton: tabBarRecord == nil) {
                     Task { await toggleDictation() }
                 }
                 .padding(.trailing, 20)
-                .padding(.bottom, editor.isEditing || focused ? 66 : 16)
+                .padding(.bottom, tabBarRecord != nil ? 8 : editor.isEditing || focused ? 66 : 16)
                 .animation(.snappy, value: editor.isEditing || focused)
             }
         }
+        .onAppear { offerRecording() }
+        .onChange(of: takesDictation) { offerRecording() }
+        .onDisappear { tabBarRecord?.withdraw(recordPage) }
         .onAppear {
             editor.attachImage = { [note, context, processing] url in
                 NoteImageAttaching.attach(url, to: note, context: context, processing: processing)
@@ -1161,6 +1170,20 @@ struct NoteDetailView: View {
     /// The mic of the editor bar: a note that can be written to and has no job running.
     private var canDictate: Bool { processing.stages[note.id] == nil && !isLocked }
 
+    /// The note is being edited as far as the tab bar's round button goes: its Note tab is shown and takes dictation
+    /// (the same as the editor bar's mic and the floating stop button), with or without the keyboard.
+    private var takesDictation: Bool { tab == .note && canDictate }
+
+    /// Offers this note's dictation to the tab bar's round button, or takes the offer back.
+    private func offerRecording() {
+        guard let tabBarRecord else { return }
+        if takesDictation {
+            tabBarRecord.offer(recordPage, dictation: dictation) { Task { await toggleDictation() } }
+        } else {
+            tabBarRecord.withdraw(recordPage)
+        }
+    }
+
     private func toggleDictation() async {
         switch dictation.phase {
         case .idle:
@@ -1250,9 +1273,11 @@ struct NoteDetailView: View {
     private var shareText: String { note.exportText }
 }
 
-/// Floating mic button: tap to dictate, tap again to stop. Shows the level and time while recording.
+/// Floating mic button: tap to dictate, tap again to stop. Shows the level and time while recording. Without the button
+/// (the phone, where the tab bar's round button stops it) only the time.
 private struct DictationButton: View {
     let dictation: InlineDictation
+    var showsButton = true
     let action: () -> Void
 
     var body: some View {
@@ -1268,24 +1293,26 @@ private struct DictationButton: View {
                     .shadow(color: Color.brandNavy.opacity(0.12), radius: 8, y: 3)
                     .transition(Motion.slide(.move(edge: .trailing).combined(with: .opacity)))
             }
-            ZStack {
-                if dictation.phase == .recording {
-                    Circle()
-                        .fill(Color.red.opacity(0.25))
-                        .frame(width: 64, height: 64)
-                        .scaleEffect(Motion.isReduced ? 1 : 1 + CGFloat(dictation.recorder.levels.max() ?? 0) * 0.6)
-                        .animation(.linear(duration: 0.1), value: dictation.recorder.levels.max() ?? 0)
+            if showsButton {
+                ZStack {
+                    if dictation.phase == .recording {
+                        Circle()
+                            .fill(Color.red.opacity(0.25))
+                            .frame(width: 64, height: 64)
+                            .scaleEffect(Motion.isReduced ? 1 : 1 + CGFloat(dictation.recorder.levels.max() ?? 0) * 0.6)
+                            .animation(.linear(duration: 0.1), value: dictation.recorder.levels.max() ?? 0)
+                    }
+                    FloatingActionButton(
+                        systemImage: icon, label: label,
+                        fill: dictation.phase == .recording ? Color.red : .brandSky,
+                        action: action
+                    )
+                    if dictation.phase == .polishing {
+                        ProgressView().tint(Color.brandNavy)
+                    }
                 }
-                FloatingActionButton(
-                    systemImage: icon, label: label,
-                    fill: dictation.phase == .recording ? Color.red : .brandSky,
-                    action: action
-                )
-                if dictation.phase == .polishing {
-                    ProgressView().tint(Color.brandNavy)
-                }
+                .disabled(dictation.phase == .polishing)
             }
-            .disabled(dictation.phase == .polishing)
         }
         .animation(.snappy, value: dictation.phase)
     }

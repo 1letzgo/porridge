@@ -192,7 +192,12 @@ extension XCUIApplication {
     func create(_ option: String) {
         // An alert that is still going away has a "Create" of its own.
         _ = alerts.firstMatch.waitForNonExistence(timeout: 5)
-        // "+" is right of the tab bar on every tab (it hides only while choosing several).
+        // "+" is right of the tab bar on every tab (it hides only while choosing several); on an open note it is
+        // Record (`PlaceRecord`), so the list is first.
+        if buttons["PlaceRecord"].exists, buttons["Back"].firstMatch.exists {
+            buttons["Back"].firstMatch.tap()
+            _ = buttons["PlaceRecord"].waitForNonExistence(timeout: 5)
+        }
         var plus = addButton
         if !(plus.waitForExistence(timeout: 5) && plus.isHittable) {
             openTab("Today")
@@ -245,7 +250,7 @@ extension XCUIApplication {
 
     func goBack() {
         buttons["Back"].firstMatch.tap()
-        // "+" of the tab bar shows on an entry's page too: the list is back once the entry's title is gone.
+        // The list is back once the entry's title is gone and the round button is "+" again (on the entry it is Record).
         _ = titleField.waitForNonExistence(timeout: 10)
         XCTAssertTrue(addButton.waitForExistence(timeout: 10), "list missing after going back")
     }

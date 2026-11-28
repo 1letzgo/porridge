@@ -123,6 +123,8 @@ struct NotesView: View {
     @State private var screenWidth: CGFloat = 390
     @State private var bottomSafeArea: CGFloat = 34
     @State private var keyboardShown = false
+    /// The open note's dictation, offered to the tab bar's round button while its page is in front (`TabBarAction`).
+    @State private var recordSlot = TabBarRecordSlot()
 
     /// The note that is open, a new one not saved yet included.
     private var selectedNote: Note? {
@@ -282,6 +284,8 @@ struct NotesView: View {
         let selected = place.tab
         // Today and the Inbox count what waits there; To-dos has no badge (owner).
         let badges: [Place: Int] = [.today: Places.todayCount(notes), .inbox: inboxCount]
+        // "+", or record on a note being edited (owner, 2026-11-28).
+        let action = TabBarAction.for(recordSlot.situation)
         return TabView(selection: Binding(get: { place.tab }, set: { chooseTab($0) })) {
             ForEach(Place.tabs, id: \.self) { shown in
                 // The app's own bowl is an image, not an SF Symbol (`Places.bowlsSymbol`).
@@ -301,6 +305,8 @@ struct NotesView: View {
         // Each page of the stacks keeps it free (`keepsTabBarRoom`): a padding of the whole stack does not reach
         // the pages of a `NavigationStack`.
         .environment(\.tabBarRoom, room)
+        // An open note offers its dictation to the round button (and leaves out its own floating stop button).
+        .environment(\.tabBarRecordSlot, recordSlot)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
         // The home indicator's room (the pages' own room for the bar is added inside the tabs, so it is not in here);
         // a keyboard's height is not taken.
@@ -312,8 +318,9 @@ struct NotesView: View {
             if showsBar {
                 PlaceTabBar(
                     layout: layout, selection: selected, badges: badges,
+                    action: action, recording: recordSlot,
                     onSelect: { chooseTab($0) },
-                    onAdd: { tapAdd() },
+                    onAdd: { tapTabBarButton() },
                     onAddLongPress: { longPressAdd() }
                 )
                 .padding(.bottom, TabBarLayout.bottomGap)
@@ -1554,6 +1561,21 @@ struct NotesView: View {
             return
         }
         openAdd()
+    }
+
+    /// The round button right of the tab bar: what it does here (`TabBarAction`). "+" opens the Add sheet; on a note
+    /// being edited it starts or stops that note's dictation, the same as the editor bar's mic. The tap that ends a
+    /// long press on "+" does nothing, also when the new note it made already records.
+    private func tapTabBarButton() {
+        if plusLongPressed {
+            plusLongPressed = false
+            return
+        }
+        switch TabBarAction.for(recordSlot.situation) {
+        case .add: openAdd()
+        case .record, .stopRecording: recordSlot.perform()
+        case .polishing: break
+        }
     }
 
     private func longPressAdd() {
