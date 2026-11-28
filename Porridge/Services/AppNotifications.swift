@@ -46,17 +46,27 @@ enum AppNotifications {
             return []
         }
 
-        func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        /// With the completion handler, called on the main thread: the `async` form of this method finished, and so
+        /// called UIKit's handler, on a thread of the cooperative pool, and UIKit stopped the app at that (an assertion
+        /// in `_updateSnapshotAndStateRestorationWithAction`): "Mark as Done" from a to-do's notification ended the
+        /// app in the background (found running in the simulator, 2026-11-28).
+        nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                                withCompletionHandler completionHandler: @escaping @Sendable () -> Void) {
             let action = response.actionIdentifier
             let id = response.notification.request.identifier
-            if id.hasPrefix(TodoReminders.prefix) {
-                await TodoReminderScheduler.shared.handle(action: action, identifier: id)
-                return
+            nonisolated(unsafe) let info = response.notification.request.content.userInfo
+            Task { @MainActor in
+                if id.hasPrefix(TodoReminders.prefix) {
+                    await TodoReminderScheduler.shared.handle(action: action, identifier: id)
+                } else {
+                    #if os(iOS)
+                    MeetingNotifications.handle(action: action, userInfo: info)
+                    #else
+                    _ = info
+                    #endif
+                }
+                completionHandler()
             }
-            #if os(iOS)
-            let info = response.notification.request.content.userInfo
-            await MainActor.run { MeetingNotifications.handle(action: action, userInfo: info) }
-            #endif
         }
     }
 }
