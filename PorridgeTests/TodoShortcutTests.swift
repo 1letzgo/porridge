@@ -103,6 +103,35 @@ final class TodoShortcutTests: XCTestCase {
         XCTAssertEqual(odd.todoDue, "2026-12-01")
     }
 
+    func testABowlChosenTakesTheTodo() throws {
+        let context = try TestStore.context()
+        let garden = NoteFolder(name: "Garden")
+        let archived = NoteFolder(name: "Old")
+        archived.archivedAt = Date()
+        let shared = NoteFolder(name: "Shared")
+        let alpha = NoteFolder(name: "alpha 10")
+        let alpha2 = NoteFolder(name: "alpha 9")
+        for folder in [garden, archived, shared, alpha, alpha2] { context.insert(folder) }
+        // Only active bowls that may be changed here, by name as the Finder sorts names.
+        let choosable = TodoShortcut.bowls([garden, archived, shared, alpha, alpha2], isReadOnly: { $0 == shared.id })
+        XCTAssertEqual(choosable.map(\.name), ["alpha 9", "alpha 10", "Garden"])
+        let found = try XCTUnwrap(plan(.init(title: "Water the plants tomorrow", bowlID: garden.id)))
+        XCTAssertEqual(found.bowlID, garden.id)
+        let note = Todos.add(found, in: context, now: at("2026-11-28 10:00"))
+        XCTAssertEqual(note.projectIDs, [garden.id.uuidString])
+        XCTAssertEqual(note.filedAt, at("2026-11-28 10:00"))
+        XCTAssertFalse(Inbox.notes([note]).contains { $0.id == note.id }, "not in the Inbox")
+        XCTAssertEqual(TodoShortcut.confirmation(found, bowl: "Garden", now: at("2026-11-28 10:00"), calendar: calendar, locale: locale),
+                       "Added “Water the plants” to Garden, due Tomorrow.")
+        let plain = try XCTUnwrap(plan(.init(title: "Rake", bowlID: garden.id)))
+        XCTAssertEqual(TodoShortcut.confirmation(plain, bowl: "Garden"), "Added “Rake” to Garden.")
+        let timed = try XCTUnwrap(plan(.init(title: "Mow", due: at("2026-11-29 15:00"), bowlID: garden.id)))
+        XCTAssertEqual(spaced(TodoShortcut.confirmation(timed, bowl: "Garden", now: at("2026-11-28 10:00"), calendar: calendar, locale: locale)),
+                       "Added “Mow” to Garden, due Tomorrow at 3:00 PM.")
+        // Without a bowl: the Inbox, as before.
+        XCTAssertNil(try XCTUnwrap(plan(.init(title: "Call"))).bowlID)
+    }
+
     func testPriorityOptions() {
         XCTAssertEqual(TodoPriorityOption.allCases.map(\.priority), [.high, .medium, .low])
         XCTAssertEqual(PorridgeShortcuts.appShortcuts.count, 10, "the system's most")

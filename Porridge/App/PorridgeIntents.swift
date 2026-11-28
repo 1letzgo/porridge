@@ -53,11 +53,13 @@ enum TodoPriorityOption: String, AppEnum {
 enum TodoShortcutError: Error, CustomLocalizedStringResourceConvertible {
     case storeUnavailable
     case todoNotFound
+    case bowlNotFound
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .storeUnavailable: "Porridge could not open your notes. Open Porridge once and try again."
         case .todoNotFound: "This to-do is no longer open."
+        case .bowlNotFound: "This bowl is no longer available. Choose another one or leave Bowl empty for the inbox."
         }
     }
 }
@@ -68,7 +70,7 @@ enum TodoShortcutError: Error, CustomLocalizedStringResourceConvertible {
 struct AddTodoIntent: AppIntent {
     static let title: LocalizedStringResource = "Add To-do"
     static let description = IntentDescription(
-        "Adds a to-do to the Porridge inbox without opening the app. Without a due date, a day in the title (“Call Mom tomorrow 3pm”) becomes its due date and reminder."
+        "Adds a to-do to the Porridge inbox or a bowl without opening the app. Without a due date, a day in the title (“Call Mom tomorrow 3pm”) becomes its due date and reminder."
     )
     static let openAppWhenRun = false
 
@@ -87,8 +89,12 @@ struct AddTodoIntent: AppIntent {
     @Parameter(title: "Subtasks", description: "Each item becomes a subtask.")
     var subtasks: [String]?
 
+    @Parameter(title: "Bowl", description: "The bowl it goes into. Empty: the inbox.")
+    var bowl: BowlEntity?
+
     static var parameterSummary: some ParameterSummary {
         Summary("Add \(\.$title) to Porridge") {
+            \.$bowl
             \.$dueDate
             \.$priority
             \.$notes
@@ -98,14 +104,66 @@ struct AddTodoIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        // The bowl as it is now: still there, active and not seen only.
+        var folder: NoteFolder?
+        if let bowl {
+            guard let found = BowlEntityQuery.bowls().first(where: { $0.id == bowl.id }) else { throw TodoShortcutError.bowlNotFound }
+            folder = found
+        }
         let request = TodoShortcut.Request(
-            title: title, due: dueDate, priority: priority?.priority, notes: notes, subtasks: subtasks ?? []
+            title: title, due: dueDate, priority: priority?.priority, notes: notes, subtasks: subtasks ?? [], bowlID: folder?.id
         )
         guard let plan = TodoShortcut.plan(request) else { return .result(value: "", dialog: "Nothing to add.") }
         guard let context = TodoShortcut.context else { throw TodoShortcutError.storeUnavailable }
         let note = Todos.add(plan, in: context)
         await TodoShortcut.didChange(context, reminder: plan.remind != nil)
-        return .result(value: note.displayTitle, dialog: IntentDialog(stringLiteral: TodoShortcut.confirmation(plan)))
+        return .result(value: note.displayTitle, dialog: IntentDialog(stringLiteral: TodoShortcut.confirmation(plan, bowl: folder?.name)))
+    }
+}
+
+/// A bowl a to-do can go into, for "Add To-do" (`AddTodoIntent`): chosen from a list or by its name.
+struct BowlEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Bowl"
+    static let defaultQuery = BowlEntityQuery()
+
+    let id: UUID
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(name)")
+    }
+
+    init(_ folder: NoteFolder) {
+        id = folder.id
+        name = folder.name
+    }
+}
+
+/// The active bowls that may be changed here (`TodoShortcut.bowls`: not archived, not shared to view only), by name.
+struct BowlEntityQuery: EntityStringQuery {
+    @MainActor
+    func entities(for identifiers: [UUID]) async throws -> [BowlEntity] {
+        let wanted = Set(identifiers)
+        return Self.bowls().filter { wanted.contains($0.id) }.map(BowlEntity.init)
+    }
+
+    @MainActor
+    func entities(matching string: String) async throws -> [BowlEntity] {
+        let words = string.split(whereSeparator: \.isWhitespace)
+        return Self.bowls().filter { bowl in
+            words.allSatisfy { bowl.name.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }.map(BowlEntity.init)
+    }
+
+    @MainActor
+    func suggestedEntities() async throws -> [BowlEntity] {
+        Self.bowls().map(BowlEntity.init)
+    }
+
+    @MainActor
+    static func bowls() -> [NoteFolder] {
+        guard let context = TodoShortcut.context else { return [] }
+        return TodoShortcut.bowls((try? context.fetch(FetchDescriptor<NoteFolder>())) ?? [])
     }
 }
 

@@ -13,7 +13,7 @@ import UIKit
 /// - Priority: High, Medium or Low (`@priority`).
 /// - Notes: the to-do's text; its list lines ("- ", "* ", "• ", "1. ", "☐ ", "- [ ] " …) become subtasks.
 /// - Subtasks: a list of text, each item one subtask after the notes.
-/// It goes into the Inbox (no bowl: the intents have no bowl entity to choose one).
+/// - Bowl: optional, one of the active bowls that may be changed here (`BowlEntity`); without one the Inbox.
 enum TodoShortcut {
     struct Request {
         var title: String
@@ -21,6 +21,8 @@ enum TodoShortcut {
         var priority: TodoPriority?
         var notes: String?
         var subtasks: [String] = []
+        /// The bowl to put it in; nil: the Inbox.
+        var bowlID: UUID?
     }
 
     /// The to-do to add.
@@ -33,6 +35,8 @@ enum TodoShortcut {
         var priority: TodoPriority?
         /// The text: notes and subtasks as checklist lines.
         var text: String
+        /// The bowl it goes into; nil: the Inbox.
+        var bowlID: UUID?
     }
 
     /// nil when the title is empty.
@@ -40,7 +44,7 @@ enum TodoShortcut {
         let typed = request.title.components(separatedBy: .newlines).joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return nil }
-        var plan = Plan(title: typed, priority: request.priority, text: text(notes: request.notes, subtasks: request.subtasks))
+        var plan = Plan(title: typed, priority: request.priority, text: text(notes: request.notes, subtasks: request.subtasks), bowlID: request.bowlID)
         if let due = request.due {
             plan.dueDay = Todos.dueKey(due, calendar: calendar)
             let time = calendar.dateComponents([.hour, .minute], from: due)
@@ -104,15 +108,30 @@ enum TodoShortcut {
         return String(line[range.upperBound...])
     }
 
-    /// What Siri says once it is added: "Added “Call Mom”, due Tomorrow at 3:00 PM."
-    static func confirmation(_ plan: Plan, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> String {
-        guard let day = plan.dueDay else { return String(localized: "Added “\(plan.title)” to your inbox.") }
+    /// What Siri says once it is added: "Added “Call Mom”, due Tomorrow at 3:00 PM."; with a bowl "Added “Call Mom” to
+    /// Family, due Tomorrow at 3:00 PM."
+    static func confirmation(_ plan: Plan, bowl: String? = nil, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> String {
+        guard let day = plan.dueDay else {
+            if let bowl { return String(localized: "Added “\(plan.title)” to \(bowl).") }
+            return String(localized: "Added “\(plan.title)” to your inbox.")
+        }
         let label = Todos.dueLabel(day, now: now, calendar: calendar, locale: locale)
         if let reminder = TodoReminder(plan.remind) {
             let time = reminder.timeText(calendar: calendar, locale: locale)
+            if let bowl { return String(localized: "Added “\(plan.title)” to \(bowl), due \(label) at \(time).") }
             return String(localized: "Added “\(plan.title)”, due \(label) at \(time).")
         }
+        if let bowl { return String(localized: "Added “\(plan.title)” to \(bowl), due \(label).") }
         return String(localized: "Added “\(plan.title)”, due \(label).")
+    }
+
+    /// The bowls a shortcut may put a to-do into: active (not archived) and not shared to view only, by name as the
+    /// Finder sorts names.
+    @MainActor
+    static func bowls(_ folders: [NoteFolder], isReadOnly: ((UUID) -> Bool)? = nil) -> [NoteFolder] {
+        let readOnly = isReadOnly ?? { BowlSharing.shared.isReadOnly($0) }
+        return folders.filter { !$0.isArchived && !$0.name.trimmingCharacters(in: .whitespaces).isEmpty && !readOnly($0.id) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     // MARK: The store the shortcuts write to
@@ -146,8 +165,8 @@ enum TodoShortcut {
 
 @MainActor
 extension Todos {
-    /// A new open to-do in the Inbox, as "Add To-do" plans it (`TodoShortcut`): title, text, due day, reminder and
-    /// priority, the way the app's own menus store them.
+    /// A new open to-do in the Inbox or the bowl chosen, as "Add To-do" plans it (`TodoShortcut`): title, text, due day,
+    /// reminder and priority, the way the app's own menus store them.
     @discardableResult
     static func add(_ plan: TodoShortcut.Plan, in context: ModelContext, now: Date = Date()) -> Note {
         let note = Note()
@@ -160,6 +179,11 @@ extension Todos {
         // The reminder is on the due day (`TodoReminders`); without a day none.
         if let reminder = TodoReminder(plan.remind), reminder.day == plan.dueDay { note.setMark(.remind, reminder.raw) }
         note.todoPriority = plan.priority
+        if let bowl = plan.bowlID {
+            // Filed into the bowl, as an entry put into one in the app.
+            note.projectIDs = [bowl.uuidString]
+            note.filedAt = now
+        }
         note.createdAt = now
         note.updatedAt = now
         context.insert(note)
