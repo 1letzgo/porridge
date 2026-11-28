@@ -166,13 +166,15 @@ final class TodoShortcutTests: XCTestCase {
         let note = Note()
         note.title = "Backup"
         note.todoState = .done
-        let doneAt = Date().addingTimeInterval(-3_600)
-        note.todoDoneAt = doneAt
+        // A fixed moment with more than half a second: stored is its whole second, the fraction cut off.
+        let doneAt = at("2026-11-28 09:00").timeIntervalSince1970 + 0.75
+        note.todoDoneAt = Date(timeIntervalSince1970: doneAt)
         context.insert(note)
         Todos.setRepeat(TodoRepeat(unit: .week, interval: 1), note, in: context)
         XCTAssertFalse(note.isDone)
-        XCTAssertEqual(note.todoDoneLog.map(\.timeIntervalSince1970).map { $0.rounded() }, [doneAt.timeIntervalSince1970.rounded()],
-                       "it stays in the Logbook as a round")
+        XCTAssertEqual(note.todoDoneLog.map(\.timeIntervalSince1970), [doneAt.rounded(.down)], "it stays in the Logbook as a round")
+        XCTAssertEqual(TodoDoneLog.text(Date(timeIntervalSince1970: 1_764_338_592.999)), "2025-11-28T14:03:12Z", "cut off, never rounded up")
+        XCTAssertEqual(TodoDoneLog.wholeSecond(Date(timeIntervalSince1970: -0.5)).timeIntervalSince1970, -1)
     }
 
     func testTheLogbookListsRoundsOnTheirDays() {

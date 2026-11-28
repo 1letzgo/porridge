@@ -23,9 +23,15 @@ enum TodoDoneLog {
         return all.suffix(limit).joined(separator: ",")
     }
 
-    /// One moment as stored.
+    /// One moment as stored: its whole second, the fraction cut off (never rounded up), so a moment and the one read
+    /// back are in the same second.
     static func text(_ date: Date) -> String {
-        moment.string(from: date)
+        moment.string(from: wholeSecond(date))
+    }
+
+    /// `date` with the fraction of its second cut off (towards the past, also before 1970).
+    static func wholeSecond(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
     }
 
     private static func date(_ text: String, calendar: Calendar) -> Date? {
