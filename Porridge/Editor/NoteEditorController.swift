@@ -59,6 +59,42 @@ final class NoteEditorController {
         return wantsSave
     }
 
+    // MARK: Storing typed text
+
+    /// Stores the note's store (the screen sets it: SwiftData's `save()`). Typing reaches the note 0.4 s after the last
+    /// key (`NoteTextCoordinator.commit`); SwiftData's own saving may wait much longer, so an app ended seconds after
+    /// typing lost it (owner check of 2026-11-28: "J1 C" came back as "J1" without its text). Typed text is stored at
+    /// the latest `storeDelay` after it reached the note: at most one save per `storeDelay` while typing goes on,
+    /// never one per key.
+    @ObservationIgnored var store: (() -> Void)?
+
+    /// How long typed text may wait for its save at most (after reaching the note).
+    @ObservationIgnored var storeDelay: Duration = .milliseconds(1500)
+
+    @ObservationIgnored private var storeTask: Task<Void, Never>?
+
+    /// A save is planned (`scheduleStore`).
+    var hasPlannedStore: Bool { storeTask != nil }
+
+    /// The note changed by typing (its text or its title): it is stored within `storeDelay`, together with every change
+    /// that comes until then.
+    func scheduleStore() {
+        guard store != nil, storeTask == nil else { return }
+        storeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: self?.storeDelay ?? .milliseconds(1500))
+            guard let self, !Task.isCancelled else { return }
+            self.storeTask = nil
+            self.store?()
+        }
+    }
+
+    /// Stores at once (the app resigns active, goes to the background or ends).
+    func storeNow() {
+        storeTask?.cancel()
+        storeTask = nil
+        store?()
+    }
+
     /// The note's title, for `{{title}}` in a template inserted into it.
     @ObservationIgnored var noteTitle: (() -> String)?
 

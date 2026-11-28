@@ -112,11 +112,15 @@ final class NoteTextCoordinator: NSObject {
         #if os(macOS)
         let names = [NSApplication.willTerminateNotification, NSApplication.willResignActiveNotification]
         #else
-        let names = [UIApplication.willResignActiveNotification, UIApplication.willTerminateNotification]
+        let names = [UIApplication.willResignActiveNotification, UIApplication.didEnterBackgroundNotification, UIApplication.willTerminateNotification]
         #endif
         for name in names {
             appObservers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { if self?.hasPendingCommit == true { self?.flush() } }
+                MainActor.assumeIsolated {
+                    // What was typed reaches the note and is stored now: the app may be ended in the background.
+                    if self?.hasPendingCommit == true { self?.flush() }
+                    self?.controller.storeNow()
+                }
             })
         }
         observeImages()
@@ -160,7 +164,10 @@ final class NoteTextCoordinator: NSObject {
         guard markdown != unchangedMarkdown else { return }
         unchangedMarkdown = nil
         lastWritten = markdown
-        if text.wrappedValue != markdown { text.wrappedValue = markdown }
+        guard text.wrappedValue != markdown else { return }
+        text.wrappedValue = markdown
+        // Stored within `storeDelay` (SwiftData's own saving may wait far longer).
+        controller.scheduleStore()
     }
 
     /// The text as loaded, in the editor's own form; nil once it was edited (see `load`).

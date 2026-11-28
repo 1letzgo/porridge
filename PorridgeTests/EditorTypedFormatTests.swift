@@ -288,4 +288,34 @@ final class EditorTypedFormatTests: XCTestCase {
         XCTAssertTrue(coordinator.hasPendingCommit)
         XCTAssertFalse(controller.takeSaveRequest())
     }
+
+    // MARK: - Typed text is stored soon
+
+    func testTypedTextIsStoredSoonAndOnResigningActive() throws {
+        try makeEditor("Start")
+        var saves = 0
+        controller.store = { saves += 1 }
+        controller.storeDelay = .milliseconds(300)
+        typeAtEnd(" one")
+        XCTAssertEqual(saves, 0, "no save per key")
+        coordinator.flush()
+        XCTAssertEqual(stored, "Start one")
+        XCTAssertTrue(controller.hasPlannedStore)
+        // More typing within the delay: still one save.
+        type(" two")
+        coordinator.flush()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(saves, 1, "one save for both, within the delay")
+        XCTAssertFalse(controller.hasPlannedStore)
+        // The app resigns active: what is pending reaches the note and is stored at once.
+        type(" three")
+        XCTAssertTrue(coordinator.hasPendingCommit)
+        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        XCTAssertEqual(stored, "Start one two three")
+        XCTAssertEqual(saves, 2)
+        XCTAssertFalse(controller.hasPlannedStore)
+        // Nothing typed: nothing planned.
+        coordinator.flush()
+        XCTAssertFalse(controller.hasPlannedStore)
+    }
 }

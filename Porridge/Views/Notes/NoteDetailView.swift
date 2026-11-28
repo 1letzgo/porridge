@@ -220,6 +220,9 @@ struct NoteDetailView: View {
             }
             editor.hasAttachment = { [note] name in note.attachments.contains { $0.fileName == name } }
             editor.noteTitle = { [note] in note.title }
+            // Typed text and title are stored at the latest 1.5 s after they reached the note, and at once when the app
+            // resigns active (`NoteEditorController.scheduleStore`).
+            editor.store = { [note, context] in if note.modelContext != nil { try? context.save() } }
             // "[[" links another entry; a tap on a link opens it.
             // The entries as they are when "[[" is typed (not when the page opened: newer ones and new titles count).
             editor.linkCandidates = { [note, context] query in
@@ -281,12 +284,13 @@ struct NoteDetailView: View {
             // A box ticked in the editor, a subtask added: the to-do follows.
             Todos.follow(note, from: old)
             saveIfFilled()
-            // A box ticked in the editor is stored at once (typing waits for the system's own saving).
-            if editor.takeSaveRequest(), note.modelContext != nil { try? context.save() }
+            // A box ticked in the editor is stored at once, typing within 1.5 s.
+            if editor.takeSaveRequest(), note.modelContext != nil { try? context.save() } else { editor.scheduleStore() }
         }
         .onChange(of: note.title) {
             note.updatedAt = Date()
             saveIfFilled()
+            editor.scheduleStore()
         }
         .onChange(of: focused) { _, isFocused in
             if isFocused { titleAtFocus = note.title } else { confirmTitle() }

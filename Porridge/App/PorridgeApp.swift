@@ -112,6 +112,8 @@ struct PorridgeApp: App {
         .onChange(of: scenePhase) { _, phase in
             // A big model in memory gets an app in the background ended first.
             if phase == .background { Task { await ModelManager.shared.releaseLLM() } }
+            // Whatever was typed (a title, a note) is stored before the app may be ended in the background.
+            if phase != .active, container.mainContext.hasChanges { try? container.mainContext.save() }
             // "Back from Later" notifications planned before "Later" was taken away do not ring.
             if phase == .active { InboxSnooze.removePlannedNotifications() }
         }

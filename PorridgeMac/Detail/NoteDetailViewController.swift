@@ -243,6 +243,12 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         }
         editor.controller.hasAttachment = { name in note.attachments.contains { $0.fileName == name } }
         editor.controller.noteTitle = { note.title }
+        // Typed text and title are stored at the latest 1.5 s after they reached the note, and at once when the app
+        // resigns active or ends (`NoteEditorController.scheduleStore`).
+        editor.controller.store = { [weak self] in
+            guard let self, note.modelContext != nil else { return }
+            self.library.save()
+        }
         // "[[" links another entry; a click on a link opens it.
         editor.controller.linkCandidates = { [weak self] query in
             guard let self else { return [] }
@@ -901,7 +907,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         TodoBridge.follow(note, from: old)
         saveIfFilled()
         // A box ticked in the editor is stored at once (typing waits for the system's own saving).
-        if editor?.controller.takeSaveRequest() == true, note.modelContext != nil { library.save() }
+        if editor?.controller.takeSaveRequest() == true, note.modelContext != nil { library.save() } else { editor?.controller.scheduleStore() }
         taskBar.schedule(for: note)
     }
 
@@ -913,6 +919,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         note.updatedAt = Date()
         titleEdited = true
         saveIfFilled()
+        editor?.controller.scheduleStore()
     }
 
     func controlTextDidEndEditing(_ obj: Notification) {
