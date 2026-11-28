@@ -439,11 +439,40 @@ enum RichCopy {
     }
 
     private static func html(segments: [NoteSegment]) -> String {
-        // Setext headings (`Title` over `===`): the heading, its underline left out.
-        let blocks: [NoteBlock?] = segments.map { if case .line(let line, false) = $0 { NoteBlock.parse(line: line) } else { nil } }
-        var setext: [Int: Int] = [:]
-        for (index, underline) in NoteMarkdown.setextHeadings(segments, blocks: blocks, math: []) {
-            setext[index] = underline.contains("=") ? 1 : 2
+        var blocks: [NoteBlock?] = segments.map { if case .line(let line, false) = $0 { NoteBlock.parse(line: line) } else { nil } }
+        // Indented code blocks (as `<pre><code>`) and HTML blocks (as their source, never as HTML).
+        let raw = NoteMarkdown.rawBlockLines(segments, blocks: blocks, math: [])
+        for (index, _) in raw { if case .line(let line, _) = segments[index] { blocks[index] = NoteBlock(kind: .code, text: line) } }
+        // Setext headings (`Title` over `===`, lines of a paragraph): the heading, its underline left out.
+        var setext: [Int: (level: Int, lines: ClosedRange<Int>)] = [:]
+        var setextLines = Set<Int>()
+        for heading in NoteMarkdown.setextHeadings(segments, blocks: blocks, math: []) {
+            setext[heading.lines.lowerBound] = (heading.underline.contains("=") ? 1 : 2, heading.lines)
+            setextLines.formUnion(heading.lines)
+            setextLines.insert(heading.lines.upperBound + 1)
+        }
+        var rawLines: [String] = []
+        var rawKind: String?
+        func flushRaw() {
+            guard let kind = rawKind else { return }
+            if kind == "indented" {
+                // The code without its four columns; empty lines at its end left out.
+                var lines = rawLines.map { line -> String in
+                    var columns = 0
+                    var rest = Substring(line)
+                    while columns < 4, let first = rest.first, first == " " || first == "\t" {
+                        columns = first == "\t" ? 4 : columns + 1
+                        rest = rest.dropFirst()
+                    }
+                    return String(rest)
+                }
+                while lines.last?.trimmingCharacters(in: .whitespaces).isEmpty == true { lines.removeLast() }
+                body += "<pre><code>" + lines.map(escape).joined(separator: "\n") + "</code></pre>"
+            } else {
+                body += "<pre>" + rawLines.map(escape).joined(separator: "\n") + "</pre>"
+            }
+            rawLines = []
+            rawKind = nil
         }
         var body = ""
         // The open lists, outermost first: "ul", "ol" or "check".
@@ -467,7 +496,16 @@ enum RichCopy {
         }
 
         for (index, segment) in segments.enumerated() {
-            if index > 0, setext[index - 1] != nil { continue }
+            if let kind = raw[index] {
+                if rawKind != kind { flushRaw() }
+                closeLists(to: 0)
+                closeQuote()
+                rawKind = kind
+                if case .line(let line, _) = segment { rawLines.append(line) }
+                continue
+            }
+            flushRaw()
+            if setextLines.contains(index), setext[index] == nil { continue }
             switch segment {
             case .block(let block, _):
                 closeLists(to: 0)
@@ -502,10 +540,14 @@ enum RichCopy {
                     }
                     continue
                 }
-                if let level = setext[index] {
+                if let heading = setext[index] {
                     closeLists(to: 0)
                     closeQuote()
-                    body += "<h\(level)>" + inlineHTML(line) + "</h\(level)>"
+                    let text = heading.lines.compactMap { k -> String? in
+                        if case .line(let line, _) = segments[k] { return inlineHTML(line.trimmingCharacters(in: .whitespaces)) }
+                        return nil
+                    }.joined(separator: "\n")
+                    body += "<h\(heading.level)>" + text + "</h\(heading.level)>"
                     continue
                 }
                 // A reference link's definition is no text.
@@ -568,6 +610,7 @@ enum RichCopy {
                 }
             }
         }
+        flushRaw()
         closeLists(to: 0)
         closeQuote()
         if let lines = code { body += codeHTML(lines) }
@@ -594,7 +637,8 @@ enum RichCopy {
 
     /// One line's marks and links as HTML, read as the editor reads them (`NoteInline`): `**`/`__` strong, `*`/`_`
     /// em, `~~` s, `==` mark, code spans, `[text](url)`, `<url>` (without its angle brackets), bare addresses and links
-    /// to entries as links; escapes lose their backslash. The rest (footnotes, images) is text.
+    /// to entries as links; escapes lose their backslash; the HTML marks (`<u>`, `<sub>`, `<sup>`, `<kbd>`, `<b>` …) as
+    /// their tags. The rest (footnotes, images, other HTML) is text, escaped: no tag of the note reaches the pasteboard.
     static func inlineHTML(_ text: String) -> String {
         let ns = text as NSString
         var hidden = IndexSet()
@@ -608,7 +652,15 @@ enum RichCopy {
             case .strikethrough: tag = ("<s>", "</s>")
             case .highlight: tag = ("<mark>", "</mark>")
             case .code: tag = ("<code>", "</code>")
+            case .underline: tag = ("<u>", "</u>")
+            case .lowered: tag = ("<sub>", "</sub>")
+            case .raised: tag = ("<sup>", "</sup>")
+            case .keyboard: tag = ("<kbd>", "</kbd>")
             case .escape: tag = ("", "")
+            case .link where span.delimiter.hasPrefix("<"):
+                // `<a href>`: its address with entities read; only addresses that open as links.
+                let address = NoteInline.decodingEntities(span.destination ?? "")
+                tag = NoteLinks.openableURL(address) != nil ? ("<a href=\"" + escape(address) + "\">", "</a>") : ("", "")
             case .link: tag = ("<a href=\"" + escape(NoteInline.unescapeDestination(span.destination ?? "")) + "\">", "</a>")
             case .image:
                 // An image with a web address: a link to it with its text (never `<img>`, nothing is loaded).

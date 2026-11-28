@@ -263,6 +263,11 @@ extension NoteTextCoordinator {
         // title and the spaces around it.
         var value = NoteMarkdown.newLinkValue(url: url)
         if request.isEdit, let old = storage.attribute(.noteLink, at: request.range.location, effectiveRange: nil) as? String,
+           let mark = NoteMarkdown.linkMark(from: old), mark.html {
+            // `<a href="u">`: the tag as written, a new address in its `href`.
+            let tag = url == request.url ? mark.tail : NoteInline.htmlLinkTag(mark.tail, replacingHrefWith: url)
+            value = NoteMarkdown.linkValue(NoteInline.LinkMark(id: UUID().uuidString, tail: tag, html: true))
+        } else if request.isEdit, let old = storage.attribute(.noteLink, at: request.range.location, effectiveRange: nil) as? String,
            let mark = NoteMarkdown.linkMark(from: old),
            var tail = url == request.url ? mark.tail : NoteInline.tail(mark.tail, replacingDestinationWith: url) {
             // A reference link by its text (`[label]`, `[label][]`) keeps its label when its text changes.

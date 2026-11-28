@@ -153,6 +153,8 @@ private struct NoteFormatButtons {
             Button { controller.perform(.toggleInline("~~")) } label: { Label("Strikethrough", systemImage: "strikethrough") }
             Button { controller.perform(.toggleInline("==")) } label: { Label("Highlight", systemImage: "highlighter") }
             Button { controller.perform(.toggleInline("`")) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
+            // `<u>…</u>` (Markdown has no underline of its own); after Code, so the rows above keep their places.
+            Button { controller.perform(.toggleInline("<u>")) } label: { Label("Underline", systemImage: "underline") }
             Divider()
             Button { controller.perform(.setKind(.bullet)) } label: { Label("Bulleted List", systemImage: "list.bullet") }
             Button { controller.perform(.setKind(.numbered)) } label: { Label("Numbered List", systemImage: "list.number") }

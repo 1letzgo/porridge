@@ -36,7 +36,10 @@ final class NoteLayoutFragment: NSTextLayoutFragment {
         case "quote":
             if let kind = paragraph.attribute(.noteCalloutKind, at: 0, effectiveRange: nil) as? String { return .callout(kind) }
             return .quote
-        case "code": return .code
+        case "code":
+            // An HTML block is source shown dimmed, without the code tint.
+            if paragraph.attribute(.noteCodeKind, at: 0, effectiveRange: nil) as? String == "html" { return nil }
+            return .code
         default: return nil
         }
     }

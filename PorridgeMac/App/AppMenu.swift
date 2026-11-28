@@ -125,6 +125,7 @@ enum AppMenu {
         let menu = NSMenu(title: "Format")
         item(menu, "Bold", #selector(NoteEditorView.toggleBold(_:)), "b")
         item(menu, "Italic", #selector(NoteEditorView.toggleItalic(_:)), "i")
+        item(menu, "Underline", #selector(NoteEditorView.toggleUnderline(_:)), "u")
         item(menu, "Strikethrough", #selector(NoteEditorView.toggleStrikethrough(_:)), "x", [.command, .shift])
         item(menu, "Highlight", #selector(NoteEditorView.toggleHighlight(_:)), "h", [.command, .shift])
         item(menu, "Code", #selector(NoteEditorView.toggleCode(_:)), "c", [.command, .option])

@@ -69,6 +69,19 @@ extension NSAttributedString.Key {
     static let noteEntity = NSAttributedString.Key("PorridgeNoteEntity")
     /// Looks only: on the picture symbol in front of the text of an image with a web address (never written).
     static let noteImageSymbol = NSAttributedString.Key("PorridgeNoteImageSymbol")
+    /// On struck-through or highlighted text written with a tag (`<s>`, `<del>`, `<mark>`): the tag as written.
+    static let noteStrikeTag = NSAttributedString.Key("PorridgeNoteStrikeTag")
+    static let noteHighlightTag = NSAttributedString.Key("PorridgeNoteHighlightTag")
+    /// On text inside `<u>`, `<sub>`, `<sup>` or `<kbd>`: the opening tag as written (underlined, lowered, raised, a key).
+    static let noteUnderline = NSAttributedString.Key("PorridgeNoteUnderline")
+    static let noteSubscript = NSAttributedString.Key("PorridgeNoteSubscript")
+    static let noteSuperscript = NSAttributedString.Key("PorridgeNoteSuperscript")
+    static let noteKeyboard = NSAttributedString.Key("PorridgeNoteKeyboard")
+    /// Looks only: on raw inline HTML shown as typed: "tag" (dimmed, monospaced), "br" or "comment" (dimmed).
+    static let noteHTML = NSAttributedString.Key("PorridgeNoteHTML")
+    /// A code paragraph that is no fenced block's line: "indented" (an indented code block) or "html" (an HTML block,
+    /// shown as typed, dimmed and monospaced, without the code tint). Written back as typed, like code.
+    static let noteCodeKind = NSAttributedString.Key("PorridgeNoteCodeKind")
 }
 
 /// The note as rich text for the text view, and back to Markdown for storage. Markdown stays the format of
@@ -119,14 +132,24 @@ enum NoteMarkdown {
             guard case .line(let line, let code) = segment else { return nil }
             return code || math.contains(index) ? NoteBlock(kind: .code, text: line) : NoteBlock.parse(line: line)
         }
-        // Setext headings: the line of text is a heading, its underline is kept on it (`.noteSetext`) and not shown.
+        // Indented code blocks and HTML blocks: lines shown as typed, like code (`.noteCodeKind`).
+        let raw = rawBlockLines(segments, blocks: blocks, math: math)
+        for (index, _) in raw {
+            if case .line(let line, _) = segments[index] { blocks[index] = NoteBlock(kind: .code, text: line) }
+        }
+        // Setext headings: the lines of text are a heading, the underline is kept on its last line (`.noteSetext`, the
+        // lines before have an empty one) and not shown.
         var underlines: [Int: String] = [:]
+        var setextParts = Set<Int>()
         if markdown.contains("\n=") || markdown.contains("-") {
-            for (index, underline) in setextHeadings(segments, blocks: blocks, math: math) {
-                underlines[index] = underline
-                let level = underline.contains("=") ? 1 : 2
-                blocks[index] = NoteBlock(kind: .heading(level), text: blocks[index]?.text ?? "")
-                blocks[index + 1] = nil
+            for heading in setextHeadings(segments, blocks: blocks, math: math) {
+                let level = heading.underline.contains("=") ? 1 : 2
+                for index in heading.lines {
+                    blocks[index] = NoteBlock(kind: .heading(level), text: blocks[index]?.text ?? "")
+                    if index != heading.lines.upperBound { setextParts.insert(index) }
+                }
+                underlines[heading.lines.upperBound] = heading.underline
+                blocks[heading.lines.upperBound + 1] = nil
             }
         }
         nestLists(&blocks)
@@ -179,7 +202,12 @@ enum NoteMarkdown {
                 paragraph.addAttributes([.noteContinuation: "\(continuation.level)|" + continuation.space,
                                          .paragraphStyle: continuationStyle(level: continuation.level)], range: whole)
             }
-            if let underline = underlines[i] { paragraph.addAttribute(.noteSetext, value: underline, range: whole) }
+            if let underline = underlines[i] {
+                paragraph.addAttribute(.noteSetext, value: underline, range: whole)
+            } else if setextParts.contains(i) {
+                paragraph.addAttribute(.noteSetext, value: "", range: whole)
+            }
+            if let rawKind = raw[i] { paragraph.addAttribute(.noteCodeKind, value: rawKind, range: whole) }
             if let callout {
                 paragraph.addAttribute(.noteCalloutKind, value: callout.kind, range: whole)
                 if let header = callout.header { paragraph.addAttribute(.noteCallout, value: header.raw, range: whole) }
@@ -195,31 +223,196 @@ enum NoteMarkdown {
 
     private static let setextEquals = try! NSRegularExpression(pattern: #"^ {0,3}=+[ \t]*$"#)
 
-    /// The Setext headings (CommonMark): a line of text (no list, heading, quote, block or code; nothing in front of it)
-    /// right over `===` (a Title) or `---` (a Heading), after an empty line, a heading, a block or the note's start (a
-    /// line right under other text would be part of its paragraph: left as typed). Line index → its underline.
-    static func setextHeadings(_ segments: [NoteSegment], blocks: [NoteBlock?], math: Set<Int>) -> [(Int, String)] {
-        var result: [(Int, String)] = []
-        var i = 0
-        while i + 1 < segments.count {
-            defer { i += 1 }
-            guard case .line(let text, false) = segments[i], case .line(let underline, false) = segments[i + 1],
-                  !math.contains(i), !math.contains(i + 1), let block = blocks[i], block.kind == .paragraph,
-                  let first = text.first, first != " ", first != "\t", !text.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-            let whole = NSRange(location: 0, length: (underline as NSString).length)
-            let isUnderline = (underline.contains("=") && setextEquals.firstMatch(in: underline, range: whole) != nil)
-                || NoteRichText.isSetextUnderline(underline)
-            guard isUnderline, NoteInline.referenceDefinition(in: text) == nil, footnoteDefinition(in: text) == nil else { continue }
-            if i > 0 {
-                switch segments[i - 1] {
+    /// A Setext heading's underline: `===` or `---` (up to three spaces in front, spaces after).
+    static func isSetextUnderline(_ line: String) -> Bool {
+        let whole = NSRange(location: 0, length: (line as NSString).length)
+        return (line.contains("=") && setextEquals.firstMatch(in: line, range: whole) != nil) || NoteRichText.isSetextUnderline(line)
+    }
+
+    /// The Setext headings (CommonMark): a paragraph (lines of text: no list, heading, quote, block, code or definition;
+    /// its first line not indented) right over `===` (a Title) or `---` (a Heading) is a heading of all its lines. Only
+    /// where the paragraph begins after an empty line, a heading (a Setext one too), a block, code or the note's start; a
+    /// paragraph under a list item or a quote would be part of it (lazy lines): left as typed. Each: the lines of its text
+    /// and its underline.
+    static func setextHeadings(_ segments: [NoteSegment], blocks: [NoteBlock?], math: Set<Int>) -> [(lines: ClosedRange<Int>, underline: String)] {
+        var result: [(lines: ClosedRange<Int>, underline: String)] = []
+        // The underline of the heading before.
+        var taken = -1
+        func isText(_ index: Int) -> Bool {
+            guard index > taken, case .line(let text, false) = segments[index], !math.contains(index),
+                  let block = blocks[index], block.kind == .paragraph, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+            return NoteInline.referenceDefinition(in: text) == nil && footnoteDefinition(in: text) == nil
+        }
+        var u = 1
+        while u < segments.count {
+            defer { u += 1 }
+            guard case .line(let underline, false) = segments[u], !math.contains(u), blocks[u]?.kind == .paragraph,
+                  isSetextUnderline(underline) else { continue }
+            var first = u
+            while first > 0, isText(first - 1) { first -= 1 }
+            guard first < u, case .line(let head, false) = segments[first], let c = head.first, c != " ", c != "\t" else { continue }
+            if first > 0, first - 1 != taken {
+                switch segments[first - 1] {
                 case .block: break
                 case .line(let above, let code):
-                    let isHeading = !code && (blocks[i - 1]?.kind.headingLevel ?? 0) > 0
-                    guard above.trimmingCharacters(in: .whitespaces).isEmpty || isHeading else { continue }
+                    let isHeading = (blocks[first - 1]?.kind.headingLevel ?? 0) > 0
+                    let isCode = code || math.contains(first - 1) || blocks[first - 1]?.kind == .code
+                    guard isCode || isHeading || above.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
                 }
             }
-            if let last = result.last, last.0 == i - 1 { continue }
-            result.append((i, underline))
+            result.append((first...(u - 1), underline))
+            taken = u
+        }
+        return result
+    }
+
+    // MARK: - Indented code and HTML blocks
+
+    /// The block tags of CommonMark's HTML blocks of the sixth kind (they may interrupt a paragraph).
+    private static let htmlBlockTags: Set<String> = [
+        "address", "article", "aside", "base", "basefont", "blockquote", "body", "caption", "center", "col", "colgroup", "dd",
+        "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "frame", "frameset",
+        "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hr", "html", "iframe", "legend", "li", "link", "main", "menu",
+        "menuitem", "nav", "noframes", "ol", "optgroup", "option", "p", "param", "search", "section", "summary", "table",
+        "tbody", "td", "tfoot", "th", "thead", "title", "tr", "track", "ul",
+    ]
+
+    /// The kind (1–7) of the HTML block a line begins (CommonMark 4.6; up to three spaces in front), 0: none.
+    static func htmlBlockKind(_ line: String) -> Int {
+        let trimmed = line.drop { $0 == " " }
+        guard line.count - trimmed.count <= 3, trimmed.hasPrefix("<") else { return 0 }
+        let lower = trimmed.lowercased()
+        func ends(after prefix: String) -> Bool {
+            let rest = lower.dropFirst(prefix.count)
+            return rest.isEmpty || rest.first == " " || rest.first == "\t" || rest.first == ">" || rest.hasPrefix("/>")
+        }
+        for name in ["script", "pre", "style", "textarea"] where lower.hasPrefix("<" + name) {
+            let rest = lower.dropFirst(name.count + 1)
+            if rest.isEmpty || rest.first == " " || rest.first == "\t" || rest.first == ">" { return 1 }
+        }
+        if lower.hasPrefix("<!--") { return 2 }
+        if lower.hasPrefix("<?") { return 3 }
+        if lower.hasPrefix("<![cdata[") { return 5 }
+        if lower.hasPrefix("<!"), let letter = lower.dropFirst(2).first, letter.isASCII, letter.isLetter { return 4 }
+        let open = lower.hasPrefix("</") ? "</" : "<"
+        let name = String(lower.dropFirst(open.count).prefix { $0.isASCII && ($0.isLetter || $0.isNumber) })
+        if htmlBlockTags.contains(name), ends(after: open + name) { return 6 }
+        // A whole tag alone on its line (not of the first kind).
+        if let tag = NoteInline.htmlTag(in: String(trimmed)), tag.end == (String(trimmed) as NSString).length
+            || String(trimmed).utf16.dropFirst(tag.end).allSatisfy({ $0 == 0x20 || $0 == 0x09 }),
+           !["script", "pre", "style", "textarea"].contains(tag.name.lowercased()) {
+            return 7
+        }
+        return 0
+    }
+
+    /// Whether a line ends an HTML block of the first five kinds (its closing tag, `-->`, `?>`, `>`, `]]>`).
+    static func endsHTMLBlock(_ line: String, kind: Int) -> Bool {
+        switch kind {
+        case 1:
+            let lower = line.lowercased()
+            return ["</script>", "</pre>", "</style>", "</textarea>"].contains { lower.contains($0) }
+        case 2: return line.contains("-->")
+        case 3: return line.contains("?>")
+        case 4: return line.contains(">")
+        case 5: return line.contains("]]>")
+        default: return false
+        }
+    }
+
+    /// The columns of a line's leading whitespace (a tab to the next multiple of four).
+    static func leadingColumns(_ line: String) -> Int {
+        var column = 0
+        for character in line {
+            if character == " " { column += 1 } else if character == "\t" { column = (column / 4 + 1) * 4 } else { break }
+        }
+        return column
+    }
+
+    /// The lines of indented code blocks ("indented") and HTML blocks ("html"), by CommonMark: an indented code block is
+    /// lines indented by four columns or more (empty lines between them included) that do not continue a paragraph, a
+    /// list item or a footnote (after an empty line, a heading, a block, code or the note's start, outside lists); an HTML
+    /// block starts with one of CommonMark's seven kinds of start (`htmlBlockKind`; the seventh not under text) outside
+    /// lists and runs to its end (`endsHTMLBlock`) or to the next empty line. Fenced code, math blocks, tables, images
+    /// and dividers stay what they are.
+    static func rawBlockLines(_ segments: [NoteSegment], blocks: [NoteBlock?], math: Set<Int>) -> [Int: String] {
+        var result: [Int: String] = [:]
+        var inList = false, inFootnote = false
+        // A paragraph ended on the line before (an indented line or a tag of the seventh kind may begin a block).
+        var interruptible = true
+        var previousBlank = true
+        func blank(_ line: String) -> Bool { line.allSatisfy { $0 == " " || $0 == "\t" } }
+        func textLine(_ index: Int) -> String? {
+            guard index < segments.count, case .line(let line, false) = segments[index], !math.contains(index) else { return nil }
+            return line
+        }
+        var i = 0
+        while i < segments.count {
+            guard let line = textLine(i), let block = blocks[i] else {
+                // A block, fenced code or math: what follows a table could be one of its rows.
+                if case .block(.table, _) = segments[i] { interruptible = false } else { interruptible = true }
+                inList = false
+                inFootnote = false
+                previousBlank = false
+                i += 1
+                continue
+            }
+            if blank(line) {
+                interruptible = true
+                previousBlank = true
+                i += 1
+                continue
+            }
+            let columns = leadingColumns(line)
+            if columns <= 3, !inList, line.contains("<") {
+                let kind = htmlBlockKind(line)
+                if kind > 0, kind < 7 || interruptible {
+                    var end = i
+                    if kind <= 5 {
+                        while !endsHTMLBlock(textLine(end) ?? "", kind: kind), textLine(end + 1) != nil { end += 1 }
+                    } else {
+                        while let next = textLine(end + 1), !blank(next) { end += 1 }
+                    }
+                    for index in i...end { result[index] = "html" }
+                    i = end + 1
+                    inList = false
+                    inFootnote = false
+                    interruptible = true
+                    previousBlank = false
+                    continue
+                }
+            }
+            if columns >= 4, !inList, !inFootnote, interruptible {
+                var end = i
+                var k = i + 1
+                while let next = textLine(k) {
+                    if blank(next) { k += 1; continue }
+                    guard leadingColumns(next) >= 4 else { break }
+                    end = k
+                    k += 1
+                }
+                for index in i...end { result[index] = "indented" }
+                i = end + 1
+                interruptible = true
+                previousBlank = false
+                continue
+            }
+            if block.isList {
+                inList = true
+                inFootnote = false
+            } else if block.kind.headingLevel > 0 || block.kind == .quote {
+                inList = false
+                inFootnote = false
+            } else if columns <= 3, footnoteDefinition(in: line) != nil {
+                inList = false
+                inFootnote = true
+            } else if columns == 0, previousBlank {
+                // Unindented text after an empty line ends a list or a footnote (right under them it is a lazy line).
+                inList = false
+                inFootnote = false
+            }
+            interruptible = block.kind.headingLevel > 0
+            previousBlank = false
             i += 1
         }
         return result
@@ -614,6 +807,10 @@ enum NoteMarkdown {
         var link = [NoteInline.LinkMark?](repeating: nil, count: length)
         var escaped = [Bool](repeating: false, count: length)
         var entities = [String?](repeating: nil, count: length)
+        // Marks written as tags: `<s>`/`<del>`, `<mark>`; `<u>`, `<sub>`, `<sup>`, `<kbd>` (the opening tag as written).
+        var strikeTag = [String?](repeating: nil, count: length)
+        var highlightTag = [String?](repeating: nil, count: length)
+        var tags = [[NoteInline.Trait: String]](repeating: [:], count: length)
         var linkURLs: [String: String] = [:]
         var links: [Int: EntryLinks.Link] = [:]
         let spans = NoteInline.spans(in: text)
@@ -635,20 +832,36 @@ enum NoteMarkdown {
                 }
             case .strikethrough where marks, .highlight where marks, .code where marks:
                 for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
+                let tag = span.delimiter.hasPrefix("<") ? span.delimiter : nil
                 for i in span.content.location..<(span.content.location + span.content.length) {
                     switch span.kind {
-                    case .strikethrough: if !strike[i] { strike[i] = true; order[i].append(.strike) }
-                    case .highlight: if !highlight[i] { highlight[i] = true; order[i].append(.highlight) }
+                    case .strikethrough: if !strike[i] { strike[i] = true; strikeTag[i] = tag; order[i].append(.strike) }
+                    case .highlight: if !highlight[i] { highlight[i] = true; highlightTag[i] = tag; order[i].append(.highlight) }
                     default: if code[i] == nil { code[i] = span.delimiter; order[i].append(.code) }
                     }
+                }
+            case .underline where marks, .lowered where marks, .raised where marks, .keyboard where marks:
+                for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
+                let trait: NoteInline.Trait = switch span.kind {
+                case .underline: .underline
+                case .lowered: .lowered
+                case .raised: .raised
+                default: .keyboard
+                }
+                for i in span.content.location..<NSMaxRange(span.content) where tags[i][trait] == nil {
+                    tags[i][trait] = span.delimiter
+                    order[i].append(trait)
                 }
             case .link where marks:
                 // Only its text is shown; `[` and `](url)` (a reference link's `][label]`) are kept with it to be written
                 // back as they were.
                 for marker in span.markers { for i in marker.location..<(marker.location + marker.length) { hidden[i] = true } }
                 guard let close = span.markers.last, close.length >= 1 else { continue }
-                let mark = NoteInline.LinkMark(id: UUID().uuidString, tail: ns.substring(with: NSRange(location: close.location + 1, length: close.length - 1)))
-                linkURLs[mark.id] = NoteInline.unescapeDestination(span.destination ?? "")
+                // `<a href="u">text</a>`: its opening tag as written is its tail.
+                let html = span.delimiter.hasPrefix("<")
+                let mark = html ? NoteInline.LinkMark(id: UUID().uuidString, tail: span.delimiter, html: true)
+                    : NoteInline.LinkMark(id: UUID().uuidString, tail: ns.substring(with: NSRange(location: close.location + 1, length: close.length - 1)))
+                linkURLs[mark.id] = html ? NoteInline.decodingEntities(span.destination ?? "") : NoteInline.unescapeDestination(span.destination ?? "")
                 for i in span.content.location..<(span.content.location + span.content.length) where link[i] == nil {
                     link[i] = mark
                     order[i].append(.link)
@@ -690,7 +903,9 @@ enum NoteMarkdown {
                                  emphasisOutside: strong[index] != nil && emphasis[index] != nil && outside[index],
                                  strike: strike[index], highlight: highlight[index], code: code[index],
                                  order: order[index].count > 1 ? order[index] : [], link: link[index], escaped: escaped[index],
-                                 entity: entities[index])
+                                 entity: entities[index], strikeMark: strikeTag[index] ?? "~~", highlightMark: highlightTag[index] ?? "==",
+                                 underline: tags[index][.underline], lowered: tags[index][.lowered],
+                                 raised: tags[index][.raised], keyboard: tags[index][.keyboard])
         }
         func flush(to end: Int) {
             guard runStart >= 0, end > runStart else { runStart = -1; return }
@@ -739,6 +954,12 @@ enum NoteMarkdown {
         if run.emphasisOutside { attributes[.noteEmphasisOutside] = true }
         if run.strike { attributes[.noteStrike] = true }
         if run.highlight { attributes[.noteHighlight] = true }
+        if run.strike, run.strikeMark.hasPrefix("<") { attributes[.noteStrikeTag] = run.strikeMark }
+        if run.highlight, run.highlightMark.hasPrefix("<") { attributes[.noteHighlightTag] = run.highlightMark }
+        if let tag = run.underline { attributes[.noteUnderline] = tag }
+        if let tag = run.lowered { attributes[.noteSubscript] = tag }
+        if let tag = run.raised { attributes[.noteSuperscript] = tag }
+        if let tag = run.keyboard { attributes[.noteKeyboard] = tag }
         if run.escaped { attributes[.noteEscape] = true }
         if let entity = run.entity { attributes[.noteEntity] = entity }
         if let code = run.code { attributes[.noteCode] = code }
@@ -751,7 +972,8 @@ enum NoteMarkdown {
     // MARK: - Struck through, highlighted, code
 
     /// The keys of the marks a run was read with or given (`markdown(from:)` reads them back).
-    static let markKeys: [NSAttributedString.Key] = [.noteStrongMark, .noteEmphasisMark, .noteEmphasisOutside, .noteStrike, .noteHighlight, .noteCode, .noteMarkOrder]
+    static let markKeys: [NSAttributedString.Key] = [.noteStrongMark, .noteEmphasisMark, .noteEmphasisOutside, .noteStrike, .noteHighlight, .noteCode, .noteMarkOrder,
+                                                     .noteStrikeTag, .noteHighlightTag, .noteUnderline, .noteSubscript, .noteSuperscript, .noteKeyboard]
 
     /// The look of a run from its marks: a monospaced font for code and math (bold and italic kept), a line through
     /// struck text, the code tint or the highlight behind; a footnote reference raised and smaller, a footnote's
@@ -762,20 +984,38 @@ enum NoteMarkdown {
         let isCode = attributes[.noteCode] != nil
         let isMath = attributes[.noteMath] != nil && kind != .code
         let isReference = (attributes[.noteFootnote] as? String)?.hasPrefix("ref:") == true
+        // `<kbd>`: a key, monospaced on its own tint; raw HTML tags monospaced (dimmed by `colorTags`).
+        let isKey = attributes[.noteKeyboard] != nil && kind != .code
+        let isTag = attributes[.noteHTML] as? String == "tag" && kind != .code
+        let isSuper = attributes[.noteSuperscript] != nil, isSub = attributes[.noteSubscript] != nil
         var raised: CGFloat?
-        if attributes[.attachment] == nil, font != nil || isCode || isMath {
-            var newFont = self.font(kind: kind, bold: bold, italic: italic, code: isCode || isMath)
+        if attributes[.attachment] == nil, font != nil || isCode || isMath || isKey || isTag {
+            var newFont = self.font(kind: kind, bold: bold, italic: italic, code: isCode || isMath || isKey || isTag)
             if attributes[.noteFootnoteLine] != nil { newFont = scaled(newFont, by: 0.86) }
             if isReference {
                 raised = (newFont.pointSize * 0.36).rounded()
                 newFont = scaled(newFont, by: 0.72)
             }
+            if kind != .code, isSuper || isSub {
+                // `<sup>` raised, `<sub>` lowered, both smaller.
+                let size = newFont.pointSize
+                raised = (raised ?? 0) + (isSuper ? (size * 0.36).rounded() : -(size * 0.18).rounded())
+                newFont = scaled(newFont, by: 0.74)
+            }
+            if isKey { newFont = scaled(newFont, by: 0.94) }
             attributes[.font] = newFont
         }
         attributes[.baselineOffset] = raised
         attributes[.strikethroughStyle] = attributes[.noteStrike] != nil ? NSUnderlineStyle.single.rawValue : nil
+        if attributes[.noteUnderline] != nil, kind != .code {
+            attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+        } else if attributes[.noteLink] == nil, attributes[.noteLinkURL] == nil {
+            attributes[.underlineStyle] = nil
+        }
         if attributes[.noteHighlight] != nil {
             attributes[.backgroundColor] = highlightBackground
+        } else if isKey {
+            attributes[.backgroundColor] = keyboardBackground
         } else if isCode || isMath, kind != .code {
             attributes[.backgroundColor] = inlineCodeBackground
         } else {
@@ -824,6 +1064,17 @@ enum NoteMarkdown {
         #else
         UIColor { $0.userInterfaceStyle == .dark
             ? UIColor(red: 0.62, green: 0.50, blue: 0.05, alpha: 0.55) : UIColor(red: 1, green: 0.86, blue: 0.25, alpha: 0.55) }
+        #endif
+    }
+
+    /// The tint behind a `<kbd>` key: a touch stronger than inline code's.
+    static var keyboardBackground: PlatformColor {
+        #if os(macOS)
+        NSColor(name: "PorridgeKeyboard") { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.2) : NSColor(white: 0, alpha: 0.1)
+        }
+        #else
+        UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.2) : UIColor(white: 0, alpha: 0.1) }
         #endif
     }
 
@@ -878,9 +1129,9 @@ enum NoteMarkdown {
                 let number = next(counters: &counters, kind: block.countingKind, indent: indent, start: mark.start)
                 lines.append(block.mark(number: number) + block.text)
                 if kind.headingLevel > 0, let underline = first[.noteSetext] as? String, !(openEnded && isLast) {
-                    // A Setext heading: its text, then its underline.
+                    // A Setext heading: its text, then its underline (a line of a heading of several: only its text).
                     lines[lines.count - 1] = body
-                    lines.append(underline)
+                    if !underline.isEmpty { lines.append(underline) }
                 } else if kind.headingLevel > 0, first[.noteSetext] != nil {
                     lines[lines.count - 1] = body
                 }
@@ -984,10 +1235,12 @@ enum NoteMarkdown {
             let bold = (font.map(isBold) ?? false) && (!heading || strongMark != nil)
             let order = (attributes[.noteMarkOrder] as? String).map { $0.compactMap(NoteInline.Trait.init(rawValue:)) } ?? []
             let link = isLink ? nil : (attributes[.noteLink] as? String).flatMap(linkMark(from:))
+            let emphasisMark = attributes[.noteEmphasisMark] as? String
+            func tag(_ key: NSAttributedString.Key) -> String? { isLink ? nil : (attributes[key] as? String).flatMap { $0.hasPrefix("<") ? $0 : nil } }
             runs.append(NoteInline.StyledRun(
                 text: text, bold: bold, italic: font.map(isItalic) ?? false,
-                strong: strongMark == "__" ? "__" : "**",
-                emphasis: attributes[.noteEmphasisMark] as? String == "_" ? "_" : "*",
+                strong: strongMark == "__" || strongMark?.hasPrefix("<") == true ? strongMark! : "**",
+                emphasis: emphasisMark == "_" || emphasisMark?.hasPrefix("<") == true ? emphasisMark! : "*",
                 emphasisOutside: attributes[.noteEmphasisOutside] as? Bool ?? false,
                 strike: attributes[.noteStrike] != nil,
                 highlight: attributes[.noteHighlight] != nil,
@@ -995,7 +1248,13 @@ enum NoteMarkdown {
                 order: order,
                 link: link,
                 escaped: !isLink && attributes[.noteEscape] != nil,
-                entity: isLink ? nil : attributes[.noteEntity] as? String
+                entity: isLink ? nil : attributes[.noteEntity] as? String,
+                strikeMark: tag(.noteStrikeTag) ?? "~~",
+                highlightMark: tag(.noteHighlightTag) ?? "==",
+                underline: tag(.noteUnderline),
+                lowered: tag(.noteSubscript),
+                raised: tag(.noteSuperscript),
+                keyboard: tag(.noteKeyboard)
             ))
         }
         return NoteInline.markdown(runs, closes: closes)
@@ -1029,7 +1288,7 @@ enum NoteMarkdown {
 
     /// The paragraph-level attributes a plain paragraph must not carry.
     static let blockKeys: [NSAttributedString.Key] = [.noteBlock, .noteIndent, .noteMarker, .noteListStart, .noteIndentWidths,
-                                                      .noteContinuation, .noteSetext, .noteCallout, .noteCalloutKind]
+                                                      .noteContinuation, .noteSetext, .noteCallout, .noteCalloutKind, .noteCodeKind]
 
     /// The attributes of a whole paragraph (its kind, mark, look) found on its characters: kept on text put in for a
     /// part of it (a span formatted as typed, a line pasted).
@@ -1146,7 +1405,9 @@ enum NoteMarkdown {
         // A footnote's definition (`[^1]: …`) and a reference link's (`[a]: url`): its line in the secondary color.
         let definition = kind == .paragraph ? footnoteDefinition(in: line) : nil
         let reference = kind == .paragraph && definition == nil && line.contains("]:") ? NoteInline.referenceDefinition(in: line.trimmingCharacters(in: .newlines)) : nil
-        var color = isFence || definition != nil || reference != nil ? secondaryColor : textColor(kind: kind)
+        // An HTML block's lines: dimmed, as source.
+        let isHTMLBlock = kind == .code && text.attribute(.noteCodeKind, at: range.location, effectiveRange: nil) as? String == "html"
+        var color = isFence || isHTMLBlock || definition != nil || reference != nil ? secondaryColor : textColor(kind: kind)
         if kind == .quote, let callout = text.attribute(.noteCallout, at: range.location, effectiveRange: nil) as? String,
            let header = calloutHeader(callout) {
             // A callout's title in its color.
@@ -1197,10 +1458,10 @@ enum NoteMarkdown {
                                       definition: (mark: NSRange, label: String)?, reference: Bool = false) {
         var touched: [NSRange] = []
         text.enumerateAttributes(in: range, options: []) { attributes, run, _ in
-            if attributes[.noteFootnote] != nil || attributes[.noteFootnoteLine] != nil || attributes[.noteMath] != nil { touched.append(run) }
+            if attributes[.noteFootnote] != nil || attributes[.noteFootnoteLine] != nil || attributes[.noteMath] != nil || attributes[.noteHTML] != nil { touched.append(run) }
         }
         for run in touched {
-            for key in [NSAttributedString.Key.noteFootnote, .noteFootnoteLine, .noteMath] { text.removeAttribute(key, range: run) }
+            for key in [NSAttributedString.Key.noteFootnote, .noteFootnoteLine, .noteMath, .noteHTML] { text.removeAttribute(key, range: run) }
         }
         func holds(_ found: NSRange, _ keys: [NSAttributedString.Key]) -> Bool {
             var result = false
@@ -1209,11 +1470,16 @@ enum NoteMarkdown {
             }
             return result
         }
-        if line.contains("[^") || line.contains("$") {
-            for span in NoteInline.spans(in: line) where span.kind == .footnote || span.kind == .math {
+        if line.contains("[^") || line.contains("$") || line.contains("<") {
+            for span in NoteInline.spans(in: line) where span.kind == .footnote || span.kind == .math || span.kind == .html {
                 let found = NSRange(location: range.location + span.range.location, length: span.range.length)
                 guard NSMaxRange(found) <= NSMaxRange(range), !holds(found, [.noteCode, .attachment]) else { continue }
-                if span.kind == .footnote {
+                if span.kind == .html {
+                    // Raw HTML (a tag, `<br>`, a comment) as typed, dimmed; a tag monospaced. Not where the text shows
+                    // an entity or an escaped character (`&lt;b&gt;`, `\<b>`).
+                    if holds(found, [.noteEntity, .noteEscape, .noteLink]) { continue }
+                    text.addAttributes([.noteHTML: span.destination ?? "tag", .foregroundColor: secondaryColor], range: found)
+                } else if span.kind == .footnote {
                     if let definition, span.range.location == definition.mark.location { continue }
                     text.addAttributes([.noteFootnote: "ref:" + (span.destination ?? ""), .foregroundColor: tagColor], range: found)
                 } else {
@@ -1310,13 +1576,14 @@ enum NoteMarkdown {
 
     /// `.noteLink`'s value: the link's identity and what follows its text as written.
     /// An image (`![alt](https://…)`) has a "!" in front of its identity.
-    static func linkValue(_ link: NoteInline.LinkMark) -> String { (link.image ? "!" : "") + link.id + "|" + link.tail }
+    /// An HTML link (`<a href>`) has a "<" in front of its identity, its tail is its opening tag.
+    static func linkValue(_ link: NoteInline.LinkMark) -> String { (link.image ? "!" : link.html ? "<" : "") + link.id + "|" + link.tail }
 
     static func linkMark(from value: String) -> NoteInline.LinkMark? {
         guard let bar = value.firstIndex(of: "|") else { return nil }
         let id = value[..<bar]
-        return NoteInline.LinkMark(id: String(id.hasPrefix("!") ? id.dropFirst() : id), tail: String(value[value.index(after: bar)...]),
-                                   image: id.hasPrefix("!"))
+        return NoteInline.LinkMark(id: String(id.hasPrefix("!") || id.hasPrefix("<") ? id.dropFirst() : id), tail: String(value[value.index(after: bar)...]),
+                                   image: id.hasPrefix("!"), html: id.hasPrefix("<"))
     }
 
     /// A new link's `.noteLink` value for `url` (a link put in or edited).
@@ -1338,7 +1605,7 @@ enum NoteMarkdown {
         }
         for run in stale {
             text.removeAttribute(.noteLinkURL, range: run)
-            text.removeAttribute(.underlineStyle, range: run)
+            if text.attribute(.noteUnderline, at: run.location, effectiveRange: nil) == nil { text.removeAttribute(.underlineStyle, range: run) }
         }
         for run in linked {
             text.addAttributes([.foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue], range: run)

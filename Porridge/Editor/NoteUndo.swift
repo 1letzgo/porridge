@@ -21,13 +21,14 @@ extension NoteTextCoordinator {
         }
         let before = NSAttributedString(attributedString: storage)
         let selection = textView.selectedRange
+        let typing = textView.typingAttributes
         #if os(macOS)
         textView.breakUndoCoalescing()
         #endif
         structuralUndoDepth += 1
         change()
         structuralUndoDepth -= 1
-        registerWholeTextUndo(before: before, selection: selection, actionName: actionName)
+        registerWholeTextUndo(before: before, selection: selection, actionName: actionName, typing: typing)
         #if os(macOS)
         // Typing after this is a step of its own, not more of the typing before it.
         textView.breakUndoCoalescing()
@@ -83,10 +84,14 @@ extension NoteTextCoordinator {
     /// `withStructuralUndo`) as one step of Undo: undoing it brings back the text and selection from before, so the
     /// steps recorded before it (typing, a rewrite) still fit and are not thrown away. Call after the edit, with the
     /// text and selection from before it. Only the changed part is kept.
-    func registerWholeTextUndo(before old: NSAttributedString, selection oldSelection: NSRange, actionName: String) {
+    /// - Parameter typing: the typing attributes from before, put back when Undo leaves the cursor on an empty last line
+    ///   (it has no characters to read its kind from).
+    func registerWholeTextUndo(before old: NSAttributedString, selection oldSelection: NSRange, actionName: String,
+                               typing: [NSAttributedString.Key: Any]? = nil) {
         guard let storage, let undo = textView?.undoManager, undo.isUndoRegistrationEnabled else { return }
         guard let (oldRange, newRange) = NoteUndo.changedRanges(from: old, to: storage) else { return }
-        registerUndoStep(range: newRange, piece: old.attributedSubstring(from: oldRange), selection: oldSelection, actionName: actionName, undo: undo)
+        registerUndoStep(range: newRange, piece: old.attributedSubstring(from: oldRange), selection: oldSelection, actionName: actionName,
+                         typing: typing, undo: undo)
     }
 
     /// Puts `replacement` in place of `range` as one step of Undo named `actionName`, when the editor knows the part it
@@ -96,6 +101,7 @@ extension NoteTextCoordinator {
         guard let storage, let textView else { return }
         let old = storage.attributedSubstring(from: range)
         let selection = textView.selectedRange
+        let typing = textView.typingAttributes
         let records = structuralUndoDepth == 0 && textView.undoManager.map { $0.isUndoRegistrationEnabled && !$0.isUndoing && !$0.isRedoing } == true
         #if os(macOS)
         if records { textView.breakUndoCoalescing() }
@@ -105,37 +111,45 @@ extension NoteTextCoordinator {
         isAdjusting = false
         then()
         guard records, let undo = textView.undoManager else { return }
-        registerUndoStep(range: NSRange(location: range.location, length: replacement.length), piece: old, selection: selection, actionName: actionName, undo: undo)
+        registerUndoStep(range: NSRange(location: range.location, length: replacement.length), piece: old, selection: selection, actionName: actionName,
+                         typing: typing, undo: undo)
         #if os(macOS)
         textView.breakUndoCoalescing()
         #endif
     }
 
-    private func registerUndoStep(range: NSRange, piece: NSAttributedString, selection: NSRange, actionName: String, undo: UndoManager) {
+    private func registerUndoStep(range: NSRange, piece: NSAttributedString, selection: NSRange, actionName: String,
+                                  typing: [NSAttributedString.Key: Any]?, undo: UndoManager) {
         undo.registerUndo(withTarget: self) { coordinator in
             MainActor.assumeIsolated {
-                coordinator.replayUndoStep(range: range, piece: piece, selection: selection, actionName: actionName, undo: undo)
+                coordinator.replayUndoStep(range: range, piece: piece, selection: selection, actionName: actionName, typing: typing, undo: undo)
             }
         }
         undo.setActionName(actionName)
     }
 
-    /// Puts `piece` in place of `range` (one step of Undo or Redo), records the opposite step and writes the note.
-    private func replayUndoStep(range: NSRange, piece: NSAttributedString, selection: NSRange, actionName: String, undo: UndoManager) {
+    /// Puts `piece` in place of `range` (one step of Undo or Redo), records the opposite step and writes the note. On an
+    /// empty last line the typing attributes of the state brought back are put back too (a heading made from a typed
+    /// Setext underline leaves the cursor on such a line: Redo must not type on as the heading).
+    private func replayUndoStep(range: NSRange, piece: NSAttributedString, selection: NSRange, actionName: String,
+                                typing: [NSAttributedString.Key: Any]?, undo: UndoManager) {
         guard let storage, let textView, NSMaxRange(range) <= storage.length else { return }
         let current = storage.attributedSubstring(from: range)
         let currentSelection = textView.selectedRange
+        let currentTyping = textView.typingAttributes
         isAdjusting = true
         storage.replaceCharacters(in: range, with: piece)
         isAdjusting = false
         let location = min(selection.location, storage.length)
         textView.selectedRange = NSRange(location: location, length: min(selection.length, storage.length - location))
+        if let typing, location == storage.length, paragraphRange(at: location).length == 0 { textView.typingAttributes = typing }
         resetTypingAttributes()
         updateEmpty()
         textView.didRestyle()
         // The note gets the text as it is shown now.
         flush()
-        registerUndoStep(range: NSRange(location: range.location, length: piece.length), piece: current, selection: currentSelection, actionName: actionName, undo: undo)
+        registerUndoStep(range: NSRange(location: range.location, length: piece.length), piece: current, selection: currentSelection, actionName: actionName,
+                         typing: currentTyping, undo: undo)
     }
 }
 

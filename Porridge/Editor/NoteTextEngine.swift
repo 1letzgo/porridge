@@ -60,7 +60,7 @@ final class NoteTextCoordinator: NSObject {
     var isAdjusting = false
     /// How deep `withStructuralUndo` calls are nested: only the outermost records a step of Undo.
     var structuralUndoDepth = 0
-    /// Where the cursor is after a mark character (`*`, `_`, `~`, `` ` ``, `=`) just typed: the closing mark of a span
+    /// Where the cursor is after a mark character (`*`, `_`, `~`, `` ` ``, `=`, `)`, the `>` of a tag) just typed: the closing mark of a span
     /// is made formatting there (`formatTypedSpan`).
     var typedMarkEnd: Int?
     /// Typing attributes for the cursor at a place (after a span just formatted: plain, not the span's), kept while
@@ -450,6 +450,7 @@ final class NoteTextCoordinator: NSObject {
         typing[.noteEntity] = nil
         typing[.noteImageSymbol] = nil
         typing[.noteFootnote] = nil
+        typing[.noteHTML] = nil
         keepLinkTyping(&typing, paragraph: paragraph)
         // No background but that of a highlight or inline code being typed on.
         NoteMarkdown.decorate(&typing, kind: kind(of: paragraph).0)
@@ -480,7 +481,7 @@ final class NoteTextCoordinator: NSObject {
     func shouldChange(in range: NSRange, replacement: String) -> Bool {
         // Undo and Redo put back text as it was: no rules on top.
         guard let textView, !isAdjusting, !isReplayingUndo else { return true }
-        typedMarkEnd = range.length == 0 && replacement.utf16.count == 1 && "*_~`=)".contains(replacement) ? range.location + 1 : nil
+        typedMarkEnd = range.length == 0 && replacement.utf16.count == 1 && "*_~`=)>".contains(replacement) ? range.location + 1 : nil
         // Only a key that a rule may take over is recorded as a step of the editor's own (most keys are typing,
         // which the text view records itself).
         let paragraph = paragraphRange(at: range.location)
@@ -615,6 +616,31 @@ final class NoteTextCoordinator: NSObject {
                 commit()
                 return false
             case .code:
+                if paragraph.location < storage.length,
+                   let rawKind = storage.attribute(.noteCodeKind, at: paragraph.location, effectiveRange: nil) as? String {
+                    // An indented code block or an HTML block: Return on an empty line of it ends it (plain text); in an
+                    // indented one the next line starts with the line's whitespace, so it stays code.
+                    if string.substring(with: content).allSatisfy({ $0 == " " || $0 == "\t" }) {
+                        isAdjusting = true
+                        storage.replaceCharacters(in: content, with: "")
+                        isAdjusting = false
+                        restyle(paragraphRange(at: content.location), kind: .paragraph, indent: 0)
+                        textView.selectedRange = NSRange(location: content.location, length: 0)
+                        resetTypingAttributes()
+                        commit()
+                        return false
+                    }
+                    guard rawKind == "indented" else { return true }
+                    let space = NoteBlock.leadingSpace(string.substring(with: content))
+                    isAdjusting = true
+                    storage.replaceCharacters(in: range, with: NSAttributedString(string: "\n" + space, attributes: textView.typingAttributes))
+                    isAdjusting = false
+                    textView.selectedRange = NSRange(location: range.location + 1 + (space as NSString).length, length: 0)
+                    resetTypingAttributes()
+                    textView.didRestyle()
+                    commit()
+                    return false
+                }
                 // Return on the closing fence leaves the code block; inside it, lines stay code.
                 guard isClosingFence(paragraph) else { return true }
                 isAdjusting = true
@@ -861,12 +887,15 @@ final class NoteTextCoordinator: NSObject {
         case table(MarkdownTable, source: String, from: Int)
         /// A row typed under a table: the table's next row (`from`: where the table starts).
         case row(MarkdownTable, source: String, from: Int)
+        /// `===` or `---` under a paragraph's lines (`lines`, top to bottom): a Setext heading of them.
+        case setext(underline: String, lines: [NSRange])
 
         var actionName: String {
             switch self {
             case .code: String(localized: "Insert Code Block")
             case .divider: String(localized: "Insert Divider")
             case .table, .row: String(localized: "Insert Table")
+            case .setext: String(localized: "Make Heading")
             }
         }
     }
@@ -909,6 +938,9 @@ final class NoteTextCoordinator: NSObject {
             }
             return nil
         }
+        if NoteMarkdown.isSetextUnderline(line), let lines = setextLines(above: paragraph) {
+            return .setext(underline: line, lines: lines)
+        }
         guard NoteRichText.isDivider(line) else { return nil }
         // Read as the note will be read: under a line of text, "---" is a Setext heading's underline, no divider.
         var lines: [String] = []
@@ -922,11 +954,59 @@ final class NoteTextCoordinator: NSObject {
         return .divider(source: line)
     }
 
+    /// The lines of text over `paragraph` that `===` or `---` typed there makes a Setext heading of, as opening the
+    /// note would read them (`NoteMarkdown.setextHeadings`): plain lines up to an empty line, a heading, a block, code or
+    /// the note's start; nil when there are none or they continue a list item or a quote.
+    func setextLines(above paragraph: NSRange) -> [NSRange]? {
+        guard let storage else { return nil }
+        var lines: [NSRange] = []
+        var above: NSRange? = paragraph.location > 0 ? paragraphRange(at: paragraph.location - 1) : nil
+        func isText(_ line: NSRange) -> Bool {
+            let content = contentRange(of: line)
+            guard content.length > 0, kind(of: line).0 == .paragraph, continuation(of: line) == nil, !hasBlock(line) else { return false }
+            let markdown = NoteMarkdown.inlineMarkdown(storage, range: content, kind: .paragraph)
+            return !markdown.trimmingCharacters(in: .whitespaces).isEmpty && NoteInline.referenceDefinition(in: markdown) == nil
+                && NoteMarkdown.footnoteDefinition(in: markdown) == nil
+        }
+        while let line = above, isText(line) {
+            lines.insert(line, at: 0)
+            above = line.location > 0 ? paragraphRange(at: line.location - 1) : nil
+        }
+        guard let first = lines.first else { return nil }
+        let head = string.substring(with: contentRange(of: first))
+        guard let c = head.first, c != " ", c != "\t", storage.attribute(.noteEscape, at: first.location, effectiveRange: nil) == nil else { return nil }
+        if let line = above {
+            let (kind, _) = kind(of: line)
+            guard contentRange(of: line).length == 0 || kind.headingLevel > 0 || kind == .code || hasBlock(line) else { return nil }
+        }
+        return lines
+    }
+
     /// Makes the block Return began (`typedBlock`): the line (and the row above) becomes it, a line follows for the
     /// cursor (inside a code block: its empty first line).
     private func makeBlock(_ typed: TypedBlock, paragraph: NSRange) {
         guard let storage, let textView else { return }
         let content = contentRange(of: paragraph)
+        if case .setext(let underline, let lines) = typed {
+            // The lines become the heading (their marks and links stay), the underline is kept on its last line; the
+            // underline's own line is the empty line for the cursor.
+            isAdjusting = true
+            storage.replaceCharacters(in: content, with: "")
+            isAdjusting = false
+            let level = underline.contains("=") ? 1 : 2
+            for (index, line) in lines.enumerated() {
+                let heading = restyleNow(line, kind: .heading(level), indent: 0, mark: nil)
+                isAdjusting = true
+                storage.addAttribute(.noteSetext, value: index == lines.count - 1 ? underline : "", range: heading)
+                isAdjusting = false
+            }
+            textView.selectedRange = NSRange(location: min(content.location, storage.length), length: 0)
+            textView.typingAttributes = plainAttributes
+            resetTypingAttributes()
+            textView.didRestyle()
+            commit()
+            return
+        }
         let line = string.substring(with: content)
         let replaced: NSRange
         let piece = NSMutableAttributedString()
@@ -946,6 +1026,8 @@ final class NoteTextCoordinator: NSObject {
             piece.append(NoteMarkdown.blockString(.table(table), source: source))
             piece.append(NSAttributedString(string: "\n", attributes: plainAttributes))
             caret = from + piece.length
+        case .setext:
+            return
         }
         isAdjusting = true
         storage.replaceCharacters(in: replaced, with: piece)
@@ -1374,10 +1456,16 @@ final class NoteTextCoordinator: NSObject {
         NoteMarkdown.decorate(storage, range: range, kind: .quote)
     }
 
-    /// A Setext heading's paragraph (its underline kept on it).
+    /// A Setext heading's paragraph (its underline kept on it; a line of a heading of several lines too).
     func isSetextHeading(_ paragraph: NSRange) -> Bool {
         guard let storage, paragraph.length > 0, paragraph.location < storage.length else { return false }
         return storage.attribute(.noteSetext, at: paragraph.location, effectiveRange: nil) != nil
+    }
+
+    /// The last line of a Setext heading: its underline follows it in the Markdown.
+    func hasSetextUnderline(_ paragraph: NSRange) -> Bool {
+        guard let storage, paragraph.length > 0, paragraph.location < storage.length else { return false }
+        return (storage.attribute(.noteSetext, at: paragraph.location, effectiveRange: nil) as? String)?.isEmpty == false
     }
 
     /// The list item a line without a mark belongs to: the nearest list item above it (lines of it, empty lines
@@ -1493,7 +1581,7 @@ final class NoteTextCoordinator: NSObject {
             let paragraph = paragraphRange(at: location)
             let content = contentRange(of: paragraph)
             let lines = NoteMarkdown.blockLines(in: storage, content: content)?.reduce(0) { $0 + $1.components(separatedBy: "\n").count }
-                ?? (isSetextHeading(paragraph) ? 2 : 1)
+                ?? (hasSetextUnderline(paragraph) ? 2 : 1)
             if line + lines > index { return paragraph.location }
             line += lines
             location = paragraph.location + max(paragraph.length, 1)
@@ -1624,7 +1712,24 @@ final class NoteTextCoordinator: NSObject {
         case "*", "_": String(localized: "Italic")
         case "~~": String(localized: "Strikethrough")
         case "==": String(localized: "Highlight")
+        case "<u>": String(localized: "Underline")
         default: String(localized: "Code")
+        }
+    }
+
+    /// The name of the step that formats a span as typed (`formatTypedSpan`), by its kind.
+    static func spanName(_ span: NoteInline.Span) -> String {
+        switch span.kind {
+        case .strong: markName("**")
+        case .emphasis: markName("*")
+        case .strikethrough: markName("~~")
+        case .highlight: markName("==")
+        case .code: markName("`")
+        case .underline: markName("<u>")
+        case .lowered: String(localized: "Subscript")
+        case .raised: String(localized: "Superscript")
+        case .keyboard: String(localized: "Key")
+        default: String(localized: "Add Link")
         }
     }
 
@@ -1632,6 +1737,7 @@ final class NoteTextCoordinator: NSObject {
         switch mark {
         case "~~": (.noteStrike, true)
         case "==": (.noteHighlight, true)
+        case "<u>": (.noteUnderline, "<u>")
         default: (.noteCode, "`")
         }
     }
@@ -1667,7 +1773,7 @@ final class NoteTextCoordinator: NSObject {
             }
         }
         func applies(_ attributes: [NSAttributedString.Key: Any]) -> Bool {
-            if attributes[.attachment] != nil { return key != .noteCode && attributes[.noteEntryLink] != nil }
+            if attributes[.attachment] != nil { return key != .noteCode && key != .noteUnderline && attributes[.noteEntryLink] != nil }
             return true
         }
         // Each paragraph with its kind (a code line takes no marks).
@@ -1733,7 +1839,8 @@ final class NoteTextCoordinator: NSObject {
         let before = NoteMarkdown.inlineMarkdown(storage, range: NSRange(location: start, length: end - start), kind: kind, closes: false)
         guard line.hasPrefix(before) else { return }
         let cursor = (before as NSString).length
-        let formats: Set<NoteInline.Kind> = [.strong, .emphasis, .strikethrough, .highlight, .code, .link, .entryLink]
+        let formats: Set<NoteInline.Kind> = [.strong, .emphasis, .strikethrough, .highlight, .code, .link, .entryLink,
+                                             .underline, .lowered, .raised, .keyboard]
         guard let span = NoteInline.spans(in: line).first(where: { formats.contains($0.kind) && $0.markers.last.map(NSMaxRange) == cursor }),
               let pieces = NoteMarkdown.inlinePieces(line), NoteInline.markdown(pieces.map(\.run)) == line else { return }
         let formatted = NSMutableAttributedString(attributedString: NoteMarkdown.inline(line, kind: kind))
@@ -1748,9 +1855,7 @@ final class NoteTextCoordinator: NSObject {
             undo.endUndoGrouping()
             undo.beginUndoGrouping()
         }
-        replaceAsUndoStep(NSRange(location: start, length: contentEnd - start), with: formatted,
-                          actionName: span.kind == .link || span.kind == .entryLink
-                            ? String(localized: "Add Link") : Self.markName(span.delimiter.hasPrefix("`") ? "`" : span.delimiter)) {
+        replaceAsUndoStep(NSRange(location: start, length: contentEnd - start), with: formatted, actionName: Self.spanName(span)) {
             textView.selectedRange = NSRange(location: min(caret, storage.length), length: 0)
             // Typed on, the text is without the format of the spans that end here (`***x***`: both); the marks
             // around them stay.
@@ -1768,8 +1873,12 @@ final class NoteTextCoordinator: NSObject {
                 switch ended.kind {
                 case .strong: typing[.noteStrongMark] = nil; bold = false
                 case .emphasis: typing[.noteEmphasisMark] = nil; italic = false
-                case .strikethrough: typing[.noteStrike] = nil
-                case .highlight: typing[.noteHighlight] = nil
+                case .strikethrough: typing[.noteStrike] = nil; typing[.noteStrikeTag] = nil
+                case .highlight: typing[.noteHighlight] = nil; typing[.noteHighlightTag] = nil
+                case .underline: typing[.noteUnderline] = nil
+                case .lowered: typing[.noteSubscript] = nil
+                case .raised: typing[.noteSuperscript] = nil
+                case .keyboard: typing[.noteKeyboard] = nil
                 case .link, .entryLink:
                     typing[.noteLink] = nil
                     typing[.noteLinkURL] = nil
@@ -1906,6 +2015,12 @@ final class NotePlatformTextView: NSTextView {
 
     func didRestyle() {
         needsDisplay = true
+    }
+
+    /// Underline (⌘U, the Font panel): `<u>…</u>` in the Markdown, not a font attribute.
+    override func underline(_ sender: Any?) {
+        guard let coordinator, isEditable else { return }
+        coordinator.perform(.toggleInline("<u>"))
     }
 
     /// Shift-Return in a list item: a line of the item without a mark (`insertLineInItem`).
@@ -2129,6 +2244,12 @@ final class NotePlatformTextView: UITextView {
         return (super.keyCommands ?? []) + NoteKeyCommands.commands
     }
 
+    /// ⌘U and the system's Underline: `<u>…</u>` in the Markdown, not a font attribute.
+    override func toggleUnderline(_ sender: Any?) {
+        guard let coordinator, isEditable else { return }
+        coordinator.perform(.toggleInline("<u>"))
+    }
+
     @objc func performNoteKeyCommand(_ sender: UIKeyCommand) {
         guard let coordinator, isEditable,
               let item = NoteKeyCommands.items.first(where: { $0.input == sender.input && $0.modifiers == sender.modifierFlags }) else { return }
@@ -2181,6 +2302,7 @@ enum NoteKeyCommands {
             Item(title: String(localized: "Move Line Down"), input: UIKeyCommand.inputDownArrow, modifiers: option, action: .moveLine(up: false)),
             Item(title: String(localized: "Bold"), input: "b", modifiers: .command, action: .inline("**")),
             Item(title: String(localized: "Italic"), input: "i", modifiers: .command, action: .inline("*")),
+            Item(title: String(localized: "Underline"), input: "u", modifiers: .command, action: .inline("<u>")),
             Item(title: String(localized: "Strikethrough"), input: "x", modifiers: shift, action: .inline("~~")),
             Item(title: String(localized: "Highlight"), input: "h", modifiers: shift, action: .inline("==")),
             Item(title: String(localized: "Code"), input: "c", modifiers: option, action: .inline("`")),

@@ -9,13 +9,21 @@ import Foundation
 /// `[text](url)` (the text has spans of its own, the address none), `![alt](src)`, `<url>` autolinks, bare
 /// `https://`/`http://`/`www.`/`mailto:` addresses, footnote references `[^n]`, math (`$x$` and `$$x$$`: nothing inside
 /// is a mark; not for prices, see `mathClose`), links to entries (`EntryLinks`; before every other kind: nothing runs
-/// into them) and backslash escapes (`\*` is a star, no mark).
+/// into them), backslash escapes (`\*` is a star, no mark), entities (every HTML5 name, `HTMLEntities`, and numbers)
+/// and inline HTML: the tags of `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<strike>`, `<mark>`, `<code>`, `<u>`,
+/// `<sub>`, `<sup>`, `<kbd>` and `<a href>` around text are marks like `**` (their `delimiter` is the opening tag as
+/// written; the closing tag must be `</name>` as the name was written); every other tag, a comment, a processing
+/// instruction or declaration is `.html`, kept as typed (nothing inside it is a mark).
 ///
 /// `markdown(_:)` writes styled runs back: the editor's way from fonts to `**`/`*` marks, with the delimiters a
 /// span was written with (`__`, `_`) and the nesting it had.
 enum NoteInline {
     enum Kind: Hashable {
         case strong, emphasis, strikethrough, highlight, code, link, image, entryLink, autolink, bareURL, footnote, escape, math, entity
+        /// `<u>`, `<sub>`, `<sup>`, `<kbd>` (their marks are the tags).
+        case underline, lowered, raised, keyboard
+        /// Raw inline HTML shown as typed: `destination` "tag", "br" (`<br>`, `<br/>`) or "comment" (`<!-- … -->`).
+        case html
     }
 
     struct Span: Equatable {
@@ -24,8 +32,8 @@ enum NoteInline {
         var content: NSRange
         /// The marks, in order (`**` and `**`; `[` and `](url)`; the backslash of an escape). Bare URLs have none.
         var markers: [NSRange]
-        /// The delimiter as written: `**`, `__`, `*`, `_`, `~~`, `==`, the backticks of a code span, `$` or `$$` of math;
-        /// empty for others.
+        /// The delimiter as written: `**`, `__`, `*`, `_`, `~~`, `==`, the backticks of a code span, `$` or `$$` of math,
+        /// the opening tag of an HTML mark (`<b>`, `<a href="u">`); empty for others.
         var delimiter = ""
         /// The address of a link, image, autolink or bare URL; the label of a footnote reference.
         var destination: String?
@@ -207,6 +215,14 @@ enum NoteInline {
                                           markers: [NSRange(location: i, length: 1), NSRange(location: end - 1, length: 1)],
                                           destination: string(i + 1, end - 1)))
                         i = end
+                    } else if let element = htmlElement(i, upper) {
+                        // `<u>x</u>`: its tags are its marks; the text between has marks of its own (not in `<code>`).
+                        spans.append(element.span)
+                        if element.span.kind != .code { spans += scan(element.span.content.location, NSMaxRange(element.span.content)) }
+                        i = element.end
+                    } else if let raw = rawHTML(i, upper) {
+                        spans.append(Span(kind: .html, content: NSRange(location: i, length: raw.end - i), markers: [], destination: raw.kind))
+                        i = raw.end
                     } else {
                         i += 1
                     }
@@ -393,14 +409,180 @@ enum NoteInline {
         }
 
         /// An entity (`&amp;`, `&#39;`, `&#x1F600;`) from the `&` at `open`: its end after `;` and the character it
-        /// stands for. Only the named ones of `NoteInline.namedEntities`.
+        /// stands for. Every name of HTML5 (`HTMLEntities`) and every number (`entityCharacter`).
         func entity(_ open: Int, _ upper: Int) -> (end: Int, character: String)? {
             var j = open + 1
-            while j < upper, j - open <= 10, Self.isASCIIAlphanumeric(units[j]) || units[j] == 0x23 { j += 1 }
+            while j < upper, j - open <= 33, Self.isASCIIAlphanumeric(units[j]) || units[j] == 0x23 { j += 1 }
             guard j < upper, units[j] == 0x3B, j > open + 1 else { return nil }
             let name = string(open + 1, j)
             guard let character = NoteInline.entityCharacter(name) else { return nil }
             return (j + 1, character)
+        }
+
+        // MARK: HTML
+
+        /// A tag (CommonMark's open or closing tag) from the `<` at `open`: its end after `>`, its name as written, its
+        /// attributes (names lower case, values without quotes).
+        struct Tag {
+            var end: Int
+            var name: String
+            var closing: Bool
+            var selfClosing: Bool
+            var attributes: [String: String]
+        }
+
+        static func isSpace(_ c: UInt16) -> Bool { c == 0x20 || c == 0x09 || c == 0x0A }
+
+        func htmlTag(_ open: Int, _ upper: Int) -> Tag? {
+            var j = open + 1
+            guard j < upper else { return nil }
+            var closing = false
+            if units[j] == 0x2F { closing = true; j += 1 }
+            guard j < upper, Self.isASCIILetter(units[j]) else { return nil }
+            let nameStart = j
+            while j < upper, Self.isASCIIAlphanumeric(units[j]) || units[j] == 0x2D { j += 1 }
+            let name = string(nameStart, j)
+            if closing {
+                while j < upper, Self.isSpace(units[j]) { j += 1 }
+                guard j < upper, units[j] == 0x3E else { return nil }
+                return Tag(end: j + 1, name: name, closing: true, selfClosing: false, attributes: [:])
+            }
+            var attributes: [String: String] = [:]
+            while true {
+                let spaceStart = j
+                while j < upper, Self.isSpace(units[j]) { j += 1 }
+                guard j < upper, entries[j] == nil else { return nil }
+                if units[j] == 0x3E { return Tag(end: j + 1, name: name, closing: false, selfClosing: false, attributes: attributes) }
+                if units[j] == 0x2F {
+                    guard j + 1 < upper, units[j + 1] == 0x3E else { return nil }
+                    return Tag(end: j + 2, name: name, closing: false, selfClosing: true, attributes: attributes)
+                }
+                // An attribute: after whitespace, a name, maybe `=` and a value.
+                guard j > spaceStart, Self.isASCIILetter(units[j]) || units[j] == 0x5F || units[j] == 0x3A else { return nil }
+                let attributeStart = j
+                while j < upper, Self.isASCIIAlphanumeric(units[j]) || units[j] == 0x5F || units[j] == 0x2E || units[j] == 0x3A || units[j] == 0x2D { j += 1 }
+                let attribute = string(attributeStart, j).lowercased()
+                var k = j
+                while k < upper, Self.isSpace(units[k]) { k += 1 }
+                guard k < upper, units[k] == 0x3D else {
+                    if attributes[attribute] == nil { attributes[attribute] = "" }
+                    continue
+                }
+                k += 1
+                while k < upper, Self.isSpace(units[k]) { k += 1 }
+                guard k < upper else { return nil }
+                let quote = units[k]
+                if quote == 0x22 || quote == 0x27 {
+                    var m = k + 1
+                    while m < upper, units[m] != quote { m += 1 }
+                    guard m < upper else { return nil }
+                    if attributes[attribute] == nil { attributes[attribute] = string(k + 1, m) }
+                    j = m + 1
+                } else {
+                    var m = k
+                    while m < upper, !Self.isSpace(units[m]), ![0x22, 0x27, 0x3D, 0x3C, 0x3E, 0x60].contains(units[m]) { m += 1 }
+                    guard m > k else { return nil }
+                    if attributes[attribute] == nil { attributes[attribute] = string(k, m) }
+                    j = m
+                }
+            }
+        }
+
+        /// The kind of an HTML mark by its tag's name (lower case); nil for every other tag.
+        static func elementKind(_ name: String) -> Kind? {
+            switch name {
+            case "b", "strong": .strong
+            case "i", "em": .emphasis
+            case "s", "del", "strike": .strikethrough
+            case "mark": .highlight
+            case "code": .code
+            case "u": .underline
+            case "sub": .lowered
+            case "sup": .raised
+            case "kbd": .keyboard
+            case "a": .link
+            default: nil
+            }
+        }
+
+        /// `<u>x</u>` (and the other marks of `elementKind`) from the `<` at `open`: the span (its markers the two tags) and
+        /// its end. Only with text between, and a closing tag written `</name>` with the name as the opening tag has it
+        /// (else the tags are text, as typed); `<a>` only with an `href`.
+        func htmlElement(_ open: Int, _ upper: Int) -> (span: Span, end: Int)? {
+            guard let tag = htmlTag(open, upper), !tag.closing, !tag.selfClosing else { return nil }
+            let lower = tag.name.lowercased()
+            guard let kind = Self.elementKind(lower) else { return nil }
+            if kind == .link, tag.attributes["href"] == nil { return nil }
+            var depth = 0
+            var j = tag.end
+            while j < upper {
+                if let link = entries[j] { j = link.range.location + link.range.length; continue }
+                let c = units[j]
+                if c == 0x5C, kind != .code { j += 2; continue }
+                if c == 0x60, kind != .code {
+                    // A code span's backticks hide what is in them.
+                    let n = runLength(j, upper)
+                    j = closingTicks(j + n, upper, count: n).map { $0 + n } ?? (j + n)
+                    continue
+                }
+                if c == 0x3C, let inner = htmlTag(j, upper) {
+                    if inner.name.lowercased() == lower {
+                        if inner.closing {
+                            if depth == 0 {
+                                guard string(j, inner.end) == "</" + tag.name + ">", j > tag.end else { return nil }
+                                let span = Span(kind: kind, content: NSRange(location: tag.end, length: j - tag.end),
+                                                markers: [NSRange(location: open, length: tag.end - open), NSRange(location: j, length: inner.end - j)],
+                                                delimiter: string(open, tag.end), destination: tag.attributes["href"])
+                                return (span, inner.end)
+                            }
+                            depth -= 1
+                        } else if !inner.selfClosing {
+                            depth += 1
+                        }
+                    }
+                    j = inner.end
+                    continue
+                }
+                j += 1
+            }
+            return nil
+        }
+
+        /// Raw HTML from the `<` at `open` (CommonMark's inline HTML): a tag, a comment (`<!-- … -->`, `<!-->`), a
+        /// processing instruction (`<? … ?>`), a declaration (`<!DOCTYPE …>`) or `<![CDATA[ … ]]>`. Its end and its kind:
+        /// "comment", "br" or "tag".
+        func rawHTML(_ open: Int, _ upper: Int) -> (end: Int, kind: String)? {
+            guard open + 1 < upper else { return nil }
+            func has(_ prefix: String, at index: Int) -> Bool {
+                let p = Array(prefix.utf16)
+                guard index + p.count <= upper else { return false }
+                for (k, unit) in p.enumerated() where units[index + k] != unit { return false }
+                return true
+            }
+            func find(_ needle: String, from index: Int) -> Int? {
+                let n = Array(needle.utf16)
+                var j = index
+                while j + n.count <= upper {
+                    if entries[j] != nil { return nil }
+                    if has(needle, at: j) { return j + n.count }
+                    j += 1
+                }
+                return nil
+            }
+            switch units[open + 1] {
+            case 0x21: // !
+                if has("<!-->", at: open) { return (open + 5, "comment") }
+                if has("<!--->", at: open) { return (open + 6, "comment") }
+                if has("<!--", at: open) { return find("-->", from: open + 4).map { ($0, "comment") } }
+                if has("<![CDATA[", at: open) { return find("]]>", from: open + 9).map { ($0, "tag") } }
+                guard open + 2 < upper, Self.isASCIILetter(units[open + 2]) else { return nil }
+                return find(">", from: open + 2).map { ($0, "tag") }
+            case 0x3F: // ?
+                return find("?>", from: open + 2).map { ($0, "tag") }
+            default:
+                guard let tag = htmlTag(open, upper) else { return nil }
+                return (tag.end, !tag.closing && tag.name.lowercased() == "br" ? "br" : "tag")
+            }
         }
 
         /// `[^label]` from the `[` at `open`: the end after `]`.
@@ -604,6 +786,8 @@ enum NoteInline {
     /// The kinds of marks the editor shows as formatting (`Trait.code` letters for `.noteMarkOrder`).
     enum Trait: Character, CaseIterable {
         case strong = "b", emphasis = "i", strike = "s", highlight = "h", code = "c", link = "l"
+        /// `<u>`, `<sub>`, `<sup>`, `<kbd>`.
+        case underline = "u", lowered = "d", raised = "p", keyboard = "k"
     }
 
     /// A `[text](url)` link around runs: which link it is (runs of one link share it, two links side by side differ)
@@ -613,6 +797,8 @@ enum NoteInline {
         var tail: String
         /// An image with a web address (`![alt](https://…)`), shown as a link to it: written with `![`.
         var image = false
+        /// An HTML link (`<a href="u">text</a>`): `tail` is its opening tag as written, `</a>` closes it.
+        var html = false
     }
 
     /// A piece of text with the traits the editor gives it, and the delimiters it was read with.
@@ -642,6 +828,15 @@ enum NoteInline {
         /// Characters read from an entity (`&amp;` shown as "&"): written back as it (each character that is still the
         /// entity's).
         var entity: String?
+        /// The mark struck-through text was written with: `~~`, or a tag (`<s>`, `<del>`).
+        var strikeMark = "~~"
+        /// The mark highlighted text was written with: `==`, or `<mark>`.
+        var highlightMark = "=="
+        /// The opening tags of `<u>`, `<sub>`, `<sup>` and `<kbd>` around the text as written; nil: none.
+        var underline: String?
+        var lowered: String?
+        var raised: String?
+        var keyboard: String?
 
         var traits: [Trait] {
             var result: [Trait] = []
@@ -651,16 +846,24 @@ enum NoteInline {
             if strike { result.append(.strike) }
             if highlight { result.append(.highlight) }
             if code != nil { result.append(.code) }
+            if underline != nil { result.append(.underline) }
+            if lowered != nil { result.append(.lowered) }
+            if raised != nil { result.append(.raised) }
+            if keyboard != nil { result.append(.keyboard) }
             return result
         }
     }
 
     private enum Mark: Equatable {
-        case strong(String), emphasis(String), strike, highlight, code(String), link(LinkMark)
+        case strong(String), emphasis(String), strike(String), highlight(String), code(String), link(LinkMark)
+        /// `<u>`, `<sub>`, `<sup>`, `<kbd>` with their opening tag as written.
+        case tag(Trait, String)
 
         var isEmphasis: Bool { if case .emphasis = self { true } else { false } }
         var isCode: Bool { if case .code = self { true } else { false } }
         var isLink: Bool { if case .link = self { true } else { false } }
+        /// Written as HTML tags: no flanking rules, whitespace inside is fine.
+        var isHTML: Bool { delimiter.hasPrefix("<") }
         var trait: Trait {
             switch self {
             case .strong: .strong
@@ -669,26 +872,32 @@ enum NoteInline {
             case .highlight: .highlight
             case .code: .code
             case .link: .link
+            case .tag(let trait, _): trait
             }
         }
         var delimiter: String {
             switch self {
-            case .strong(let d), .emphasis(let d), .code(let d): d
-            case .strike: "~~"
-            case .highlight: "=="
-            case .link(let link): link.image ? "![" : "["
+            case .strong(let d), .emphasis(let d), .code(let d), .strike(let d), .highlight(let d), .tag(_, let d): d
+            case .link(let link): link.html ? link.tail : link.image ? "![" : "["
             }
         }
-        /// What closes it: the delimiter again; a link's `]` and its address as written.
+        /// What closes it: the delimiter again; a link's `]` and its address as written; a tag's closing tag.
         func closer(_ token: String) -> String {
-            if case .link(let link) = self { return "]" + link.tail }
-            return token
+            if case .link(let link) = self { return link.html ? "</a>" : "]" + link.tail }
+            return token.hasPrefix("<") ? NoteInline.closingTag(for: token) : token
         }
+    }
+
+    /// The closing tag of an opening tag as written (`<B class="x">` → `</B>`).
+    static func closingTag(for open: String) -> String {
+        "</" + String(open.dropFirst().prefix { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }) + ">"
     }
 
     /// Backticks for a code span holding `text`: `preferred` unless the text has a run of exactly that many, else
     /// the fewest it has no run of.
     static func codeDelimiter(for text: String, preferred: String) -> String {
+        // `<code>` is closed by its tag, whatever backticks it holds.
+        if preferred.hasPrefix("<") { return preferred }
         var runs = Set<Int>()
         var count = 0
         for unit in text.utf16 {
@@ -714,13 +923,17 @@ enum NoteInline {
         for var run in input where !run.text.isEmpty {
             if !run.bold { run.strong = "**" }
             if !run.italic { run.emphasis = "*" }
+            if !run.strike { run.strikeMark = "~~" }
+            if !run.highlight { run.highlightMark = "==" }
             if !(run.bold && run.italic) { run.emphasisOutside = false }
             if let code = run.code { run.code = codeDelimiter(for: run.text, preferred: code) }
             if run.traits.count < 2 { run.order = [] }
             if var last = runs.last, last.bold == run.bold, last.italic == run.italic, last.strong == run.strong,
                last.emphasis == run.emphasis, last.emphasisOutside == run.emphasisOutside, last.strike == run.strike,
                last.highlight == run.highlight, last.code == run.code, last.order == run.order, last.link == run.link,
-               last.escaped == run.escaped, last.entity == run.entity {
+               last.escaped == run.escaped, last.entity == run.entity, last.strikeMark == run.strikeMark,
+               last.highlightMark == run.highlightMark, last.underline == run.underline, last.lowered == run.lowered,
+               last.raised == run.raised, last.keyboard == run.keyboard {
                 last.text += run.text
                 if let code = last.code { last.code = codeDelimiter(for: last.text, preferred: code) }
                 runs[runs.count - 1] = last
@@ -730,8 +943,10 @@ enum NoteInline {
         }
         func marks(_ run: StyledRun) -> [Mark] {
             (run.bold ? [.strong(run.strong)] : []) + (run.italic ? [.emphasis(run.emphasis)] : [])
-                + (run.strike ? [.strike] : []) + (run.highlight ? [.highlight] : [])
+                + (run.strike ? [.strike(run.strikeMark)] : []) + (run.highlight ? [.highlight(run.highlightMark)] : [])
                 + (run.code.map { [.code($0)] } ?? []) + (run.link.map { [.link($0)] } ?? [])
+                + (run.underline.map { [.tag(.underline, $0)] } ?? []) + (run.lowered.map { [.tag(.lowered, $0)] } ?? [])
+                + (run.raised.map { [.tag(.raised, $0)] } ?? []) + (run.keyboard.map { [.tag(.keyboard, $0)] } ?? [])
         }
         let runMarks = runs.map(marks)
         // The text of a link whose square brackets would not pair (one typed into it, or a link put in with one) has
@@ -741,7 +956,8 @@ enum NoteInline {
         var doublesBackslash = [Bool](repeating: false, count: runs.count)
         var first = 0
         while first < runs.count {
-            guard let link = runs[first].link else { first += 1; continue }
+            // An HTML link's text needs no escapes: `</a>` ends it.
+            guard let link = runs[first].link, !link.html else { first += 1; continue }
             var end = first
             while end < runs.count, runs[end].link == link { end += 1 }
             var depth = 0, broken = false
@@ -795,6 +1011,7 @@ enum NoteInline {
             case .strike: return 12
             case .highlight: return 13
             case .code: return 14
+            case .tag(let trait, _): return 15 + ([Trait.underline, .lowered, .raised, .keyboard].firstIndex(of: trait) ?? 0)
             }
         }
         func isWordCharacter(_ character: Character?) -> Bool {
@@ -806,8 +1023,8 @@ enum NoteInline {
         for (index, run) in runs.enumerated() {
             let wanted = runMarks[index]
             let blank = run.text.allSatisfy(\.isWhitespace)
-            // Code and links open on whitespace too (`[ x](u)` keeps its space inside).
-            var new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode || mark.isLink) }
+            // Code, links and tags open on whitespace too (`[ x](u)` keeps its space inside).
+            var new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode || mark.isLink || mark.isHTML) }
             // Nothing opens inside code: the code span closes first and opens again inside the new marks.
             var close = open.firstIndex { !wanted.contains($0.mark) }
             if new.contains(where: { !$0.isCode }), let code = open.firstIndex(where: { $0.mark.isCode }) {
@@ -816,7 +1033,7 @@ enum NoteInline {
             if let first = close {
                 for entry in open[first...].reversed() { out += entry.mark.closer(entry.token) }
                 open.removeSubrange(first...)
-                new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode || mark.isLink) }
+                new = wanted.filter { mark in !open.contains { $0.mark == mark } && (!blank || mark.isCode || mark.isLink || mark.isHTML) }
             }
             let ordered = new.sorted { a, b in
                 if a.isCode != b.isCode { return b.isCode }
@@ -846,7 +1063,7 @@ enum NoteInline {
     /// through, highlighted and code left out, a `[text](url)` link only its text, footnote references (`[^1]`) and the
     /// backslash of escapes left out (a footnote's definition keeps its `[^1]:`), the rest as typed.
     static func plain(_ text: String) -> String {
-        guard text.contains(where: { "*_~=`[\\&".contains($0) }) else { return text }
+        guard text.contains(where: { "*_~=`[\\&<".contains($0) }) else { return text }
         var hidden = IndexSet()
         var replaced: [Int: String] = [:]
         let source = Array(text.utf16)
@@ -863,8 +1080,10 @@ enum NoteInline {
                 let isDefinition = source[..<span.range.location].allSatisfy { $0 == 0x20 } && span.range.location <= 3
                     && end < source.count && source[end] == 0x3A
                 if !isDefinition { hidden.insert(integersIn: span.range.location..<end) }
-            case .strong, .emphasis, .strikethrough, .highlight, .code, .link, .escape:
+            case .strong, .emphasis, .strikethrough, .highlight, .code, .link, .escape, .underline, .lowered, .raised, .keyboard:
                 for marker in span.markers { hidden.insert(integersIn: marker.location..<(marker.location + marker.length)) }
+            case .html where span.destination == "comment":
+                hidden.insert(integersIn: span.content.location..<NSMaxRange(span.content))
             default: continue
             }
         }
@@ -879,8 +1098,12 @@ enum NoteInline {
 
     // MARK: - Entities
 
-    /// The named entities the editor shows as their character (HTML's common ones; every other name stays as typed).
-    static let namedEntities: [String: String] = [
+    /// The named entities the editor shows as their character: every name of HTML5 (`HTMLEntities`); an unknown name
+    /// stays as typed.
+    static var namedEntities: [String: String] { HTMLEntities.table }
+
+    /// The common ones (kept for reading pasted HTML elsewhere; the editor reads `HTMLEntities`).
+    static let commonEntities: [String: String] = [
         "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{00A0}", "copy": "©", "reg": "®",
         "trade": "™", "hellip": "…", "mdash": "—", "ndash": "–", "lsquo": "‘", "rsquo": "’", "ldquo": "“", "rdquo": "”",
         "laquo": "«", "raquo": "»", "bdquo": "„", "sbquo": "‚", "euro": "€", "pound": "£", "yen": "¥", "cent": "¢",
@@ -891,26 +1114,33 @@ enum NoteInline {
         "ne": "≠", "le": "≤", "ge": "≥", "asymp": "≈", "micro": "µ", "minus": "−", "prime": "′", "Prime": "″",
     ]
 
-    /// The character of an entity as written (`&amp;`) or of its name (`amp`, `#39`, `#x1F600`); nil for an unknown
-    /// name, a number that is no character, NUL or a control character.
+    /// The character of an entity as written (`&amp;`) or of its name (`amp`, `#39`, `#x1F600`), by CommonMark: every
+    /// name of HTML5, a decimal number of up to 7 digits, a hexadecimal one of up to 6; `&#0;`, a surrogate or a number
+    /// past Unicode is U+FFFD. Nil for an unknown name, a number written otherwise, and a control character (`&#10;`,
+    /// `&NewLine;`, `&Tab;`): those stay as typed, a line break or tab would change the note's lines.
     static func entityCharacter(_ entity: String) -> String? {
         var name = Substring(entity)
         if name.hasPrefix("&") { name = name.dropFirst() }
         if name.hasSuffix(";") { name = name.dropLast() }
         guard !name.isEmpty else { return nil }
+        func isControl(_ value: UInt32) -> Bool { value < 0x20 || value == 0x7F || (0x80..<0xA0).contains(value) }
         if name.hasPrefix("#") {
             let digits = name.dropFirst()
             let value: UInt32?
             if digits.first == "x" || digits.first == "X" {
                 let hex = digits.dropFirst()
-                value = hex.count <= 6 && !hex.isEmpty ? UInt32(hex, radix: 16) : nil
+                value = (1...6).contains(hex.count) && hex.allSatisfy({ $0.isASCII && $0.isHexDigit }) ? UInt32(hex, radix: 16) : nil
             } else {
-                value = digits.count <= 7 && !digits.isEmpty && digits.allSatisfy(\.isASCII) ? UInt32(digits) : nil
+                value = (1...7).contains(digits.count) && digits.allSatisfy({ $0.isASCII && $0.isNumber }) ? UInt32(digits) : nil
             }
-            guard let value, value >= 0x20, value != 0x7F, !(0x80..<0xA0).contains(value), let scalar = Unicode.Scalar(value) else { return nil }
+            guard let value else { return nil }
+            if value == 0 || value > 0x10FFFF || (0xD800...0xDFFF).contains(value) { return "\u{FFFD}" }
+            guard !isControl(value), let scalar = Unicode.Scalar(value) else { return nil }
             return String(Character(scalar))
         }
-        return namedEntities[String(name)]
+        guard name.first?.isASCII == true, name.first?.isLetter == true, let character = HTMLEntities.table[String(name)],
+              !character.unicodeScalars.contains(where: { isControl($0.value) }) else { return nil }
+        return character
     }
 
     // MARK: - Link addresses
@@ -962,6 +1192,44 @@ enum NoteInline {
         let before = scanner.string(3, link.destinationRange.lowerBound)
         let after = scanner.string(link.destinationRange.upperBound, scanner.units.count)
         return before + linkDestination(url) + after
+    }
+
+    /// The HTML tag at `index` of a text (CommonMark's open or closing tag): its end (UTF-16), its name as written and
+    /// whether it closes. Nil when none starts there.
+    static func htmlTag(in text: String, at index: Int = 0) -> (end: Int, name: String, closing: Bool)? {
+        let scanner = Scanner(text)
+        guard index < scanner.units.count, scanner.units[index] == 0x3C, let tag = scanner.htmlTag(index, scanner.units.count) else { return nil }
+        return (tag.end, tag.name, tag.closing)
+    }
+
+    private static let hrefPattern = try! NSRegularExpression(pattern: #"(\shref\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+)"#, options: .caseInsensitive)
+
+    /// An `<a href>` tag as written with another address in its `href` (in double quotes, a `"` in it as `%22`); the rest
+    /// of the tag stays.
+    static func htmlLinkTag(_ tag: String, replacingHrefWith url: String) -> String {
+        let ns = tag as NSString
+        guard let match = hrefPattern.firstMatch(in: tag, range: NSRange(location: 0, length: ns.length)) else { return tag }
+        let value = "\"" + url.replacingOccurrences(of: "\"", with: "%22") + "\""
+        return ns.replacingCharacters(in: match.range(at: 2), with: value)
+    }
+
+    /// A text with its entities (`&amp;`, `&#39;`) as their characters (an HTML attribute's value: the address of `<a href>`).
+    static func decodingEntities(_ text: String) -> String {
+        guard text.contains("&") else { return text }
+        var out = ""
+        var rest = Substring(text)
+        while let amp = rest.firstIndex(of: "&") {
+            out += rest[..<amp]
+            let tail = rest[amp...]
+            if let semicolon = tail.prefix(34).firstIndex(of: ";"), let character = entityCharacter(String(tail[..<tail.index(after: semicolon)])) {
+                out += character
+                rest = tail[tail.index(after: semicolon)...]
+            } else {
+                out += "&"
+                rest = tail.dropFirst()
+            }
+        }
+        return out + rest
     }
 
     /// `[text](url)` for a link put in.

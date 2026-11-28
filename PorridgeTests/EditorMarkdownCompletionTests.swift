@@ -266,9 +266,10 @@ final class EditorMarkdownCompletionTests: XCTestCase {
         XCTAssertEqual(kind("Title\n===", at: "Title"), .heading(1))
         XCTAssertEqual(kind("Sub\n---", at: "Sub"), .heading(2))
         XCTAssertEqual(kind("x\n\nSub\n---", at: "Sub"), .heading(2))
-        // Under another line of text it would be part of a paragraph of two lines: as typed.
-        XCTAssertEqual(shown("a\nb\n---"), "a\nb\n---")
-        XCTAssertEqual(kind("a\nb\n===", at: "b"), .paragraph)
+        // Under a paragraph of two lines: a heading of both lines (CommonMark), each line a line of it.
+        XCTAssertEqual(shown("a\nb\n---"), "a\nb")
+        XCTAssertEqual(kind("a\nb\n===", at: "b"), .heading(1))
+        XCTAssertEqual(kind("a\nb\n===", at: "a"), .heading(1))
         XCTAssertEqual(shown("- item\n==="), "•\titem\n===")
         XCTAssertEqual(NoteText.plainLines("Title\n===\nBody"), ["Title", "Body"])
         XCTAssertTrue(RichCopy.html(fromMarkdown: "Title\n===\nSub\n---").contains("<h1>Title</h1>"))
@@ -414,7 +415,7 @@ final class EditorMarkdownCompletionTests: XCTestCase {
         for literal in ["`&amp;`", "https://x.y/?a=1&amp;b=2", "\\&amp;"] { assertRoundTrip(literal) }
         XCTAssertEqual(shown("`&amp;`"), "&amp;")
         XCTAssertEqual(NoteInline.plain("Tom &amp; Jerry"), "Tom & Jerry")
-        XCTAssertEqual(NoteInline.entityCharacter("&#0;"), nil)
+        XCTAssertEqual(NoteInline.entityCharacter("&#0;"), "\u{FFFD}", "CommonMark: NUL is the replacement character")
         XCTAssertEqual(NoteInline.entityCharacter("#x41"), "A")
         XCTAssertTrue(RichCopy.inlineHTML("a &amp; b").contains("a &amp; b"))
     }

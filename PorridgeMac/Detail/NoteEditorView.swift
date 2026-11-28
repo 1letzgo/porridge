@@ -115,6 +115,7 @@ final class NoteEditorView: NSView {
         for (title, symbol, action) in [
             ("Bold", "bold", #selector(toggleBold(_:))),
             ("Italic", "italic", #selector(toggleItalic(_:))),
+            ("Underline", "underline", #selector(toggleUnderline(_:))),
             ("Strikethrough", "strikethrough", #selector(toggleStrikethrough(_:))),
             ("Highlight", "highlighter", #selector(toggleHighlight(_:))),
             ("Code", "chevron.left.forwardslash.chevron.right", #selector(toggleCode(_:))),
@@ -430,6 +431,8 @@ final class NoteEditorView: NSView {
 
     @objc func toggleBold(_ sender: Any?) { controller.perform(.toggleInline("**")) }
     @objc func toggleItalic(_ sender: Any?) { controller.perform(.toggleInline("*")) }
+    /// `<u>…</u>` (Markdown has no underline of its own).
+    @objc func toggleUnderline(_ sender: Any?) { controller.perform(.toggleInline("<u>")) }
     @objc func toggleStrikethrough(_ sender: Any?) { controller.perform(.toggleInline("~~")) }
     @objc func toggleHighlight(_ sender: Any?) { controller.perform(.toggleInline("==")) }
     @objc func toggleCode(_ sender: Any?) { controller.perform(.toggleInline("`")) }
