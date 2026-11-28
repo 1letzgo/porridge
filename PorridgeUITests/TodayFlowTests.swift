@@ -75,7 +75,7 @@ final class TodayFlowTests: XCTestCase {
 
         let title = app.staticTexts["\(prefix) today"]
         XCTAssertTrue(title.waitForExistence(timeout: 10), "the to-do due today is missing")
-        let open = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Not Done'"))
+        let open = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value BEGINSWITH 'Not Done'"))
         let done = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Done'"))
         let before = open.count
         XCTAssertGreaterThanOrEqual(before, 2, "the due and the overdue to-do should have boxes")

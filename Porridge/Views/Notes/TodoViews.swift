@@ -8,9 +8,18 @@ struct TodoCheckbox: View {
     /// The row's icon size; the page uses a smaller one.
     var size: CGFloat = 44
     var isPinned = false
+    /// The subtasks of the to-do: while it is open and has some, a thin ring around the box shows the share ticked
+    /// (`Todos.Progress.fraction`), and VoiceOver says "2 of 5 subtasks done".
+    var progress: Todos.Progress?
     let toggle: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    /// The progress the ring shows: only an open to-do with subtasks.
+    private var ring: Todos.Progress? {
+        guard !isDone, let progress, progress.total > 0 else { return nil }
+        return progress
+    }
 
     var body: some View {
         let side = min(size * scale, size * 1.27)
@@ -28,6 +37,21 @@ struct TodoCheckbox: View {
                 }
             }
             .frame(width: side, height: side)
+            // The share of the subtasks ticked: a thin ring a little outside the box, from the top clockwise, in the
+            // to-do's green over a faint track of it. Calm: no color of its own, no animation but the box's.
+            .overlay {
+                if let ring {
+                    let gap = max(2.5, side * 0.12)
+                    let shape = TodoRingShape(cornerRadius: side / 4 + gap)
+                    ZStack {
+                        shape.stroke(Color.brandTask.opacity(0.22), lineWidth: 1.5)
+                        shape.trim(from: 0, to: ring.fraction)
+                            .stroke(Color.brandTask, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+                    }
+                    .padding(-gap)
+                    .accessibilityHidden(true)
+                }
+            }
             // 44 pt to tap, however small the box is drawn.
             .contentShape(Rectangle().inset(by: -max(0, 44 - side) / 2))
             .overlay(alignment: .topTrailing) {
@@ -46,9 +70,34 @@ struct TodoCheckbox: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("To-do")
-        .accessibilityValue(isDone ? "Done" : "Not Done")
+        .accessibilityValue(accessibilityValue)
         .accessibilityAddTraits(.isToggle)
         .sensoryFeedback(.success, trigger: isDone) { _, done in done }
+    }
+
+    /// "Not Done, 2 of 5 subtasks done" while the ring shows; "Done" / "Not Done" otherwise.
+    private var accessibilityValue: String {
+        let state = isDone ? String(localized: "Done") : String(localized: "Not Done")
+        guard let ring else { return state }
+        return state + ", " + String(localized: "\(ring.done) of \(ring.total) subtasks done")
+    }
+}
+
+/// The outline of the box's ring: a rounded square that starts at the middle of its top edge and runs clockwise, so
+/// that a trimmed stroke fills from twelve o'clock as a progress ring does.
+struct TodoRingShape: Shape {
+    var cornerRadius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let r = min(cornerRadius, rect.width / 2, rect.height / 2)
+        var path = Path()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: rect.maxY), radius: r)
+        path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.maxY), radius: r)
+        path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.minY), radius: r)
+        path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY), tangent2End: CGPoint(x: rect.midX, y: rect.minY), radius: r)
+        path.closeSubpath()
+        return path
     }
 }
 

@@ -105,7 +105,13 @@ final class WindowState {
     /// The To-dos page shows its Logbook (the done to-dos, `Todos.logbookGroups`) in place of the open ones; the sidebar
     /// stays on To-dos.
     var showsLogbook = false {
-        didSet { if showsLogbook != oldValue { logbookLimit = Todos.logbookPage } }
+        didSet {
+            if showsLogbook != oldValue {
+                logbookLimit = Todos.logbookPage
+                // The Logbook has its own search (the done to-dos), the open ones theirs: each starts empty.
+                todoSearchText = ""
+            }
+        }
     }
     /// How many done to-dos the Logbook shows ("Show More" adds `Todos.logbookPage`).
     var logbookLimit = Todos.logbookPage

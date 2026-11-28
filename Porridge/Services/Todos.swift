@@ -31,6 +31,8 @@ enum Todos {
         var hasOpen: Bool { done < total }
         /// "2/5"; empty without subtasks.
         var label: String { total == 0 ? "" : "\(done)/\(total)" }
+        /// The share ticked, 0…1 (0 without subtasks): the ring around an open to-do's box.
+        var fraction: Double { total == 0 ? 0 : min(1, max(0, Double(done) / Double(total))) }
     }
 
     private static let checklistMark = try! NSRegularExpression(pattern: #"^([ \t]*)[-*+][ \t]+\[([ xX])\](?:[ \t]+(.*))?$"#)
@@ -336,16 +338,37 @@ enum Todos {
     static let logbookPage = 200
 
     /// The Logbook (owner, 2026-11-28, "todo auch mit mehr Funktionen"): the done to-dos, newest first, by the day they
-    /// were done. Only a view: they stay in their bowl or the Inbox, nothing is archived or moved.
+    /// were done, and the rounds done of repeating to-dos (`TodoDoneLog`). Only a view: they stay in their bowl or the
+    /// Inbox, nothing is archived or moved.
     struct Logbook {
-        var groups: [(title: String, notes: [Note])]
-        /// Every done to-do (not deleted), also those beyond the limit.
+        var groups: [LogbookGroup]
+        /// Every entry (done to-dos and rounds of repeating ones, not deleted, matching the search), also those beyond
+        /// the limit.
         var total: Int
         /// Those in `groups`.
         var shown: Int
 
         var isEmpty: Bool { total == 0 }
         var hasMore: Bool { shown < total }
+    }
+
+    /// A day of the Logbook.
+    struct LogbookGroup {
+        var title: String
+        var entries: [LogbookEntry]
+        /// The to-dos of the entries, in their order (a repeating one once per round).
+        var notes: [Note] { entries.map(\.note) }
+    }
+
+    /// A row of the Logbook: a done to-do, or one round of a repeating to-do done on `date`. A round cannot be changed
+    /// there (the to-do itself is open again); a tap opens the to-do.
+    struct LogbookEntry: Identifiable {
+        let note: Note
+        let date: Date
+        /// A round of a repeating to-do (`TodoDoneLog`), not the to-do's own done state.
+        let isRound: Bool
+
+        var id: String { isRound ? note.id.uuidString + "@" + TodoDoneLog.text(date) : note.id.uuidString }
     }
 
     /// When a done to-do counts as done: `todoDoneAt`, else its last change (a done one from an old version without it).
@@ -362,20 +385,38 @@ enum Todos {
             }
     }
 
-    /// The first `limit` done to-dos grouped by the day they were done (`logbookTitle`), newest first.
+    /// Every entry of the Logbook, the newest first: done to-dos and the rounds done of repeating ones (any to-do not
+    /// deleted with a `@doneLog`), only those whose title or subtasks hold every word of `query` (`TodoSearch`).
+    static func logbookEntries(_ notes: [Note], query: String = "") -> [LogbookEntry] {
+        let words = TodoSearch.words(query)
+        var entries: [LogbookEntry] = []
+        for note in notes where note.isTodo && !note.isDeleted {
+            let rounds = note.todoDoneLog
+            guard note.isDone || !rounds.isEmpty, TodoSearch.matches(note, words: words) else { continue }
+            if note.isDone { entries.append(LogbookEntry(note: note, date: doneDate(note), isRound: false)) }
+            entries += rounds.map { LogbookEntry(note: note, date: $0, isRound: true) }
+        }
+        return entries.sorted { a, b in
+            a.date != b.date ? a.date > b.date : a.id < b.id
+        }
+    }
+
+    /// The first `limit` entries grouped by the day they were done (`logbookTitle`), newest first; with a search only
+    /// those that match.
     static func logbookGroups(
-        _ notes: [Note], limit: Int = logbookPage, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current
+        _ notes: [Note], limit: Int = logbookPage, query: String = "", now: Date = Date(), calendar: Calendar = .current,
+        locale: Locale = .current
     ) -> Logbook {
-        let all = done(notes)
+        let all = logbookEntries(notes, query: query)
         let shown = Array(all.prefix(max(limit, 0)))
-        var groups: [(title: String, notes: [Note])] = []
+        var groups: [LogbookGroup] = []
         var lastDay: Date?
-        for note in shown {
-            let day = calendar.startOfDay(for: doneDate(note))
+        for entry in shown {
+            let day = calendar.startOfDay(for: entry.date)
             if day == lastDay {
-                groups[groups.count - 1].notes.append(note)
+                groups[groups.count - 1].entries.append(entry)
             } else {
-                groups.append((logbookTitle(day, now: now, calendar: calendar, locale: locale), [note]))
+                groups.append(LogbookGroup(title: logbookTitle(day, now: now, calendar: calendar, locale: locale), entries: [entry]))
                 lastDay = day
             }
         }

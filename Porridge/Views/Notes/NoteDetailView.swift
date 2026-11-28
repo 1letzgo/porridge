@@ -404,7 +404,7 @@ struct NoteDetailView: View {
             // aligning by baseline dropped the placeholder a line below the box until the first letter was typed.
             HStack(alignment: .top, spacing: 10) {
                 if note.isTodo {
-                    TodoCheckbox(isDone: note.isDone, size: 26) {
+                    TodoCheckbox(isDone: note.isDone, size: 26, progress: note.todoProgress) {
                         // What the box showed when it was tapped, before the typing that is handed over now moves it.
                         let done = !note.isDone
                         commitTyping()

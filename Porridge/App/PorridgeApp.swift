@@ -63,6 +63,9 @@ struct PorridgeApp: App {
         MainActor.assumeIsolated { ReminderImporter.shared.attach(container) }
         // The to-dos' reminders ring from this store; their notification actions change it (`TodoReminderScheduler`).
         MainActor.assumeIsolated { TodoReminderScheduler.shared.attach(container.mainContext) }
+        // "Add To-do" and "Complete To-do" of the Shortcuts app and Siri write to this store, also when they launch the
+        // app in the background (`TodoShortcut`).
+        MainActor.assumeIsolated { TodoShortcut.attach(container.mainContext) }
         // Links between entries show the current title of the entry they point to.
         MainActor.assumeIsolated {
             let context = container.mainContext

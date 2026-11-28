@@ -33,7 +33,7 @@ final class InboxShotsTests: XCTestCase {
         for _ in 0..<5 where !(todo.waitForExistence(timeout: 3) && todo.isHittable) { app.swipeUp() }
         XCTAssertTrue(todo.exists)
         shoot("today")
-        let box = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Not Done'")).firstMatch
+        let box = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value BEGINSWITH 'Not Done'")).firstMatch
         for _ in 0..<3 where !box.isHittable { app.swipeUp() }
         box.tap()
         shoot("today-ticked")

@@ -208,7 +208,8 @@ final class ListHeaderView: NSView {
             // Group By and Sort By of the open to-dos (on this device, as the iPhone's menu in the bar).
             if !showsLogbook { trailing.addArrangedSubview(todoSortMenu()) }
         }
-        let showsTodoSearch = page == .todos && !state.showsLogbook
+        // The open to-dos and the Logbook each have the field (a switch between them empties it, `WindowState`).
+        let showsTodoSearch = page == .todos
         todoSearch.isHidden = !showsTodoSearch
         if todoSearch.stringValue != state.todoSearchText, todoSearch.currentEditor() == nil || !showsTodoSearch {
             todoSearch.stringValue = state.todoSearchText

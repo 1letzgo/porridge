@@ -5,28 +5,42 @@ import SwiftUI
 /// were done (`Todos.logbookGroups`), each row naming its bowl. A page pushed onto the To-dos stack from "Logbook" in
 /// its bar. Only a view: the to-dos stay in their bowl or the Inbox, nothing is archived or moved. A tap opens one; its
 /// box, the swipe or the long press "Mark as Not Done" opens it again with the undo toast, and it leaves the page for
-/// the To-dos page. Those in a bowl shared to view only are listed and stay as they are. The first 200, then "Show
-/// More" for 200 more.
+/// the To-dos page. Those in a bowl shared to view only are listed and stay as they are. The rounds done of repeating
+/// to-dos (`TodoDoneLog`) are rows of their own (`LogbookRoundRow`): nothing to change there, a tap opens the to-do.
+/// Its own search field (as the To-dos page's, `TodoSearch`) narrows it by title and subtasks. The first 200, then
+/// "Show More" for 200 more.
 struct TodoLogbook: View {
     let notes: [Note]
     let projects: [NoteFolder]
     @Binding var selection: UUID?
     var onRemove: (Note) -> Void
     @State private var limit = Todos.logbookPage
+    /// What the page's field narrows the Logbook to.
+    @State private var query = ""
+    @Environment(\.usesSystemBars) private var usesSystemBars
 
     var body: some View {
-        let book = Todos.logbookGroups(notes, limit: limit)
+        let book = Todos.logbookGroups(notes, limit: limit, query: query)
         let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
+        // Whether there is anything at all, whatever the search says.
+        let hasAny = query.isEmpty ? !book.isEmpty : !Todos.logbookGroups(notes, limit: 0).isEmpty
         return List(selection: $selection) {
             ForEach(Array(book.groups.enumerated()), id: \.element.title) { index, group in
                 Section {
-                    ForEach(group.notes) { note in
-                        NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                            .tag(note.id)
-                            .lastInSection(note.id == group.notes.last?.id)
+                    ForEach(group.entries) { entry in
+                        let buckets = entry.note.projectIDs.compactMap { names[$0] }
+                        Group {
+                            if entry.isRound {
+                                LogbookRoundRow(note: entry.note, date: entry.date, buckets: buckets)
+                            } else {
+                                NoteListRow(note: entry.note, buckets: buckets) { onRemove(entry.note) }
+                                    .tag(entry.note.id)
+                            }
+                        }
+                        .lastInSection(entry.id == group.entries.last?.id)
                     }
                 } header: {
-                    ListHeader(title: group.title, count: group.notes.count, tint: .brandTask, isFirst: index == 0)
+                    ListHeader(title: group.title, count: group.entries.count, tint: .brandTask, isFirst: index == 0)
                 }
             }
             if book.hasMore {
@@ -44,17 +58,87 @@ struct TodoLogbook: View {
             }
         }
         .cardList()
+        .scrollDismissesKeyboard(.interactively)
         .overlay {
-            if book.isEmpty {
+            if !hasAny {
                 EmptyStateView(
                     title: "No Done To-dos",
                     message: "To-dos you mark as done show up here. They stay in their bowl or the inbox.",
                     systemImage: "checkmark.circle"
                 )
+            } else if book.isEmpty {
+                EmptyStateView(title: "No To-dos Found", message: "No done to-do has these words in its title or subtasks.", systemImage: "magnifyingglass")
             }
         }
+        // Phone: the search field above the list, as on the To-dos page.
+        .pageTopBar(onPad: .inList) {
+            if !usesSystemBars, hasAny {
+                TodoSearchField(text: $query)
+                    .padding(.horizontal)
+                    .padding(.top, 2)
+                    .padding(.bottom, 8)
+                    .emptyStateBar()
+            }
+        }
+        // iPad: the system's field under the title (never focused by itself).
+        .modifier(TodoSystemSearchField(isOn: usesSystemBars && hasAny, text: $query))
         // Only done to-dos: one unticked leaves the page, so the tick offers Undo (`Undoable.notDone`).
         .environment(\.ticksLeaveList, true)
+    }
+}
+
+/// A round done of a repeating to-do in the Logbook (`TodoDoneLog`): the to-do's title struck through, a `repeat`
+/// symbol with the time it was done and its bowl. Nothing to tick or swipe: the to-do itself is open again for its
+/// next round. A tap opens the to-do.
+struct LogbookRoundRow: View {
+    let note: Note
+    let date: Date
+    var buckets: [String] = []
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        ListRowLink(value: note.id) {
+            HStack(alignment: .top, spacing: 12) {
+                ThingsRowIcon(systemImage: note.kindSymbol, tint: .brandTask)
+                    .padding(.top, 1)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(note.displayTitle)
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .strikethrough(true, color: .secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    HStack(spacing: 8) {
+                        Label(date.formatted(date: .omitted, time: .shortened), systemImage: "repeat")
+                            .labelStyle(.tight)
+                        if let bowl = buckets.first {
+                            Label(bowl, systemImage: "folder")
+                                .labelStyle(.tight)
+                                .lineLimit(1)
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 2)
+                }
+                Spacer(minLength: 0)
+                // Done, as the box of a done to-do shows it, but no control: the round cannot be undone here.
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(Color.brandTask)
+                    .frame(maxHeight: .infinity)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel(roundLabel)
+        .accessibilityIdentifier("LogbookRound")
+    }
+
+    /// "Water the plants, done at 9:41 AM, repeats, Garden".
+    private var roundLabel: String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        let bowl = buckets.first.map { ", \($0)" } ?? ""
+        return String(localized: "\(note.displayTitle), done at \(time), repeats\(bowl)")
     }
 }
 

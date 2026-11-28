@@ -21,11 +21,11 @@ final class TodosPageTests: XCTestCase {
         try? shot.pngRepresentation.write(to: folder.appendingPathComponent("\(name).png"))
     }
 
-    private func launch(_ prefix: String, count: Int = 10) -> XCUIApplication {
+    private func launch(_ prefix: String, count: Int = 10, extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
                                 "-emptyStore", "YES", "-quietNotifications", "YES",
-                                "-seedTodos", prefix, "-seedTodoCount", "\(count)"]
+                                "-seedTodos", prefix, "-seedTodoCount", "\(count)"] + extra
         app.launch()
         app.openTodos()
         XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 15), "the To-dos page did not open")
@@ -94,7 +94,7 @@ final class TodosPageTests: XCTestCase {
         app.buttons["Undo"].tap()
         let back = row(app, ticked[3])
         XCTAssertTrue(back.waitForExistence(timeout: 5) && app.reveal(back), "Undo did not bring the to-do back")
-        XCTAssertTrue(back.switches.matching(NSPredicate(format: "value == 'Not Done'")).firstMatch.exists, "the to-do brought back is not open")
+        XCTAssertTrue(back.switches.matching(NSPredicate(format: "value BEGINSWITH 'Not Done'")).firstMatch.exists, "the to-do brought back is not open")
         assertNoOverlap(app, prefix)
 
         // The box ticks too, with the same toast, and the row leaves.
@@ -332,8 +332,55 @@ final class TodosPageTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 5), "back did not lead to the To-dos page")
         let back = row(app, title)
         XCTAssertTrue(app.reveal(back), "the to-do is not on the To-dos page again")
-        XCTAssertTrue(back.switches.matching(NSPredicate(format: "value == 'Not Done'")).firstMatch.exists, "the to-do is not open again")
+        XCTAssertTrue(back.switches.matching(NSPredicate(format: "value BEGINSWITH 'Not Done'")).firstMatch.exists, "the to-do is not open again")
         shoot("logbook-back")
+    }
+
+    /// Part T7 (owner, 2026-11-28): an open to-do with two subtasks, one ticked, has the ring around its box and
+    /// VoiceOver hears "1 of 2 subtasks done"; a repeating to-do ticked moves on and its round stands in the Logbook
+    /// under Today (no box there), found by the Logbook's search, and a tap opens the to-do.
+    func testRingOfSubtasksAndARepeatingRoundInTheLogbook() throws {
+        let prefix = unique("Round")
+        let app = launch(prefix, count: 0, extra: ["-seedTodoRounds", prefix])
+        let subtasks = row(app, "\(prefix) subtasks")
+        XCTAssertTrue(app.reveal(subtasks), "the to-do with subtasks is missing")
+        let box = subtasks.switches["To-do"].firstMatch
+        XCTAssertEqual(box.value as? String, "Not Done, 1 of 2 subtasks done", "the box does not say how many subtasks are done")
+        let plain = row(app, "\(prefix) today").switches["To-do"].firstMatch
+        XCTAssertTrue(app.reveal(plain))
+        XCTAssertEqual(plain.value as? String, "Not Done", "a to-do without subtasks has no ring")
+        shoot("ring")
+
+        let title = "\(prefix) repeating"
+        let repeating = row(app, title)
+        XCTAssertTrue(app.reveal(repeating), "the repeating to-do is missing")
+        repeating.switches["To-do"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Done: “\(title)”"].waitForExistence(timeout: 5), "ticking offers no undo toast")
+
+        app.buttons["TodosLogbook"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Logbook"].firstMatch.waitForExistence(timeout: 5), "the Logbook did not open")
+        let round = app.descendants(matching: .any).matching(identifier: "LogbookRound").firstMatch
+        XCTAssertTrue(round.waitForExistence(timeout: 5), "the round of the repeating to-do is not in the Logbook")
+        XCTAssertTrue(round.label.contains(title) && round.label.contains("repeats"), "the round's row says \(round.label)")
+        XCTAssertTrue(app.staticTexts["Today"].firstMatch.exists, "the round is not under Today")
+        XCTAssertEqual(app.switches.matching(NSPredicate(format: "label == 'To-do'")).count, 0, "a round has a box to change")
+        shoot("logbook-round")
+
+        // The Logbook's search: the round matches its title, nothing matches other words.
+        let field = app.textFields["TodosSearchField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the Logbook has no search field")
+        field.tap()
+        field.typeText("nothing like it")
+        XCTAssertTrue(app.staticTexts["No To-dos Found"].waitForExistence(timeout: 5), "the Logbook's search finds what it should not")
+        app.buttons["Clear Text"].firstMatch.tap()
+        XCTAssertTrue(round.waitForExistence(timeout: 5), "clearing the search does not bring the round back")
+        if app.keyboards.firstMatch.exists { app.swipeDown() }
+
+        // A tap opens the to-do, open again for its next round.
+        round.tap()
+        XCTAssertTrue(app.switches.matching(NSPredicate(format: "label == 'To-do' AND value BEGINSWITH 'Not Done'")).firstMatch.waitForExistence(timeout: 5),
+                      "a tap on the round does not open the open to-do")
+        shoot("logbook-round-opened")
     }
 
     /// Priority (owner, 2026-11-28, "todo auch mit mehr Funktionen", part T4): the long press's Priority › High puts

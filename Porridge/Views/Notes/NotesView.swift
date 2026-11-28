@@ -2284,7 +2284,7 @@ struct NoteRow: View {
             // A to-do is ticked right in the list, with its box at the end of the row; a deleted one only shows it.
             if note.isTodo {
                 Spacer(minLength: 0)
-                TodoCheckbox(isDone: note.isDone, size: 26) {
+                TodoCheckbox(isDone: note.isDone, size: 26, progress: note.todoProgress) {
                     withAnimation(Todos.tickAnimation(reduceMotion: reduceMotion)) { Todos.tick(note, leavesList: ticksLeaveList, in: context) }
                 }
                 .disabled(note.isDeleted || BowlSharing.shared.isReadOnly(note))

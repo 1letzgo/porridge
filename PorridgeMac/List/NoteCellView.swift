@@ -48,6 +48,7 @@ final class NoteCellView: NSTableCellView {
         documentLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         documentLabel.lineBreakMode = .byTruncatingTail
         todoBox.target = self
+        todoBox.reservesRing = true
         todoBox.action = #selector(toggleDone)
 
         suggestion.isBordered = false
@@ -76,8 +77,8 @@ final class NoteCellView: NSTableCellView {
         addSubview(row)
         leading = row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10)
         NSLayoutConstraint.activate([
-            todoBox.widthAnchor.constraint(equalToConstant: 30),
-            todoBox.heightAnchor.constraint(equalToConstant: 30),
+            todoBox.widthAnchor.constraint(equalToConstant: 34),
+            todoBox.heightAnchor.constraint(equalToConstant: 34),
             leading,
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             row.topAnchor.constraint(equalTo: topAnchor, constant: 9),
@@ -141,6 +142,8 @@ final class NoteCellView: NSTableCellView {
         todoBox.isHidden = !isTodo
         if isTodo {
             todoBox.isDone = TodoBridge.isDone(note)
+            // The ring of the subtasks ticked (an open to-do with subtasks).
+            todoBox.progress = note.todoProgress
             todoBox.isEnabled = !note.isDeleted && !BowlSharing.shared.isReadOnly(note)
         }
         // A done to-do is struck through and grey.
@@ -316,10 +319,15 @@ final class NoteCellView: NSTableCellView {
     }
 }
 
-/// The round box of a to-do, in the list and the detail: green and ticked when done.
+/// The round box of a to-do, in the list and the detail: green and ticked when done. In a list row (`reservesRing`)
+/// an open to-do with subtasks has a thin ring around it, the share of them ticked from twelve o'clock clockwise.
 final class TodoCheckboxButton: NSButton {
     var isDone = false { didSet { needsDisplay = true; updateAccessibility() } }
     var isPinned = false { didSet { needsDisplay = true } }
+    /// The subtasks of the to-do (the ring); nil or none: no ring.
+    var progress: Todos.Progress? { didSet { if progress != oldValue { needsDisplay = true; updateAccessibility() } } }
+    /// The box is drawn 4 pt smaller than the button on each side, leaving room for the ring (the list's rows).
+    var reservesRing = false { didSet { needsDisplay = true } }
 
     init() {
         super.init(frame: .zero)
@@ -332,9 +340,17 @@ final class TodoCheckboxButton: NSButton {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// The progress the ring shows: an open to-do with subtasks.
+    private var ring: Todos.Progress? {
+        guard !isDone, let progress, progress.total > 0 else { return nil }
+        return progress
+    }
+
     private func updateAccessibility() {
         setAccessibilityRole(.checkBox)
-        setAccessibilityLabel(isDone ? "Done" : "Not Done")
+        let state = isDone ? String(localized: "Done") : String(localized: "Not Done")
+        let subtasks = ring.map { ", " + String(localized: "\($0.done) of \($0.total) subtasks done") } ?? ""
+        setAccessibilityLabel(state + subtasks)
         setAccessibilityValue(isDone ? 1 : 0)
         toolTip = isDone ? "Mark as Not Done" : "Mark as Done"
     }
@@ -342,7 +358,7 @@ final class TodoCheckboxButton: NSButton {
     override var intrinsicContentSize: NSSize { NSSize(width: 22, height: 22) }
 
     override func draw(_ dirtyRect: NSRect) {
-        let side = min(bounds.width, bounds.height) - 4
+        let side = min(bounds.width, bounds.height) - (reservesRing ? 8 : 4)
         let rect = NSRect(x: (bounds.width - side) / 2, y: (bounds.height - side) / 2, width: side, height: side)
         let path = NSBezierPath(roundedRect: rect, xRadius: side * 0.28, yRadius: side * 0.28)
         let alpha: CGFloat = isEnabled ? 1 : 0.5
@@ -358,10 +374,44 @@ final class TodoCheckboxButton: NSButton {
             path.lineWidth = 1.6
             path.stroke()
         }
+        if reservesRing, let ring {
+            drawRing(ring.fraction, around: rect, alpha: alpha)
+        }
         if isPinned {
             let dot = NSRect(x: rect.maxX - 5, y: rect.maxY - 5, width: 9, height: 9)
             NSColor.brandNavy.setFill()
             NSBezierPath(ovalIn: dot).fill()
         }
+    }
+
+    /// The ring 3 pt outside the box: a faint track, and over it the share ticked, from the middle of the top edge
+    /// clockwise (a dash as long as the share of the outline).
+    private func drawRing(_ fraction: Double, around box: NSRect, alpha: CGFloat) {
+        let outer = box.insetBy(dx: -3, dy: -3)
+        let r = box.width * 0.28 + 3
+        let top = isFlipped ? outer.minY : outer.maxY
+        let bottom = isFlipped ? outer.maxY : outer.minY
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: outer.midX, y: top))
+        path.addArc(tangent1End: CGPoint(x: outer.maxX, y: top), tangent2End: CGPoint(x: outer.maxX, y: bottom), radius: r)
+        path.addArc(tangent1End: CGPoint(x: outer.maxX, y: bottom), tangent2End: CGPoint(x: outer.minX, y: bottom), radius: r)
+        path.addArc(tangent1End: CGPoint(x: outer.minX, y: bottom), tangent2End: CGPoint(x: outer.minX, y: top), radius: r)
+        path.addArc(tangent1End: CGPoint(x: outer.minX, y: top), tangent2End: CGPoint(x: outer.midX, y: top), radius: r)
+        path.closeSubpath()
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        context.saveGState()
+        context.setLineWidth(1.5)
+        context.addPath(path)
+        context.setStrokeColor(NSColor.brandTask.withAlphaComponent(0.25 * alpha).cgColor)
+        context.strokePath()
+        if fraction > 0 {
+            let length = 2 * (outer.width - 2 * r) + 2 * (outer.height - 2 * r) + 2 * .pi * r
+            context.addPath(path)
+            context.setLineCap(.round)
+            context.setLineDash(phase: 0, lengths: [length * fraction, length * 2])
+            context.setStrokeColor(NSColor.brandTaskText.withAlphaComponent(alpha).cgColor)
+            context.strokePath()
+        }
+        context.restoreGState()
     }
 }

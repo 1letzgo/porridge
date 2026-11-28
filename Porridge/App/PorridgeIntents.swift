@@ -1,6 +1,7 @@
 #if os(iOS)
 import AppIntents
 import Foundation
+import SwiftData
 import WidgetKit
 
 /// Puts text into the inbox without opening the app. It goes the way of the share sheet (`ShareInbox`): the app
@@ -25,6 +26,167 @@ struct AddToInboxIntent: AppIntent {
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.Kind.inbox)
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetStore.Kind.inboxCount)
         return .result(dialog: "Added to your inbox.")
+    }
+}
+
+/// The priorities a shortcut can give a new to-do (`TodoPriority`).
+enum TodoPriorityOption: String, AppEnum {
+    case high, medium, low
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Priority"
+    static let caseDisplayRepresentations: [TodoPriorityOption: DisplayRepresentation] = [
+        .high: DisplayRepresentation(title: "High", image: .init(systemName: "exclamationmark.3")),
+        .medium: DisplayRepresentation(title: "Medium", image: .init(systemName: "exclamationmark.2")),
+        .low: DisplayRepresentation(title: "Low", image: .init(systemName: "exclamationmark")),
+    ]
+
+    var priority: TodoPriority {
+        switch self {
+        case .high: .high
+        case .medium: .medium
+        case .low: .low
+        }
+    }
+}
+
+/// The store is not open (the app could not start it for the shortcut).
+enum TodoShortcutError: Error, CustomLocalizedStringResourceConvertible {
+    case storeUnavailable
+    case todoNotFound
+
+    var localizedStringResource: LocalizedStringResource {
+        switch self {
+        case .storeUnavailable: "Porridge could not open your notes. Open Porridge once and try again."
+        case .todoNotFound: "This to-do is no longer open."
+        }
+    }
+}
+
+/// Adds a to-do to the Inbox without opening the app (owner, 2026-11-28, part T7): the ways of `Todos` (`TodoShortcut`,
+/// `Todos.add`), so it syncs, rings and shows in the widgets like one made in the app. A day in the title counts when
+/// no Due Date is given ("Call Mom tomorrow 3pm").
+struct AddTodoIntent: AppIntent {
+    static let title: LocalizedStringResource = "Add To-do"
+    static let description = IntentDescription(
+        "Adds a to-do to the Porridge inbox without opening the app. Without a due date, a day in the title (“Call Mom tomorrow 3pm”) becomes its due date and reminder."
+    )
+    static let openAppWhenRun = false
+
+    @Parameter(title: "Title", requestValueDialog: "What do you need to do?")
+    var title: String
+
+    @Parameter(title: "Due Date", description: "The day it is due. A time other than midnight also reminds you then.")
+    var dueDate: Date?
+
+    @Parameter(title: "Priority")
+    var priority: TodoPriorityOption?
+
+    @Parameter(title: "Notes", description: "List lines (“- Milk”) become subtasks.", inputOptions: String.IntentInputOptions(multiline: true))
+    var notes: String?
+
+    @Parameter(title: "Subtasks", description: "Each item becomes a subtask.")
+    var subtasks: [String]?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Add \(\.$title) to Porridge") {
+            \.$dueDate
+            \.$priority
+            \.$notes
+            \.$subtasks
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let request = TodoShortcut.Request(
+            title: title, due: dueDate, priority: priority?.priority, notes: notes, subtasks: subtasks ?? []
+        )
+        guard let plan = TodoShortcut.plan(request) else { return .result(value: "", dialog: "Nothing to add.") }
+        guard let context = TodoShortcut.context else { throw TodoShortcutError.storeUnavailable }
+        let note = Todos.add(plan, in: context)
+        await TodoShortcut.didChange(context, reminder: plan.remind != nil)
+        return .result(value: note.displayTitle, dialog: IntentDialog(stringLiteral: TodoShortcut.confirmation(plan)))
+    }
+}
+
+/// An open to-do, for "Complete To-do" (`CompleteTodoShortcutIntent`): chosen from a list or by its title.
+struct TodoEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "To-do"
+    static let defaultQuery = TodoEntityQuery()
+
+    let id: UUID
+    let title: String
+    /// "Due Tomorrow", empty without a due day.
+    let due: String
+
+    var displayRepresentation: DisplayRepresentation {
+        due.isEmpty ? DisplayRepresentation(title: "\(title)") : DisplayRepresentation(title: "\(title)", subtitle: "\(due)")
+    }
+
+    @MainActor
+    init(_ note: Note) {
+        id = note.id
+        title = note.displayTitle
+        due = note.todoDue.map { String(localized: "Due \(Todos.dueLabel($0))") } ?? ""
+    }
+}
+
+/// The open to-dos, by due day as the To-dos page lists them; found by the words of their title and subtasks.
+struct TodoEntityQuery: EntityStringQuery {
+    @MainActor
+    func entities(for identifiers: [UUID]) async throws -> [TodoEntity] {
+        let wanted = Set(identifiers)
+        return Self.open().filter { wanted.contains($0.id) }.map(TodoEntity.init)
+    }
+
+    @MainActor
+    func entities(matching string: String) async throws -> [TodoEntity] {
+        TodoSearch.filter(Self.open(), query: string).map(TodoEntity.init)
+    }
+
+    @MainActor
+    func suggestedEntities() async throws -> [TodoEntity] {
+        Self.open().map(TodoEntity.init)
+    }
+
+    /// Open to-dos not deleted, not in a bowl shared to view only, by due day.
+    @MainActor
+    static func open() -> [Note] {
+        guard let context = TodoShortcut.context else { return [] }
+        let state = TodoState.open.rawValue
+        let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.todoStateRaw == state && $0.deletedAt == nil })
+        let notes = ((try? context.fetch(descriptor)) ?? []).filter { !BowlSharing.shared.isReadOnly($0) }
+        return Todos.byDue(notes)
+    }
+}
+
+/// Ticks an open to-do done without opening the app (owner, 2026-11-28, part T7), the way of its box
+/// (`Todos.setDone`): a repeating one moves on to its next round and its round goes into the Logbook.
+/// (`CompleteTodoIntent` is the widget's box, not offered in the Shortcuts app.)
+struct CompleteTodoShortcutIntent: AppIntent {
+    static let title: LocalizedStringResource = "Complete To-do"
+    static let description = IntentDescription("Marks an open to-do in Porridge as done without opening the app.")
+    static let openAppWhenRun = false
+
+    @Parameter(title: "To-do", requestValueDialog: "Which to-do is done?")
+    var todo: TodoEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Complete \(\.$todo)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let context = TodoShortcut.context else { throw TodoShortcutError.storeUnavailable }
+        guard let note = TodoEntityQuery.open().first(where: { $0.id == todo.id }) else { throw TodoShortcutError.todoNotFound }
+        let wasDue = note.todoDue
+        Todos.setDone(true, note, in: context)
+        await TodoShortcut.didChange(context, reminder: false)
+        if note.isDone { return .result(dialog: "Done: “\(note.displayTitle)”.") }
+        if let next = note.todoDue, next != wasDue {
+            return .result(dialog: "Done. “\(note.displayTitle)” is due again \(Todos.dueLabel(next)).")
+        }
+        return .result(dialog: "Done: “\(note.displayTitle)”.")
     }
 }
 

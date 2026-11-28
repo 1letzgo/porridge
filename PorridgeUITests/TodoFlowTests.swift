@@ -88,7 +88,7 @@ final class TodoFlowTests: XCTestCase {
         screenshot("todo-list-open", app)
 
         // The box of the row ticks the to-do; it stays in the list for today.
-        let box = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Not Done'")).firstMatch
+        let box = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value BEGINSWITH 'Not Done'")).firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 5), "box missing in the row")
         box.tap()
         XCTAssertTrue(app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Done'")).firstMatch.waitForExistence(timeout: 5),
@@ -203,7 +203,7 @@ final class TodoFlowTests: XCTestCase {
         screenshot("inbox-todos-folder", app)
 
         // Ticked in the folder, it leaves the page with Undo; Undo brings it back.
-        let open = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Not Done'"))
+        let open = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value BEGINSWITH 'Not Done'"))
         XCTAssertTrue(open.firstMatch.waitForExistence(timeout: 5))
         let before = open.count
         let box = app.cells.containing(.staticText, identifier: "\(prefix) long overdue").firstMatch.switches["To-do"].firstMatch

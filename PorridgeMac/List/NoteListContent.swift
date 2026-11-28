@@ -16,6 +16,9 @@ enum ListLink: Hashable {
     case smartFilter(UUID)
     /// The Logbook's last row: the next `Todos.logbookPage` older done to-dos; how many are not shown yet.
     case showMoreLogbook(Int)
+    /// A round done of a repeating to-do in the Logbook (`TodoDoneLog`): the to-do and when. A click opens the to-do;
+    /// the round itself cannot be changed.
+    case logbookRound(UUID, Date)
 }
 
 /// A section of the middle column: its header and color.
@@ -64,7 +67,7 @@ enum NoteListContent {
             return bowls(notes, library: library)
         case .todos:
             // The place To-dos, a sidebar row of its own (owner revision 13; owner revision 10 had it as the To-dos side of a segment Bowls · To-dos): exactly the groups of the search's "Open To-dos" (`Todos.folder`), only open ones (owner, 2026-11-27): a to-do ticked done leaves it with Undo and stays in its bowl or the Inbox.
-            if state.showsLogbook { return logbook(notes, limit: state.logbookLimit) }
+            if state.showsLogbook { return logbook(notes, limit: state.logbookLimit, query: state.todoSearchText) }
             // Grouped and sorted as the head's menu says (Due Date, Bowl, Priority; per device, as on the iPhone).
             let grouping = TodoGrouping.current
             let names = Dictionary(library.projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
@@ -229,19 +232,24 @@ enum NoteListContent {
     }
 
     /// The To-dos page's Logbook: the done to-dos by the day they were done, newest first (`Todos.logbookGroups`), the
-    /// first `limit` of them and "Show More" after them. Only a view: they stay in their bowl or the Inbox.
-    static func logbook(_ notes: [Note], limit: Int) -> Built {
-        let book = Todos.logbookGroups(notes, limit: limit)
+    /// rounds done of repeating to-dos as rows of their own, the first `limit` of them and "Show More" after them; with
+    /// a search in the head only those whose title or subtasks hold its words. Only a view: they stay in their bowl or
+    /// the Inbox.
+    static func logbook(_ notes: [Note], limit: Int, query: String = "") -> Built {
+        let book = Todos.logbookGroups(notes, limit: limit, query: query)
         var sections = book.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
-            (ListSection(id: "logbook-\(index)-" + group.title, title: group.title, tint: .task, count: group.notes.count),
-             group.notes.map { .note($0.id) })
+            (ListSection(id: "logbook-\(index)-" + group.title, title: group.title, tint: .task, count: group.entries.count),
+             group.entries.map { $0.isRound ? .link(.logbookRound($0.note.id, $0.date)) : .note($0.note.id) })
         }
         if book.hasMore {
             sections.append((ListSection(id: "logbook-more", title: "", tint: .task), [.link(.showMoreLogbook(book.total - book.shown))]))
         }
+        let searching = !TodoSearch.words(query).isEmpty && !Todos.logbookEntries(notes).isEmpty
         return Built(
-            sections: sections, emptyTitle: "No Done To-dos",
-            emptyMessage: "To-dos you mark as done show up here. They stay in their bowl or the inbox.", emptySymbol: "checkmark.circle"
+            sections: sections, emptyTitle: searching ? "No To-dos Found" : "No Done To-dos",
+            emptyMessage: searching ? "No done to-do has these words in its title or subtasks."
+                : "To-dos you mark as done show up here. They stay in their bowl or the inbox.",
+            emptySymbol: searching ? "magnifyingglass" : "checkmark.circle"
         )
     }
 

@@ -10,7 +10,8 @@ import UniformTypeIdentifiers
 /// summary has three tasks (the user's, somebody else's with a date, nobody's), in a new bowl of the same name.
 /// `-seedTodos <prefix>` adds four open to-dos: "<prefix> long overdue" (due 1 January 2000, in a new bowl named
 /// <prefix>), "<prefix> today", "<prefix> upcoming" (in five days) and "<prefix> no date"; with `-seedTodoCount <n>`
-/// n more without a due day.
+/// n more without a due day. `-seedTodoRounds <prefix>` (with `-emptyStore YES`) adds "<prefix> subtasks" (one of its
+/// two subtasks ticked, the ring) and "<prefix> repeating" (due today, daily), both due today.
 enum TestSeed {
     @MainActor
     static func run(_ container: ModelContainer) {
@@ -22,6 +23,7 @@ enum TestSeed {
             UserDefaults.standard.removeObject(forKey: TodoSorting.key)
         }
         seedTodos(container)
+        seedTodoRounds(container.mainContext)
         seedAppointment(container)
         if UserDefaults.standard.bool(forKey: "seedEntryKinds") { seedEntryKinds(container.mainContext) }
         // Only on the store in memory: added on every launch, it would pile up in a real one.
@@ -127,6 +129,26 @@ enum TestSeed {
                 todo.projectIDs = [Projects.key(bucket)]
                 todo.filedAt = today
             }
+            context.insert(todo)
+        }
+        try? context.save()
+    }
+
+    /// `-seedTodoRounds <prefix>`: a to-do with two subtasks, one ticked, and a repeating one, both due today.
+    @MainActor
+    private static func seedTodoRounds(_ context: ModelContext) {
+        guard let prefix = UserDefaults.standard.string(forKey: "seedTodoRounds"), !prefix.isEmpty,
+              UserDefaults.standard.bool(forKey: "emptyStore") else { return }
+        let today = Todos.dueKey(Date())
+        for (name, text) in [("subtasks", "- [x] First step\n- [ ] Second step"), ("repeating", "")] {
+            let todo = Note()
+            todo.title = "\(prefix) \(name)"
+            todo.titleIsCustom = true
+            todo.source = .note
+            todo.text = text
+            todo.todoState = .open
+            todo.todoDueDay = today
+            if name == "repeating" { todo.todoRepeat = TodoRepeat(unit: .day, interval: 1) }
             context.insert(todo)
         }
         try? context.save()

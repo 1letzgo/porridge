@@ -515,6 +515,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .trash: state.page = .trash
         case .smartFilter(let id): state.page = .smartFilter(id)
         case .showMoreLogbook: state.logbookLimit += Todos.logbookPage
+        // A round of a repeating to-do: the to-do opens (it is open again, for its next round).
+        case .logbookRound(let id, _): state.selection = [id]
         case .newBowl: controller?.newBucket(nil)
         case .newSmartFilter:
             let state = state
@@ -670,6 +672,13 @@ final class LinkCellView: NSTableCellView {
         case .showMoreLogbook(let left):
             detail = String(localized: "\(left) older to-dos")
             set(String(localized: "Show More"), symbol: "ellipsis", tint: .brandTask)
+        case .logbookRound(let id, let date):
+            // The round done: the to-do's title, `repeat` with the time and its bowl (as a done to-do's row names it).
+            let note = library.note(id)
+            let time = date.formatted(date: .omitted, time: .shortened)
+            let bowl = note?.projectIDs.lazy.compactMap { key in library.projects.first { Projects.key($0) == key }?.name }.first
+            detail = String(localized: "Repeats · done at \(time)") + (bowl.map { " · " + $0 } ?? "")
+            set(note?.displayTitle ?? String(localized: "To-do"), symbol: "repeat", tint: .brandTask)
         case .newBowl:
             detail = String(localized: "No bowls yet. A bowl holds everything about one topic.")
             set(String(localized: "New Bowl…"), symbol: "folder.badge.plus", tint: .brandProject)
@@ -678,7 +687,10 @@ final class LinkCellView: NSTableCellView {
         summary.isHidden = detail == nil
         count.stringValue = number > 0 ? "\(number)" : ""
         count.isHidden = number == 0
-        let isMore = if case .showMoreLogbook = link { true } else { false }
+        let isMore = switch link {
+        case .showMoreLogbook, .logbookRound: true
+        default: false
+        }
         chevron.isHidden = link == .newSmartFilter || link == .newBowl || isMore
         setAccessibilityRole(.button)
         setAccessibilityLabel([name.stringValue, detail].compactMap { $0 }.joined(separator: ", "))

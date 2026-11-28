@@ -23,6 +23,12 @@ struct PorridgeShortcuts: AppShortcutsProvider {
             systemImageName: "tray.and.arrow.down"
         )
         AppShortcut(
+            intent: AddTodoIntent(),
+            phrases: ["Add a to-do in \(.applicationName)", "Add a to-do to \(.applicationName)", "New to-do in \(.applicationName)"],
+            shortTitle: "Add To-do",
+            systemImageName: "checklist"
+        )
+        AppShortcut(
             intent: GetOpenTodosIntent(),
             phrases: ["Get open to-dos from \(.applicationName)", "What are my to-dos in \(.applicationName)", "Show my \(.applicationName) to-dos"],
             shortTitle: "Open To-dos",

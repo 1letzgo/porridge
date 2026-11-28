@@ -29,9 +29,13 @@ struct TodoMark: Hashable, Sendable {
     /// How much the to-do matters: "high", "medium" or "low" (`TodoPriority`); no mark, no priority.
     static let priority = TodoMark("@priority", todoOnly: true)
 
+    /// When a repeating to-do was done (`TodoDoneLog`): its rounds as ISO 8601 moments, comma separated, the last 30.
+    /// A repeating to-do is never done itself (`Todos.rollOver`), so this is what the Logbook lists for it.
+    static let doneLog = TodoMark("@doneLog", todoOnly: true)
+
     /// The marks this version knows. Those with `isTodoOnly` are cleared when a to-do turns back into a note; marks
     /// it does not know (from a newer version) are left as they are.
-    static let known: [TodoMark] = [.repeatRule, .remind, .keptTitle, .priority]
+    static let known: [TodoMark] = [.repeatRule, .remind, .keptTitle, .priority, .doneLog]
 }
 
 /// Reading and writing the marks of `Note.todoSuggestionsRaw`. Values are strings only; every other key, known or
