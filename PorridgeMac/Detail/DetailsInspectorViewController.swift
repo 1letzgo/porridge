@@ -23,6 +23,8 @@ final class DetailsInspectorViewController: NSViewController {
     private var linkedFrom: [Note] = []
     private var mentions: [Note] = []
     private var similar: [Note] = []
+    /// The Words row's counts and the text they were counted on: counted again only when the text changed.
+    private var counted: (text: String, stats: NoteTextStats)?
     private var connectionsKey: String?
     private var connectionsTask: Task<Void, Never>?
 
@@ -445,7 +447,21 @@ final class DetailsInspectorViewController: NSViewController {
             return [Self.row(label, Self.value(context.activityLine ?? "", color: .brandProjectText, lines: 3), alignment: .firstBaseline)]
         case .origin:
             return [Self.row(label, Self.value(EntryDetails.origin(for: note).value, lines: 3), alignment: .firstBaseline)]
+        case .words:
+            let stats = wordStats(of: note.text)
+            let box = NSStackView.vertical([Self.value(stats.summary(), lines: 2),
+                                            Self.value(stats.withoutSpaces(), color: .secondaryLabelColor)], spacing: 2)
+            box.setAccessibilityIdentifier("DetailsWords")
+            return [Self.row(label, box, alignment: .firstBaseline)]
         }
+    }
+
+    /// Words, characters and reading time of the note's text (`NoteTextStats`), counted once per text.
+    private func wordStats(of text: String) -> NoteTextStats {
+        if let counted, counted.text == text { return counted.stats }
+        let stats = NoteTextStats(markdown: text)
+        counted = (text, stats)
+        return stats
     }
 
     /// Entries as a menu that opens them ("None" when there are none).

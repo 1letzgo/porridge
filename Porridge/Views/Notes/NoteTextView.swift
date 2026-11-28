@@ -40,6 +40,8 @@ struct NoteTextView: UIViewRepresentable {
         textView.smartQuotesType = .no
         textView.smartDashesType = .no
         textView.placeholder = placeholder
+        // Find in Note (⋯ More, ⌥⌘F): the system's find bar over the text, Replace through the editor (`NoteFind.swift`).
+        textView.isFindInteractionEnabled = true
         let tap = UITapGestureRecognizer(target: textView, action: #selector(NotePlatformTextView.handleTap(_:)))
         tap.cancelsTouchesInView = false
         tap.delegate = context.coordinator

@@ -19,18 +19,29 @@ struct PlaceCommandActions {
     var sidebarShown = false
 }
 
+/// Find in Note of the open entry (`NoteDetailView`), for Entry › Find in Note ⌥⌘F.
+struct NoteFindAction: Equatable {
+    /// The entry it finds in: the same entry is the same value (the menu is not built again on each update).
+    var id: UUID
+    var run: () -> Void
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+}
+
 extension FocusedValues {
     @Entry var placeCommands: PlaceCommandActions?
+    @Entry var noteFind: NoteFindAction?
 }
 
 /// The menus of the iPad's menu bar: File (New Note ⌘N, New To-do ⇧⌘N, Record Meeting ⌘R), the app's Settings… ⌘,,
 /// View (Show/Hide Sidebar ⌃⌘S, through the split view's column visibility, the six places Today ⌘1, Inbox ⌘2, To-dos ⌘3,
 /// Bowls ⌘4, Search ⌘5, Chat ⌘6 (on a phone Chat is the chat page on the Search tab's stack), Search or
-/// Ask… ⌘F, Weekly Review) and Entry (Delete, without
+/// Ask… ⌘F, Weekly Review) and Entry (Find in Note ⌥⌘F, the open note's find bar; Delete, without
 /// a shortcut: ⌘⌫ belongs to the text being typed, it deletes to the line's start in a title, a text or the search field;
 /// a menu shortcut took that key from the text field and could cost an entry).
 struct PlaceCommands: Commands {
     @FocusedValue(\.placeCommands) private var actions
+    @FocusedValue(\.noteFind) private var noteFind
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -68,6 +79,10 @@ struct PlaceCommands: Commands {
             Divider()
         }
         CommandMenu("Entry") {
+            // ⌥⌘F: ⌘F is Search or Ask; the note's text view leaves the system's Find and Find and Replace to this.
+            Button("Find in Note") { noteFind?.run() }
+                .keyboardShortcut("f", modifiers: [.command, .option])
+                .disabled(noteFind == nil)
             Button("Delete") { actions?.deleteEntry?() }
                 .disabled(actions?.deleteEntry == nil)
         }

@@ -25,13 +25,13 @@ final class EntryMenusTests: XCTestCase {
         // A note summarized earlier keeps Summarize Again and Suggest To-dos (both were in the old More menus).
         XCTAssertEqual(ai(note, enhanced), [[.enhance, .undoEnhance, .summarize(again: true), .suggestTodos, .rewriteSelection, .splitIntoBowl]])
         XCTAssertEqual(EntryMenus.share(for: note), .markdown)
-        XCTAssertEqual(more(note), [[.pin, .convertToTodo], [.copyAsMarkdown, .saveAsTemplate], [.delete]])
+        XCTAssertEqual(more(note), [[.pin, .convertToTodo], [.findInNote, .copyAsMarkdown, .saveAsTemplate], [.delete]])
 
         // In a bowl: Ask About This Bowl.
         let work = F.bowl("Work", in: context)
         F.file(note, into: work)
         XCTAssertEqual(ai(note).last, [.askAboutBowl])
-        XCTAssertEqual(more(note), [[.pin, .convertToTodo], [.copyAsMarkdown, .saveAsTemplate], [.delete]])
+        XCTAssertEqual(more(note), [[.pin, .convertToTodo], [.findInNote, .copyAsMarkdown, .saveAsTemplate], [.delete]])
     }
 
     func testTodo() throws {
@@ -39,7 +39,7 @@ final class EntryMenusTests: XCTestCase {
         let todo = F.todo(text: "- [ ] One", in: context)
         XCTAssertEqual(ai(todo), [[.enhance, .rewriteSelection, .splitIntoBowl]], "a to-do is enhanced, not summarized")
         XCTAssertEqual(EntryMenus.share(for: todo), .todoText)
-        XCTAssertEqual(more(todo), [[.pin, .markDone, .convertToNote], [.copyAsMarkdown, .saveAsTemplate], [.delete]])
+        XCTAssertEqual(more(todo), [[.pin, .markDone, .convertToNote], [.findInNote, .copyAsMarkdown, .saveAsTemplate], [.delete]])
         XCTAssertEqual(EntryMenus.MoreItem.markDone.title(for: todo), "Mark as Done")
         // A to-do never offers the tasks of a summary as to-dos.
         todo.summary = "Old summary"
@@ -58,7 +58,7 @@ final class EntryMenusTests: XCTestCase {
         XCTAssertEqual(more(meeting), [
             [.pin],
             [.continueRecording, .transcribeAgain, .mergeWith, .copyTranscript, .deleteRecording],
-            [.copyAsMarkdown, .saveAsTemplate],
+            [.findInNote, .copyAsMarkdown, .saveAsTemplate],
             [.delete],
         ])
         // The Mac adds Open in New Window before Delete.
@@ -123,7 +123,7 @@ final class EntryMenusTests: XCTestCase {
         for note in [F.note(in: context), F.meeting(in: context), F.todo(in: context)] {
             F.file(note, into: shared)
             XCTAssertEqual(ai(note, viewOnly), [[.askAboutBowl]])
-            XCTAssertEqual(more(note, viewOnly), [[.pin, .copy, .saveAsTemplate]])
+            XCTAssertEqual(more(note, viewOnly), [[.pin, .findInNote, .copy, .saveAsTemplate]], "a view-only note is searched, not changed")
             XCTAssertEqual(more(note, viewOnly, on: .mac), [[.pin, .copy, .saveAsTemplate], [.openInNewWindow]])
         }
     }
@@ -133,7 +133,7 @@ final class EntryMenusTests: XCTestCase {
         let note = F.note(in: context)
         let items: [EntryMenus.MoreItem] = [
             .pin, .markDone, .convertToTodo, .convertToNote, .editPages, .scanMorePages, .openInBrowser, .copyLink,
-            .loadPageAgain, .continueRecording, .transcribeAgain, .mergeWith, .copyTranscript, .deleteRecording, .saveAsTemplate, .copyAsMarkdown, .copy,
+            .loadPageAgain, .continueRecording, .transcribeAgain, .mergeWith, .copyTranscript, .deleteRecording, .saveAsTemplate, .findInNote, .copyAsMarkdown, .copy,
             .openInNewWindow, .delete, .recover, .deleteNow,
         ]
         XCTAssertTrue(items.allSatisfy { !$0.title(for: note).isEmpty && !$0.systemImage(for: note).isEmpty })

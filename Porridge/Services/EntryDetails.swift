@@ -136,6 +136,8 @@ enum EntryDetails {
             case activity
             /// Where a recording was made ("This iPhone · Microphone"), or where an entry came in from.
             case origin
+            /// "1,234 words · 7,890 characters · 6 min read" of the entry's own text (`NoteTextStats`).
+            case words
         }
 
         let kind: Kind
@@ -179,6 +181,7 @@ enum EntryDetails {
         var sharing: [Row.Kind] = [.sharing]
         if context.activityLine != nil { sharing.append(.activity) }
         sharing.append(.origin)
+        if showsWords(note) { sharing.append(.words) }
         result.append(Section(kind: .sharingActivity, rows: rows(sharing)))
         return result
     }
@@ -187,6 +190,12 @@ enum EntryDetails {
     /// be changed here.
     static func canSwitchTodo(_ note: Note, context: EntryContext) -> Bool {
         !note.isDeleted && !context.isReadOnly && (note.isTodo || note.canBeTodo)
+    }
+
+    /// The Words row: notes and to-dos always, other entries when they have text of their own.
+    static func showsWords(_ note: Note) -> Bool {
+        let kind = EntryKind(note)
+        return kind == .note || kind == .todo || !note.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// The type row shows the switch at all: the entry is a to-do or may become one (locked: shown, not usable).
@@ -218,6 +227,7 @@ enum EntryDetails {
         case .sharing: String(localized: "Bowl")
         case .activity: String(localized: "Activity")
         case .origin: origin(for: note).label
+        case .words: String(localized: "Words")
         }
     }
 

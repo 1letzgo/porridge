@@ -99,6 +99,43 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertTrue(app.buttons["Heading 6"].exists)
     }
 
+    /// ⋯ › Find in Note opens the text view's find bar over the note, which finds the word in the text; Details
+    /// counts the note's words.
+    func testFindInNoteAndWordCount() throws {
+        let app = launchApp()
+        app.newNote()
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "Alpha **beta** gamma beta")
+        let more = app.buttons["entry.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5))
+        more.tap()
+        let find = app.buttons["Find in Note"]
+        XCTAssertTrue(find.waitForExistence(timeout: 5), "Find in Note missing in More")
+        find.tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "find bar missing")
+        field.typeText("beta")
+        let count = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] '2'")).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 5), "no matches counted in the find bar")
+        Self.shoot("find-in-note")
+        // Details closes the find bar and counts the note.
+        app.openDetails()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "the find bar stays over Details")
+        let words = app.descendants(matching: .any)["DetailsWords"]
+        for _ in 0..<4 where !words.isHittable { app.swipeUp() }
+        XCTAssertTrue(words.waitForExistence(timeout: 5), "Words missing in Details")
+        XCTAssertTrue(words.label.contains("4 words · 21 characters · <1 min read"), "words: \(words.label)")
+        Self.shoot("details-words")
+        app.closeDetails()
+    }
+
+    private static func shoot(_ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["PORRIDGE_SHOTS"] else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+    }
+
     /// "[docs](https://x.y)" shows only "docs" once its ")" is typed; Insert › Add Link… puts a link in from its sheet,
     /// and in a link the Insert menu offers Edit Link… and Remove Link.
     func testLinksFromTypingAndTheInsertMenu() throws {

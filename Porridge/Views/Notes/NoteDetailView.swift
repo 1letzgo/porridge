@@ -209,6 +209,8 @@ struct NoteDetailView: View {
                 .animation(.snappy, value: editor.isEditing || focused)
             }
         }
+        // Entry › Find in Note ⌥⌘F with a keyboard, while this entry is open (not in Recently Deleted).
+        .focusedSceneValue(\.noteFind, noteFindAction)
         .onAppear { offerRecording() }
         .onChange(of: takesDictation) { offerRecording() }
         .onDisappear { tabBarRecord?.withdraw(recordPage) }
@@ -286,7 +288,8 @@ struct NoteDetailView: View {
             if isFocused { titleAtFocus = note.title } else { confirmTitle() }
         }
         .sheet(item: $details) { request in
-            EntryDetailsSheet(note: note, activity: openedActivity, section: request.section) { openNote($0) }
+            EntryDetailsSheet(note: note, activity: openedActivity, section: request.section,
+                              selectedText: tab == .note ? editor.selectedMarkdown() : nil) { openNote($0) }
         }
         .sheet(isPresented: $showVoices) { KnownVoicesSheet() }
         .task(id: note.attachments.first { $0.kind == .pdf }?.fileName) { countPages() }
@@ -480,6 +483,8 @@ struct NoteDetailView: View {
     private func openDetails(at section: EntryDetails.Section.Kind?) {
         commitTyping()
         focused = false
+        // The find bar stays with the text: it would float over the sheet.
+        editor.endFind()
         details = DetailsRequest(section: section)
     }
 
@@ -710,6 +715,7 @@ struct NoteDetailView: View {
         case .copyTranscript: return !note.segments.isEmpty
         case .deleteRecording: return note.hasAudio
         case .openInBrowser, .copyLink: return note.linkURL != nil
+        case .findInNote: return dictation.phase == .idle
         case .pin, .markDone, .convertToTodo, .convertToNote, .saveAsTemplate, .copyAsMarkdown, .copy, .openInNewWindow,
              .delete, .recover, .deleteNow:
             return true
@@ -783,6 +789,8 @@ struct NoteDetailView: View {
         case .saveAsTemplate:
             commitTyping()
             templateDraft = .new(NoteTemplates.draft(from: note))
+        case .findInNote:
+            findInNote()
         case .copyAsMarkdown:
             commitTyping()
             Clipboard.copy(EntryMenus.markdownText(for: note))
@@ -1264,6 +1272,25 @@ struct NoteDetailView: View {
         liveText = ""
         saveIfFilled()
         try? context.save()
+    }
+
+    /// Entry › Find in Note for this entry: notes, to-dos and meetings outside Recently Deleted.
+    private var noteFindAction: NoteFindAction? {
+        let kind = EntryKind(note)
+        guard !note.isDeleted, kind == .note || kind == .todo || kind == .meeting else { return nil }
+        return NoteFindAction(id: note.id, run: findInNote)
+    }
+
+    /// Find in Note (⋯ More, ⌥⌘F): the editor's find bar over the note's text, on the Note tab. Only the user starts it.
+    private func findInNote() {
+        guard dictation.phase == .idle else { return }
+        guard tab != .note else { return editor.findInNote() }
+        tab = .note
+        Task { @MainActor in
+            // The Note tab's editor is there after this update.
+            try? await Task.sleep(for: .milliseconds(250))
+            editor.findInNote()
+        }
     }
 
     /// Hands typing that is still on its way (see `NoteTextCoordinator.commit`) to the note. Called before the

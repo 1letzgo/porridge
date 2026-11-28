@@ -12,7 +12,8 @@ import SwiftData
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
-/// `live-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`. Commands also run while a menu or a modal alert is open.
+/// `live-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `find-replace-all <find>|<replace>` (the open note's find bar
+/// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo). Commands also run while a menu or a modal alert is open.
 @MainActor
 enum DebugDriver {
     /// The file the commands are read from (one per line), and the file answers go to.
@@ -293,6 +294,8 @@ enum DebugDriver {
             for note in library.notes where AppointmentLinks.shared.appointment(for: note.id)?.seriesID.hasPrefix("debug-") == true {
                 AppointmentLinks.shared.link(note, to: nil, in: nil)
             }
+        case "find-replace-all":
+            findReplaceAll(argument, controller: controller)
         case "dump":
             dump()
         case "shot":
@@ -796,6 +799,38 @@ enum DebugDriver {
         func enumerateDraggingItems(options enumOpts: NSDraggingItemEnumerationOptions = [], for view: NSView?, classes classArray: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any] = [:], using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
         var springLoadingHighlight: NSSpringLoadingHighlight { .none }
         func resetSpringLoading() {}
+    }
+
+    /// The find bar of the open note as the user works it: Replace All with the bar's own fields and action.
+    private static func findReplaceAll(_ argument: String, controller: MainWindowController) {
+        func views(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(views) }
+        let pieces = argument.components(separatedBy: "|")
+        guard pieces.count == 2, let root = controller.window?.contentView,
+              let textView = views(root).lazy.compactMap({ $0 as? NotePlatformTextView }).first,
+              let scroll = textView.enclosingScrollView else { log("find-replace-all: no editor"); return }
+        controller.window?.makeFirstResponder(textView)
+        let show = NSMenuItem()
+        show.tag = NSTextFinder.Action.showReplaceInterface.rawValue
+        textView.performTextFinderAction(show)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let fields = views(scroll).compactMap { $0 as? NSTextField }.filter(\.isEditable)
+            guard let search = fields.first(where: { $0 is NSSearchField }),
+                  let replace = fields.first(where: { !($0 is NSSearchField) }) else { log("find-replace-all: no find bar"); return }
+            search.stringValue = pieces[0]
+            if let action = search.action { NSApp.sendAction(action, to: search.target, from: search) }
+            replace.stringValue = pieces[1]
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                let all = NSMenuItem()
+                all.tag = NSTextFinder.Action.replaceAll.rawValue
+                textView.performTextFinderAction(all)
+                let note = controller.split.detail.noteDetail?.note
+                log("replaced: \(note?.text.debugDescription ?? "-") undo=\(textView.undoManager?.undoActionName ?? "-")")
+                textView.undoManager?.undo()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                    log("undone: \(note?.text.debugDescription ?? "-") canUndo=\(textView.undoManager?.canUndo == true)")
+                }
+            }
+        }
     }
 
     private static func dump() {

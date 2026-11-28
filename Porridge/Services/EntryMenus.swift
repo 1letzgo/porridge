@@ -89,6 +89,8 @@ enum EntryMenus {
         case copyTranscript
         case deleteRecording
         case saveAsTemplate
+        /// iPhone and iPad: the text view's find bar over the note's text (the Mac has Find ⌘F in its Edit menu).
+        case findInNote
         /// Notes, to-dos and meetings: the whole text as Markdown, the title as "# Title" (`markdownText`).
         case copyAsMarkdown
         /// View-only entries: their text (the summary or transcript when there is no text).
@@ -118,6 +120,7 @@ enum EntryMenus {
             case .copyTranscript: String(localized: "Copy Transcript")
             case .deleteRecording: String(localized: "Delete Recording…")
             case .saveAsTemplate: String(localized: "Save as Template…")
+            case .findInNote: String(localized: "Find in Note")
             case .copyAsMarkdown: String(localized: "Copy as Markdown")
             case .copy: String(localized: "Copy")
             case .openInNewWindow: String(localized: "Open in New Window")
@@ -145,6 +148,7 @@ enum EntryMenus {
             case .copyTranscript: "doc.on.doc"
             case .deleteRecording: "waveform.slash"
             case .saveAsTemplate: "doc.badge.plus"
+            case .findInNote: "text.magnifyingglass"
             case .copyAsMarkdown: "doc.plaintext"
             case .copy: "doc.on.doc"
             case .openInNewWindow: "macwindow"
@@ -211,8 +215,10 @@ enum EntryMenus {
     /// Open in New Window before Delete.
     static func more(for note: Note, context: EntryContext, platform: Platform = .current) -> [[MoreItem]] {
         if note.isDeleted { return [[.recover, .deleteNow]] }
+        // Find in Note where the entry's own text is the page (iPhone and iPad; the Mac's is Find ⌘F).
+        let finds = platform == .iPhone && [.note, .todo, .meeting].contains(EntryKind(note))
         if context.isReadOnly {
-            var groups: [[MoreItem]] = [[.pin, .copy, .saveAsTemplate]]
+            var groups: [[MoreItem]] = [[.pin] + (finds ? [.findInNote] : []) + [.copy, .saveAsTemplate]]
             if platform == .mac { groups.append([.openInNewWindow]) }
             return groups
         }
@@ -241,7 +247,7 @@ enum EntryMenus {
         if kind == .meeting {
             groups.append([.continueRecording, .transcribeAgain, .mergeWith, .copyTranscript, .deleteRecording])
         }
-        if kind == .note || kind == .todo || kind == .meeting { groups.append([.copyAsMarkdown, .saveAsTemplate]) }
+        if kind == .note || kind == .todo || kind == .meeting { groups.append((finds ? [.findInNote] : []) + [.copyAsMarkdown, .saveAsTemplate]) }
         if platform == .mac { groups.append([.openInNewWindow]) }
         groups.append([.delete])
         return groups

@@ -87,7 +87,7 @@ final class EntryToolbarMenu: NSObject, NSMenuDelegate {
         case .markDone: row = entry(title, symbol: symbol, command, key: "d", modifiers: [.command, .shift], command: .toggleTodo)
         case .convertToTodo, .convertToNote: row = entry(title, symbol: symbol, command, command: .convertTodo)
         case .editPages: row = entry(title, symbol: symbol, command, command: .editPages)
-        case .scanMorePages: return nil
+        case .scanMorePages, .findInNote: return nil
         case .openInBrowser: row = entry(title, symbol: symbol, command, command: .openInBrowser)
         case .copyLink: row = entry(title, symbol: symbol, command, command: .copyLink)
         case .loadPageAgain: row = entry(title, symbol: symbol, command, command: .loadPageAgain)

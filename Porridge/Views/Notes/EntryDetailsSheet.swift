@@ -16,6 +16,8 @@ struct EntryDetailsSheet: View {
     let activity: String?
     /// Where it opens.
     let section: EntryDetails.Section.Kind?
+    /// The editor's selection as Markdown when Details was opened (its words are counted beside the note's).
+    var selectedText: String?
     /// Opens another entry once the sheet is closed.
     let openEntry: (UUID) -> Void
 
@@ -40,6 +42,8 @@ struct EntryDetailsSheet: View {
     @State private var linkedFrom: [Note] = []
     @State private var mentions: [Note] = []
     @State private var similar: [Note] = []
+    /// Counted when Details opens (and when the text changes while it is open), not on each key press.
+    @State private var stats: NoteTextStats?
     @ScaledMetric(relativeTo: .subheadline) private var labelWidth: CGFloat = 84
 
     private enum Page: Hashable {
@@ -95,6 +99,9 @@ struct EntryDetailsSheet: View {
             guard !Task.isCancelled else { return }
             linkedFrom = found.linkedFrom
             mentions = found.mentions
+        }
+        .task(id: note.text) {
+            stats = NoteTextStats(markdown: note.text)
         }
         .sheet(isPresented: $pickingDue) { DueDatePickerSheet(note: note) }
         .sheet(isPresented: $pickingReminder) { ReminderSheet(note: note) }
@@ -418,6 +425,21 @@ struct EntryDetailsSheet: View {
         case .origin:
             DetailsRow(label: label, width: labelWidth) {
                 Text(EntryDetails.origin(for: note).value)
+            }
+        case .words:
+            DetailsRow(label: label, width: labelWidth) {
+                let counted = stats ?? NoteTextStats()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(counted.summary())
+                    Text(counted.withoutSpaces()).font(.footnote).foregroundStyle(.secondary)
+                    if let selectedText, !selectedText.isEmpty {
+                        Text("Selection: \(NoteTextStats(markdown: selectedText).summary())")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 2)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("DetailsWords")
             }
         }
     }

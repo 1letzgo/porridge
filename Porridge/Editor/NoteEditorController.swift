@@ -62,6 +62,15 @@ final class NoteEditorController {
 
     func blur() { coordinator?.blur() }
 
+    /// Find in Note: the text view's find bar (`NoteFind.swift`).
+    func findInNote() { coordinator?.findInNote() }
+
+    /// Closes the find bar (a sheet opens over the note).
+    func endFind() { coordinator?.endFind() }
+
+    /// The selection's Markdown, nil without one (Details counts its words).
+    func selectedMarkdown() -> String? { coordinator?.selectedMarkdown() }
+
     /// The cursor into the text, the keyboard up.
     func focus() { coordinator?.focus() }
 
