@@ -25,13 +25,13 @@ final class EntryMenusTests: XCTestCase {
         // A note summarized earlier keeps Summarize Again and Suggest To-dos (both were in the old More menus).
         XCTAssertEqual(ai(note, enhanced), [[.enhance, .undoEnhance, .summarize(again: true), .suggestTodos, .rewriteSelection, .splitIntoBowl]])
         XCTAssertEqual(EntryMenus.share(for: note), .markdown)
-        XCTAssertEqual(more(note), [[.pin, .convertToTodo], [.saveAsTemplate], [.delete]])
+        XCTAssertEqual(more(note), [[.pin, .convertToTodo], [.copyAsMarkdown, .saveAsTemplate], [.delete]])
 
         // In a bowl: Ask About This Bowl.
         let work = F.bowl("Work", in: context)
         F.file(note, into: work)
         XCTAssertEqual(ai(note).last, [.askAboutBowl])
-        XCTAssertEqual(more(note), [[.pin, .convertToTodo], [.saveAsTemplate], [.delete]])
+        XCTAssertEqual(more(note), [[.pin, .convertToTodo], [.copyAsMarkdown, .saveAsTemplate], [.delete]])
     }
 
     func testTodo() throws {
@@ -39,7 +39,7 @@ final class EntryMenusTests: XCTestCase {
         let todo = F.todo(text: "- [ ] One", in: context)
         XCTAssertEqual(ai(todo), [[.enhance, .rewriteSelection, .splitIntoBowl]], "a to-do is enhanced, not summarized")
         XCTAssertEqual(EntryMenus.share(for: todo), .todoText)
-        XCTAssertEqual(more(todo), [[.pin, .markDone, .convertToNote], [.saveAsTemplate], [.delete]])
+        XCTAssertEqual(more(todo), [[.pin, .markDone, .convertToNote], [.copyAsMarkdown, .saveAsTemplate], [.delete]])
         XCTAssertEqual(EntryMenus.MoreItem.markDone.title(for: todo), "Mark as Done")
         // A to-do never offers the tasks of a summary as to-dos.
         todo.summary = "Old summary"
@@ -58,7 +58,7 @@ final class EntryMenusTests: XCTestCase {
         XCTAssertEqual(more(meeting), [
             [.pin],
             [.continueRecording, .transcribeAgain, .mergeWith, .copyTranscript, .deleteRecording],
-            [.saveAsTemplate],
+            [.copyAsMarkdown, .saveAsTemplate],
             [.delete],
         ])
         // The Mac adds Open in New Window before Delete.
@@ -133,7 +133,7 @@ final class EntryMenusTests: XCTestCase {
         let note = F.note(in: context)
         let items: [EntryMenus.MoreItem] = [
             .pin, .markDone, .convertToTodo, .convertToNote, .editPages, .scanMorePages, .openInBrowser, .copyLink,
-            .loadPageAgain, .continueRecording, .transcribeAgain, .mergeWith, .copyTranscript, .deleteRecording, .saveAsTemplate, .copy,
+            .loadPageAgain, .continueRecording, .transcribeAgain, .mergeWith, .copyTranscript, .deleteRecording, .saveAsTemplate, .copyAsMarkdown, .copy,
             .openInNewWindow, .delete, .recover, .deleteNow,
         ]
         XCTAssertTrue(items.allSatisfy { !$0.title(for: note).isEmpty && !$0.systemImage(for: note).isEmpty })
@@ -151,8 +151,8 @@ final class EntryMenusTests: XCTestCase {
     func testEveryKindOnTheMac() throws {
         let context = try TestStore.context()
         let kinds: [(Note, [[EntryMenus.MoreItem]])] = [
-            (F.note(text: "Text", in: context), [[.pin, .convertToTodo], [.saveAsTemplate], [.openInNewWindow], [.delete]]),
-            (F.todo(text: "- [ ] One", in: context), [[.pin, .markDone, .convertToNote], [.saveAsTemplate], [.openInNewWindow], [.delete]]),
+            (F.note(text: "Text", in: context), [[.pin, .convertToTodo], [.copyAsMarkdown, .saveAsTemplate], [.openInNewWindow], [.delete]]),
+            (F.todo(text: "- [ ] One", in: context), [[.pin, .markDone, .convertToNote], [.copyAsMarkdown, .saveAsTemplate], [.openInNewWindow], [.delete]]),
             (F.link(in: context), [[.pin, .openInBrowser, .copyLink, .loadPageAgain], [.openInNewWindow], [.delete]]),
             (F.image(in: context), [[.pin], [.openInNewWindow], [.delete]]),
         ]
@@ -177,5 +177,18 @@ final class EntryMenusTests: XCTestCase {
         XCTAssertEqual(EntryMenus.copyText(for: meeting), meeting.transcriptText(), "no summary: the transcript")
         // A picture whose file is not on this device: its text goes instead.
         XCTAssertNil(EntryMenus.shareFile(for: F.image(in: context)))
+    }
+
+    /// Copy as Markdown: the title as "# Title", then the note's Markdown as stored; without text what Share has.
+    func testCopyAsMarkdown() throws {
+        let context = try TestStore.context()
+        let note = F.note("Plan", text: "- [ ] **Book** flights\n1. Pack", in: context)
+        XCTAssertEqual(EntryMenus.markdownText(for: note), "# Plan\n\n- [ ] **Book** flights\n1. Pack")
+        note.title = ""
+        XCTAssertEqual(EntryMenus.markdownText(for: note), "- [ ] **Book** flights\n1. Pack")
+        let meeting = F.meeting(in: context)
+        meeting.text = ""
+        meeting.summary = "Decisions"
+        XCTAssertEqual(EntryMenus.markdownText(for: meeting), meeting.exportText)
     }
 }

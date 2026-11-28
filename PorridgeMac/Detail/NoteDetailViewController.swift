@@ -1261,6 +1261,10 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             editor.flush()
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(EntryMenus.copyText(for: note), forType: .string)
+        case .copyAsMarkdown:
+            editor.flush()
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(EntryMenus.markdownText(for: note), forType: .string)
         }
     }
 
@@ -1326,6 +1330,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             return !note.isDeleted && !note.isLink && !note.isStored
         case .copyText:
             return !note.isDeleted
+        case .copyAsMarkdown:
+            return !note.isDeleted && !note.isLink && !note.isStored
         }
     }
 

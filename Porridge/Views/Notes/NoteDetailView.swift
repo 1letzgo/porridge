@@ -703,7 +703,7 @@ struct NoteDetailView: View {
         case .copyTranscript: return !note.segments.isEmpty
         case .deleteRecording: return note.hasAudio
         case .openInBrowser, .copyLink: return note.linkURL != nil
-        case .pin, .markDone, .convertToTodo, .convertToNote, .saveAsTemplate, .copy, .openInNewWindow,
+        case .pin, .markDone, .convertToTodo, .convertToNote, .saveAsTemplate, .copyAsMarkdown, .copy, .openInNewWindow,
              .delete, .recover, .deleteNow:
             return true
         }
@@ -776,6 +776,9 @@ struct NoteDetailView: View {
         case .saveAsTemplate:
             commitTyping()
             templateDraft = .new(NoteTemplates.draft(from: note))
+        case .copyAsMarkdown:
+            commitTyping()
+            Clipboard.copy(EntryMenus.markdownText(for: note))
         case .copy:
             commitTyping()
             Clipboard.copy(EntryMenus.copyText(for: note))

@@ -89,6 +89,8 @@ enum EntryMenus {
         case copyTranscript
         case deleteRecording
         case saveAsTemplate
+        /// Notes, to-dos and meetings: the whole text as Markdown, the title as "# Title" (`markdownText`).
+        case copyAsMarkdown
         /// View-only entries: their text (the summary or transcript when there is no text).
         case copy
         /// The Mac: the entry in a window of its own.
@@ -116,6 +118,7 @@ enum EntryMenus {
             case .copyTranscript: String(localized: "Copy Transcript")
             case .deleteRecording: String(localized: "Delete Recording…")
             case .saveAsTemplate: String(localized: "Save as Template…")
+            case .copyAsMarkdown: String(localized: "Copy as Markdown")
             case .copy: String(localized: "Copy")
             case .openInNewWindow: String(localized: "Open in New Window")
             case .delete: String(localized: "Delete")
@@ -142,6 +145,7 @@ enum EntryMenus {
             case .copyTranscript: "doc.on.doc"
             case .deleteRecording: "waveform.slash"
             case .saveAsTemplate: "doc.badge.plus"
+            case .copyAsMarkdown: "doc.plaintext"
             case .copy: "doc.on.doc"
             case .openInNewWindow: "macwindow"
             case .delete: "trash"
@@ -237,7 +241,7 @@ enum EntryMenus {
         if kind == .meeting {
             groups.append([.continueRecording, .transcribeAgain, .mergeWith, .copyTranscript, .deleteRecording])
         }
-        if kind == .note || kind == .todo || kind == .meeting { groups.append([.saveAsTemplate]) }
+        if kind == .note || kind == .todo || kind == .meeting { groups.append([.copyAsMarkdown, .saveAsTemplate]) }
         if platform == .mac { groups.append([.openInNewWindow]) }
         groups.append([.delete])
         return groups
@@ -265,6 +269,15 @@ enum EntryMenus {
         if let summary = note.summary, !summary.isEmpty { return summary }
         if !note.segments.isEmpty { return note.transcriptText() }
         return note.exportText
+    }
+
+    /// What "Copy as Markdown" puts on the clipboard: the title as "# Title", then the note's Markdown as it is
+    /// stored. Without text (a meeting not written in) everything `exportText` has (summary, transcript).
+    static func markdownText(for note: Note) -> String {
+        let text = note.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return note.exportText }
+        let title = note.title.trimmingCharacters(in: .whitespaces)
+        return title.isEmpty ? text : "# \(title)\n\n\(text)"
     }
 
     // MARK: Helpers

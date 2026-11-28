@@ -768,25 +768,64 @@ final class NoteTextCoordinator: NSObject {
         textView.didRestyle()
     }
 
-    /// Markdown from outside (a paste) put in at the selection: tables, images and dividers in it become blocks.
-    /// Returns false when it has none, so the text view pastes as usual.
-    func pasteMarkdown(_ pasted: String) -> Bool {
+    /// Markdown from outside (a paste) put in at the selection, formatted as the editor shows it: tables, images and
+    /// dividers become blocks, links to entries links. Without `always` only Markdown that has blocks or links is
+    /// taken (false lets the text view paste as usual). One line of plain text goes into the line at the cursor and
+    /// takes its kind; more lines go in on lines of their own (an empty list item at the cursor gives way).
+    /// One step of Undo ("Paste").
+    @discardableResult
+    func pasteMarkdown(_ pasted: String, always: Bool = false) -> Bool {
         guard let storage, let textView, textView.isEditable else { return false }
-        let hasBlocks = NoteRichText.scan(pasted).contains { if case .block = $0 { true } else { false } }
-        guard hasBlocks || !EntryLinks.links(in: pasted).isEmpty else { return false }
+        if !always {
+            let hasBlocks = NoteRichText.scan(pasted).contains { if case .block = $0 { true } else { false } }
+            guard hasBlocks || !EntryLinks.links(in: pasted).isEmpty else { return false }
+        }
+        guard !pasted.isEmpty else { return true }
         // Images of another note come along as files of this one.
         let pasted = controller.adoptingImages(in: pasted)
-        let selection = textView.selectedRange
-        let converted = NSMutableAttributedString(attributedString: NoteMarkdown.attributed(from: pasted))
-        // On a line of its own.
-        if selection.location > paragraphRange(at: selection.location).location {
-            converted.insert(NSAttributedString(string: "\n", attributes: plainAttributes), at: 0)
+        var selection = textView.selectedRange
+        selection.location = min(selection.location, storage.length)
+        selection.length = min(selection.length, storage.length - selection.location)
+        let paragraph = paragraphRange(at: selection.location)
+        let content = contentRange(of: paragraph)
+        let start = textStart(of: paragraph)
+        let segments = NoteRichText.scan(pasted)
+        let converted: NSMutableAttributedString
+        let insertedLength: Int
+        if segments.count == 1, case .line(let line, false) = segments[0], NoteBlock.parse(line: line).kind == .paragraph {
+            // Into the line: never into its marker.
+            if selection.length == 0, selection.location < start { selection.location = start }
+            let (kind, indent) = selection.location < start ? (NoteBlock.Kind.paragraph, 0) : self.kind(of: paragraph)
+            converted = NSMutableAttributedString(attributedString: NoteMarkdown.inline(line, kind: kind))
+            let whole = NSRange(location: 0, length: converted.length)
+            converted.addAttributes(NoteMarkdown.paragraphAttributes(kind: kind, indent: indent), range: whole)
+            NoteMarkdown.colorTags(in: converted, range: whole, kind: kind)
+            insertedLength = converted.length
+        } else {
+            converted = NSMutableAttributedString(attributedString: NoteMarkdown.attributed(from: pasted))
+            if selection.location > paragraph.location, selection.location == start, start == content.location + content.length {
+                // An empty list item or checklist line: the pasted lines take its place.
+                selection = NSRange(location: paragraph.location, length: selection.length + selection.location - paragraph.location)
+            } else if selection.location > paragraph.location {
+                converted.insert(NSAttributedString(string: "\n", attributes: plainAttributes), at: 0)
+            }
+            insertedLength = converted.length
+            let end = selection.location + selection.length
+            let endContent = contentRange(of: paragraphRange(at: end))
+            if end < endContent.location + endContent.length, !converted.string.hasSuffix("\n") {
+                converted.append(NSAttributedString(string: "\n", attributes: plainAttributes))
+            }
         }
+        let before = NSAttributedString(attributedString: storage)
+        let selectionBefore = textView.selectedRange
+        #if os(macOS)
+        textView.breakUndoCoalescing()
+        #endif
         isAdjusting = true
         storage.replaceCharacters(in: selection, with: converted)
         isAdjusting = false
-        forgetUndo()
-        textView.selectedRange = NSRange(location: min(selection.location + converted.length, storage.length), length: 0)
+        registerWholeTextUndo(before: before, selection: selectionBefore, actionName: String(localized: "Paste"))
+        textView.selectedRange = NSRange(location: min(selection.location + insertedLength, storage.length), length: 0)
         resetTypingAttributes()
         renumberIfNeeded()
         textView.didRestyle()
@@ -836,13 +875,43 @@ final class NoteTextCoordinator: NSObject {
         commit()
     }
 
-    /// The selection as Markdown for copy and cut, when it holds a block (tables, images and dividers as their
-    /// source); nil leaves copying to the text view.
+    /// The selection as Markdown for copy and cut (nil without a selection): list marks, checkboxes, headings,
+    /// bold and italic as Markdown, tables, images and dividers as their source, links to entries as links. A
+    /// selection inside one line, or one that starts in the middle of a line, takes that line's text without its
+    /// mark ("tem" of a list item "Item" is "tem", not "- tem").
     func selectedMarkdown() -> String? {
         guard let storage, let textView, textView.selectedRange.length > 0 else { return nil }
-        let range = textView.selectedRange
-        guard hasBlock(range) || hasEntryLink(range) else { return nil }
-        return NoteMarkdown.markdown(from: storage.attributedSubstring(from: range))
+        var range = textView.selectedRange
+        range.location = min(range.location, storage.length)
+        range.length = min(range.length, storage.length - range.location)
+        guard range.length > 0 else { return nil }
+        let first = paragraphRange(at: range.location)
+        let start = textStart(of: first)
+        // Begun inside the marker or right after it: from the line's start, the marker (a ticked box) included.
+        if range.location > first.location, range.location <= start {
+            range = NSRange(location: first.location, length: range.length + range.location - first.location)
+        }
+        let part = NSMutableAttributedString(attributedString: storage.attributedSubstring(from: range))
+        let content = contentRange(of: first)
+        let contentEnd = content.location + content.length
+        let end = range.location + range.length
+        let partial = range.location > start || end < contentEnd
+        if partial, !hasBlock(first) {
+            let (kind, _) = kind(of: first)
+            let length = min(contentEnd, end) - range.location
+            if length > 0, kind != .paragraph {
+                let piece = NSRange(location: 0, length: length)
+                for key in NoteMarkdown.blockKeys { part.removeAttribute(key, range: piece) }
+                if kind.headingLevel > 0 {
+                    // A heading's letters are bold by its kind, not by a mark.
+                    part.enumerateAttribute(.font, in: piece, options: []) { value, run, _ in
+                        guard let font = value as? PlatformFont else { return }
+                        part.addAttribute(.font, value: NoteMarkdown.font(kind: .paragraph, bold: false, italic: NoteMarkdown.isItalic(font)), range: run)
+                    }
+                }
+            }
+        }
+        return NoteMarkdown.markdown(from: part)
     }
 
     private func observeImages() {
@@ -1048,16 +1117,17 @@ final class NotePlatformTextView: NSTextView {
         super.mouseDown(with: event)
     }
 
-    // Tables, images and dividers are copied as their Markdown; Markdown with them is pasted as them, and a
-    // picture on the pasteboard becomes an image of the note.
+    // Copy and Cut put the selection's Markdown on the pasteboard (as plain text, HTML and Porridge's own type,
+    // `RichCopy`). Paste turns rich text into Markdown (`RichPaste`) and puts it in formatted; anything else goes in
+    // as plain text, never with another app's fonts and colors. A picture on the pasteboard becomes an image of the
+    // note. Paste and Match Style (⌥⇧⌘V) pastes the plain text as it is.
     override func copy(_ sender: Any?) {
         guard let markdown = coordinator?.selectedMarkdown() else { return super.copy(sender) }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(markdown, forType: .string)
+        RichCopy.write(markdown)
     }
 
     override func cut(_ sender: Any?) {
-        guard coordinator?.selectedMarkdown() != nil else { return super.cut(sender) }
+        guard isEditable, coordinator?.selectedMarkdown() != nil else { return super.cut(sender) }
         copy(sender)
         delete(sender)
     }
@@ -1070,7 +1140,11 @@ final class NotePlatformTextView: NSTextView {
             coordinator.controller.insertImage(data: data, fileExtension: "png", name: "Pasted Image")
             return
         }
-        if let text = board.string(forType: .string), coordinator?.pasteMarkdown(text) == true { return }
+        if let coordinator, let markdown = RichPaste.markdown(for: RichPaste.contents(of: board)),
+           coordinator.pasteMarkdown(markdown, always: true) {
+            return
+        }
+        if board.string(forType: .string) != nil { return pasteAsPlainText(sender) }
         super.paste(sender)
     }
 
@@ -1271,16 +1345,17 @@ final class NotePlatformTextView: UITextView {
         }
     }
 
-    // Tables, images and dividers are copied as their Markdown; Markdown with them is pasted as them, and a
-    // picture on the pasteboard becomes an image of the note.
+    // Copy and Cut put the selection's Markdown on the pasteboard (as plain text, HTML and Porridge's own type,
+    // `RichCopy`). Paste turns rich text into Markdown (`RichPaste`) and puts it in formatted; anything else goes in
+    // as plain text. A picture on the pasteboard becomes an image of the note.
     override func copy(_ sender: Any?) {
         guard let markdown = coordinator?.selectedMarkdown() else { return super.copy(sender) }
-        UIPasteboard.general.string = markdown
+        RichCopy.write(markdown)
     }
 
     override func cut(_ sender: Any?) {
-        guard let markdown = coordinator?.selectedMarkdown() else { return super.cut(sender) }
-        UIPasteboard.general.string = markdown
+        guard isEditable, let markdown = coordinator?.selectedMarkdown() else { return super.cut(sender) }
+        RichCopy.write(markdown)
         deleteBackward()
     }
 
@@ -1291,7 +1366,10 @@ final class NotePlatformTextView: UITextView {
             coordinator.controller.insertImage(data: data, fileExtension: "png", name: "Pasted Image")
             return
         }
-        if let text = board.string, coordinator?.pasteMarkdown(text) == true { return }
+        if let coordinator, let markdown = RichPaste.markdown(for: RichPaste.contents(of: board)),
+           coordinator.pasteMarkdown(markdown, always: true) {
+            return
+        }
         super.paste(sender)
     }
 

@@ -97,6 +97,7 @@ final class EntryToolbarMenu: NSObject, NSMenuDelegate {
         case .copyTranscript: row = entry(title, symbol: symbol, #selector(MainWindowController.copyTranscript(_:)), key: "c", modifiers: [.command, .shift])
         case .deleteRecording: row = entry(title, symbol: symbol, command, command: .deleteRecording)
         case .saveAsTemplate: row = entry(title, symbol: symbol, command, command: .saveAsTemplate)
+        case .copyAsMarkdown: row = entry(title, symbol: symbol, command, command: .copyAsMarkdown)
         case .copy: row = entry(title, symbol: symbol, command, command: .copyText)
         case .openInNewWindow: row = entry(title, symbol: symbol, #selector(MainWindowController.openNoteInNewWindow(_:)), key: "o")
         case .delete: row = entry(title, symbol: symbol, #selector(MainWindowController.deleteNote(_:)), key: "\u{8}")

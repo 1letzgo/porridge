@@ -259,6 +259,7 @@ enum AppMenu {
         item(menu, "Load Page Again", command, "", symbol: "arrow.clockwise", tag: NoteCommand.loadPageAgain.rawValue)
         menu.addItem(.separator())
         item(menu, "Dictate", command, "d", [.command, .option], symbol: "mic", tag: NoteCommand.dictate.rawValue)
+        item(menu, "Copy as Markdown", command, "", symbol: "doc.plaintext", tag: NoteCommand.copyAsMarkdown.rawValue)
         item(menu, "Save as Template…", command, "", symbol: "doc.badge.plus", tag: NoteCommand.saveAsTemplate.rawValue)
         menu.addItem(.separator())
         // Only for entries in Recently Deleted (hidden otherwise); Delete then reads "Delete Now…".

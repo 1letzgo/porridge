@@ -46,4 +46,6 @@ enum NoteCommand: Int, CaseIterable {
     case saveAsTemplate
     /// ⋯ More of a view-only entry: its text (or summary, or transcript).
     case copyText
+    /// Entry › Copy as Markdown (also ⋯ More): the whole note's Markdown, the title as "# Title".
+    case copyAsMarkdown
 }
