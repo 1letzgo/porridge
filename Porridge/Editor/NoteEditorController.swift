@@ -117,6 +117,18 @@ final class NoteEditorController {
         coordinator?.applyRewrite(request.target, text: text, insertBelow: insertBelow) ?? false
     }
 
+    // MARK: Make To-do
+
+    /// Set by a note's page (not a summary's editor): makes the to-dos of "Make To-do" (`LineTodos`).
+    @ObservationIgnored var lineTodoMaker: LineTodoMaker?
+
+    /// "Make To-do" (or "Make Separate To-do") for the cursor's line or the selection; nil where it is not offered.
+    var lineTodoTitle: String? { coordinator?.lineTodoTarget()?.menuTitle }
+
+    /// The cursor's line or the selected lines become to-dos and links to them (one step of Undo, the toast).
+    @discardableResult
+    func makeLineTodos() -> [Note] { coordinator?.makeLineTodos() ?? [] }
+
     // MARK: Links to entries
 
     /// "[[" was typed: the text after it, and where the "[[" starts. The screen offers `linkResults` for it.

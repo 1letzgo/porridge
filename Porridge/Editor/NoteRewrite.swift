@@ -81,7 +81,7 @@ extension NoteTextCoordinator {
 #if os(iOS)
 extension NoteTextCoordinator {
     /// The menu over a selection or the cursor: in a link Open Link, Copy Link (and while editing Edit Link…, Remove
-    /// Link); over a selection Add Link… and "Rewrite with AI…".
+    /// Link); over a selection Add Link…; Make To-do where a line can become one; "Rewrite with AI…" over a selection.
     @objc(textView:editMenuForTextInRange:suggestedActions:)
     func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
         var items: [UIMenuElement] = []
@@ -104,6 +104,14 @@ extension NoteTextCoordinator {
             items.append(UIAction(title: String(localized: "Remove Link"), image: UIImage(systemName: "xmark.circle"), attributes: .destructive) { [weak self] _ in
                 self?.controller.removeLink()
             })
+        }
+        // The cursor's line or the selected lines as to-dos of their own (`LineTodos`).
+        if let target = lineTodoTarget() {
+            let action = UIAction(title: target.menuTitle, image: UIImage(systemName: "checklist")) { [weak self] _ in
+                self?.makeLineTodos()
+            }
+            action.accessibilityIdentifier = "EditorMakeTodo"
+            items.append(action)
         }
         if range.length > 0, textView.isEditable {
             items.append(UIAction(title: "Rewrite with AI…", image: UIImage(systemName: "wand.and.stars")) { [weak self] _ in

@@ -253,6 +253,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             self.editor.flush()
             self.state.reveal(other)
         }
+        // "Make To-do" in the text's context menu over a line or a selection (`LineTodos`).
+        editor.controller.lineTodoMaker = LineTodoMaker(note: note, context: library.context)
         addSubtask.setHandler { [weak self] in self?.editor.appendChecklistItem() }
         addSubtask.isBordered = false
         addSubtask.contentTintColor = .brandTaskText

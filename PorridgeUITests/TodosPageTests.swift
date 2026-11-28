@@ -430,4 +430,44 @@ final class TodosPageTests: XCTestCase {
         byDue.tap()
         XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 5), "not grouped by due date again")
     }
+
+    /// Make To-do (part T8): the menu over a note's line "Buy milk tomorrow" makes the to-do "Buy milk", due tomorrow,
+    /// in Upcoming of the To-dos page; the note shows a link to it in place of the line.
+    func testMakeToDoFromALineOfANote() throws {
+        let prefix = unique("MakeLine")
+        let app = launch(prefix, count: 0)
+        app.newNote(title: prefix)
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        app.typeText("Buy milk tomorrow")
+        usleep(500_000)
+        // A double tap on a word selects it and shows the menu; a word alone means its line.
+        editor.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 50, dy: 14)).doubleTap()
+        let make = app.menuItems.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Make To-do", "EditorMakeTodo")).firstMatch
+        let alsoButton = app.buttons.matching(NSPredicate(format: "label == %@", "Make To-do")).firstMatch
+        if !make.waitForExistence(timeout: 3), !alsoButton.exists {
+            // The menu's next page.
+            let forward = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'forward' OR label CONTAINS[c] 'next' OR identifier CONTAINS[c] 'forward'")).firstMatch
+            if forward.exists { forward.tap() }
+        }
+        shoot("make-todo-menu")
+        let item = make.exists ? make : alsoButton
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "Make To-do missing in the menu")
+        item.tap()
+        XCTAssertTrue(app.staticTexts["To-do made"].firstMatch.waitForExistence(timeout: 5) || app.buttons["Undo"].firstMatch.exists,
+                      "no toast")
+        let shown = (editor.value as? String) ?? ""
+        XCTAssertFalse(shown.contains("milk tomorrow"), "the line stayed: \(shown)")
+        shoot("make-todo-note")
+        // The keyboard away, so the tab bar shows.
+        app.buttons["Done"].firstMatch.tap()
+        app.openTodos()
+        let todo = row(app, "Buy milk")
+        XCTAssertTrue(todo.waitForExistence(timeout: 10), "the to-do is not on the To-dos page")
+        let upcoming = app.staticTexts["Upcoming"].firstMatch
+        XCTAssertTrue(upcoming.waitForExistence(timeout: 5), "no Upcoming")
+        XCTAssertGreaterThan(todo.frame.minY, upcoming.frame.minY, "Buy milk is not in Upcoming")
+        shoot("make-todo-page")
+    }
 }

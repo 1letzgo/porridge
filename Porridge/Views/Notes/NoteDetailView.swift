@@ -230,6 +230,8 @@ struct NoteDetailView: View {
                 commitTyping()
                 openNote(id)
             }
+            // "Make To-do" in the menu over a line or a selection (`LineTodos`).
+            if editor.lineTodoMaker?.note !== note { editor.lineTodoMaker = LineTodoMaker(note: note, context: context) }
             // What someone else added or changed: said once more here, and seen from now on.
             if !didAppear { openedActivity = BowlSharing.shared.activityLine(for: note) }
             BowlSharing.shared.markSeen(note)

@@ -2,7 +2,7 @@ import AppKit
 
 extension NoteTextCoordinator {
     /// On top of the text's context menu: Open Link and Copy Link on a link (Edit Link…, Remove Link while it can be
-    /// edited), Add Link… over a selection; "Rewrite with AI…" when something is selected.
+    /// edited), Add Link… over a selection; Make To-do where a line can become one; "Rewrite with AI…" when something is selected.
     @objc(textView:menu:forEvent:atIndex:)
     func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
         var index = 0
@@ -33,6 +33,17 @@ extension NoteTextCoordinator {
             if own {
                 let remove = NSMenuItem(title: String(localized: "Remove Link"), action: #selector(NoteEditorView.removeLink(_:)), keyEquivalent: "")
                 insert(remove)
+            }
+        }
+        // The clicked line or the selected lines as to-dos of their own (`LineTodos`); a click outside the selection
+        // is about the clicked line.
+        if view.isEditable {
+            let selection = view.selectedRange()
+            if charIndex < selection.location || charIndex > NSMaxRange(selection) {
+                view.setSelectedRange(NSRange(location: min(max(0, charIndex), (view.string as NSString).length), length: 0))
+            }
+            if let target = lineTodoTarget() {
+                insert(ActionMenuItem(target.menuTitle, symbol: "checklist") { [weak self] in self?.makeLineTodos() })
             }
         }
         if index > 0 { insert(.separator()) }
