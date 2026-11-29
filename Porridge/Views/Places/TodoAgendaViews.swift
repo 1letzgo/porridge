@@ -25,14 +25,17 @@ struct AgendaRowStyle: Equatable {
     var namesInbox = false
     /// The last row of its block: the line under it runs across the row, closing the block.
     var endsBlock = false
+    /// A to-do dragged over the block (woday stage 5): its rows in a sky wash.
+    var isTargeted = false
 
-    init(block: Todos.AgendaBlock, isFirst: Bool, isLast: Bool, namesInbox: Bool) {
+    init(block: Todos.AgendaBlock, isFirst: Bool, isLast: Bool, namesInbox: Bool, isTargeted: Bool = false) {
         title = isFirst ? block.title : nil
         detail = isFirst ? block.detail : nil
         tone = block.isLate ? .late : block.isToday ? .today : block.kind == .done ? .quiet : .plain
         showsDueDay = block.showsDueDay
         self.namesInbox = namesInbox
         endsBlock = isLast
+        self.isTargeted = isTargeted
     }
 }
 
@@ -107,6 +110,14 @@ private struct AgendaColumnModifier: ViewModifier {
                 // The block's head says it to VoiceOver (`AgendaBlockHead`).
                 .accessibilityHidden(true)
             }
+            // A to-do dragged over the block: where it would land.
+            .background {
+                if style.isTargeted {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.brandSky.opacity(0.16))
+                        .padding(-4)
+                }
+            }
     }
 
     /// Overdue red, Today in the strong green (bold, 4.5:1 and more: `brandTaskText` is about 4.4:1 on white), a
@@ -175,22 +186,42 @@ struct AgendaBlockHead: View {
 /// The blocks of the agenda as rows of a card list: each block its head (`AgendaBlockHead`), then the ordinary entry
 /// rows with the day column (`agendaRow`), their swipes, long press and box unchanged. The list sets
 /// `defaultMinListRowHeight` to 0 (`agendaList`), so a head takes one point.
+///
+/// Each block takes a dragged to-do (woday stage 5, `DayDrop`): a day sets that day, Later the first day after the
+/// week (a later one keeps its own), No Date takes the day away; Overdue and Done take nothing. The list around it
+/// takes the drop (`dayDropCatcher`) and finds the block by its rows' frames. While a to-do is dragged over it the
+/// empty days of the week stand as dashed places (`Todos.agenda(emptyDays:)`, `AgendaDropSlot`).
 struct AgendaSections<Row: View>: View {
     let blocks: [Todos.AgendaBlock]
     /// "Inbox" in the footer of a to-do in no bowl.
     var namesInbox = true
     @ViewBuilder var row: (Note) -> Row
+    @Environment(\.modelContext) private var context
 
     var body: some View {
+        let drag = DayDragState.shared
         ForEach(Array(blocks.enumerated()), id: \.element.id) { index, block in
+            let target = DayDrop.target(for: block.kind)
+            let targeted = drag.targeted == "agenda-" + block.id
             AgendaBlockHead(block: block, isFirst: index == 0)
                 .id("head-" + block.id)
+            if block.notes.isEmpty {
+                // An empty day while a to-do is dragged.
+                AgendaDropSlot(block: block, isTargeted: targeted)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .selectionDisabled()
+                    .dayDropPlace("slot-" + block.id, space: DayDropSpace.agenda, id: "agenda-" + block.id, target: target)
+            }
             ForEach(block.notes) { note in
                 let isLast = note.id == block.notes.last?.id
                 row(note)
-                    .agendaRow(AgendaRowStyle(block: block, isFirst: note.id == block.notes.first?.id, isLast: isLast, namesInbox: namesInbox))
+                    .agendaRow(AgendaRowStyle(block: block, isFirst: note.id == block.notes.first?.id, isLast: isLast, namesInbox: namesInbox,
+                                              isTargeted: targeted))
                     // The last row of the page has no line under it; the last of a block a line across.
                     .listRowSeparator(isLast && index == blocks.count - 1 ? .hidden : .visible, edges: .bottom)
+                    // The list finds the block under a dragged to-do by its rows (`dayDropCatcher` on the list).
+                    .dayDropPlace("note-" + note.id.uuidString, space: DayDropSpace.agenda, id: "agenda-" + block.id, target: target)
             }
         }
     }

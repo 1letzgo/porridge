@@ -10,6 +10,7 @@ struct PadSidebar: View {
     let notes: [Note]
     @Binding var selection: Place?
     var onSettings: () -> Void
+    @Environment(\.modelContext) private var context
 
     /// The sidebar column's width (0 until measured).
     @State private var width: CGFloat = 0
@@ -41,9 +42,16 @@ struct PadSidebar: View {
                 .tag(shown)
                 // SidebarToday, SidebarInbox, SidebarTodos, SidebarBowls, SidebarSearch, SidebarChat.
                 .accessibilityIdentifier("Sidebar" + shown.rawValue.capitalized)
+                // A to-do dragged onto Today is due today (woday stage 5); the other places take nothing.
+                .listRowBackground(DayDragState.shared.targeted == "sidebar-today" && shown == .today
+                                   ? RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.brandSky.opacity(0.2)) : nil)
+                .dayDropPlace(shown.rawValue, space: DayDropSpace.sidebar, id: "sidebar-" + shown.rawValue,
+                              target: shown == .today ? .day(Todos.dueKey(TodayClock.now)) : nil)
             }
         }
         .listStyle(.sidebar)
+        // A to-do dragged from the list column onto Today is due today (woday stage 5).
+        .dayDropCatcher(space: DayDropSpace.sidebar, context: context)
         // The rows grow with the text size up to AX2 (33 pt body), so "To-dos 5" stays one line with its count in the
         // sidebar's column (AX5 broke "Today" and "To-dos" inside the word). That needs a column of about 250 pt
         // (row: margin 16, symbol column about 60, "To-dos" about 103 at 33 pt, the count and its margins about 45);

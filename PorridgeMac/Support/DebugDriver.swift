@@ -9,7 +9,8 @@ import SwiftData
 /// `shot-ask <path.png>`, `shot-settings <path.png>`, `bucket <name>`, `select <row>`, `menu <Top>/<Item>[/<Sub>]`,
 /// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline,
 /// card, done and captured), `today-card move|pick <yyyy-MM-dd>|hide|unhide`,
-/// `strip <yyyy-MM-dd>` (a day of the week strip), `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
+/// `strip <yyyy-MM-dd>` (a day of the week strip), `drop-day <yyyy-MM-dd|nodate|later> <title>[|<title>…]` and
+/// `drop-sidebar today <title>` (to-dos dropped on a day, woday stage 5), `drag-begin` (the agenda's empty days), `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
 /// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
@@ -261,6 +262,7 @@ enum DebugDriver {
                     case .link(let link): rows.append("link \(link)")
                     case .nowLine: rows.append("now line")
                     case .earlierAppointments: rows.append("earlier appointments")
+                    case .daySlot: rows.append("empty day " + [built.agenda[item]?.title, built.agenda[item]?.detail].compactMap { $0 }.joined(separator: " "))
                     case .todayCardHead: rows.append("card head")
                     case .todayCardActions: rows.append("card actions")
                     }
@@ -816,6 +818,17 @@ enum DebugDriver {
                 log("  [\(segment.speakerId ?? "-")] \(String(format: "%.1f–%.1f", segment.start, segment.end)) \(segment.text)")
             }
             log("--")
+        case "drag-begin":
+            // The agenda as while a to-do is dragged: its empty days of the week as places (`drop-day` on one of them).
+            controller.split.content.notes.debugBeginDayDrag()
+        case "drop-day", "drop-sidebar":
+            // `drop-day <yyyy-MM-dd|nodate|later> <title>[|<title>…]`: the entries of those titles dropped on a day
+            // (woday stage 5): on Today on the strip's day, on To-dos (or a bowl's To-dos) on the agenda's block.
+            // `drop-sidebar today <title>[|…]`: dropped on the sidebar's Today. Both go through the views' own
+            // dragging methods (`draggingEntered`, `prepareForDragOperation`, `performDragOperation`), so through the
+            // same validate and accept code a drag with the mouse takes (the table and the outline: their data source's
+            // validateDrop and acceptDrop, which AppKit calls).
+            dropOnDay(parts.first ?? "", argument, controller: controller)
         case "hover-end":
             for view in [controller.split.content.view, controller.split.detail.view] {
                 (view as? NSDraggingDestination)?.draggingExited?(nil)
@@ -867,20 +880,79 @@ enum DebugDriver {
 
     private static var nextSequence = 1000
 
+    private static func dropOnDay(_ command: String, _ argument: String, controller: MainWindowController) {
+        let bits = argument.split(separator: " ", maxSplits: 1).map(String.init)
+        guard bits.count == 2 else { log("\(command): day and titles needed"); return }
+        let library = Library.shared
+        let titles = bits[1].split(separator: "|").map(String.init)
+        let notes = titles.compactMap { title in library.notes.first { !$0.isDeleted && $0.displayTitle == title } }
+        guard notes.count == titles.count else { log("\(command): not found \(titles)"); return }
+        let pasteboard = NSPasteboard(name: .init("PorridgeDebugDayDrop"))
+        NotePasteboard.write(notes, to: pasteboard)
+        func info(at point: NSPoint) -> DebugDraggingInfo {
+            DebugDraggingInfo(pasteboard: pasteboard, window: controller.window, location: point, mask: [.move, .copy])
+        }
+        if command == "drop-sidebar" {
+            // The outline's own data source methods, as AppKit calls them (its drag machinery wants a real drag).
+            let sidebar = controller.split.sidebar
+            guard bits[0] == "today", let (outline, point, item) = sidebar.debugDropPoint(for: .today) else { log("drop-sidebar: today only"); return }
+            let drag = info(at: point)
+            let operation = sidebar.outlineView(outline, validateDrop: drag, proposedItem: item, proposedChildIndex: NSOutlineViewDropOnItemIndex)
+            log("drop-sidebar today: operation=\(operation.rawValue) hint=\(DayDropHint.lastShown ?? "none")")
+            if !operation.isEmpty {
+                log("drop-sidebar performed: \(sidebar.outlineView(outline, acceptDrop: drag, item: item, childIndex: NSOutlineViewDropOnItemIndex)) toast=\(UndoToast.shared.current?.message ?? "none")")
+            } else {
+                log("drop-sidebar refused")
+            }
+        } else if controller.state.page == .today {
+            // The strip's own dragging methods.
+            let strip = controller.split.content.notes.dayStrip
+            strip.superview?.layoutSubtreeIfNeeded()
+            guard let cell = strip.cell(for: bits[0]) else { log("drop-day: \(bits[0]) not in the strip"); return }
+            let drag = info(at: cell.convert(NSPoint(x: cell.bounds.midX, y: cell.bounds.midY), to: nil))
+            let operation = strip.draggingEntered(drag)
+            log("drop-day \(bits[0]): operation=\(operation.rawValue) hint=\(DayDropHint.lastShown ?? "none")")
+            if !operation.isEmpty, strip.prepareForDragOperation(drag) {
+                log("drop-day performed: \(strip.performDragOperation(drag)) toast=\(UndoToast.shared.current?.message ?? "none")")
+            } else {
+                strip.draggingExited(drag)
+                log("drop-day refused")
+            }
+        } else {
+            // The table's data source methods, as AppKit calls them while a drag is over a row and on the drop.
+            let list = controller.split.content.notes
+            guard let row = list.debugRow(ofBlock: bits[0]) else { log("drop-day: no block \(bits[0])"); return }
+            let table = list.table
+            let rect = table.rect(ofRow: row)
+            let drag = info(at: table.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil))
+            guard let source = table.dataSource as? NoteListDataSource else { return }
+            let operation = source.tableView(table, validateDrop: drag, proposedRow: row, proposedDropOperation: .on)
+            log("drop-day \(bits[0]): operation=\(operation.rawValue) hint=\(DayDropHint.lastShown ?? "none")")
+            if !operation.isEmpty {
+                log("drop-day performed: \(source.tableView(table, acceptDrop: drag, row: row, dropOperation: .on)) toast=\(UndoToast.shared.current?.message ?? "none")")
+            } else {
+                log("drop-day refused")
+            }
+            source.onDragEnded?()
+        }
+        log("\(command) due: " + notes.map { "\($0.displayTitle)=\($0.todoDue ?? "none") todo=\($0.isTodo)" }.joined(separator: ", "))
+    }
+
     /// A drag that did not come from the mouse, for `drop`.
     final class DebugDraggingInfo: NSObject, NSDraggingInfo {
         let draggingPasteboard: NSPasteboard
         let draggingDestinationWindow: NSWindow?
         let draggingLocation: NSPoint
         let draggingSequenceNumber: Int
-        @MainActor init(pasteboard: NSPasteboard, window: NSWindow?, location: NSPoint) {
+        let draggingSourceOperationMask: NSDragOperation
+        @MainActor init(pasteboard: NSPasteboard, window: NSWindow?, location: NSPoint, mask: NSDragOperation = .copy) {
+            draggingSourceOperationMask = mask
             draggingPasteboard = pasteboard
             draggingDestinationWindow = window
             draggingLocation = location
             DebugDriver.nextSequence += 1
             draggingSequenceNumber = DebugDriver.nextSequence
         }
-        var draggingSourceOperationMask: NSDragOperation { .copy }
         var draggedImageLocation: NSPoint { draggingLocation }
         var draggedImage: NSImage? { nil }
         var draggingSource: Any? { nil }

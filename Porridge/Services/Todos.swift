@@ -311,7 +311,7 @@ enum Todos {
     /// `bowlNames` names the groups by bowl; its keys are every bowl there is (a to-do in none of them is in the Inbox).
     static func folder(
         _ notes: [Note], grouping: TodoGrouping = .dueDate, sorting: TodoSorting = .dueDate, bowlNames: [String: String] = [:],
-        show: TodoBowlFilter = .all, now: Date = Date(), calendar: Calendar = .current
+        show: TodoBowlFilter = .all, emptyDays: Bool = false, now: Date = Date(), calendar: Calendar = .current
     ) -> Folder {
         let living = notes.filter { $0.isTodo && !$0.isDeleted }
         let open = living.filter { !$0.isDone }
@@ -319,7 +319,7 @@ enum Todos {
         let keys = Set(bowlNames.keys)
         let shown = show == .all ? open : open.filter { show.matches($0, bowlKeys: keys) }
         if grouping == .dueDate {
-            let blocks = agenda(shown, sorting: sorting, now: now, calendar: calendar)
+            let blocks = agenda(shown, sorting: sorting, emptyDays: emptyDays, now: now, calendar: calendar)
             return Folder(groups: blocks.map { ($0.heading, $0.notes) }, agenda: blocks, open: open.count, overdue: overdue, shown: shown.count)
         }
         let listed = Todos.groups(shown, by: grouping, sorting: sorting, bowlNames: bowlNames, now: now, calendar: calendar)

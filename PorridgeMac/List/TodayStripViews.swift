@@ -6,7 +6,9 @@ import AppKit
 /// filled sky circle with its navy number, the day shown (when not today) in a sky ring, up to three dots under each
 /// (navy appointments, green to-dos due, red late ones today) and a green ring around today for what is done of it. A
 /// click shows the day; a sideways swipe on the trackpad over the strip pages a week (the day shown stays; ⌥← and ⌥→
-/// page the day shown by a week). Below 300 pt of list column five days, from the day before the one shown.
+/// page the day shown by a week). Below 300 pt of list column five days, from the day before the one shown. A to-do
+/// dragged onto a day gets it as its due day (woday stage 5, `DayDrop`); a note or a link is refused with "Only to-dos
+/// get a day".
 final class DayStripView: NSView {
     /// A day was clicked.
     var onPick: ((Date) -> Void)?
@@ -37,6 +39,7 @@ final class DayStripView: NSView {
             row.topAnchor.constraint(equalTo: topAnchor),
             row.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
+        registerForDraggedTypes([.porridgeNote])
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel(String(localized: "Week"))
@@ -88,6 +91,59 @@ final class DayStripView: NSView {
         }
     }
 
+    // MARK: Dropping a to-do on a day
+
+    /// The day under a point of the window.
+    func cell(at windowPoint: NSPoint) -> DayStripCell? {
+        row.arrangedSubviews.compactMap { $0 as? DayStripCell }.first { cell in
+            cell.bounds.contains(cell.convert(windowPoint, from: nil))
+        }
+    }
+
+    /// The cell of a day ("yyyy-MM-dd"), for the debug driver.
+    func cell(for key: String) -> DayStripCell? {
+        row.arrangedSubviews.compactMap { $0 as? DayStripCell }.first { $0.day.map { Todos.dueKey($0.date) } == key }
+    }
+
+    private var dropCell: DayStripCell? {
+        didSet {
+            guard oldValue !== dropCell else { return }
+            oldValue?.isDropTarget = false
+            dropCell?.isDropTarget = true
+        }
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        draggingUpdated(sender)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let cell = cell(at: sender.draggingLocation)
+        let target = cell?.day.map { DayDrop.Target.day(Todos.dueKey($0.date)) }
+        let operation = DayDropHint.evaluate(sender.draggingPasteboard, on: target, at: sender.draggingLocation, in: window)
+        dropCell = operation.isEmpty ? nil : cell
+        return operation
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        dropCell = nil
+        DayDropHint.hide()
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        dropCell = nil
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        dropCell != nil
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let day = dropCell?.day
+        dropCell = nil
+        return DayDropHint.perform(sender.draggingPasteboard, on: day.map { .day(Todos.dueKey($0.date)) })
+    }
+
     @objc private func dayClicked(_ sender: DayStripCell) {
         guard let day = sender.day else { return }
         onPick?(day.date)
@@ -113,6 +169,10 @@ final class DayStripCell: NSButton {
     private(set) var day: DayStrip.Day?
     private var isToday = false
     private var isShown = false
+    /// A to-do is dragged over the day: a sky ring with a halo.
+    var isDropTarget = false {
+        didSet { if isDropTarget != oldValue { needsDisplay = true } }
+    }
 
     init() {
         super.init(frame: .zero)
@@ -153,10 +213,14 @@ final class DayStripCell: NSButton {
         weekday.draw(at: NSPoint(x: center - weekdaySize.width / 2, y: 2))
         // The circle: filled sky today, a sky ring around the day shown.
         let circle = NSRect(x: center - 16, y: 19, width: 32, height: 32)
+        if isDropTarget {
+            NSColor.brandSky.withAlphaComponent(0.25).setFill()
+            NSBezierPath(ovalIn: circle.insetBy(dx: -6, dy: -6)).fill()
+        }
         if isToday {
             NSColor.brandSky.setFill()
             NSBezierPath(ovalIn: circle).fill()
-        } else if isShown {
+        } else if isShown || isDropTarget {
             NSColor.brandSky.setStroke()
             let ring = NSBezierPath(ovalIn: circle.insetBy(dx: 1, dy: 1))
             ring.lineWidth = 2

@@ -242,7 +242,8 @@ struct ProjectPage: View {
         }
         // The To-dos filter is the agenda of the To-dos page (woday stage 4), with the bowl's done to-dos in a last
         // block "Done"; the rows name no bowl.
-        let agenda = filter == .todos ? Todos.agenda(list, includesDone: true) : nil
+        // While a to-do is dragged the empty days of the week stand as places (woday stage 5).
+        let agenda = filter == .todos ? Todos.agenda(list, includesDone: true, emptyDays: DayDragState.shared.isActive && !isSelecting) : nil
         let rows = Group {
             if usesSystemBars, !isEmpty {
                 // iPad: the share line and the chips (or "N Selected · Select All") as the list's pinned header
@@ -278,6 +279,8 @@ struct ProjectPage: View {
             }
             .cardList()
             .agendaList()
+            // The To-dos filter's agenda takes a dragged to-do on a block (woday stage 5).
+            .dayDropCatcher(space: DayDropSpace.agenda, context: context)
             // What others added or changed is seen as far as the bowl goes, on the way in and on the way out.
             .onAppear { BowlSharing.shared.markVisited(project.id) }
             .onDisappear { BowlSharing.shared.markVisited(project.id) }

@@ -265,6 +265,8 @@ struct TodayPage: View {
             }
         }
         .cardList()
+        // iPad: the week strip is a row of the list; a to-do dragged onto one of its days lands there (woday stage 5).
+        .dayDropCatcher(space: DayDropSpace.today, context: context)
         // A to-do ticked done leaves Today: the tick offers Undo.
         .environment(\.ticksLeaveList, true)
         .refreshable { calendar.refresh() } })

@@ -72,8 +72,10 @@ extension Todos {
     /// (`Todos.sorted`: by default due day, reminder time, priority). Done ones only with `includesDone`, in a last block
     /// "Done", the one done last first. The days count from the start of `now`'s day in `calendar`, so a day of 23 or
     /// 25 hours (daylight saving) is one day; a repeating to-do has one due day, its next round, and so one row.
+    /// `emptyDays` (while a to-do is dragged, woday stage 5): every day from today to today + `agendaDays` and "No
+    /// Date" stand even without a to-do, as places to drop on.
     static func agenda(
-        _ todos: [Note], sorting: TodoSorting = .dueDate, includesDone: Bool = false,
+        _ todos: [Note], sorting: TodoSorting = .dueDate, includesDone: Bool = false, emptyDays: Bool = false,
         now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current
     ) -> [AgendaBlock] {
         let today = calendar.startOfDay(for: now)
@@ -110,8 +112,9 @@ extension Todos {
             let title = String(localized: "Overdue")
             blocks.append(AgendaBlock(kind: .overdue, notes: sorted(overdue, by: sorting), title: title, date: nil, heading: title, spoken: title))
         }
-        for offset in days.keys.sorted() {
-            guard let notes = days[offset], let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+        for offset in emptyDays ? Array(0...agendaDays) : days.keys.sorted() {
+            let notes = days[offset] ?? []
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
             let long = format("EEEEdMMMM", day)
             let block: AgendaBlock
             switch offset {
@@ -133,7 +136,7 @@ extension Todos {
             let title = String(localized: "Later")
             blocks.append(AgendaBlock(kind: .later, notes: sorted(later, by: sorting), title: title, date: nil, heading: title, spoken: title))
         }
-        if !none.isEmpty {
+        if !none.isEmpty || emptyDays {
             let title = String(localized: "No Date")
             blocks.append(AgendaBlock(kind: .none, notes: sorted(none, by: sorting), title: title, date: nil, heading: title,
                                       spoken: String(localized: "No Due Date")))

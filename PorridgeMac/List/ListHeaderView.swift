@@ -56,6 +56,8 @@ final class ListHeaderView: NSView {
     private let hintRow = DailyHintRow()
     /// Today's week (`DayStripView`) and the sentence of the day (`TodaySentenceView`), under the date.
     private let strip = DayStripView()
+    /// The strip, for the debug driver's drops on a day (woday stage 5).
+    var dayStrip: DayStripView { strip }
     private let sentence = TodaySentenceView()
     /// The one-time "What's New" card (`WhatsNew`), in Today's head on today.
     private let whatsNew = WhatsNewPanel()

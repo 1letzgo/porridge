@@ -287,10 +287,12 @@ enum Undoable {
     /// Moves to-dos to a day from Today's cards ("Move to Today", "Move to Tomorrow", "Pick a Day"): their due day is
     /// set as anywhere (`Todos.setDue`: a reminder moves along at its time, a repeating one counts from the new day),
     /// with one toast "Moved 2 to-dos to tomorrow" (for one "Due Tomorrow") whose Undo puts back each one's own day.
-    static func moveDue(_ key: String, _ notes: [Note], in context: ModelContext, now: Date = TodayClock.now, toast: UndoToast = .shared) {
+    /// A nil key (a drop on the agenda's "No Date", `DayDrop`) takes the due day away: "No Due Date".
+    static func moveDue(_ key: String?, _ notes: [Note], in context: ModelContext, now: Date = TodayClock.now, toast: UndoToast = .shared) {
         let todos = notes.filter { $0.isTodo && !$0.isDeleted && !BowlSharing.shared.isReadOnly($0) }
         guard !todos.isEmpty else { return }
-        run(TodayPlan.moveMessage(key, count: todos.count, now: now), systemImage: "calendar", notes: todos, in: context, toast: toast) {
+        let message = key.map { TodayPlan.moveMessage($0, count: todos.count, now: now) } ?? TodayPlan.clearMessage(count: todos.count)
+        run(message, systemImage: "calendar", notes: todos, in: context, toast: toast) {
             todos.forEach { Todos.setDue(key, $0, in: context) }
         }
     }

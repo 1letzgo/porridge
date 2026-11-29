@@ -138,13 +138,16 @@ struct OpenTodosList: View {
     @Binding var chosen: Set<UUID>
     var onRemove: (Note) -> Void
     @Environment(\.usesSystemBars) private var usesSystemBars
+    @Environment(\.modelContext) private var context
     /// What the page's field narrows the to-dos to.
     @State private var query = ""
 
     var body: some View {
         // A bowl deleted or archived since it was chosen: every bowl again.
         let shown = show.resolved(among: projects)
-        let folder = Todos.folder(notes, grouping: grouping, sorting: sorting, bowlNames: bowlNames, show: shown)
+        // While a to-do is dragged the agenda's empty days of the week stand as places (woday stage 5).
+        let folder = Todos.folder(notes, grouping: grouping, sorting: sorting, bowlNames: bowlNames, show: shown,
+                                  emptyDays: DayDragState.shared.isActive && !isSelecting)
         // Grouped by Due Date the page is the agenda (`Todos.agenda`), otherwise sections with heads.
         let blocks = folder.agenda.map { TodoSearch.filter(blocks: $0, query: query) }
         let groups: [(title: String, notes: [Note])] = blocks.map { $0.map { (title: $0.heading, notes: $0.notes) } } ?? TodoSearch.filter(groups: folder.groups, query: query)
@@ -181,6 +184,8 @@ struct OpenTodosList: View {
         }
         .cardList()
         .agendaList()
+        // The agenda takes a dragged to-do on a block (woday stage 5).
+        .dayDropCatcher(space: DayDropSpace.agenda, context: context)
         .scrollDismissesKeyboard(.interactively)
         .overlay {
             if !isSelecting, folder.isEmpty {

@@ -194,6 +194,15 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     }
 
     /// The rows as drawn, for the debug driver: "name" or "[group]", with a "+" when a group is expanded.
+    /// The outline, the middle of a page's row in window coordinates and its item, for the debug driver's drops.
+    func debugDropPoint(for page: SidebarPage) -> (NSOutlineView, NSPoint, Any)? {
+        guard let node = node(for: page) else { return nil }
+        let row = outline.row(forItem: node)
+        guard row >= 0 else { return nil }
+        let rect = outline.rect(ofRow: row)
+        return (outline, outline.convert(NSPoint(x: rect.midX, y: rect.midY), to: nil), node)
+    }
+
     var debugRows: [String] {
         (0..<outline.numberOfRows).compactMap { row in
             guard let node = outline.item(atRow: row) as? SidebarNode else { return nil }
@@ -355,6 +364,8 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     func outlineView(_ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo, proposedItem item: Any?, proposedChildIndex index: Int) -> NSDragOperation {
         let pasteboard = info.draggingPasteboard
         if pasteboard.availableType(from: [.porridgeNote]) != nil {
+            // The hint of Today goes as soon as the pointer is over another row.
+            if (item as? SidebarNode)?.page != .today { DayDropHint.hide() }
             guard let page = (item as? SidebarNode)?.page, index == NSOutlineViewDropOnItemIndex else { return [] }
             // Entries of a bowl shared with me to view only stay where they are.
             let ids = NotePasteboard.noteIDs(from: pasteboard) ?? []
@@ -362,6 +373,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             switch page {
             // A bowl shared with me to view only takes nothing.
             case .project(let id): return BowlSharing.shared.isReadOnly(id) ? [] : .move
+            // To-dos dropped on Today are due today (woday stage 5); notes and links are refused with "Only to-dos get
+            // a day" (`DayDropHint`).
+            case .today: return DayDropHint.evaluate(pasteboard, on: .day(Todos.dueKey(TodayClock.now)), at: info.draggingLocation, in: outlineView.window)
             // Notes are never archived: the archive takes no notes.
             case .trash, .inbox: return .move
             default: return []
@@ -390,6 +404,8 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
                 Undoable.move(notes, toBowl: nil, named: nil, in: context)
             case .trash:
                 Undoable.trash(notes, in: context)
+            case .today:
+                return DayDropHint.perform(pasteboard, on: .day(Todos.dueKey(TodayClock.now)))
             default:
                 break
             }

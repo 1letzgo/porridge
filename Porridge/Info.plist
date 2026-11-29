@@ -83,5 +83,18 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Porridge Entries</string>
+			<key>UTTypeIdentifier</key>
+			<string>de.letzgo.porridge.note-ids</string>
+		</dict>
+	</array>
 </dict>
 </plist>

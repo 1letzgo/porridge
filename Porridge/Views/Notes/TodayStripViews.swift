@@ -60,8 +60,15 @@ private struct DayStripCell: View {
     let isShown: Bool
     let now: Date
     var onTap: () -> Void
+    @Environment(\.modelContext) private var context
+    /// iPad: the strip is a row of Today's list, which takes the drop for it (`dayDropCatcher`).
+    @Environment(\.usesSystemBars) private var usesSystemBars
 
     var body: some View {
+        // A to-do dragged onto the day gets it as its due day (woday stage 5): the day's circle lights up in sky.
+        let key = Todos.dueKey(day.date)
+        let place = "strip-" + key
+        let isTargeted = DayDragState.shared.targeted == place
         Button(action: onTap) {
             VStack(spacing: 3) {
                 Text(DayStrip.weekday(day.date))
@@ -69,6 +76,13 @@ private struct DayStripCell: View {
                     .tracking(0.2)
                     .foregroundStyle(isToday ? Color.brandSkyText : Color.secondary)
                 ZStack {
+                    if isTargeted {
+                        Circle()
+                            .strokeBorder(Color.brandSky, lineWidth: 2)
+                            .background(Circle().fill(Color.brandSky.opacity(isToday ? 1 : 0.16)))
+                            .padding(-5)
+                            .overlay(Circle().stroke(Color.brandSky.opacity(0.25), lineWidth: 5).padding(-7))
+                    }
                     if isToday {
                         Circle().fill(Color.brandSky)
                     } else if isShown {
@@ -106,7 +120,9 @@ private struct DayStripCell: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(DayStrip.accessibilityLabel(day, now: now))
         .accessibilityAddTraits(isShown ? [.isButton, .isSelected] : .isButton)
-        .accessibilityIdentifier("TodayStripDay-" + Todos.dueKey(day.date))
+        .accessibilityIdentifier("TodayStripDay-" + key)
+        .dayDropTarget(.day(key), id: place, context: context)
+        .dayDropPlace("strip-" + key, space: DayDropSpace.today, id: place, target: .day(key), enabled: usesSystemBars)
     }
 }
 

@@ -26,6 +26,10 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var slots: [ListItem: TimelineSlot] = [:]
     /// The To-dos agenda: the day column of its rows (`Built.agenda`), and whether the list is too narrow for it.
     private var agendaSlots: [ListItem: AgendaSlot] = [:]
+    /// The agenda's blocks that take a dragged to-do, by section id (woday stage 5).
+    private var dayTargets: [String: DayDrop.Target] = [:]
+    /// A to-do is dragged: the agenda's empty days of the week stand as places.
+    private var showsEmptyDays = false
     private var isNarrow = false
     private var todayNow: Date?
     private var earlierCount = 0
@@ -70,6 +74,10 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         table.intercellSpacing = NSSize(width: 0, height: 2)
         table.setDraggingSourceOperationMask([.move, .copy], forLocal: true)
         table.setDraggingSourceOperationMask(.copy, forLocal: false)
+        // To-dos dropped on a block of the agenda get its day (woday stage 5); files from outside still land on the
+        // column around the table (`ImportDropView`).
+        table.registerForDraggedTypes([.porridgeNote])
+        table.onDragEnded = { [weak self] in self?.endDayDrag() }
         table.target = self
         table.action = #selector(rowClicked(_:))
         table.doubleAction = #selector(openInNewWindow(_:))
@@ -131,6 +139,14 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         dataSource.rowViewProvider = { table, row, item in
             item.base is ListSection ? GroupRowView() : NSTableRowView()
         }
+        dataSource.onValidateDrop = { [weak self] info, row, operation in
+            self?.validateDayDrop(info, row: row, operation: operation) ?? []
+        }
+        dataSource.onAcceptDrop = { [weak self] info, row in
+            self?.acceptDayDrop(info, row: row) ?? false
+        }
+        dataSource.onDragBegan = { [weak self] rows in self?.beginDayDrag(rows) }
+        dataSource.onDragEnded = { [weak self] in self?.endDayDrag() }
         header.onFilter = { [weak self] kind in self?.state.kindFilter = kind }
         header.onTag = { [weak self] tag in
             guard let self else { return }
@@ -228,7 +244,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             todayOpened = NoteListContent.TodayOpened()
         }
         isNarrow = table.bounds.width > 0 && table.bounds.width < AgendaSlot.minListWidth
-        let built = NoteListContent.build(for: state, library: library, opened: todayOpened, narrow: isNarrow)
+        let built = NoteListContent.build(for: state, library: library, opened: todayOpened, narrow: isNarrow, emptyDays: showsEmptyDays)
         let pageChanged = shownPage != state.page
         shownMinute = Self.minute(TodayClock.now)
         shownPage = state.page
@@ -250,6 +266,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         // A to-do that moved to another block of the agenda (or to its head) shows other words in its column.
         let oldAgenda = agendaSlots
         agendaSlots = built.agenda
+        dayTargets = built.dayTargets
         todayNow = built.now
         earlierCount = built.earlierCount
         todayCard = built.card
@@ -335,6 +352,10 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 }
             }
             return cell
+        case .daySlot:
+            let cell = table.makeView(withIdentifier: DaySlotCellView.identifier, owner: nil) as? DaySlotCellView ?? DaySlotCellView()
+            cell.show(agendaSlots[item])
+            return cell
         case .nowLine:
             let cell = table.makeView(withIdentifier: NowLineCellView.identifier, owner: nil) as? NowLineCellView ?? NowLineCellView()
             cell.show(todayNow ?? TodayClock.now)
@@ -368,6 +389,106 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         guard width > 0, (width < AgendaSlot.minListWidth) != isNarrow, !agendaSlots.isEmpty else { return }
         reload()
     }
+
+    // MARK: Dropping a to-do on a day of the agenda (woday stage 5)
+
+    /// A drag from this list began: with an open to-do in it, the agenda shows its empty days as places.
+    private func beginDayDrag(_ rows: IndexSet) {
+        guard !dayTargets.isEmpty, !showsEmptyDays else { return }
+        let todos = rows.contains { row in
+            guard case .note(let id)? = dataSource.itemIdentifier(forRow: row), let note = library.note(id) else { return false }
+            return note.isTodo && !note.isDone
+        }
+        guard todos else { return }
+        showsEmptyDays = true
+        // After the drag has taken its picture of the rows.
+        DispatchQueue.main.async { [weak self] in self?.reload() }
+    }
+
+    private func endDayDrag() {
+        DayDropHint.hide()
+        guard showsEmptyDays else { return }
+        showsEmptyDays = false
+        reload()
+    }
+
+    /// The block of the agenda a row is in (a row's gap above it: the block of the row before).
+    private func daySection(row: Int, operation: NSTableView.DropOperation) -> ListSection? {
+        let rows = table.numberOfRows
+        guard rows > 0 else { return nil }
+        let index = min(max(operation == .above ? row - 1 : row, 0), rows - 1)
+        return section(atRow: index)
+    }
+
+    /// The section a row belongs to; a section's head row: the section under it.
+    private func section(atRow row: Int) -> ListSection? {
+        let snapshot = dataSource.snapshot()
+        if let item = dataSource.itemIdentifier(forRow: row) { return snapshot.sectionIdentifier(containingItem: item) }
+        if row + 1 < table.numberOfRows, let next = dataSource.itemIdentifier(forRow: row + 1) {
+            return snapshot.sectionIdentifier(containingItem: next)
+        }
+        return nil
+    }
+
+    /// The first row of a block (its head is not a place to drop on).
+    private func firstRow(of section: ListSection) -> Int? {
+        guard let first = dataSource.snapshot().itemIdentifiers(inSection: section).first else { return nil }
+        guard let row = dataSource.row(forItemIdentifier: first), row >= 0 else { return nil }
+        return row
+    }
+
+    /// Notes dragged over the agenda: a block takes to-dos (`DayDrop`), its row under the pointer lights up; a note or
+    /// a link is refused with "Only to-dos get a day". Elsewhere the list takes no notes (as before).
+    private func validateDayDrop(_ info: NSDraggingInfo, row: Int, operation: NSTableView.DropOperation) -> NSDragOperation {
+        let pasteboard = info.draggingPasteboard
+        guard !dayTargets.isEmpty, pasteboard.availableType(from: [.porridgeNote]) != nil else { return [] }
+        // A drag from elsewhere (another window): the empty days come too.
+        if !showsEmptyDays, let ids = NotePasteboard.noteIDs(from: pasteboard),
+           ids.contains(where: { library.note($0).map { $0.isTodo && !$0.isDone } ?? false }) {
+            showsEmptyDays = true
+            DispatchQueue.main.async { [weak self] in self?.reload() }
+        }
+        guard let section = daySection(row: row, operation: operation), let target = dayTargets[section.id] else {
+            DayDropHint.hide()
+            return []
+        }
+        let result = DayDropHint.evaluate(pasteboard, on: target, at: info.draggingLocation, in: view.window)
+        guard !result.isEmpty else { return [] }
+        let proposed = row < table.numberOfRows && operation == .on && dataSource.itemIdentifier(forRow: row) != nil
+            && self.section(atRow: row) == section ? row : firstRow(of: section)
+        if let proposed { table.setDropRow(proposed, dropOperation: .on) }
+        return result
+    }
+
+    private func acceptDayDrop(_ info: NSDraggingInfo, row: Int) -> Bool {
+        guard let section = daySection(row: row, operation: .on), let target = dayTargets[section.id] else { return false }
+        let done = DayDropHint.perform(info.draggingPasteboard, on: target)
+        endDayDrag()
+        return done
+    }
+
+    /// The row of an agenda block ("Today", "No Date", a day "yyyy-MM-dd", "Later"), for the debug driver's drop.
+    func debugRow(ofBlock name: String) -> Int? {
+        for section in dataSource.snapshot().sectionIdentifiers {
+            guard let target = dayTargets[section.id] else { continue }
+            let matches = switch target {
+            case .day(let key): key == name || section.title == name
+            case .later: name == "later" || section.title == name
+            case .noDate: name == "nodate" || section.title == name
+            }
+            if matches { return firstRow(of: section) }
+        }
+        return nil
+    }
+
+    /// As a drag of a to-do begins (the debug driver's `drag-begin`): the agenda's empty days stand.
+    func debugBeginDayDrag() {
+        showsEmptyDays = true
+        reload()
+    }
+
+    /// The week strip in the head, for the debug driver.
+    var dayStrip: DayStripView { header.dayStrip }
 
     // MARK: Today's card
 
@@ -447,7 +568,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 // A bowl of the Bowls place or the archive opens.
                 state.page = .project(id)
                 return
-            case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, nil: break
+            case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: break
             }
         }
         // A new note that was not written in yet stays open until another one is chosen.
@@ -459,7 +580,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .note?, .project?: true
         // An appointment opens as a popover on a click (`rowClicked`), its menu is at the end of its row; a fixed row
         // acts on a click.
-        case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, nil: false
+        case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: false
         }
     }
 
@@ -725,6 +846,30 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
 
 /// The rows of the list, which also drag out as notes and take files, links and text dropped on the list.
 final class NoteListDataSource: NSTableViewDiffableDataSource<ListSection, ListItem> {
+    /// Notes dragged over a row (woday stage 5: a block of the agenda takes to-dos).
+    var onValidateDrop: ((NSDraggingInfo, Int, NSTableView.DropOperation) -> NSDragOperation)?
+    var onAcceptDrop: ((NSDraggingInfo, Int) -> Bool)?
+    /// A drag of rows of this list begins or ends.
+    var onDragBegan: ((IndexSet) -> Void)?
+    var onDragEnded: (() -> Void)?
+
+    @objc func tableView(_ tableView: NSTableView, validateDrop info: NSDraggingInfo, proposedRow row: Int,
+                         proposedDropOperation dropOperation: NSTableView.DropOperation) -> NSDragOperation {
+        MainActor.assumeIsolated { onValidateDrop?(info, row, dropOperation) ?? [] }
+    }
+
+    @objc func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
+        MainActor.assumeIsolated { onAcceptDrop?(info, row) ?? false }
+    }
+
+    @objc func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, willBeginAt screenPoint: NSPoint, forRowIndexes rowIndexes: IndexSet) {
+        MainActor.assumeIsolated { onDragBegan?(rowIndexes) }
+    }
+
+    @objc func tableView(_ tableView: NSTableView, draggingSession session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        MainActor.assumeIsolated { onDragEnded?() }
+    }
+
     @objc func tableView(_ tableView: NSTableView, pasteboardWriterForRow row: Int) -> NSPasteboardWriting? {
         guard case .note(let id)? = itemIdentifier(forRow: row) else { return nil }
         return MainActor.assumeIsolated {
@@ -740,6 +885,18 @@ final class NoteTableView: NSTableView {
     var onIntake: ((NSPasteboard) -> Bool)?
     /// Keys taken before the table's own (the Inbox's triage).
     var onKey: ((NSEvent) -> Bool)?
+    /// A drag over the table is over (dropped anywhere, or cancelled): the agenda's empty days go again.
+    var onDragEnded: (() -> Void)?
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        super.draggingExited(sender)
+        DayDropHint.hide()
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        super.draggingEnded(sender)
+        onDragEnded?()
+    }
 
     /// ⌘V on the list brings in what is on the clipboard: files, a picture, a link or text.
     @objc func paste(_ sender: Any?) {
@@ -941,5 +1098,58 @@ final class BucketCellView: NSTableCellView {
         summary.stringValue = parts.isEmpty ? String(localized: "Empty") : parts.joined(separator: " · ")
         icon.isPinned = project.isPinned
         setAccessibilityLabel("Bowl \(project.name), \(summary.stringValue)")
+    }
+}
+
+/// An empty day of the agenda while a to-do is dragged (woday stage 5): the day column's words and a dashed place.
+final class DaySlotCellView: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("daySlot")
+    private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .heavy))
+    private let detail = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
+    private let place = DashedPlaceView()
+    private var leading: NSLayoutConstraint!
+
+    init() {
+        super.init(frame: .zero)
+        identifier = Self.identifier
+        let column = NSStackView.vertical([title, detail], spacing: 1)
+        column.translatesAutoresizingMaskIntoConstraints = false
+        place.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(column)
+        addSubview(place)
+        leading = place.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10 + AgendaSlot.columnWidth)
+        NSLayoutConstraint.activate([
+            column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            column.topAnchor.constraint(equalTo: topAnchor, constant: 6),
+            column.widthAnchor.constraint(lessThanOrEqualToConstant: AgendaSlot.columnWidth - 6),
+            leading,
+            place.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            place.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            place.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            place.heightAnchor.constraint(equalToConstant: 30),
+        ])
+        setAccessibilityElement(false)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ slot: AgendaSlot?) {
+        let column = slot?.showsColumn ?? true
+        title.stringValue = column ? slot?.title ?? "" : ""
+        detail.stringValue = column ? slot?.detail ?? "" : ""
+        title.textColor = slot?.tone == .today ? .brandTaskStrongText : .labelColor
+        leading.constant = column ? 10 + AgendaSlot.columnWidth : 10
+    }
+}
+
+/// The dashed place of an empty day.
+private final class DashedPlaceView: NSView {
+    override func draw(_ dirtyRect: NSRect) {
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 8, yRadius: 8)
+        path.lineWidth = 1.5
+        path.setLineDash([5, 4], count: 2, phase: 0)
+        NSColor.brandSky.withAlphaComponent(0.7).setStroke()
+        path.stroke()
     }
 }

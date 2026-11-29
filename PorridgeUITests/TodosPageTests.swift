@@ -237,6 +237,30 @@ final class TodosPageTests: XCTestCase {
         shoot("due-moved")
     }
 
+    /// Dragging a to-do onto another block of the agenda (woday stage 5): a long press and a move lift the row, the
+    /// empty days of the week stand as places, and letting go over another block gives the to-do that block's day (the
+    /// empty days come in under the finger, so it is the block there then), with the undo toast. XCUITest's drag is
+    /// touchy: should it fail on its own, run it once more.
+    func testDraggingATodoOntoADaySetsItsDueDay() throws {
+        let prefix = unique("DragDay")
+        let app = launch(prefix, count: 0)
+        let title = "\(prefix) today"
+        let cell = row(app, title)
+        XCTAssertTrue(app.reveal(cell), "\(title) missing")
+        XCTAssertTrue(app.staticTexts["AgendaBlock-Today"].firstMatch.exists)
+        let target = row(app, "\(prefix) upcoming")
+        XCTAssertTrue(target.exists)
+        let start = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 1.0)
+        let moved = expectation(for: NSPredicate { _, _ in !app.staticTexts["AgendaBlock-Today"].firstMatch.exists }, evaluatedWith: nil)
+        wait(for: [moved], timeout: 8)
+        XCTAssertTrue(row(app, title).exists, "the to-do stays on the page, on its new day")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Due '")).firstMatch.waitForExistence(timeout: 3),
+                      "no undo toast")
+        shoot("drag-day")
+    }
+
     /// Select › Due for two to-dos without a due day: both move to Tomorrow at once, with one undo toast.
     func testSelectingTwoTodosAndSettingTheirDueDay() throws {
         let prefix = unique("DuePick")

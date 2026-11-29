@@ -19,6 +19,8 @@ struct NoteListRow: View {
     @Environment(\.ticksLeaveList) private var ticksLeaveList
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(ProcessingService.self) private var processing
+    /// Choosing several: rows are not dragged then.
+    @Environment(\.editMode) private var editMode
     @State private var pickingDue = false
     @State private var pickingReminder = false
     @State private var choosingBowl = false
@@ -83,6 +85,13 @@ struct NoteListRow: View {
                 Button("Bowl…") { choosingBowl = true }
                 Button("Delete", action: onRemove)
             }
+            // What dragging onto a day does (woday stage 5), without dragging: the due days.
+            if movesToADay(readOnly: readOnly) {
+                Button("Move to Day…") {
+                    dueSwipedAt = .distantPast
+                    choosingDue = true
+                }
+            }
         }
         .contextMenu {
             if note.isDeleted {
@@ -123,6 +132,9 @@ struct NoteListRow: View {
                 Button(role: .destructive, action: onRemove) { Label("Delete", systemImage: "trash") }
             }
         }
+        // An open to-do drags onto a day (Today's strip, the agenda's blocks, the iPad sidebar's Today; woday stage
+        // 5); a long press without moving still opens the menu above.
+        .dayDragSource(note, enabled: movesToADay(readOnly: readOnly) && editMode?.wrappedValue.isEditing != true)
         .confirmationDialog("Due Date", isPresented: $choosingDue, titleVisibility: .visible) {
             ForEach(Todos.DueChoice.allCases, id: \.self) { choice in
                 Button(choice.title) { setDueAfterSwipe(Todos.dueKey(for: choice)) }
@@ -144,6 +156,11 @@ struct NoteListRow: View {
     private func fileIntoSuggestion() {
         guard let suggestion else { return }
         withAnimation(.snappy) { Undoable.move([note], toBowl: Projects.key(suggestion), named: suggestion.name, in: context) }
+    }
+
+    /// An open to-do that may change: it can be dragged onto a day.
+    private func movesToADay(readOnly: Bool) -> Bool {
+        note.isTodo && !note.isDone && !note.isDeleted && !readOnly
     }
 
     /// Filing from the row is for entries of the Inbox that can be changed.
