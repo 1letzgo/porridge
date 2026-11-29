@@ -8,6 +8,23 @@ enum ListItem: Hashable {
     case appointment(String)
     /// A fixed row that leads somewhere (the Bowls place's smart filters, Archive and Recently Deleted).
     case link(ListLink)
+    /// Today's now line (`TodayPlan`), today only.
+    case nowLine
+    /// Today's "N Earlier Appointments": a click folds them out or in again.
+    case earlierAppointments
+}
+
+/// The time column of a row of Today's timeline.
+struct TimelineSlot: Hashable {
+    /// "10:00", "All Day"; empty for an entry under its appointment (the column stays, so it lines up).
+    var time: String
+    var isOver = false
+    var isRunning = false
+    /// The Record button at the appointment running or next (`TodayPlan.recordKey`).
+    var isRecordable = false
+
+    /// The width of the time column ("10:00", "All Day").
+    static let columnWidth: CGFloat = 52
 }
 
 /// Where a fixed row of the list leads.
@@ -48,13 +65,19 @@ enum NoteListContent {
         var appointmentCount = 0
         /// The entries moved in a little under the appointment they are linked to (Today, a bowl).
         var indented: Set<UUID> = []
+        /// Today's timeline: the time column of its rows.
+        var slots: [ListItem: TimelineSlot] = [:]
+        /// Today: the time of the now line and how many appointments "Earlier Appointments" holds.
+        var now: Date?
+        var earlierCount = 0
     }
 
-    static func build(for state: WindowState, library: Library) -> Built {
+    /// `showsEarlier`: Today's folded appointments are shown after their row.
+    static func build(for state: WindowState, library: Library, showsEarlier: Bool = false) -> Built {
         let notes = library.notes
         switch state.page {
         case .today:
-            return today(notes, day: state.todayShownDay)
+            return today(notes, day: state.todayShownDay, showsEarlier: showsEarlier)
         case .inbox:
             // Everything in no bowl, until it is filed (owner revision 9).
             let waiting = Inbox.notes(notes)
@@ -191,44 +214,79 @@ enum NoteListContent {
         }
     }
 
-    /// Today (or the day paged to): each appointment with the entries linked to it, then the open to-dos due (on today
-    /// those due before too; those under an appointment not twice). Done to-dos never show in Today, and there is no
-    /// "Up Next" (owner decision of 2026-11-27): later to-dos are under To-dos and on their day.
-    static func today(_ notes: [Note], day: Date) -> Built {
+    /// Today's plan of the day shown (`TodayPlan`), at Today's clock.
+    static func todayPlan(_ notes: [Note], day: Date, showsEarlier: Bool = false) -> TodayPlan {
         let calendar = TodayCalendar.shared
         let links = AppointmentLinks.shared
+        return TodayPlan.build(
+            notes: notes, appointments: calendar.appointments(on: day), status: calendar.status, day: day, now: TodayClock.now,
+            linked: { links.notes(for: $0, among: notes) }, showsEarlier: showsEarlier
+        )
+    }
+
+    /// Today (or the day paged to) as on the iPhone (`TodayPlan`): one timeline of the appointments, each with the
+    /// entries linked to it, and the to-dos with a reminder at a time of the day, by their time, with a time column,
+    /// the now line (today) and the folded "N Earlier Appointments"; then "Any Time", the other open to-dos due (on
+    /// today those due before too). Done to-dos never show in Today, and there is no "Up Next" (owner decision of
+    /// 2026-11-27): later to-dos are under To-dos and on their day.
+    static func today(_ notes: [Note], day: Date, showsEarlier: Bool = false) -> Built {
+        let calendar = TodayCalendar.shared
         let isToday = TodayDay.isToday(day)
-        let appointments = calendar.appointments(on: day)
+        let plan = todayPlan(notes, day: day, showsEarlier: showsEarlier)
         var sections: [(ListSection, [ListItem])] = []
-        var shown = Set<UUID>()
-        if calendar.status == .granted, !appointments.isEmpty {
-            var items: [ListItem] = []
-            for appointment in appointments {
-                items.append(.appointment(appointment.key))
-                for note in TodayTodos.shown(links.notes(for: appointment, among: notes)) where !shown.contains(note.id) {
-                    shown.insert(note.id)
-                    items.append(.note(note.id))
-                }
-            }
-            sections.append((ListSection(id: "today-appointments", title: String(localized: "Appointments"), tint: .navy, count: appointments.count), items))
-        } else if calendar.status == .denied {
-            sections.append((ListSection(id: "today-appointments", title: String(localized: "Appointments"), tint: .navy,
+        var built = Built(
+            sections: [], emptyTitle: isToday ? "Nothing Today" : "Nothing on This Day",
+            emptyMessage: isToday ? "Today's appointments and the to-dos due show up here." : "The day's appointments and the to-dos due on it show up here.",
+            emptySymbol: "calendar"
+        )
+        if calendar.status == .denied {
+            sections.append((ListSection(id: "today-calendar", title: "", tint: .navy,
                                          footnote: String(localized: "Allow Porridge in System Settings under Privacy & Security, Calendars, to see your appointments here.")), []))
         }
-        // Only what is open: done to-dos never show in Today.
-        let open = TodayTodos.open(notes, on: day).filter { !shown.contains($0.id) }
-        if !open.isEmpty {
-            let overdue = open.filter { $0.todoDue.flatMap { Todos.dueStatus($0) } == .overdue }.count
-            sections.append((ListSection(
-                id: "today-todos", title: overdue > 0 ? String(localized: "Due · \(overdue) overdue") : String(localized: "Due"),
-                tint: overdue > 0 ? .red : .task, count: open.count
-            ), open.map { .note($0.id) }))
+        var items: [ListItem] = []
+        func appointment(_ appointment: CalendarAppointment, linked: [Note], slot: TimelineSlot) {
+            let item = ListItem.appointment(appointment.key)
+            items.append(item)
+            var slot = slot
+            slot.isRecordable = appointment.key == plan.recordKey
+            built.slots[item] = slot
+            for note in linked {
+                items.append(.note(note.id))
+                built.indented.insert(note.id)
+                built.slots[.note(note.id)] = TimelineSlot(time: "")
+            }
         }
-        return Built(
-            sections: sections, emptyTitle: isToday ? "Nothing Today" : "Nothing on This Day",
-            emptyMessage: isToday ? "Today's appointments and the to-dos due show up here." : "The day's appointments and the to-dos due on it show up here.",
-            emptySymbol: "calendar", indented: shown
-        )
+        for item in plan.timeline {
+            switch item {
+            case .allDay(let entry, let linked):
+                appointment(entry, linked: linked, slot: TimelineSlot(time: String(localized: "All Day")))
+            case .appointment(let entry, let linked, let isRunning, let isOver):
+                appointment(entry, linked: linked, slot: TimelineSlot(time: TodayPlan.time(entry.start), isOver: isOver, isRunning: isRunning))
+            case .todo(let note, let at):
+                items.append(.note(note.id))
+                built.slots[.note(note.id)] = TimelineSlot(time: TodayPlan.time(at))
+            case .now(let now):
+                items.append(.nowLine)
+                built.now = now
+            case .earlier(let count):
+                items.append(.earlierAppointments)
+                built.earlierCount = count
+            }
+        }
+        if !items.isEmpty {
+            sections.append((ListSection(id: "today-timeline", title: "", tint: .navy), items))
+        }
+        // Only what is open: done to-dos never show in Today. A day gone by calls what is left of it "Still Open".
+        if !plan.anyTime.isEmpty {
+            let isPast = TodayDay.offset(of: day) < 0
+            sections.append((ListSection(
+                id: "today-todos", title: isPast ? String(localized: "Still Open") : String(localized: "Any Time"),
+                tint: isPast ? .red : .task, count: plan.anyTime.count
+            ), plan.anyTime.map { .note($0.id) }))
+        }
+        // Nothing on the day: the empty message; without the calendars the line about them stays instead.
+        built.sections = plan.isEmpty && calendar.status != .denied ? [] : sections
+        return built
     }
 
     /// The To-dos page's Logbook: the done to-dos by the day they were done, newest first (`Todos.logbookGroups`), the

@@ -46,7 +46,12 @@ enum CalendarAccess {
     }
 
     static var status: Status {
-        switch EKEventStore.authorizationStatus(for: .event) {
+        #if DEBUG
+        // A run on test data (`PORRIDGE_TEST_DATA`) never reads the owner's calendars: as if not allowed (appointments
+        // added for a test still show, `TodayCalendar.addForTesting`).
+        if DataLocation.testFolder != nil { return .denied }
+        #endif
+        return switch EKEventStore.authorizationStatus(for: .event) {
         case .fullAccess: .granted
         case .notDetermined: .notDetermined
         default: .denied

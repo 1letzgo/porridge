@@ -9,6 +9,8 @@ final class NoteCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("note")
 
     private let icon = KindIconView()
+    /// Today's timeline: the time (a to-do's reminder) in a column before the icon; empty under an appointment.
+    private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
     private let todoBox = TodoCheckboxButton()
     private let titleLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium))
     private let previewLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize), color: .secondaryLabelColor, lines: 2)
@@ -71,7 +73,10 @@ final class NoteCellView: NSTableCellView {
         text.setCustomSpacing(5, after: previewLabel)
         // A to-do keeps the icon of its kind; the box that ticks it stands apart, at the end of the row.
         todoBox.translatesAutoresizingMaskIntoConstraints = false
-        let row = NSStackView.horizontal([icon, text, thumbnail, todoBox], spacing: 12, alignment: .top)
+        timeLabel.isHidden = true
+        timeLabel.alignment = .left
+        timeLabel.setAccessibilityElement(false)
+        let row = NSStackView.horizontal([timeLabel, icon, text, thumbnail, todoBox], spacing: 12, alignment: .top)
         row.setCustomSpacing(10, after: thumbnail)
         row.distribution = .fill
         addSubview(row)
@@ -88,6 +93,7 @@ final class NoteCellView: NSTableCellView {
             documentLabel.widthAnchor.constraint(lessThanOrEqualTo: text.widthAnchor),
             thumbnail.widthAnchor.constraint(equalToConstant: 44),
             thumbnail.heightAnchor.constraint(equalToConstant: 44),
+            timeLabel.widthAnchor.constraint(equalToConstant: TimelineSlot.columnWidth),
         ])
         // The status ends at the row's trailing edge in every row, also under a picture.
         footerBesideText = footer.widthAnchor.constraint(equalTo: text.widthAnchor)
@@ -113,6 +119,14 @@ final class NoteCellView: NSTableCellView {
     /// Under an appointment (Today): moved in a little, as belonging to it.
     var isIndented = false {
         didSet { leading.constant = isIndented ? 34 : 10 }
+    }
+
+    /// A row of Today's timeline: the time column (nil: none, every other list).
+    var slot: TimelineSlot? {
+        didSet {
+            timeLabel.isHidden = slot == nil
+            timeLabel.stringValue = slot?.time ?? ""
+        }
     }
 
     /// `showsSuggestions`: the Inbox's list (how long it waits, "✦ Bowl").

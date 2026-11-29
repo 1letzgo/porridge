@@ -9,9 +9,15 @@ final class AppointmentCellView: NSTableCellView {
     private let name = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium), lines: 2)
     private let summary = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize), color: .secondaryLabelColor)
     private let actions = NSButton()
+    /// Today's timeline: the time in a column before the icon.
+    private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
+    /// Today: "Record" at the appointment running or next (Record Meeting, as in its popover).
+    private let record = NSButton()
     private var appointment: CalendarAppointment?
     /// Builds the menu of the appointment (`AppointmentActions.menu`).
     var menuProvider: ((CalendarAppointment) -> NSMenu)?
+    /// Records a meeting for the appointment (the Record button).
+    var onRecord: ((CalendarAppointment) -> Void)?
 
     init() {
         super.init(frame: .zero)
@@ -31,11 +37,31 @@ final class AppointmentCellView: NSTableCellView {
         // default resistance the row grew past the column and pushed the button out of view.
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let text = NSStackView.vertical([name, summary], spacing: 3)
+        // Record goes under the line (beside the title it took the narrow list's whole width).
+        let text = NSStackView.vertical([name, summary, record], spacing: 3)
+        text.setCustomSpacing(6, after: summary)
         // The text takes the width of the row; the button keeps its own at the end.
         text.setHuggingPriority(.init(1), for: .horizontal)
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let row = NSStackView.horizontal([icon, text, actions], spacing: 12, alignment: .centerY)
+        timeLabel.isHidden = true
+        timeLabel.setAccessibilityElement(false)
+        record.title = String(localized: "Record")
+        record.image = .symbol("mic", size: 11, weight: .semibold)
+        record.imagePosition = .imageLeading
+        record.bezelStyle = .push
+        record.controlSize = .small
+        record.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+        record.target = self
+        record.action = #selector(recordMeeting)
+        record.toolTip = String(localized: "Record Meeting")
+        record.isHidden = true
+        record.setAccessibilityLabel(String(localized: "Record Meeting"))
+        record.setAccessibilityIdentifier("TodayRecord")
+        record.setContentHuggingPriority(.required, for: .horizontal)
+        record.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = NSStackView.horizontal([timeLabel, icon, text, actions], spacing: 12, alignment: .centerY)
+        wantsLayer = true
+        layer?.cornerRadius = 8
         row.distribution = .fill
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -48,6 +74,7 @@ final class AppointmentCellView: NSTableCellView {
             // its own, was squeezed to the column and measured one line high, so it was cut after the first line.
             name.widthAnchor.constraint(equalTo: text.widthAnchor),
             summary.widthAnchor.constraint(lessThanOrEqualTo: text.widthAnchor),
+            timeLabel.widthAnchor.constraint(equalToConstant: TimelineSlot.columnWidth),
         ])
     }
 
@@ -63,12 +90,22 @@ final class AppointmentCellView: NSTableCellView {
     @MainActor
     /// `showsBowl`: names its bowl (not in the bowl itself); `linked`: how many entries are under it (a bowl's list),
     /// else those linked to the occurrence as Today shows them.
-    func show(_ appointment: CalendarAppointment, notes: [Note], showsDay: Bool = false, showsBowl: Bool = true, linked: Int? = nil) {
+    /// `slot`: a row of Today's timeline (the time column, running, over, Record).
+    func show(_ appointment: CalendarAppointment, notes: [Note], showsDay: Bool = false, showsBowl: Bool = true, linked: Int? = nil,
+              slot: TimelineSlot? = nil) {
         self.appointment = appointment
-        let over = appointment.end < Date()
+        let over = slot?.isOver ?? (appointment.end < TodayClock.now)
         name.stringValue = appointment.title
         name.textColor = over ? .secondaryLabelColor : .labelColor
-        var parts = [AppointmentActions.time(appointment, showsDay: showsDay) + (appointment.isRecurring ? " ↻" : "")]
+        timeLabel.isHidden = slot == nil
+        timeLabel.stringValue = slot?.time ?? ""
+        timeLabel.textColor = over ? .tertiaryLabelColor : .secondaryLabelColor
+        record.isHidden = slot?.isRecordable != true
+        // Running: a navy wash and "Now · until 13:30" in place of the time.
+        let running = slot?.isRunning == true
+        layer?.backgroundColor = running ? NSColor.brandNavy.withAlphaComponent(0.1).cgColor : nil
+        let time = running ? String(localized: "Now · until \(TodayPlan.time(appointment.end))") : AppointmentActions.time(appointment, showsDay: showsDay)
+        var parts = [time + (appointment.isRecurring ? " ↻" : "")]
         if showsBowl, let bowl = AppointmentLinks.shared.bowl(for: appointment), let project = Library.shared.project(key: bowl) {
             parts.append(project.name)
         }
@@ -76,6 +113,11 @@ final class AppointmentCellView: NSTableCellView {
         if linked > 0 { parts.append(linked == 1 ? String(localized: "1 linked entry") : String(localized: "\(linked) linked entries")) }
         summary.stringValue = parts.joined(separator: " · ")
         setAccessibilityLabel("\(appointment.title), \(summary.stringValue)")
+    }
+
+    @objc private func recordMeeting() {
+        guard let appointment else { return }
+        onRecord?(appointment)
     }
 
     @objc private func showActions() {

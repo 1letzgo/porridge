@@ -22,6 +22,16 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var isSyncingSelection = false
     /// Snapshots still being applied.
     private var isApplying = 0
+    /// Today's timeline: the time column of its rows, the now line's time, the folded appointments (`Built`).
+    private var slots: [ListItem: TimelineSlot] = [:]
+    private var todayNow: Date?
+    private var earlierCount = 0
+    /// "N Earlier Appointments" opened, for the day it was opened on.
+    private var showsEarlier = false
+    private var earlierDay: Date?
+    /// Moves the now line on every minute while Today shows today.
+    private var minuteTimer: Timer?
+    private var shownMinute = 0
 
     init(state: WindowState) {
         self.state = state
@@ -35,6 +45,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         MainActor.assumeIsolated {
             library.stopObserving(libraryToken)
             observers.cancelAll()
+            minuteTimer?.invalidate()
         }
     }
 
@@ -145,8 +156,15 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             guard let self, [.today, .bowls, .archive].contains(self.state.page) || self.state.page.projectID != nil else { return }
             // The day paged to is read through `appointments(on:)`, which follows the calendar's changes.
             _ = (TodayCalendar.shared.appointments(on: self.state.todayShownDay), TodayCalendar.shared.status, AppointmentLinks.shared.ledger, self.state.todayDay)
+            _ = TodayCalendar.shared.clockVersion
             self.reload()
         })
+        // The now line moves on with the minute (Today showing today only).
+        let timer = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.minutePassed() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        minuteTimer = timer
         // A new day: Today goes back to it.
         observers.append(Observing { [weak self] in
             guard let self else { return }
@@ -180,8 +198,14 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             // Meetings recorded for an appointment are linked to it, also those from before.
             Task { @MainActor [library] in AppointmentLinks.shared.linkRecentMeetings(library.notes, in: library.context) }
         }
-        let built = NoteListContent.build(for: state, library: library)
+        // Folded appointments fold again on another day.
+        if earlierDay != state.todayShownDay {
+            earlierDay = state.todayShownDay
+            showsEarlier = false
+        }
+        let built = NoteListContent.build(for: state, library: library, showsEarlier: showsEarlier)
         let pageChanged = shownPage != state.page
+        shownMinute = Self.minute(TodayClock.now)
         shownPage = state.page
         var snapshot = NSDiffableDataSourceSnapshot<ListSection, ListItem>()
         sectionsByID = [:]
@@ -194,11 +218,17 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         // An entry that went under an appointment or out from under it keeps its cell: it is drawn again.
         let movedIn = indented.symmetricDifference(built.indented)
         indented = built.indented
+        // A row whose time column changed (a to-do that got a time, one that went under an appointment) is drawn
+        // again too.
+        let oldSlots = slots
+        slots = built.slots
+        todayNow = built.now
+        earlierCount = built.earlierCount
         let redrawn = Set(dataSource.snapshot().itemIdentifiers).intersection(snapshot.itemIdentifiers).filter { item in
             switch item {
-            case .note(let id): movedIn.contains(id)
-            // Its line says how many entries are linked to it, which may have changed.
-            case .appointment: true
+            case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item]
+            // Its line says how many entries are linked to it, which may have changed; the now line its time.
+            case .appointment, .nowLine, .earlierAppointments: true
             default: false
             }
         }
@@ -241,6 +271,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             }
             // Under the appointment it is linked to (Today, a bowl): moved in a little.
             cell.isIndented = indented.contains(id)
+            cell.slot = state.page == .today ? slots[item] : nil
             return cell
         case .project(let id):
             let cell = table.makeView(withIdentifier: BucketCellView.identifier, owner: nil) as? BucketCellView ?? BucketCellView()
@@ -259,13 +290,41 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 // how many of its entries are under it.
                 let inBowl = state.page.projectID != nil
                 let linked = inBowl ? indentedUnder(item) : nil
-                cell.show(appointment, notes: library.notes, showsDay: inBowl, showsBowl: !inBowl, linked: linked)
+                cell.show(appointment, notes: library.notes, showsDay: inBowl, showsBowl: !inBowl, linked: linked,
+                          slot: state.page == .today ? slots[item] : nil)
                 cell.menuProvider = { [weak self] appointment in
                     AppointmentActions.menu(for: appointment, in: self?.view.window?.windowController as? MainWindowController)
                 }
+                cell.onRecord = { [weak self] appointment in
+                    guard let controller = self?.view.window?.windowController as? MainWindowController else { return }
+                    Capture.startRecording(for: appointment, state: controller.state, in: controller)
+                }
             }
             return cell
+        case .nowLine:
+            let cell = table.makeView(withIdentifier: NowLineCellView.identifier, owner: nil) as? NowLineCellView ?? NowLineCellView()
+            cell.show(todayNow ?? TodayClock.now)
+            return cell
+        case .earlierAppointments:
+            let cell = table.makeView(withIdentifier: EarlierAppointmentsCellView.identifier, owner: nil) as? EarlierAppointmentsCellView ?? EarlierAppointmentsCellView()
+            cell.show(count: earlierCount, isExpanded: showsEarlier)
+            return cell
         }
+    }
+
+    private static func minute(_ date: Date) -> Int { Int(date.timeIntervalSince1970 / 60) }
+
+    /// Every few seconds: once the minute changed, Today (showing today) is built again, so the now line moves on
+    /// and appointments turn running or over.
+    private func minutePassed() {
+        guard state.page == .today, TodayDay.isToday(state.todayShownDay), Self.minute(TodayClock.now) != shownMinute else { return }
+        reload()
+    }
+
+    /// "N Earlier Appointments": shows the folded appointments, or folds them again.
+    func toggleEarlierAppointments() {
+        showsEarlier.toggle()
+        reload()
     }
 
     /// How many entries are moved in under the appointment's row (a bowl's rows: those right after it).
@@ -300,7 +359,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 // A bowl of the Bowls place or the archive opens.
                 state.page = .project(id)
                 return
-            case .appointment?, .link?, nil: break
+            case .appointment?, .link?, .nowLine?, .earlierAppointments?, nil: break
             }
         }
         // A new note that was not written in yet stays open until another one is chosen.
@@ -312,7 +371,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .note?, .project?: true
         // An appointment opens as a popover on a click (`rowClicked`), its menu is at the end of its row; a fixed row
         // acts on a click.
-        case .appointment?, .link?, nil: false
+        case .appointment?, .link?, .nowLine?, .earlierAppointments?, nil: false
         }
     }
 
@@ -495,6 +554,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         switch dataSource.itemIdentifier(forRow: row) {
         case .link(let link)?:
             open(link)
+        case .earlierAppointments?:
+            toggleEarlierAppointments()
         case .appointment(let key)?:
             // An appointment opens as a popover by its row (read only).
             guard let appointment = TodayCalendar.shared.appointment(key: key, on: state.todayShownDay) else { return }

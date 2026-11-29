@@ -2306,8 +2306,11 @@ struct NoteRow: View {
             // "30. Oct 10:52": day and time without the "at" in between, to fit a narrow sidebar. Where a to-do names
             // its bowls (the to-dos folder) its due day says more, and the date makes room for them.
             if buckets.isEmpty || !note.isTodo {
+                // On a row too narrow even for the compact footer (Today's timeline, with its time column) the date
+                // gives way first, so the row is not wider than the list.
                 Text(note.updatedAt.formatted(.dateTime.day().month(.abbreviated)) + " " + note.updatedAt.formatted(.dateTime.hour().minute()))
-                    .keepsWidth(!wraps)
+                    .keepsWidth(!wraps && !compact)
+                    .layoutPriority(compact ? -1 : 0)
             }
             // In the Inbox, how long it has been waiting there.
             if showsInboxAge, !compact, note.isInInbox, let waiting = Inbox.waitingLabel(since: note.createdAt) {

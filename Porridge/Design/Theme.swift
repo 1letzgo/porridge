@@ -352,6 +352,8 @@ struct ListRowLink<Content: View>: View {
     @ViewBuilder var content: Content
     @Environment(\.highlightedEntry) private var highlighted
     @Environment(\.editMode) private var editMode
+    /// Today's timeline: the time column before the row (`entryTimelineSlot`).
+    @Environment(\.timelineSlot) private var timelineSlot
 
     var body: some View {
         // While choosing several the wash is not shown: it looked like a chosen row ("Select Entries" with the open
@@ -364,6 +366,7 @@ struct ListRowLink<Content: View>: View {
                 // the clear row background hides: the text keeps its colors on the app's own wash.
                 .environment(\.backgroundProminence, .standard)
         }
+        .timelineSlotIfAny(timelineSlot)
         // For VoiceOver one thing to press, not a symbol, two texts and a nameless button.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)

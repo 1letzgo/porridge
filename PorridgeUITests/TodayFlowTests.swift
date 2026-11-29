@@ -16,13 +16,13 @@ final class TodayFlowTests: XCTestCase {
     func testTodayCardOpensTheDayAndAnEntryOffersAnAppointment() throws {
         let prefix = unique("Today")
         let app = XCUIApplication()
-        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedTodos", prefix]
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedTodos", prefix, "-seedAppointment", prefix + " Board"]
         app.launch()
 
-        // Today is the first tab.
+        // Today is the first tab: the timeline with the seeded appointment (`AppointmentRow`), then "Any Time".
         app.openTab("Today")
-        XCTAssertTrue(app.staticTexts["Appointments"].waitForExistence(timeout: 10), "no appointments on the Today page")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Due'")).firstMatch.exists, "no to-dos due on the Today page")
+        XCTAssertTrue(app.descendants(matching: .any)["AppointmentRow"].firstMatch.waitForExistence(timeout: 10), "no appointment on the Today page")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Any Time'")).firstMatch.exists, "no to-dos due on the Today page")
         // The seeded to-do due today and the one long overdue are there; the one due later is not.
         XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].waitForExistence(timeout: 5), "an overdue to-do is missing")
         screenshot("today-page", app)

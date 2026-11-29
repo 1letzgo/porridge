@@ -11,7 +11,9 @@ final class TodayCalendar {
     private(set) var appointments: [CalendarAppointment] = []
     private(set) var status = CalendarAccess.status
     /// The start of the current day; it moves when the day turns, and the Today page goes back to it then.
-    private(set) var today = Calendar.current.startOfDay(for: Date())
+    private(set) var today = Calendar.current.startOfDay(for: TodayClock.now)
+    /// Changes when a debug build's clock is set (`setClockForTesting`), so Today is drawn again for the new time.
+    private(set) var clockVersion = 0
     /// Counts the calendar's changes, so the appointments of other days are read again.
     private var version = 0
 
@@ -32,9 +34,9 @@ final class TodayCalendar {
 
     func refresh() {
         status = CalendarAccess.status
-        let day = Calendar.current.startOfDay(for: Date())
+        let day = Calendar.current.startOfDay(for: TodayClock.now)
         if day != today { today = day }
-        var read = CalendarAccess.todaysAppointments().filter { !$0.isDeclined }
+        var read = CalendarAccess.appointments(on: day).filter { !$0.isDeclined }
         #if DEBUG
         // Appointments added for a test stay through every reading, and show as if the calendar were allowed.
         if !testing.isEmpty {
@@ -95,6 +97,13 @@ final class TodayCalendar {
     }
 
     @ObservationIgnored private var testing: [CalendarAppointment] = []
+
+    /// Fixes Today's clock (`TodayClock`), nil for the real time, and reads the day again.
+    func setClockForTesting(_ date: Date?) {
+        TodayClock.fixed = date
+        clockVersion += 1
+        refresh()
+    }
     #endif
 
     /// Asks for the calendars, once.
@@ -105,7 +114,7 @@ final class TodayCalendar {
     }
 
     /// The next appointment that has not ended, if any (all-day ones not counted).
-    func next(now: Date = Date()) -> CalendarAppointment? {
+    func next(now: Date = TodayClock.now) -> CalendarAppointment? {
         appointments.first { !$0.isAllDay && $0.end > now }
     }
 }
@@ -120,17 +129,17 @@ enum TodayDay {
     }
 
     /// Whole days from today to `day` (negative before today).
-    static func offset(of day: Date, now: Date = Date(), calendar: Calendar = .current) -> Int {
+    static func offset(of day: Date, now: Date = TodayClock.now, calendar: Calendar = .current) -> Int {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: day)).day ?? 0
     }
 
-    static func isToday(_ day: Date, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+    static func isToday(_ day: Date, now: Date = TodayClock.now, calendar: Calendar = .current) -> Bool {
         calendar.isDate(day, inSameDayAs: now)
     }
 
     /// The page's title: "Today", "Tomorrow", "Yesterday", otherwise the short weekday and date ("Wed 25 Nov"), so it
     /// fits the one-row bar beside ‹ › and "+"; with the year when it is another one; in the device's locale.
-    static func title(_ day: Date, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> String {
+    static func title(_ day: Date, now: Date = TodayClock.now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         switch offset(of: day, now: now, calendar: calendar) {
         case 0: return String(localized: "Today")
         case 1: return String(localized: "Tomorrow")
@@ -163,11 +172,11 @@ enum TodayDay {
 /// decision, 2026-11-24): a to-do ticked there leaves the list (with the undo toast); it stays in its bowl or the
 /// Inbox.
 enum TodayTodos {
-    static func open(_ notes: [Note], now: Date = Date(), calendar: Calendar = .current) -> [Note] {
+    static func open(_ notes: [Note], now: Date = TodayClock.now, calendar: Calendar = .current) -> [Note] {
         open(notes, on: now, now: now, calendar: calendar)
     }
 
-    static func open(_ notes: [Note], on day: Date, now: Date = Date(), calendar: Calendar = .current) -> [Note] {
+    static func open(_ notes: [Note], on day: Date, now: Date = TodayClock.now, calendar: Calendar = .current) -> [Note] {
         let isToday = TodayDay.isToday(day, now: now, calendar: calendar)
         let key = Todos.dueKey(day, calendar: calendar)
         return Todos.byDue(notes.filter { note in

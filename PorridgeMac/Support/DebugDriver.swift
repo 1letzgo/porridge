@@ -7,7 +7,8 @@ import SwiftData
 ///
 /// Commands: `page today|inbox|bowls|todos|chat|archive|trash|search`, `search-ask <text>`, `search-ask-key …`,
 /// `shot-ask <path.png>`, `shot-settings <path.png>`, `bucket <name>`, `select <row>`, `menu <Top>/<Item>[/<Sub>]`,
-/// `search <text>`, `dump`, `shot <path.png>`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
+/// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline),
+/// `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
 /// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
@@ -254,6 +255,8 @@ enum DebugDriver {
                     case .project(let id): rows.append("bowl " + (library.project(id)?.name ?? "?"))
                     case .appointment(let key): rows.append("appointment " + key)
                     case .link(let link): rows.append("link \(link)")
+                    case .nowLine: rows.append("now line")
+                    case .earlierAppointments: rows.append("earlier appointments")
                     }
                 }
             }
@@ -294,11 +297,42 @@ enum DebugDriver {
             NSApp.terminate(nil)
         case "fake-appointment":
             // `fake-appointment <title>`: an appointment of the next hour, in memory only, linked to the open note.
-            let start = Date().addingTimeInterval(600)
+            let start = TodayClock.now.addingTimeInterval(600)
             let appointment = CalendarAppointment(id: "debug-\(argument)", title: argument, start: start, end: start.addingTimeInterval(3600), isAllDay: false, calendarName: "Debug", externalID: "debug-\(argument)")
             TodayCalendar.shared.addForTesting(appointment)
             if let note = library.notes.first(where: { !$0.isDeleted && $0.isRecording }) { AppointmentLinks.shared.link(note, to: appointment, in: nil) }
             if let note = library.notes.first(where: { !$0.isDeleted && !$0.isRecording && !$0.isTodo }) { AppointmentLinks.shared.link(note, to: appointment, in: nil) }
+        case "now":
+            // `now <HH:mm>`: Today's clock fixed at that time of the day it shows as today (`TodayClock`); `now off`:
+            // the real time again.
+            if argument == "off" {
+                TodayCalendar.shared.setClockForTesting(nil)
+            } else if let date = TodayClock.parse(Todos.dueKey(TodayCalendar.shared.today) + "T" + argument) {
+                TodayCalendar.shared.setClockForTesting(date)
+            }
+            log("now \(TodayClock.now)")
+        case "seed-timeline":
+            // Appointments (in memory) and to-dos of a day for Today's timeline (`TestSeed.seedTimeline`).
+            TestSeed.seedTimeline(library.context)
+        case "today-dump":
+            // Today's timeline as built (`TodayPlan`): one line per row with its time and kind.
+            let plan = NoteListContent.todayPlan(library.notes, day: state.todayShownDay)
+            var rows: [String] = []
+            for item in plan.timeline {
+                switch item {
+                case .allDay(let a, let linked):
+                    rows.append("All Day appointment \(a.title)" + (plan.recordKey == a.key ? " [record]" : ""))
+                    rows += linked.map { "  linked \($0.displayTitle)" }
+                case .appointment(let a, let linked, let running, let over):
+                    rows.append("\(TodayPlan.time(a.start)) appointment \(a.title)" + (running ? " [running]" : "") + (over ? " [over]" : "") + (plan.recordKey == a.key ? " [record]" : ""))
+                    rows += linked.map { "  linked \($0.displayTitle)" }
+                case .todo(let note, let at): rows.append("\(TodayPlan.time(at)) todo \(note.displayTitle)")
+                case .now(let now): rows.append("\(TodayPlan.time(now)) now")
+                case .earlier(let count): rows.append("\(count) earlier appointments")
+                }
+            }
+            rows += plan.anyTime.map { "any time: \($0.displayTitle)" }
+            log("today-dump: " + (rows.isEmpty ? "empty" : rows.joined(separator: " | ")))
         case "fake-appointment-clear":
             // Takes the links of `fake-appointment` away again.
             for note in library.notes where AppointmentLinks.shared.appointment(for: note.id)?.seriesID.hasPrefix("debug-") == true {

@@ -27,6 +27,7 @@ enum TestSeed {
         seedReminderTodos(container.mainContext)
         runAddTodoIntent()
         seedAppointment(container)
+        if UserDefaults.standard.bool(forKey: "seedTimeline"), UserDefaults.standard.bool(forKey: "emptyStore") { seedTimeline(container.mainContext) }
         if UserDefaults.standard.bool(forKey: "seedEntryKinds") { seedEntryKinds(container.mainContext) }
         // Only on the store in memory: added on every launch, it would pile up in a real one.
         if UserDefaults.standard.bool(forKey: "seedInbox"), UserDefaults.standard.bool(forKey: "emptyStore") { seedInbox(container.mainContext) }
@@ -85,12 +86,50 @@ enum TestSeed {
         let bowl = NoteFolder(name: name)
         context.insert(bowl)
         try? context.save()
-        let day = Calendar.current.startOfDay(for: Date())
+        let day = Calendar.current.startOfDay(for: TodayClock.now)
         let start = Calendar.current.date(byAdding: .hour, value: 18, to: day) ?? day
         let end = Calendar.current.date(byAdding: .hour, value: 22, to: day) ?? day
         let appointment = CalendarAppointment(id: "seeded-appointment", title: "Board Meeting", start: start, end: end, isAllDay: false, calendarName: "Test")
         TodayCalendar.shared.addForTesting(appointment)
         AppointmentLinks.shared.setBowl(Projects.key(bowl), for: appointment, notes: [], in: context)
+    }
+
+    /// `-seedTimeline YES` (with `-emptyStore YES`; the Mac driver's `seed-timeline`): a day for Today's timeline, only
+    /// in memory as far as the calendar goes: "Mia's birthday" all day, "Standup" 8:00–8:15, "Design Sync" 9:00–9:30,
+    /// "Lunch with Jonas" 12:30–13:30 and "Dentist" 15:30–16:15 today, and three to-dos due today: "Pick up passport
+    /// photos" with a reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber about the leak"
+    /// (due yesterday).
+    @MainActor
+    static func seedTimeline(_ context: ModelContext, now: Date = TodayClock.now) {
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: now)
+        func at(_ hour: Int, _ minute: Int) -> Date {
+            calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
+        }
+        let appointments = [
+            CalendarAppointment(id: "seeded-birthday", title: "Mia's birthday", start: day, end: TodayDay.step(day, by: 1), isAllDay: true, calendarName: "Test"),
+            CalendarAppointment(id: "seeded-standup", title: "Standup", start: at(8, 0), end: at(8, 15), isAllDay: false, calendarName: "Test"),
+            CalendarAppointment(id: "seeded-sync", title: "Design Sync", start: at(9, 0), end: at(9, 30), isAllDay: false, calendarName: "Test"),
+            CalendarAppointment(id: "seeded-lunch", title: "Lunch with Jonas", start: at(12, 30), end: at(13, 30), isAllDay: false, calendarName: "Test", location: "Café Laurin"),
+            CalendarAppointment(id: "seeded-dentist", title: "Dentist", start: at(15, 30), end: at(16, 15), isAllDay: false, calendarName: "Test"),
+        ]
+        for appointment in appointments { TodayCalendar.shared.addForTesting(appointment) }
+        let today = Todos.dueKey(day)
+        let yesterday = Todos.dueKey(TodayDay.step(day, by: -1))
+        let titles = ["Pick up passport photos", "Send offsite agenda to Mia", "Call plumber about the leak"]
+        removeSeeded(notes(in: context) { titles.contains($0.title) }, bowlsNamed: [], in: context)
+        for title in titles {
+            let todo = Note()
+            todo.title = title
+            todo.titleIsCustom = true
+            todo.source = .note
+            todo.todoState = .open
+            todo.todoDueDay = title == titles[2] ? yesterday : today
+            if title == titles[0] { todo.setMark(.remind, TodoReminder(day: today, hour: 17, minute: 0).raw) }
+            if title == titles[1] { todo.todoPriority = .high }
+            context.insert(todo)
+        }
+        try? context.save()
     }
 
     @MainActor
@@ -106,7 +145,7 @@ enum TestSeed {
         removeSeeded(notes(in: context) { names.contains($0.title) || $0.title.hasPrefix("\(prefix) task ") }, bowlsNamed: [prefix], in: context)
         let bucket = NoteFolder(name: prefix)
         context.insert(bucket)
-        let today = Date()
+        let today = TodayClock.now
         let soon = Calendar.current.date(byAdding: .day, value: 5, to: today) ?? today
         for (index, name) in extraNames.enumerated() {
             let todo = Note()

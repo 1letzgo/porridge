@@ -3,11 +3,13 @@ import SwiftUI
 
 // MARK: - The Today page
 
-/// Today: the hint of the day, the day's appointments, each with what is linked to it, then the open to-dos due today
-/// or before (no "Up Next": owner decision of 2026-11-27; later to-dos are on the To-dos page under "Upcoming" and on
-/// their day when Today is paged forward). Open To-dos and Weekly Review are the
-/// card at the end of the Inbox (owner revision 5). Paged a day at a time (`TodayDay`): another day shows its appointments and the open to-dos due on it,
-/// nothing else. Only what is open: done to-dos never show, one ticked here leaves with the undo toast.
+/// Today: the hint of the day, then the day as one timeline (`TodayPlan`): all-day appointments, then appointments and
+/// the to-dos with a reminder at a time of the day by their time, each appointment with what is linked to it, the now
+/// line among them (today only, in sky), appointments over for more than an hour folded into "N Earlier
+/// Appointments" (from two on); under it "Any Time", the other open to-dos due (on today the late ones too). No "Up
+/// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
+/// forward. Paged a day at a time (`TodayDay`). Only what is open: done to-dos never show, one ticked here leaves with
+/// the undo toast.
 struct TodayPage: View {
     let notes: [Note]
     /// The day shown; nil is today.
@@ -24,22 +26,29 @@ struct TodayPage: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.usesSystemBars) private var usesSystemBars
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
     /// The one-time "What's New" card was put away (`WhatsNew`).
     @AppStorage(WhatsNew.seenKey) private var whatsNewSeen = false
     @AppStorage(AppSettings.onboardingDoneKey) private var onboardingDone = false
     /// The appointment opened with a tap on its row.
     @State private var opened: CalendarAppointment?
+    /// "N Earlier Appointments" opened; closed again on another day.
+    @State private var showsEarlier = false
 
     var body: some View {
         let calendar = TodayCalendar.shared
         let shown = day ?? calendar.today
-        let isToday = TodayDay.isToday(shown)
-        list(shown, isToday: isToday)
+        // Drawn again every minute, so the now line moves on (rows keep their identity: only what moved changes).
+        TimelineView(.everyMinute) { _ in
+            let _ = calendar.clockVersion
+            let now = TodayClock.now
+            list(shown, isToday: TodayDay.isToday(shown, now: now), now: now)
+        }
             // Phone: above the list. iPad: the list's first row (`PadListBar`), or above the page's empty view, so the
             // large title stays sharp.
             .pageTopBar(onPad: .inList) {
-                if !usesSystemBars { hintBar(isToday: isToday) }
+                if !usesSystemBars { hintBar(isToday: TodayDay.isToday(shown)) }
             }
         .sheet(item: $opened) { appointment in
             AppointmentSheet(
@@ -53,6 +62,7 @@ struct TodayPage: View {
         }
         // A new day (also one that began while the app was away) starts on it again.
         .onChange(of: calendar.today) { day = nil }
+        .onChange(of: day) { showsEarlier = false }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { calendar.refresh() }
         }
@@ -68,21 +78,20 @@ struct TodayPage: View {
         }
     }
 
-    private func list(_ shown: Date, isToday: Bool) -> some View {
+    private func list(_ shown: Date, isToday: Bool, now: Date) -> some View {
         let calendar = TodayCalendar.shared
         let links = AppointmentLinks.shared
-        let appointments = calendar.appointments(on: shown)
-        // A to-do under one of the appointments is not listed twice.
-        let underAppointments = calendar.status == .granted ? Set(appointments.flatMap { TodayTodos.shown(links.notes(for: $0, among: notes)).map(\.id) }) : []
-        let open = TodayTodos.open(notes, on: shown).filter { !underAppointments.contains($0.id) }
-        let overdue = open.filter { $0.todoDue.flatMap { Todos.dueStatus($0) } == .overdue }.count
+        let plan = TodayPlan.build(
+            notes: notes, appointments: calendar.appointments(on: shown), status: calendar.status, day: shown, now: now,
+            linked: { links.notes(for: $0, among: notes) }, showsEarlier: showsEarlier
+        )
         let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
-        func buckets(_ note: Note) -> [String] { note.projectIDs.compactMap { names[$0] } }
-        // Nothing at all on the day (the calendar read, no appointment, nothing due, no card): one
-        // message in the middle of the page instead of two sections that each say so (as on the Mac). With something
-        // in one section the other keeps its own short line.
+        // A day in the past calls what is left of it "Still Open", in red.
+        let isPast = TodayDay.offset(of: shown, now: now) < 0
+        // Nothing at all on the day (the calendar read, no appointment, nothing due, no card): one message in the
+        // middle of the page (as on the Mac).
         let showsWhatsNew = isToday && onboardingDone && !whatsNewSeen
-        if calendar.status == .granted, appointments.isEmpty, open.isEmpty, !showsWhatsNew {
+        if calendar.status == .granted, plan.isEmpty, !showsWhatsNew {
             return AnyView(
                 VStack(spacing: 0) {
                     // iPad: the hint above the empty view (on a phone it stands above the page already).
@@ -110,76 +119,103 @@ struct TodayPage: View {
                         .listRowSeparator(.hidden)
                 }
             }
-            Section {
-                switch calendar.status {
-                case .granted:
-                    if appointments.isEmpty {
-                        Text(isToday ? String(localized: "No appointments today") : String(localized: "No appointments on this day"))
-                            .foregroundStyle(.secondary)
-                            .cardListRow()
-                            .lastInSection(true)
-                    }
-                    ForEach(appointments) { appointment in
-                        let linked = TodayTodos.shown(links.notes(for: appointment, among: notes))
-                        AppointmentRow(
-                            appointment: appointment, bowlName: links.bowl(for: appointment).flatMap { names[$0] }, linked: linked.count,
-                            projects: projects,
-                            onBowl: { links.setBowl($0.map(Projects.key), for: appointment, notes: notes, in: context) },
-                            onRecord: { onRecord(appointment) },
-                            onNewNote: { onNewNote(appointment) },
-                            onOpen: { opened = appointment }
-                        )
-                        .lastInSection(linked.isEmpty && appointment.id == appointments.last?.id)
-                        // What belongs to it, moved in a little.
-                        ForEach(linked) { note in
-                            NoteListRow(note: note, buckets: buckets(note)) { onRemove(note) }
-                                .underAppointment()
-                                .lastInSection(note.id == linked.last?.id && appointment.id == appointments.last?.id)
-                        }
-                    }
-                case .notDetermined:
-                    Button {
-                        Task { await calendar.requestAccess() }
-                    } label: {
-                        Label("Show Appointments", systemImage: "calendar.badge.plus")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(Color.brandNavy.readable)
-                    }
-                    .buttonStyle(.plain)
-                    .cardListRow()
-                    .lastInSection(true)
-                case .denied:
-                    Text("Porridge may not read your calendars. Allow it in the Settings app under Privacy, Calendars.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .cardListRow()
-                        .lastInSection(true)
+            // Without the calendars: the way to them (asked once) or where to allow them; the timeline has the to-dos.
+            if calendar.status != .granted {
+                Section {
+                    calendarAccessRow
                 }
-            } header: {
-                ListHeader(title: String(localized: "Appointments"), count: calendar.status == .granted ? appointments.count : nil, tint: .brandNavy, isFirst: true)
             }
-            Section {
-                if open.isEmpty {
-                    Text(isToday ? String(localized: "Nothing due today") : String(localized: "Nothing due on this day"))
-                        .foregroundStyle(.secondary)
-                        .cardListRow()
-                        .lastInSection(true)
+            if !plan.timeline.isEmpty {
+                Section {
+                    ForEach(plan.timeline) { item in
+                        timelineRows(item, names: names)
+                    }
                 }
-                ForEach(open) { note in
-                    NoteListRow(note: note, buckets: buckets(note)) { onRemove(note) }
-                        .lastInSection(note.id == open.last?.id)
+            }
+            if !plan.anyTime.isEmpty {
+                Section {
+                    ForEach(plan.anyTime) { note in
+                        NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
+                            .lastInSection(note.id == plan.anyTime.last?.id)
+                    }
+                } header: {
+                    ListHeader(
+                        title: isPast ? String(localized: "Still Open") : String(localized: "Any Time"), count: plan.anyTime.count,
+                        tint: isPast ? .red : .brandTask, isFirst: plan.timeline.isEmpty && calendar.status == .granted
+                    )
                 }
-            } header: {
-                ListHeader(
-                    title: overdue > 0 ? String(localized: "Due \(open.count) · \(overdue) overdue") : String(localized: "Due"),
-                    count: open.isEmpty || overdue > 0 ? nil : open.count, tint: overdue > 0 ? .red : .brandTask
-                )
             }
         }
         .cardList()
         // A to-do ticked done leaves Today: the tick offers Undo.
         .environment(\.ticksLeaveList, true)
         .refreshable { calendar.refresh() })
+    }
+
+    /// The rows of one item of the timeline: an appointment with the entries linked to it, a to-do at its time, the
+    /// now line or the folded appointments. With the largest text sizes the time is a line of its own above the row.
+    @ViewBuilder
+    private func timelineRows(_ item: TodayPlan.Item, names: [String: String]) -> some View {
+        switch item {
+        case .allDay(let appointment, let linked):
+            appointmentRows(appointment, linked: linked, time: String(localized: "All Day"), isRunning: false, isOver: false, names: names)
+        case .appointment(let appointment, let linked, let isRunning, let isOver):
+            appointmentRows(appointment, linked: linked, time: TodayPlan.time(appointment.start), isRunning: isRunning, isOver: isOver, names: names)
+        case .todo(let note, let at):
+            if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
+            NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
+                .entryTimelineSlot(time: TodayPlan.time(at), dot: .brandTask)
+        case .now(let now):
+            NowLine(now: now)
+        case .earlier(let count):
+            EarlierAppointmentsRow(count: count, isExpanded: $showsEarlier)
+        }
+    }
+
+    @ViewBuilder
+    private func appointmentRows(_ appointment: CalendarAppointment, linked: [Note], time: String, isRunning: Bool, isOver: Bool,
+                                 names: [String: String]) -> some View {
+        let links = AppointmentLinks.shared
+        if typeSize.isAccessibilitySize { TimelineTimeRow(time: appointment.isAllDay ? time : AppointmentSheet.time(appointment, showsDay: false)) }
+        AppointmentRow(
+            appointment: appointment, bowlName: links.bowl(for: appointment).flatMap { names[$0] }, linked: linked.count,
+            projects: projects,
+            onBowl: { links.setBowl($0.map(Projects.key), for: appointment, notes: notes, in: context) },
+            onRecord: { onRecord(appointment) },
+            onNewNote: { onNewNote(appointment) },
+            onOpen: { opened = appointment },
+            isOver: isOver, runningUntil: isRunning ? appointment.end : nil
+        )
+        .timelineSlot(time: time, dot: .brandNavy, isDimmed: isOver, isRunning: isRunning)
+        // What belongs to it, moved in a little.
+        ForEach(linked) { note in
+            NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
+                .entryTimelineSlot(time: nil, dot: nil, isUnderAppointment: true)
+        }
+    }
+
+    /// Without the calendars: "Show Appointments" (asks once), or where to allow them.
+    @ViewBuilder
+    private var calendarAccessRow: some View {
+        let calendar = TodayCalendar.shared
+        if calendar.status == .notDetermined {
+            Button {
+                Task { await calendar.requestAccess() }
+            } label: {
+                Label("Show Appointments", systemImage: "calendar.badge.plus")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.brandNavy.readable)
+            }
+            .buttonStyle(.plain)
+            .cardListRow()
+            .lastInSection(true)
+        } else {
+            Text("Porridge may not read your calendars. Allow it in the Settings app under Privacy, Calendars.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .cardListRow()
+                .lastInSection(true)
+        }
     }
 }
 
@@ -204,10 +240,14 @@ struct AppointmentRow: View {
     var onOpen: () -> Void = {}
     /// The day before the time ("Mon 24 Nov, 18:00–22:00"): in a bowl, where appointments of many days show.
     var showsDay = false
+    /// Over (grey title); nil: by the clock now.
+    var isOver: Bool?
+    /// Running until then (Today's timeline): the line says "Now · until 13:30" instead of the time.
+    var runningUntil: Date?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let isOver = appointment.end < Date()
+        let isOver = self.isOver ?? (appointment.end < TodayClock.now)
         // With the largest text sizes the row is tall: the icon stays by the first line.
         HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
             ThingsRowIcon(systemImage: "calendar", tint: .brandNavy)
@@ -264,7 +304,8 @@ struct AppointmentRow: View {
     }
 
     private var time: String {
-        AppointmentSheet.time(appointment, showsDay: showsDay)
+        if let runningUntil { return String(localized: "Now · until \(TodayPlan.time(runningUntil))") }
+        return AppointmentSheet.time(appointment, showsDay: showsDay)
     }
 
     @ViewBuilder
