@@ -168,7 +168,9 @@ struct AgendaBlockHead: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .frame(height: 1)
                     .clipped()
-                    .listRowInsets(EdgeInsets())
+                    // Below zero: the list keeps about 1.5 pt above and below even a row without insets, so a head
+                    // stood 4 pt high and the page began 3 pt lower than the Inbox (owner, 2026-11-29); now 1 pt.
+                    .listRowInsets(EdgeInsets(top: -3, leading: 0, bottom: -3, trailing: 0))
             }
         }
         // A row of its own, not a section's head: a plain list keeps air above every head, which put a gap between

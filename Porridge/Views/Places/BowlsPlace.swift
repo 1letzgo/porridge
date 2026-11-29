@@ -204,7 +204,8 @@ struct OpenTodosList: View {
                 VStack(spacing: 0) {
                     if let filterName {
                         TodoShowChip(name: filterName, isInbox: shown == .inbox) { show = .all }
-                            .padding(.horizontal)
+                            // At the rows' leading edge (the card list's 20 pt), as the Inbox's bars.
+                            .padding(.horizontal, 20)
                             .padding(.top, 2)
                             .padding(.bottom, 8)
                     }

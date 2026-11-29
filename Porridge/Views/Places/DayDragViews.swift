@@ -213,12 +213,21 @@ extension View {
 
     /// A place inside a list (`dayDropCatcher` of the same `space`): it reports where it is on the screen.
     /// `enabled` false: it is not inside that list (the iPhone's strip stands above Today's list).
+    ///
+    /// Measured by a clear background of the same frame, not on the row itself: `onGeometryChange` and `onDisappear`
+    /// straight on a list row hid its list traits from the list, which then gave the row its own insets (16 pt
+    /// leading, about 15 pt above and below) instead of the card list's 20 and 10: the agenda began further out and
+    /// its rows stood 10 pt taller than in the Inbox and Today (owner, 2026-11-29).
     func dayDropPlace(_ key: String, space: String, id: String, target: DayDrop.Target?, enabled: Bool = true) -> some View {
-        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-            guard enabled else { return }
-            DayDragState.shared.places[space + "|" + key] = DayDragState.Place(space: space, id: id, target: target, frame: frame)
+        background {
+            Color.clear
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                    guard enabled else { return }
+                    DayDragState.shared.places[space + "|" + key] = DayDragState.Place(space: space, id: id, target: target, frame: frame)
+                }
+                .onDisappear { DayDragState.shared.places[space + "|" + key] = nil }
+                .accessibilityHidden(true)
         }
-        .onDisappear { DayDragState.shared.places[space + "|" + key] = nil }
     }
 
     /// A list whose places (`dayDropPlace`) take a dragged to-do: while one is dragged a clear layer lies over it and
