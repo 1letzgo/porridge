@@ -154,11 +154,11 @@ final class TodoPriorityTests: XCTestCase {
         // Empty ones fall away.
         XCTAssertEqual(Todos.groups([a], by: .priority, sorting: .dueDate, bowlNames: names).map(\.title), ["No Priority"])
 
-        // The page: only open ones, grouped as chosen; by due date as before.
+        // The page: only open ones, grouped as chosen; by due date the agenda (woday stage 4).
         let folder = Todos.folder([a, b, c, d], grouping: .priority, bowlNames: names, now: now, calendar: calendar)
         XCTAssertEqual(folder.groups.first?.title, "High")
         XCTAssertEqual(folder.open, 4)
-        XCTAssertEqual(Todos.folder([a, b, c, d], now: now, calendar: calendar).groups.map(\.title), ["Overdue", "Today", "Upcoming", "No Due Date"])
+        XCTAssertEqual(Todos.folder([a, b, c, d], now: now, calendar: calendar).groups.map(\.title), ["Overdue", "Today", "Tomorrow", "No Date"])
         XCTAssertTrue(Todos.isOverdueGroup("Overdue", grouping: .dueDate))
         XCTAssertFalse(Todos.isOverdueGroup("Overdue", grouping: .bowl), "a bowl named so is no late group")
 
@@ -184,9 +184,9 @@ final class TodoPriorityTests: XCTestCase {
         XCTAssertEqual(titles(Todos.sorted(all, by: .title)), ["Apple", "banana", "cherry 9", "cherry 10"], "as the Finder sorts names")
         XCTAssertEqual(titles(Todos.sorted(all, by: .created)), ["cherry 9", "Apple", "cherry 10", "banana"], "the oldest first")
 
-        // Within each group.
-        let groups = Todos.groups(all, by: .dueDate, sorting: .title, bowlNames: [:], now: now, calendar: calendar)
-        XCTAssertEqual(groups.map(\.title), ["Upcoming"])
+        // Within each group (all four in the Inbox; by due date each day is a block of its own).
+        let groups = Todos.groups(all, by: .bowl, sorting: .title, bowlNames: [:], now: now, calendar: calendar)
+        XCTAssertEqual(groups.map(\.title), ["Inbox"])
         XCTAssertEqual(titles(groups[0].notes), ["Apple", "banana", "cherry 9", "cherry 10"])
     }
 

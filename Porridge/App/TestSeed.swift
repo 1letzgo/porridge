@@ -17,10 +17,12 @@ enum TestSeed {
     static func run(_ container: ModelContainer) {
         // `-resetWhatsNew YES`: the What's New card shows again (a launch argument would override what "Got It" sets).
         if UserDefaults.standard.bool(forKey: "resetWhatsNew") { UserDefaults.standard.removeObject(forKey: WhatsNew.seenKey) }
-        // A test run starts with the To-dos page grouped and sorted by due date, whatever an earlier run chose in its menu.
+        // A test run starts with the To-dos page grouped and sorted by due date and showing every bowl, whatever an
+        // earlier run chose in its menu.
         if UserDefaults.standard.bool(forKey: "emptyStore") {
             UserDefaults.standard.removeObject(forKey: TodoGrouping.key)
             UserDefaults.standard.removeObject(forKey: TodoSorting.key)
+            UserDefaults.standard.removeObject(forKey: TodoBowlFilter.key)
         }
         seedTodos(container)
         seedTodoRounds(container.mainContext)

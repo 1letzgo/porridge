@@ -14,7 +14,7 @@ import SwiftData
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
-/// `live-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `find-replace-all <find>|<replace>` (the open note's find bar
+/// `live-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `find-replace-all <find>|<replace>` (the open note's find bar
 /// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo), and the editor's own
 /// `ed-…` commands (`DebugEditorDriver`: a note made, keys typed through the text view, commands by their selectors, the
 /// Markdown and Undo read back). Commands also run while a menu or a modal alert is open.
@@ -252,7 +252,10 @@ enum DebugDriver {
                 rows.append("[\(section.title)\(section.footnote.map { " – " + $0 } ?? "")]")
                 for item in items {
                     switch item {
-                    case .note(let id): rows.append(library.note(id)?.displayTitle ?? "?")
+                    case .note(let id):
+                        // A row of the agenda with its day column's words: "Today Mon 30: Title".
+                        let column = built.agenda[item].flatMap { $0.title.map { "\($0) \(built.agenda[item]?.detail ?? ""): " } } ?? ""
+                        rows.append(column + (library.note(id)?.displayTitle ?? "?"))
                     case .project(let id): rows.append("bowl " + (library.project(id)?.name ?? "?"))
                     case .appointment(let key): rows.append("appointment " + key)
                     case .link(let link): rows.append("link \(link)")
@@ -699,6 +702,17 @@ enum DebugDriver {
         case "todo-search":
             // `todo-search <text>`: the To-dos page's search field, as typed.
             state.todoSearchText = argument
+        case "todo-show":
+            // `todo-show all|inbox|<bowl name>`: the To-dos page's Show, as its menu sets it.
+            switch argument {
+            case "", "all": TodoBowlFilter.current = .all
+            case "inbox": TodoBowlFilter.current = .inbox
+            default:
+                guard let bowl = library.projects.first(where: { $0.name == argument }) else { log("todo-show: no bowl \(argument)"); return }
+                TodoBowlFilter.current = .bowl(Projects.key(bowl))
+            }
+            library.setNeedsReload()
+            log("todo-show: \(TodoBowlFilter.current.rawValue)")
         case "layout":
             let views = controller.split.splitView.arrangedSubviews.map { "\(Int($0.frame.width))\($0.isHidden ? "(hidden)" : "")" }
             log("layout: window=\(Int(controller.window?.frame.width ?? 0)) columns=\(views) inspector=\(controller.split.isInspectorOpen ? "\(controller.split.inspector.mode)" : "closed")")

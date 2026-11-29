@@ -203,9 +203,9 @@ final class TodosPageTests: XCTestCase {
         }
     }
 
-    /// The swipe's "Due…" (owner, 2026-11-28): Tomorrow moves a to-do due today to Upcoming, before the one due later,
-    /// without a row left lying over another.
-    func testSwipeDueTomorrowMovesTheTodoToUpcoming() throws {
+    /// The swipe's "Due…" (owner, 2026-11-28): Tomorrow moves a to-do due today to the agenda's block Tomorrow, before
+    /// the one due later, without a row left lying over another.
+    func testSwipeDueTomorrowMovesTheTodoToTomorrow() throws {
         let prefix = unique("DueSwipe")
         let app = launch(prefix, count: 2)
         let title = "\(prefix) today"
@@ -227,18 +227,17 @@ final class TodosPageTests: XCTestCase {
         shoot("due-dialog")
         tomorrow.tap()
         let moved = expectation(for: NSPredicate { _, _ in
-            let cell = self.row(app, title), upcoming = app.staticTexts["Upcoming"].firstMatch
-            return cell.exists && upcoming.exists && cell.frame.minY > upcoming.frame.minY
+            let cell = self.row(app, title), tomorrow = app.staticTexts["AgendaBlock-Tomorrow"].firstMatch
+            return cell.exists && tomorrow.exists && cell.frame.minY > tomorrow.frame.minY
         }, evaluatedWith: nil)
         wait(for: [moved], timeout: 5)
-        assertBetween(app, title, header: "Upcoming", below: row(app, "\(prefix) upcoming"))
-        XCTAssertTrue(row(app, title).staticTexts["Tomorrow"].firstMatch.exists || row(app, title).label.contains("Tomorrow"),
-                      "the row does not say Tomorrow")
+        assertBetween(app, title, header: "AgendaBlock-Tomorrow", below: row(app, "\(prefix) upcoming"))
+        // The day column says Tomorrow (the row's footer leaves it out; VoiceOver hears it from the block's head).
         assertNoOverlap(app, prefix)
         shoot("due-moved")
     }
 
-    /// Select › Due for two to-dos without a due day: both move to Upcoming at once, with one undo toast.
+    /// Select › Due for two to-dos without a due day: both move to Tomorrow at once, with one undo toast.
     func testSelectingTwoTodosAndSettingTheirDueDay() throws {
         let prefix = unique("DuePick")
         let app = launch(prefix, count: 2)
@@ -262,7 +261,7 @@ final class TodosPageTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Due date set for 2 to-dos"].waitForExistence(timeout: 5), "Due offers no undo toast")
         app.buttons["Done"].firstMatch.tap()
         for title in picked {
-            assertBetween(app, title, header: "Upcoming", below: row(app, "\(prefix) upcoming"))
+            assertBetween(app, title, header: "AgendaBlock-Tomorrow", below: row(app, "\(prefix) upcoming"))
         }
         assertNoOverlap(app, prefix)
         shoot("due-select-after")
@@ -288,7 +287,7 @@ final class TodosPageTests: XCTestCase {
         field.tap()
         field.typeText("ÜPCÖMING")
         XCTAssertTrue(row(app, "\(prefix) upcoming").waitForExistence(timeout: 5), "the search does not find the to-do")
-        XCTAssertTrue(app.staticTexts["Upcoming"].firstMatch.exists, "its group is gone")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'AgendaBlock-'")).firstMatch.exists, "its block is gone")
         XCTAssertFalse(row(app, "\(prefix) today").exists, "the search keeps a to-do that does not match")
         XCTAssertFalse(app.staticTexts["Overdue"].exists, "an empty group stays")
         shoot("search-found")
@@ -432,7 +431,7 @@ final class TodosPageTests: XCTestCase {
     }
 
     /// Make To-do (part T8): the menu over a note's line "Buy milk tomorrow" makes the to-do "Buy milk", due tomorrow,
-    /// in Upcoming of the To-dos page; the note shows a link to it in place of the line.
+    /// in Tomorrow of the To-dos page; the note shows a link to it in place of the line.
     func testMakeToDoFromALineOfANote() throws {
         let prefix = unique("MakeLine")
         let app = launch(prefix, count: 0)
@@ -465,9 +464,42 @@ final class TodosPageTests: XCTestCase {
         app.openTodos()
         let todo = row(app, "Buy milk")
         XCTAssertTrue(todo.waitForExistence(timeout: 10), "the to-do is not on the To-dos page")
-        let upcoming = app.staticTexts["Upcoming"].firstMatch
-        XCTAssertTrue(upcoming.waitForExistence(timeout: 5), "no Upcoming")
-        XCTAssertGreaterThan(todo.frame.minY, upcoming.frame.minY, "Buy milk is not in Upcoming")
+        let tomorrow = app.staticTexts["AgendaBlock-Tomorrow"].firstMatch
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 5), "no block Tomorrow")
+        XCTAssertGreaterThan(todo.frame.minY, tomorrow.frame.minY, "Buy milk is not in Tomorrow")
         shoot("make-todo-page")
+    }
+
+    /// Show (woday stage 4): Group and Sort › Show › the seed's bowl leaves only that bowl's to-dos on the page, with a
+    /// chip under the search field; the chip shows every bowl again.
+    func testShowOnlyOneBowl() throws {
+        let prefix = unique("Show")
+        let app = launch(prefix, count: 0)
+        let sort = app.buttons["TodosSort"]
+        XCTAssertTrue(sort.waitForExistence(timeout: 5), "the To-dos page has no Group and Sort menu")
+        sort.tap()
+        let show = app.buttons["Show"].firstMatch
+        XCTAssertTrue(show.waitForExistence(timeout: 5), "the menu has no Show")
+        show.tap()
+        XCTAssertTrue(app.buttons["All Bowls"].firstMatch.waitForExistence(timeout: 5), "Show offers no All Bowls")
+        XCTAssertTrue(app.buttons["Inbox Only"].firstMatch.exists, "Show offers no Inbox Only")
+        // The seed's bowl is not pinned: it is under "Bowl" (or "Other Bowl" when another bowl is pinned).
+        var bowl = app.buttons[prefix].firstMatch
+        if !bowl.exists {
+            let more = app.buttons.matching(NSPredicate(format: "label == 'Bowl' OR label == 'Other Bowl'")).firstMatch
+            XCTAssertTrue(more.exists, "Show offers no bowl")
+            more.tap()
+            bowl = app.buttons[prefix].firstMatch
+        }
+        XCTAssertTrue(bowl.waitForExistence(timeout: 5), "Show does not offer the bowl \(prefix)")
+        bowl.tap()
+        let chip = app.buttons["TodosShowChip"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "no chip for the bowl shown")
+        XCTAssertTrue(row(app, "\(prefix) long overdue").waitForExistence(timeout: 5), "the bowl's to-do is not shown")
+        XCTAssertFalse(row(app, "\(prefix) today").exists, "a to-do of the Inbox stays")
+        shoot("show-one-bowl")
+        chip.tap()
+        XCTAssertTrue(row(app, "\(prefix) today").waitForExistence(timeout: 5), "the chip does not show every bowl again")
+        XCTAssertFalse(chip.exists, "the chip stays")
     }
 }

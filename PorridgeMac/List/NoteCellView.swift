@@ -11,6 +11,10 @@ final class NoteCellView: NSTableCellView {
     private let icon = KindIconView()
     /// Today's timeline: the time (a to-do's reminder) in a column before the icon; empty under an appointment.
     private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
+    /// The To-dos agenda: the day column ("Today" / "Mon 30") in place of the icon; its words on a block's first row.
+    private let agendaTitle = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .heavy))
+    private let agendaDetail = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
+    private let agendaColumn = NSStackView()
     private let todoBox = TodoCheckboxButton()
     private let titleLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium))
     private let previewLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize), color: .secondaryLabelColor, lines: 2)
@@ -76,7 +80,20 @@ final class NoteCellView: NSTableCellView {
         timeLabel.isHidden = true
         timeLabel.alignment = .left
         timeLabel.setAccessibilityElement(false)
-        let row = NSStackView.horizontal([timeLabel, icon, text, thumbnail, todoBox], spacing: 12, alignment: .top)
+        agendaColumn.orientation = .vertical
+        agendaColumn.alignment = .leading
+        agendaColumn.spacing = 2
+        [agendaTitle, agendaDetail].forEach { label in
+            label.lineBreakMode = .byTruncatingTail
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            agendaColumn.addArrangedSubview(label)
+        }
+        agendaColumn.isHidden = true
+        // The block's head says it to VoiceOver.
+        agendaColumn.setAccessibilityElement(false)
+        agendaTitle.setAccessibilityElement(false)
+        agendaDetail.setAccessibilityElement(false)
+        let row = NSStackView.horizontal([timeLabel, agendaColumn, icon, text, thumbnail, todoBox], spacing: 12, alignment: .top)
         row.setCustomSpacing(10, after: thumbnail)
         row.distribution = .fill
         addSubview(row)
@@ -94,6 +111,7 @@ final class NoteCellView: NSTableCellView {
             thumbnail.widthAnchor.constraint(equalToConstant: 44),
             thumbnail.heightAnchor.constraint(equalToConstant: 44),
             timeLabel.widthAnchor.constraint(equalToConstant: TimelineSlot.columnWidth),
+            agendaColumn.widthAnchor.constraint(equalToConstant: AgendaSlot.columnWidth),
         ])
         // The status ends at the row's trailing edge in every row, also under a picture.
         footerBesideText = footer.widthAnchor.constraint(equalTo: text.widthAnchor)
@@ -126,6 +144,23 @@ final class NoteCellView: NSTableCellView {
         didSet {
             timeLabel.isHidden = slot == nil
             timeLabel.stringValue = slot?.time ?? ""
+        }
+    }
+
+    /// A row of the To-dos agenda (nil: every other list): the day column in place of the kind's icon (E5), and the
+    /// footer's due day only where the column does not say it. Set before `show`.
+    var agenda: AgendaSlot? {
+        didSet {
+            agendaColumn.isHidden = agenda?.showsColumn != true
+            icon.isHidden = agenda != nil
+            agendaTitle.stringValue = agenda?.title ?? ""
+            agendaDetail.stringValue = agenda?.detail ?? ""
+            agendaTitle.textColor = switch agenda?.tone {
+            case .late?: .brandDangerText
+            case .today?: .brandTaskStrongText
+            case .quiet?: .secondaryLabelColor
+            default: .labelColor
+            }
         }
     }
 
@@ -273,7 +308,7 @@ final class NoteCellView: NSTableCellView {
             add(left <= 1 ? String(localized: "Deleted tomorrow") : String(localized: "\(left) days left"), color: .brandDangerText)
         } else {
             // A to-do that names its bowls lets its due day speak for it; the date makes room for the names.
-            if !(bucketNames(note).isEmpty == false && note.isTodo) {
+            if !(bucketNames(note).isEmpty == false && note.isTodo), agenda == nil {
                 add(note.updatedAt.formatted(.dateTime.day().month(.abbreviated)) + " " + note.updatedAt.formatted(.dateTime.hour().minute()))
             }
             // In the Inbox, how long it has been waiting there.
@@ -285,9 +320,12 @@ final class NoteCellView: NSTableCellView {
             // The due day: red when late, green today, quiet otherwise; a done to-do is never marked.
             if let due = TodoBridge.due(of: note) {
                 let status = TodoBridge.dueStatus(of: note)
-                add(TodoBridge.dueLabel(due), symbol: status == .overdue ? "calendar.badge.exclamationmark" : "calendar",
-                    color: status == .overdue ? .brandDangerText : status == .today ? .brandTaskText : .secondaryLabelColor,
-                    bold: status == .overdue || status == .today)
+                // In the agenda the day column says the day (not in Overdue and Later).
+                if agenda?.showsDueDay != false {
+                    add(TodoBridge.dueLabel(due), symbol: status == .overdue ? "calendar.badge.exclamationmark" : "calendar",
+                        color: status == .overdue ? .brandDangerText : status == .today ? .brandTaskText : .secondaryLabelColor,
+                        bold: status == .overdue || status == .today)
+                }
                 // A reminder: a bell, with its time while it is due today.
                 if note.todoReminder != nil {
                     add(TodoReminders.rowTime(note) ?? "", symbol: "bell",
@@ -301,6 +339,8 @@ final class NoteCellView: NSTableCellView {
         }
         let names = bucketNames(note)
         if !names.isEmpty { add(names.joined(separator: ", "), symbol: "folder", color: .brandProject.readable) }
+        // The agenda with every bowl: a to-do in none says so, where others name their bowl.
+        if agenda?.namesInbox == true, names.isEmpty, note.isTodo, note.deletedAt == nil { add(String(localized: "Inbox")) }
         if let domain = note.domain { add(domain) }
         if note.isRecording, note.duration > 0 {
             add(note.duration.durationText)

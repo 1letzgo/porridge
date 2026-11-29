@@ -61,10 +61,12 @@ final class TodayFlowTests: XCTestCase {
         let next = app.buttons["TodayNextDay"]
         for _ in 0..<5 { next.tap() }
         XCTAssertTrue(app.staticTexts["\(prefix) upcoming"].waitForExistence(timeout: 5), "the to-do is not on its day")
-        // And on the To-dos tab under "Upcoming".
+        // And on the To-dos tab under its day (the agenda: a block of its own five days on).
         app.openTab("To-dos")
         XCTAssertTrue(app.staticTexts["\(prefix) upcoming"].waitForExistence(timeout: 5), "the to-do is not on the To-dos tab")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Upcoming'")).firstMatch.exists, "To-dos has no Upcoming")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'AgendaBlock-' AND NOT identifier IN %@",
+                                                           ["AgendaBlock-Overdue", "AgendaBlock-Today", "AgendaBlock-Tomorrow", "AgendaBlock-No Date"]))
+                        .firstMatch.exists, "To-dos has no block for the day")
     }
 
     /// Today shows only what is open: a to-do ticked there leaves the list with the undo toast, Undo brings it back,

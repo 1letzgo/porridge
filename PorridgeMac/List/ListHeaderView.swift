@@ -240,7 +240,7 @@ final class ListHeaderView: NSView {
             button.setAccessibilityIdentifier(showsLogbook ? "LogbookBack" : "TodosLogbook")
             trailing.addArrangedSubview(button)
             // Group By and Sort By of the open to-dos (on this device, as the iPhone's menu in the bar).
-            if !showsLogbook { trailing.addArrangedSubview(todoSortMenu()) }
+            if !showsLogbook { trailing.addArrangedSubview(todoSortMenu(bowls: library.projects)) }
         }
         // The open to-dos and the Logbook each have the field (a switch between them empties it, `WindowState`).
         let showsTodoSearch = page == .todos
@@ -366,6 +366,18 @@ final class ListHeaderView: NSView {
 
         // The search's tags: those chosen (a click removes one), and a menu of the others.
         tags.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        // To-dos: what Show narrows it to, as a chip under the search field; a click shows every bowl again.
+        if page == .todos, !state.showsLogbook {
+            let show = TodoBowlFilter.current.resolved(among: library.projects)
+            if let name = show.name(among: library.projects) {
+                let pill = PillButton(title: name, symbol: "xmark", tint: show == .inbox ? .brandSky : .brandProject, target: self, action: #selector(clearTodoShow))
+                pill.toolTip = String(localized: "Show the to-dos of every bowl")
+                pill.setAccessibilityLabel(String(localized: "Showing \(name)"))
+                pill.setAccessibilityHelp(String(localized: "Shows the to-dos of every bowl"))
+                pill.setAccessibilityIdentifier("TodosShowChip")
+                tags.addArrangedSubview(pill)
+            }
+        }
         if page == .search {
             for tag in state.searchTags {
                 let pill = PillButton(title: "#\(tag)", symbol: "xmark", tint: .brandSky, target: self, action: #selector(removeTag(_:)))
@@ -431,9 +443,10 @@ final class ListHeaderView: NSView {
         }
     }
 
-    /// "Group By" (Due Date, Bowl, Priority) and "Sort By" (Due Date, Priority, Title, Date Created), the current ones
+    /// "Group By" (Due Date, Bowl, Priority), "Sort By" (Due Date, Priority, Title, Date Created) and "Show" (All Bowls,
+    /// Inbox Only, the pinned bowls, Other Bowl ▸ the rest; never an archived one; woday stage 4), the current ones
     /// ticked; a choice is kept on this device and the list is built again.
-    private func todoSortMenu() -> NSPopUpButton {
+    private func todoSortMenu(bowls: [NoteFolder]) -> NSPopUpButton {
         let popup = NSPopUpButton(frame: .zero, pullsDown: true)
         popup.controlSize = .small
         popup.bezelStyle = .push
@@ -458,11 +471,39 @@ final class ListHeaderView: NSView {
             }
             item.state = sorting == TodoSorting.current ? .on : .off
         }
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: String(localized: "Show")))
+        let current = TodoBowlFilter.current.resolved(among: bowls)
+        func choice(_ title: String, _ filter: TodoBowlFilter, in menu: NSMenu) {
+            let item = menu.add(title) {
+                TodoBowlFilter.current = filter
+                Library.shared.setNeedsReload()
+            }
+            item.state = filter == current ? .on : .off
+        }
+        choice(String(localized: "All Bowls"), .all, in: menu)
+        choice(String(localized: "Inbox Only"), .inbox, in: menu)
+        let offered = TodoBowlFilter.offered(bowls)
+        for bowl in offered.pinned { choice(bowl.name, .bowl(Projects.key(bowl)), in: menu) }
+        if !offered.others.isEmpty {
+            let others = NSMenu()
+            for bowl in offered.others { choice(bowl.name, .bowl(Projects.key(bowl)), in: others) }
+            let item = NSMenuItem(title: offered.pinned.isEmpty ? String(localized: "Bowl") : String(localized: "Other Bowl"), action: nil, keyEquivalent: "")
+            item.submenu = others
+            // The bowl chosen is among them: the submenu says so.
+            if case .bowl(let key) = current, offered.others.contains(where: { Projects.key($0) == key }) { item.state = .mixed }
+            menu.addItem(item)
+        }
         popup.menu = menu
         popup.toolTip = String(localized: "Group and Sort")
         popup.setAccessibilityLabel(String(localized: "Group and Sort"))
         popup.setAccessibilityIdentifier("TodosSort")
         return popup
+    }
+
+    @objc private func clearTodoShow() {
+        TodoBowlFilter.current = .all
+        Library.shared.setNeedsReload()
     }
 
     @objc private func sortChanged(_ sender: NSPopUpButton) {

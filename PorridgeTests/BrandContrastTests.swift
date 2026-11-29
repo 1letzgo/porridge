@@ -27,7 +27,7 @@ final class BrandContrastTests: XCTestCase {
     func testTextColorsOnThePage() throws {
         for dark in [false, true] {
             let page: UIColor = dark ? .black : .white
-            for name in ["BrandSkyText", "BrandLinkText", "BrandDangerText", "BrandNavy", "AccentColor"] {
+            for name in ["BrandSkyText", "BrandLinkText", "BrandDangerText", "BrandNavy", "AccentColor", "BrandTaskStrongText"] {
                 let value = ratio(try color(name, dark: dark), page)
                 XCTAssertGreaterThanOrEqual(value, 4.5, "\(name), dark: \(dark)")
             }
@@ -88,8 +88,22 @@ final class BrandContrastTests: XCTestCase {
         return UIColor(red: r1 * alpha + r2 * (1 - alpha), green: g1 * alpha + g2 * (1 - alpha), blue: b1 * alpha + b2 * (1 - alpha), alpha: 1)
     }
 
+    /// The agenda's "Today" (woday stage 4) is small bold text in green: the strong green reads at 4.5:1 and more on the
+    /// page and on a card, also with Increase Contrast.
+    func testStrongGreenOnPageAndCard() throws {
+        for dark in [false, true] {
+            let surfaces: [UIColor] = dark ? [.black, UIColor(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255, alpha: 1)] : [.white]
+            for highContrast in [false, true] {
+                let text = try color("BrandTaskStrongText", dark: dark, highContrast: highContrast)
+                for surface in surfaces {
+                    XCTAssertGreaterThanOrEqual(ratio(text, surface), 4.5, "BrandTaskStrongText, dark: \(dark), high contrast: \(highContrast)")
+                }
+            }
+        }
+    }
+
     func testIncreaseContrastIsStrongerThanNormal() throws {
-        for name in ["BrandSkyText", "BrandLinkText", "BrandTaskText", "BrandDangerText"] {
+        for name in ["BrandSkyText", "BrandLinkText", "BrandTaskText", "BrandDangerText", "BrandTaskStrongText"] {
             let normal = ratio(try color(name, dark: false), .white)
             let strong = ratio(try color(name, dark: false, highContrast: true), .white)
             XCTAssertGreaterThan(strong, normal, name)

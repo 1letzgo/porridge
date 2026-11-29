@@ -289,29 +289,41 @@ enum Todos {
         return open + todos.filter(\.isDone)
     }
 
-    /// The page "To-dos": every open to-do, wherever it is filed, in the groups of `dueGroups`. Done ones are not on
+    /// The page "To-dos": every open to-do, wherever it is filed, as the agenda (`agenda`) or in the groups of
+    /// "Group By". Done ones are not on
     /// it (owner, 2026-11-27); they stay in their bowl or the inbox. Only a view: nothing is moved or stored.
     struct Folder {
         var groups: [(title: String, notes: [Note])]
-        /// Open to-dos (not done, not deleted).
+        /// Grouped by Due Date: the agenda's blocks (`Todos.agenda`), the same to-dos as `groups`; nil otherwise.
+        var agenda: [AgendaBlock]?
+        /// Open to-dos (not done, not deleted), whatever Show says.
         var open: Int
         /// Of them, those due before today.
         var overdue: Int
+        /// Of the open ones, those Show lets through (`TodoBowlFilter`).
+        var shown: Int
 
         var isEmpty: Bool { open == 0 }
     }
 
     /// Grouped and sorted as chosen in the page's sort menu (`TodoGrouping`, `TodoSorting`; by due day unless said
-    /// otherwise). `bowlNames` names the groups by bowl.
+    /// otherwise), narrowed to what its Show says (`TodoBowlFilter`, already resolved: `resolved(among:)`).
+    /// `bowlNames` names the groups by bowl; its keys are every bowl there is (a to-do in none of them is in the Inbox).
     static func folder(
         _ notes: [Note], grouping: TodoGrouping = .dueDate, sorting: TodoSorting = .dueDate, bowlNames: [String: String] = [:],
-        now: Date = Date(), calendar: Calendar = .current
+        show: TodoBowlFilter = .all, now: Date = Date(), calendar: Calendar = .current
     ) -> Folder {
         let living = notes.filter { $0.isTodo && !$0.isDeleted }
         let open = living.filter { !$0.isDone }
         let overdue = open.filter { $0.todoDue.flatMap { dueStatus($0, now: now, calendar: calendar) } == .overdue }.count
-        let listed = Todos.groups(open, by: grouping, sorting: sorting, bowlNames: bowlNames, now: now, calendar: calendar)
-        return Folder(groups: listed, open: open.count, overdue: overdue)
+        let keys = Set(bowlNames.keys)
+        let shown = show == .all ? open : open.filter { show.matches($0, bowlKeys: keys) }
+        if grouping == .dueDate {
+            let blocks = agenda(shown, sorting: sorting, now: now, calendar: calendar)
+            return Folder(groups: blocks.map { ($0.heading, $0.notes) }, agenda: blocks, open: open.count, overdue: overdue, shown: shown.count)
+        }
+        let listed = Todos.groups(shown, by: grouping, sorting: sorting, bowlNames: bowlNames, now: now, calendar: calendar)
+        return Folder(groups: listed, open: open.count, overdue: overdue, shown: shown.count)
     }
 
     /// Open to-dos in groups by their due day: Overdue, Today, Upcoming, No Due Date (empty groups left out),

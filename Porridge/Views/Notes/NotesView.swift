@@ -70,6 +70,8 @@ struct NotesView: View {
     /// How the To-dos page groups and sorts its to-dos (its sort menu, on this device).
     @AppStorage(TodoGrouping.key) private var todoGrouping = TodoGrouping.dueDate
     @AppStorage(TodoSorting.key) private var todoSorting = TodoSorting.dueDate
+    /// Which to-dos it shows: every bowl, the Inbox only or one bowl (its menu's Show, on this device).
+    @AppStorage(TodoBowlFilter.key) private var todoShow = TodoBowlFilter.all
     /// The chat page: which chat shows, kept while the app runs.
     @State private var chatNavigation = ChatNavigation()
     /// Phone: where the chat page was when it was pushed onto Search's stack; its back pill leaves the page from there
@@ -993,7 +995,7 @@ struct NotesView: View {
             bowlsList
         case .todos:
             OpenTodosList(
-                notes: notes, projects: projects, grouping: todoGrouping, sorting: todoSorting,
+                notes: notes, projects: projects, grouping: todoGrouping, sorting: todoSorting, show: $todoShow,
                 selection: $selection, isSelecting: $isSelecting, chosen: $chosen
             ) { remove($0) }
         case .logbook:
@@ -1745,12 +1747,46 @@ struct NotesView: View {
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("TodosSortBy")
+            todoShowMenu
         } label: {
             Label("Group and Sort", systemImage: "arrow.up.arrow.down")
         }
         .menuStyle(.button)
         .accessibilityIdentifier("TodosSort")
         .help("Group and Sort")
+    }
+
+    /// Show (woday stage 4): All Bowls, Inbox Only, the pinned bowls, then the other bowls in "Other Bowl" (never an
+    /// archived one). The one chosen stands as a chip under the page's search field.
+    private var todoShowMenu: some View {
+        let offered = TodoBowlFilter.offered(projects)
+        let current = todoShow.resolved(among: projects)
+        let choice = Binding(get: { current }, set: { todoShow = $0 })
+        return Menu {
+            Picker("Show", selection: choice) {
+                Text("All Bowls").tag(TodoBowlFilter.all)
+                Text("Inbox Only").tag(TodoBowlFilter.inbox)
+                ForEach(offered.pinned) { bowl in
+                    Text(bowl.name).tag(TodoBowlFilter.bowl(Projects.key(bowl)))
+                }
+            }
+            .pickerStyle(.inline)
+            if !offered.others.isEmpty {
+                Picker(selection: choice) {
+                    ForEach(offered.others) { bowl in
+                        Text(bowl.name).tag(TodoBowlFilter.bowl(Projects.key(bowl)))
+                    }
+                } label: {
+                    Label(offered.pinned.isEmpty ? "Bowl" : "Other Bowl", systemImage: "folder")
+                }
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("TodosShowBowl")
+            }
+        } label: {
+            Label("Show", systemImage: "line.3.horizontal.decrease")
+            Text(todoShow.resolved(among: projects).name(among: projects) ?? String(localized: "All Bowls"))
+        }
+        .accessibilityIdentifier("TodosShow")
     }
 
     /// Sort Bowls By as a menu in the Bowls bar (the same setting as Settings › General, on this device).
@@ -2201,6 +2237,9 @@ struct NoteRow: View {
     @Environment(\.ticksLeaveList) private var ticksLeaveList
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.editMode) private var editMode
+    /// A row of the To-dos agenda (woday stage 4): the day column takes the icon's place (E5), the footer says the due
+    /// day only where the column does not.
+    @Environment(\.agendaRow) private var agendaRow
 
     /// The list is choosing several entries (`List(selection:)` in edit mode).
     private var isChoosing: Bool { editMode?.wrappedValue.isEditing == true }
@@ -2208,9 +2247,11 @@ struct NoteRow: View {
     var body: some View {
         // Plain notes are sky blue, recorded meetings navy, saved links orange, to-dos green.
         HStack(alignment: .top, spacing: 12) {
-            ThingsRowIcon(systemImage: note.kindSymbol, tint: tint, isPinned: note.isPinned)
-                .accessibilityLabel(note.kindName)
-                .padding(.top, 1)
+            if agendaRow == nil {
+                ThingsRowIcon(systemImage: note.kindSymbol, tint: tint, isPinned: note.isPinned)
+                    .accessibilityLabel(note.kindName)
+                    .padding(.top, 1)
+            }
             // No picture with the largest text sizes: the text needs the width.
             let thumbnail = note.attachmentsData == nil || typeSize.isAccessibilitySize ? nil : note.attachments.first(where: { $0.kind != .file })
             VStack(alignment: .leading, spacing: 3) {
@@ -2306,7 +2347,7 @@ struct NoteRow: View {
         } else {
             // "30. Oct 10:52": day and time without the "at" in between, to fit a narrow sidebar. Where a to-do names
             // its bowls (the to-dos folder) its due day says more, and the date makes room for them.
-            if buckets.isEmpty || !note.isTodo {
+            if (buckets.isEmpty || !note.isTodo) && agendaRow == nil {
                 // On a row too narrow even for the compact footer (Today's timeline, with its time column) the date
                 // gives way first, so the row is not wider than the list.
                 Text(note.updatedAt.formatted(.dateTime.day().month(.abbreviated)) + " " + note.updatedAt.formatted(.dateTime.hour().minute()))
@@ -2320,8 +2361,13 @@ struct NoteRow: View {
             }
         }
         if note.isTodo {
-            TodoDueLabel(note: note)
+            TodoDueLabel(note: note, showsDay: agendaRow?.showsDueDay ?? true)
             TodoProgressLabel(progress: note.todoProgress)
+        }
+        // The agenda with every bowl: a to-do in none says so, where others name their bowl.
+        if let agendaRow, agendaRow.namesInbox, buckets.isEmpty, note.isTodo, note.deletedAt == nil {
+            Text("Inbox")
+                .keepsWidth(!wraps)
         }
         // Where a list mixes bowls the row names its own; on a narrow row the names give way first.
         if !buckets.isEmpty {

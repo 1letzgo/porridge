@@ -161,13 +161,18 @@ extension Todos {
 /// The due day in a list row: a calendar symbol and "Today", "Fri", "12 Dec".
 struct TodoDueLabel: View {
     let note: Note
+    /// The calendar symbol and the day; off in the agenda's blocks of a day, whose column says it (repeat and bell
+    /// stay; VoiceOver hears the day from the block's head).
+    var showsDay = true
 
     var body: some View {
-        if let due = note.todoDue {
+        if let due = note.todoDue, showsDay || note.todoRepeat != nil || note.todoReminder != nil {
             let label = Todos.dueLabel(due)
             HStack(spacing: 3) {
-                Image(systemName: note.isOverdue ? "calendar.badge.exclamationmark" : "calendar")
-                Text(label)
+                if showsDay {
+                    Image(systemName: note.isOverdue ? "calendar.badge.exclamationmark" : "calendar")
+                    Text(label)
+                }
                 if note.todoRepeat != nil { Image(systemName: "repeat").imageScale(.small) }
                 // A reminder: a small bell, with its time while it is due today.
                 if note.todoReminder != nil {

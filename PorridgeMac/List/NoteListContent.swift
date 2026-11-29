@@ -31,6 +31,27 @@ struct TimelineSlot: Hashable {
     static let columnWidth: CGFloat = 52
 }
 
+/// A row of the To-dos agenda (woday stage 4; the To-dos page grouped by Due Date, a bowl's To-dos filter): the day
+/// column, its words on the first row of a block only, in place of the kind's icon (E5).
+struct AgendaSlot: Hashable {
+    enum Tone: Hashable { case late, today, plain, quiet }
+
+    var title: String?
+    var detail: String?
+    var tone: Tone = .plain
+    /// The footer says the due day (Overdue, Later); elsewhere the column says it.
+    var showsDueDay = false
+    /// A to-do in no bowl says "Inbox" (All Bowls); with a bowl filter or in a bowl the footer names no place.
+    var namesInbox = false
+    /// The column is drawn (a list of `minListWidth` and more); narrower, the block has a head instead.
+    var showsColumn = true
+
+    /// The width of the day column ("Tomorrow", "Overdue").
+    static let columnWidth: CGFloat = 74
+    /// Below this width of the list the column gives way to a head over each block.
+    static let minListWidth: CGFloat = 320
+}
+
 /// Where a fixed row of the list leads.
 enum ListLink: Hashable {
     case archive, trash, newSmartFilter, newBowl
@@ -50,7 +71,8 @@ enum ListLink: Hashable {
 
 /// A section of the middle column: its header and color.
 struct ListSection: Hashable {
-    enum Tint: Hashable { case sky, navy, project, link, red, task }
+    /// `taskStrong`: the green of small text that must read on its own (the agenda's "Today").
+    enum Tint: Hashable { case sky, navy, project, link, red, task, taskStrong }
     let id: String
     let title: String
     let tint: Tint
@@ -58,6 +80,11 @@ struct ListSection: Hashable {
     var footnote: String?
     /// How many entries the section holds, beside its title (the to-dos folder's groups).
     var count: Int?
+    /// A block of the agenda while its day column says the day: the head shows nothing (a little air between the
+    /// blocks) and only VoiceOver reads it (`spoken`).
+    var hidesTitle = false
+    /// What VoiceOver reads for the head, when not its title and count ("Wednesday, 2 December, 1 to-do").
+    var spoken: String?
 }
 
 /// What the middle column shows for a page of the sidebar: sections of notes (and archived bowls), built from
@@ -86,6 +113,8 @@ enum NoteListContent {
         var hidesOverdueHint = false
         /// Today's sentence of the day (`TodaySentence`).
         var sentence: TodaySentence?
+        /// The To-dos agenda: the day column of its rows.
+        var agenda: [ListItem: AgendaSlot] = [:]
     }
 
     /// What Today shows opened: the folded appointments, the whole card, all of Captured Today.
@@ -95,8 +124,9 @@ enum NoteListContent {
         var allCaptured = false
     }
 
-    /// `opened`: what of Today is shown opened (`TodayOpened`).
-    static func build(for state: WindowState, library: Library, opened: TodayOpened = TodayOpened()) -> Built {
+    /// `opened`: what of Today is shown opened (`TodayOpened`). `narrow`: the list is narrower than
+    /// `AgendaSlot.minListWidth`, so the agenda's blocks get heads instead of the day column.
+    static func build(for state: WindowState, library: Library, opened: TodayOpened = TodayOpened(), narrow: Bool = false) -> Built {
         let notes = library.notes
         switch state.page {
         case .today:
@@ -114,27 +144,46 @@ enum NoteListContent {
         case .todos:
             // The place To-dos, a sidebar row of its own (owner revision 13; owner revision 10 had it as the To-dos side of a segment Bowls · To-dos): exactly the groups of the search's "Open To-dos" (`Todos.folder`), only open ones (owner, 2026-11-27): a to-do ticked done leaves it with Undo and stays in its bowl or the Inbox.
             if state.showsLogbook { return logbook(notes, limit: state.logbookLimit, query: state.todoSearchText) }
-            // Grouped and sorted as the head's menu says (Due Date, Bowl, Priority; per device, as on the iPhone).
+            // Grouped and sorted as the head's menu says (Due Date, Bowl, Priority; per device, as on the iPhone), and
+            // narrowed to what its Show says (every bowl, the Inbox only, one bowl; woday stage 4).
             let grouping = TodoGrouping.current
             let names = Dictionary(library.projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
-            let folder = Todos.folder(notes, grouping: grouping, sorting: TodoSorting.current, bowlNames: names)
+            let show = TodoBowlFilter.current.resolved(among: library.projects)
+            let folder = Todos.folder(notes, grouping: grouping, sorting: TodoSorting.current, bowlNames: names, show: show)
             // The head's search field narrows them by title and subtasks; empty groups fall away.
-            let groups = TodoSearch.filter(groups: folder.groups, query: state.todoSearchText)
-            let sections = groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
-                let late = Todos.isOverdueGroup(group.title, grouping: grouping)
-                return (ListSection(id: "folder-\(grouping.rawValue)-\(index)-" + group.title, title: group.title, tint: late ? .red : .task, count: group.notes.count),
-                        group.notes.map { .note($0.id) })
+            var built = Built(
+                sections: [], emptyTitle: "Nothing to Do",
+                emptyMessage: "Open to-dos from the inbox and every bowl show up here.", emptySymbol: "checklist"
+            )
+            var found = false
+            if let agenda = folder.agenda {
+                // Grouped by Due Date: the agenda with its day column.
+                let blocks = TodoSearch.filter(blocks: agenda, query: state.todoSearchText)
+                found = !blocks.isEmpty
+                built.sections = agendaSections(blocks, prefix: "folder", narrow: narrow, namesInbox: show == .all, into: &built.agenda)
+            } else {
+                let groups = TodoSearch.filter(groups: folder.groups, query: state.todoSearchText)
+                found = !groups.isEmpty
+                built.sections = groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
+                    let late = Todos.isOverdueGroup(group.title, grouping: grouping)
+                    return (ListSection(id: "folder-\(grouping.rawValue)-\(index)-" + group.title, title: group.title, tint: late ? .red : .task, count: group.notes.count),
+                            group.notes.map { .note($0.id) })
+                }
             }
-            if !folder.isEmpty, groups.isEmpty {
+            if !folder.isEmpty, folder.shown == 0, let name = show.name(among: library.projects) {
+                // Show narrows the page to a bowl (or the Inbox) without an open to-do; its chip in the head lets go.
+                return Built(
+                    sections: [], emptyTitle: String(localized: "Nothing to Do in \(name)"),
+                    emptyMessage: String(localized: "Its open to-dos show up here. Click the chip above to show every bowl."), emptySymbol: "checklist"
+                )
+            }
+            if !folder.isEmpty, !found {
                 return Built(
                     sections: [], emptyTitle: "No To-dos Found",
                     emptyMessage: "No open to-do has these words in its title or subtasks.", emptySymbol: "magnifyingglass"
                 )
             }
-            return Built(
-                sections: sections, emptyTitle: "Nothing to Do",
-                emptyMessage: "Open to-dos from the inbox and every bowl show up here.", emptySymbol: "checklist"
-            )
+            return built
         case .project(let id):
             guard let project = library.project(id) else {
                 return Built(sections: [], emptyTitle: "Bowl Deleted", emptyMessage: "This bowl is gone.", emptySymbol: "folder")
@@ -156,6 +205,19 @@ enum NoteListContent {
             let calendar = TodayCalendar.shared
             let links = AppointmentLinks.shared
             let filed = calendar.status == .granted ? links.appointments(inBowl: key, among: calendar.windowAppointments()) : []
+            // The To-dos filter is the agenda of the To-dos page (woday stage 4), the bowl's done to-dos in a last
+            // block "Done"; the rows name no bowl.
+            if state.kindFilter == .todos {
+                var agenda: [ListItem: AgendaSlot] = [:]
+                let sections = agendaSections(Todos.agenda(sorted, includesDone: true), prefix: "bowl", narrow: narrow, namesInbox: false, into: &agenda)
+                var built = Built(
+                    sections: sections, emptyTitle: "Nothing Here Yet",
+                    emptyMessage: "Add meetings, notes and links to the bowl, or drop them on it in the sidebar.",
+                    emptySymbol: "folder", kindCounts: counts, appointmentCount: filed.count
+                )
+                built.agenda = agenda
+                return built
+            }
             var items: [ListItem] = []
             var indented = Set<UUID>()
             for row in links.bowlRows(sorted, appointments: state.kindFilter == nil ? filed : []) {
@@ -419,6 +481,33 @@ enum NoteListContent {
             default: .navy
             }
             return (ListSection(id: "due-\(index)-" + group.title, title: group.title, tint: tint), group.notes.map { .note($0.id) })
+        }
+    }
+
+    /// The agenda's blocks as sections: wide, each row with the day column (its words on the block's first row) and a
+    /// head only VoiceOver reads; narrow (`narrow`), a head over each block ("Wed 2 Dec 2") and no column.
+    static func agendaSections(
+        _ blocks: [Todos.AgendaBlock], prefix: String, narrow: Bool, namesInbox: Bool, into slots: inout [ListItem: AgendaSlot]
+    ) -> [(ListSection, [ListItem])] {
+        blocks.map { block in
+            let tone: AgendaSlot.Tone = block.isLate ? .late : block.isToday ? .today : block.kind == .done ? .quiet : .plain
+            let tint: ListSection.Tint = switch tone {
+            case .late: .red
+            case .today: .taskStrong
+            case .plain, .quiet: .navy
+            }
+            for (index, note) in block.notes.enumerated() {
+                slots[.note(note.id)] = AgendaSlot(
+                    title: index == 0 ? block.title : nil, detail: index == 0 ? block.detail : nil, tone: tone,
+                    showsDueDay: block.showsDueDay, namesInbox: namesInbox, showsColumn: !narrow
+                )
+            }
+            // The id changes with the width, so the heads are made again when the column comes or goes.
+            let section = ListSection(
+                id: "\(prefix)-agenda-\(narrow ? "narrow" : "wide")-" + block.id, title: block.heading, tint: tint, count: block.notes.count,
+                hidesTitle: !narrow, spoken: block.accessibilityLabel
+            )
+            return (section, block.notes.map { .note($0.id) })
         }
     }
 

@@ -131,6 +131,8 @@ struct OpenTodosList: View {
     /// The page's sort menu: groups (Due Date, Bowl, Priority) and the order in them.
     var grouping: TodoGrouping = .dueDate
     var sorting: TodoSorting = .dueDate
+    /// The menu's Show (woday stage 4): every bowl, the Inbox only or one bowl; kept on this device.
+    @Binding var show: TodoBowlFilter
     @Binding var selection: UUID?
     @Binding var isSelecting: Bool
     @Binding var chosen: Set<UUID>
@@ -140,9 +142,14 @@ struct OpenTodosList: View {
     @State private var query = ""
 
     var body: some View {
-        let folder = Todos.folder(notes, grouping: grouping, sorting: sorting, bowlNames: bowlNames)
-        let groups = TodoSearch.filter(groups: folder.groups, query: query)
+        // A bowl deleted or archived since it was chosen: every bowl again.
+        let shown = show.resolved(among: projects)
+        let folder = Todos.folder(notes, grouping: grouping, sorting: sorting, bowlNames: bowlNames, show: shown)
+        // Grouped by Due Date the page is the agenda (`Todos.agenda`), otherwise sections with heads.
+        let blocks = folder.agenda.map { TodoSearch.filter(blocks: $0, query: query) }
+        let groups: [(title: String, notes: [Note])] = blocks.map { $0.map { (title: $0.heading, notes: $0.notes) } } ?? TodoSearch.filter(groups: folder.groups, query: query)
         let listed = groups.flatMap(\.notes)
+        let filterName = shown.name(among: projects)
         return Group {
             if isSelecting {
                 List(selection: $chosen) {
@@ -154,23 +161,47 @@ struct OpenTodosList: View {
                                 .padPinnedHeader()
                         }
                     }
-                    sections(groups)
+                    content(blocks: blocks, groups: groups, filtered: shown != .all)
                 }
                 .environment(\.editMode, .constant(.active))
             } else {
-                List(selection: $selection) { sections(groups) }
+                List(selection: $selection) {
+                    // iPad: the chip of Show on top of the list (the phone has it under its search field).
+                    if usesSystemBars, let filterName {
+                        Section {} header: {
+                            TodoShowChip(name: filterName, isInbox: shown == .inbox) { show = .all }
+                                .padding(.horizontal, 20)
+                                .padding(.bottom, 6)
+                                .padPinnedHeader()
+                        }
+                    }
+                    content(blocks: blocks, groups: groups, filtered: shown != .all)
+                }
             }
         }
         .cardList()
+        .agendaList()
         .scrollDismissesKeyboard(.interactively)
         .overlay {
             if !isSelecting, folder.isEmpty {
                 EmptyStateView(title: "Nothing to Do", message: "Open to-dos from the inbox and every bowl show up here.", systemImage: "checklist")
-            } else if !folder.isEmpty, groups.isEmpty {
+            } else if !isSelecting, folder.shown == 0, let filterName {
+                // Show narrows the page to a bowl (or the Inbox) without an open to-do.
+                EmptyStateView(
+                    title: String(localized: "Nothing to Do in \(filterName)"),
+                    message: String(localized: "Its open to-dos show up here. The other bowls still have some."),
+                    systemImage: "checklist"
+                ) {
+                    Button { show = .all } label: { Text("Show All Bowls") }
+                        .buttonStyle(ChunkyButtonStyle())
+                        .accessibilityIdentifier("TodosShowAllBowls")
+                }
+            } else if !folder.isEmpty, folder.shown > 0, groups.isEmpty {
                 EmptyStateView(title: "No To-dos Found", message: "No open to-do has these words in its title or subtasks.", systemImage: "magnifyingglass")
             }
         }
-        // Phone: the search field above the list, and "N Selected · Select All" under it while choosing.
+        // Phone: the search field above the list, the chip of Show under it, and "N Selected · Select All" under them
+        // while choosing.
         .pageTopBar(onPad: .inList) {
             if !usesSystemBars {
                 VStack(spacing: 0) {
@@ -178,6 +209,11 @@ struct OpenTodosList: View {
                         TodoSearchField(text: $query)
                             .padding(.horizontal)
                             .padding(.top, 2)
+                            .padding(.bottom, 8)
+                    }
+                    if let filterName {
+                        TodoShowChip(name: filterName, isInbox: shown == .inbox) { show = .all }
+                            .padding(.horizontal)
                             .padding(.bottom, 8)
                     }
                     if isSelecting {
@@ -204,9 +240,22 @@ struct OpenTodosList: View {
         Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
     }
 
+    /// The agenda's blocks, or the sections of Group By Bowl or Priority. With a bowl filter the rows name no bowl.
     @ViewBuilder
-    private func sections(_ groups: [(title: String, notes: [Note])]) -> some View {
-        let names = bowlNames
+    private func content(blocks: [Todos.AgendaBlock]?, groups: [(title: String, notes: [Note])], filtered: Bool) -> some View {
+        let names = filtered ? [:] : bowlNames
+        if let blocks {
+            AgendaSections(blocks: blocks, namesInbox: !filtered) { note in
+                NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
+                    .tag(note.id)
+            }
+        } else {
+            sections(groups, names: names)
+        }
+    }
+
+    @ViewBuilder
+    private func sections(_ groups: [(title: String, notes: [Note])], names: [String: String]) -> some View {
         ForEach(Array(groups.enumerated()), id: \.element.title) { index, group in
             Section {
                 rows(group.notes, names: names)

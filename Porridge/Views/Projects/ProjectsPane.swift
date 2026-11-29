@@ -240,16 +240,29 @@ struct ProjectPage: View {
                 }
             }
         }
+        // The To-dos filter is the agenda of the To-dos page (woday stage 4), with the bowl's done to-dos in a last
+        // block "Done"; the rows name no bowl.
+        let agenda = filter == .todos ? Todos.agenda(list, includesDone: true) : nil
         let rows = Group {
             if usesSystemBars, !isEmpty {
                 // iPad: the share line and the chips (or "N Selected · Select All") as the list's pinned header
                 // (`PadPageBar.inList`), so the bowl's large title stays sharp and collapses above them.
-                Section {
-                    items
-                } header: {
-                    bar(content: content, list: list, filed: filed)
-                        .padPinnedHeader()
+                if let agenda {
+                    Section {} header: {
+                        bar(content: content, list: list, filed: filed)
+                            .padPinnedHeader()
+                    }
+                    agendaSections(agenda)
+                } else {
+                    Section {
+                        items
+                    } header: {
+                        bar(content: content, list: list, filed: filed)
+                            .padPinnedHeader()
+                    }
                 }
+            } else if let agenda {
+                agendaSections(agenda)
             } else {
                 Section { items }
             }
@@ -264,6 +277,7 @@ struct ProjectPage: View {
                 }
             }
             .cardList()
+            .agendaList()
             // What others added or changed is seen as far as the bowl goes, on the way in and on the way out.
             .onAppear { BowlSharing.shared.markVisited(project.id) }
             .onDisappear { BowlSharing.shared.markVisited(project.id) }
@@ -300,6 +314,13 @@ struct ProjectPage: View {
         // message), so the bar took the look of a scrolled page, with a hairline across the list column under it.
         // No other page has that line at rest.
         .toolbarBackground(usesSystemBars && isEmpty ? .hidden : .automatic, for: .navigationBar)
+    }
+
+    private func agendaSections(_ blocks: [Todos.AgendaBlock]) -> some View {
+        AgendaSections(blocks: blocks, namesInbox: false) { note in
+            NoteListRow(note: note) { onRemove(note) }
+                .tag(note.id)
+        }
     }
 
     /// The share line, then the kinds as chips, or "N Selected · Select All" while choosing.

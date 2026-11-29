@@ -24,6 +24,9 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var isApplying = 0
     /// Today's timeline: the time column of its rows, the now line's time, the folded appointments (`Built`).
     private var slots: [ListItem: TimelineSlot] = [:]
+    /// The To-dos agenda: the day column of its rows (`Built.agenda`), and whether the list is too narrow for it.
+    private var agendaSlots: [ListItem: AgendaSlot] = [:]
+    private var isNarrow = false
     private var todayNow: Date?
     private var earlierCount = 0
     /// What of Today is opened ("N Earlier Appointments", the card's "And 4 More", Captured's "Show All"), for the day
@@ -224,7 +227,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             openedDay = state.todayShownDay
             todayOpened = NoteListContent.TodayOpened()
         }
-        let built = NoteListContent.build(for: state, library: library, opened: todayOpened)
+        isNarrow = table.bounds.width > 0 && table.bounds.width < AgendaSlot.minListWidth
+        let built = NoteListContent.build(for: state, library: library, opened: todayOpened, narrow: isNarrow)
         let pageChanged = shownPage != state.page
         shownMinute = Self.minute(TodayClock.now)
         shownPage = state.page
@@ -243,12 +247,15 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         // again too.
         let oldSlots = slots
         slots = built.slots
+        // A to-do that moved to another block of the agenda (or to its head) shows other words in its column.
+        let oldAgenda = agendaSlots
+        agendaSlots = built.agenda
         todayNow = built.now
         earlierCount = built.earlierCount
         todayCard = built.card
         let redrawn = Set(dataSource.snapshot().itemIdentifiers).intersection(snapshot.itemIdentifiers).filter { item in
             switch item {
-            case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item]
+            case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item] || oldAgenda[item] != agendaSlots[item]
             // Its line says how many entries are linked to it, which may have changed; the now line its time.
             case .appointment, .nowLine, .earlierAppointments, .todayCardHead, .todayCardActions: true
             default: false
@@ -287,7 +294,11 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .note(let id):
             let cell = table.makeView(withIdentifier: NoteCellView.identifier, owner: nil) as? NoteCellView ?? NoteCellView()
             if let note = library.note(id) {
-                cell.show(note, buckets: library.activeProjects, showsSuggestions: state.page == .inbox, namesBuckets: state.page == .todos || state.page.smartFilterID != nil)
+                // The agenda's day column (To-dos by Due Date, a bowl's To-dos); set before `show`, which draws the footer.
+                cell.agenda = agendaSlots[item]
+                // To-dos names each row's bowl, unless Show narrows it to one bowl or the Inbox.
+                let namesBowls = state.page == .todos && TodoBowlFilter.current.resolved(among: library.projects) == .all
+                cell.show(note, buckets: library.activeProjects, showsSuggestions: state.page == .inbox, namesBuckets: namesBowls || state.page.smartFilterID != nil)
                 // Today and To-dos show only what is open: a to-do ticked there leaves the list, so it comes with Undo.
                 let leaves = state.page == .today || state.page == .todos
                 cell.onToggleDone = { [library] note in Todos.tick(note, leavesList: leaves, in: library.context) }
@@ -348,6 +359,14 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             }
             return cell
         }
+    }
+
+    /// The agenda's day column comes or goes with the width of the list (`AgendaSlot.minListWidth`).
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        let width = table.bounds.width
+        guard width > 0, (width < AgendaSlot.minListWidth) != isNarrow, !agendaSlots.isEmpty else { return }
+        reload()
     }
 
     // MARK: Today's card
@@ -771,13 +790,15 @@ private final class SectionHeaderCell: NSTableCellView {
         case .link: .brandLinkText
         case .red: .brandDangerText
         case .task: .brandTaskText
+        case .taskStrong: .brandTaskStrongText
         }
-        title.isHidden = section.title.isEmpty
+        // A block of the agenda while its day column says the day: only air between the blocks, read by VoiceOver.
+        title.isHidden = section.title.isEmpty || section.hidesTitle
         count.stringValue = section.count.map { "\($0)" } ?? ""
-        count.isHidden = section.count == nil
+        count.isHidden = section.count == nil || section.hidesTitle
         footnote.stringValue = section.footnote ?? ""
         footnote.isHidden = section.footnote == nil
-        setAccessibilityLabel(section.count.map { "\(section.title), \($0)" } ?? section.title)
+        setAccessibilityLabel(section.spoken ?? section.count.map { "\(section.title), \($0)" } ?? section.title)
     }
 }
 

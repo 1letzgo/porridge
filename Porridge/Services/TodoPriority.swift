@@ -116,7 +116,7 @@ extension Todos {
 
 /// How the To-dos page groups its open to-dos (its sort menu, per device; iPhone, iPad and Mac).
 enum TodoGrouping: String, CaseIterable, Sendable {
-    /// Overdue, Today, Upcoming, No Due Date (`Todos.dueGroups`).
+    /// The agenda (`Todos.agenda`): Overdue, Today, Tomorrow, each day of the week, Later, No Date.
     case dueDate
     /// "Inbox" first, then the bowls by name.
     case bowl
@@ -168,6 +168,76 @@ enum TodoSorting: String, CaseIterable, Sendable {
     }
 }
 
+/// Which to-dos the To-dos page shows (its menu "Group and Sort" › Show, per device; woday stage 4): every open to-do
+/// (All Bowls, the default), those in no bowl (Inbox Only) or those of one bowl. Only a view: nothing moves. Kept as
+/// "all", "inbox" or "bowl:<key>" (`Projects.key`) under `todosShowBowl`, on this device only (no synced field).
+enum TodoBowlFilter: Hashable, Sendable, RawRepresentable {
+    case all
+    case inbox
+    /// One bowl, by its key (`Projects.key`).
+    case bowl(String)
+
+    static let key = "todosShowBowl"
+
+    init?(rawValue: String) {
+        switch rawValue {
+        case "all": self = .all
+        case "inbox": self = .inbox
+        default:
+            guard rawValue.hasPrefix("bowl:"), rawValue.count > 5 else { return nil }
+            self = .bowl(String(rawValue.dropFirst(5)))
+        }
+    }
+
+    var rawValue: String {
+        switch self {
+        case .all: "all"
+        case .inbox: "inbox"
+        case .bowl(let key): "bowl:" + key
+        }
+    }
+
+    /// The one chosen on this device as stored (All Bowls when none or nonsense was); see `resolved` for the one in
+    /// force.
+    static var current: TodoBowlFilter {
+        get { UserDefaults.standard.string(forKey: key).flatMap(TodoBowlFilter.init(rawValue:)) ?? .all }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: key) }
+    }
+
+    /// The filter in force among `bowls`: a bowl deleted (here or on another device) or archived falls back to All
+    /// Bowls, as archived bowls are not offered. The choice stays stored, so a bowl that comes back is shown again.
+    func resolved(among bowls: [NoteFolder]) -> TodoBowlFilter {
+        guard case .bowl(let key) = self else { return self }
+        return bowls.contains { Projects.key($0) == key && !$0.isArchived } ? self : .all
+    }
+
+    /// Whether the to-do is shown. `bowlKeys`: the keys of every bowl there is; a to-do whose bowls are all gone counts
+    /// as Inbox (as in Group By Bowl).
+    func matches(_ note: Note, bowlKeys: Set<String>) -> Bool {
+        switch self {
+        case .all: true
+        case .inbox: !note.projectIDs.contains(where: bowlKeys.contains)
+        case .bowl(let key): note.projectIDs.contains(key)
+        }
+    }
+
+    /// The chip's name: "Inbox" or the bowl's; nil for All Bowls.
+    func name(among bowls: [NoteFolder]) -> String? {
+        switch self {
+        case .all: nil
+        case .inbox: String(localized: "Inbox")
+        case .bowl(let key): bowls.first { Projects.key($0) == key }?.name
+        }
+    }
+
+    /// The bowls offered under Show: the pinned ones by name, then "Other Bowl" with the rest by name; never an
+    /// archived one.
+    static func offered(_ bowls: [NoteFolder]) -> (pinned: [NoteFolder], others: [NoteFolder]) {
+        let active = bowls.filter { !$0.isArchived }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return (active.filter(\.isPinned), active.filter { !$0.isPinned })
+    }
+}
+
 extension Todos {
     /// The open to-dos in the order chosen for the To-dos page; ties keep the order of `byDue`.
     static func sorted(_ todos: [Note], by sorting: TodoSorting) -> [Note] {
@@ -198,7 +268,7 @@ extension Todos {
     ) -> [(title: String, notes: [Note])] {
         switch grouping {
         case .dueDate:
-            return dueGroups(todos, now: now, calendar: calendar).map { ($0.title, sorted($0.notes, by: sorting)) }
+            return agenda(todos, sorting: sorting, now: now, calendar: calendar).map { ($0.heading, $0.notes) }
         case .priority:
             var buckets: [Int: [Note]] = [:]
             for note in todos { buckets[priorityRank(note), default: []].append(note) }

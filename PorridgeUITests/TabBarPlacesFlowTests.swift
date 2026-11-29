@@ -82,9 +82,10 @@ final class TabBarPlacesFlowTests: XCTestCase {
 
         let row = app.cells.containing(.staticText, identifier: title).firstMatch
         XCTAssertTrue(app.reveal(row), "the to-do is not on To-dos under its short title")
-        let upcoming = app.staticTexts["Upcoming"].firstMatch
-        XCTAssertTrue(upcoming.exists, "no Upcoming section")
-        XCTAssertGreaterThan(row.frame.minY, upcoming.frame.minY, "the to-do is not under Upcoming")
+        // The agenda's block Tomorrow (woday stage 4; before, the section Upcoming).
+        let tomorrow = app.staticTexts["AgendaBlock-Tomorrow"].firstMatch
+        XCTAssertTrue(tomorrow.exists, "no block Tomorrow")
+        XCTAssertGreaterThan(row.frame.minY, tomorrow.frame.minY, "the to-do is not under Tomorrow")
         // The undone one keeps its whole title and no day.
         XCTAssertTrue(app.reveal(app.staticTexts[kept + " tomorrow"].firstMatch), "the undone to-do lost its title")
     }

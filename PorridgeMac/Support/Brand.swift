@@ -16,6 +16,8 @@ extension NSColor {
     static let brandSkyText = NSColor(named: "BrandSkyText") ?? .systemBlue
     static let brandLinkText = NSColor(named: "BrandLinkText") ?? .systemOrange
     static let brandTaskText = NSColor(named: "BrandTaskText") ?? .systemGreen
+    /// The green as small text that must read on its own (the agenda's "Today"): 4.5:1 and more on the page.
+    static let brandTaskStrongText = NSColor(named: "BrandTaskStrongText") ?? .systemGreen
     static let brandDangerText = NSColor(named: "BrandDangerText") ?? .systemRed
     /// Violet as text: bowl names, "✦ Bowl", who changed what.
     static let brandProjectText = NSColor(named: "BrandProjectText") ?? .systemPurple

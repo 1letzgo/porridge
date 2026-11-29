@@ -15,6 +15,9 @@ extension Color {
     static let brandSkyText = Color("BrandSkyText")
     static let brandLinkText = Color("BrandLinkText")
     static let brandTaskText = Color("BrandTaskText")
+    /// The green as small text that must read on its own (the agenda's "Today"): 4.5:1 and more on the page, where
+    /// `brandTaskText` reaches about 4.4:1 in light mode.
+    static let brandTaskStrongText = Color("BrandTaskStrongText")
     static let brandDangerText = Color("BrandDangerText")
     /// Violet as text: bowl names, "✦ Bowl", who changed what.
     static let brandProjectText = Color("BrandProjectText")
@@ -360,6 +363,8 @@ struct ListRowLink<Content: View>: View {
     @Environment(\.timelineSlot) private var timelineSlot
     /// Today's card: the ground of its rows (`TodayCardWash`).
     @Environment(\.cardRowWash) private var cardRowWash
+    /// The To-dos agenda: the day column before the row (`agendaRow`).
+    @Environment(\.agendaRow) private var agendaRow
 
     var body: some View {
         // While choosing several the wash is not shown: it looked like a chosen row ("Select Entries" with the open
@@ -373,10 +378,12 @@ struct ListRowLink<Content: View>: View {
                 .environment(\.backgroundProminence, .standard)
         }
         .timelineSlotIfAny(timelineSlot)
+        .agendaColumnIfAny(agendaRow)
         // For VoiceOver one thing to press, not a symbol, two texts and a nameless button.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
         .cardListRow(highlighted: isOpen, wash: cardRowWash)
+        .agendaSeparatorIfAny(agendaRow)
     }
 }
 

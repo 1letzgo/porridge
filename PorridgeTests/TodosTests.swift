@@ -457,7 +457,9 @@ extension TodosTests {
         plain.title = "a note"
 
         let folder = Todos.folder([undated, later, plain, doneEarlier, today, deleted, late, doneToday, filed], now: now, calendar: calendar)
-        XCTAssertEqual(folder.groups.map(\.title), ["Overdue", "Today", "Upcoming", "No Due Date"])
+        // Grouped by Due Date the page is the agenda (woday stage 4): 1 December is 11 days on, so Later.
+        XCTAssertEqual(folder.groups.map(\.title), ["Overdue", "Today", "Later", "No Date"])
+        XCTAssertEqual(folder.agenda?.map(\.title), ["Overdue", "Today", "Later", "No Date"])
         XCTAssertEqual(folder.groups.map { $0.notes.map(\.title) }, [["filed in a bowl", "late"], ["today"], ["later"], ["undated"]])
         XCTAssertEqual(folder.open, 5)
         XCTAssertEqual(folder.overdue, 2)
@@ -469,7 +471,7 @@ extension TodosTests {
         let midnight = calendar.date(from: DateComponents(year: 2026, month: 11, day: 21))!
         let next = Todos.folder([late, today, later, doneToday], now: midnight, calendar: calendar)
         XCTAssertEqual(next.overdue, 2)
-        XCTAssertEqual(next.groups.map(\.title), ["Overdue", "Upcoming"])
+        XCTAssertEqual(next.groups.map(\.title), ["Overdue", "Later"])
 
         XCTAssertTrue(Todos.folder([plain, doneEarlier], now: now, calendar: calendar).isEmpty)
         // Only done ones, even done today: empty ("Nothing to Do", Select off).
