@@ -52,7 +52,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             backing: .buffered, defer: false
         )
         window.contentViewController = split
-        window.minSize = NSSize(width: 900, height: 560)
+        // 860: list, entry and the Inbox rail at their narrowest; below 880 the rail folds away (`SideRoom`).
+        window.minSize = NSSize(width: 860, height: 560)
         window.title = "Porridge"
         window.titleVisibility = .hidden
         window.toolbarStyle = .unified
@@ -64,7 +65,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         super.init(window: window)
         window.delegate = self
         window.setFrameAutosaveName(MainWindowController.all.isEmpty ? "PorridgeMain" : "")
-        if window.frame.width < 900 { window.setContentSize(NSSize(width: 1180, height: 760)); window.center() }
+        if window.frame.width < 860 { window.setContentSize(NSSize(width: 1180, height: 760)); window.center() }
 
         let toolbar = NSToolbar(identifier: "PorridgeMainToolbar")
         toolbar.delegate = self
@@ -94,7 +95,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
         observers.append(Observing { [weak self] in
             guard let self else { return }
-            _ = (self.state.page, self.state.selection, self.state.searchText)
+            _ = (self.state.page, self.state.selection, self.state.searchText, self.state.railScope, self.state.railKind)
             self.stateChanged()
         })
         libraryToken = library.observe { [weak self] in self?.libraryChanged() }
@@ -184,7 +185,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     func window(_ window: NSWindow, willEncodeRestorableState state: NSCoder) {
-        if let data = try? JSONEncoder().encode(RestoredState(self.state)) {
+        if let data = try? JSONEncoder().encode(RestoredState(self.state, showsRail: split.inspector.mode == .inbox)) {
             state.encode(data, forKey: "porridgeState")
         }
     }
@@ -193,6 +194,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         if let data = state.decodeObject(of: NSData.self, forKey: "porridgeState") as Data?,
            let restored = try? JSONDecoder().decode(RestoredState.self, from: data) {
             restored.apply(to: self.state, library: library)
+            // The inspector comes back in the mode it had (Record never: a recording does not outlive the app).
+            if restored.showsRail == true {
+                split.inspector.show(.inbox)
+                split.fitInspectorMinimum()
+            }
         }
     }
 
@@ -389,6 +395,17 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     /// View › Record (⌥⌘R) and the toolbar's counter: the inspector's Record mode.
     @objc func showRecordInspector(_ sender: Any?) {
         split.show(.record)
+    }
+
+    /// View › Inbox Rail (⌥⌘B, woday stage 6): the inspector's Inbox mode, with the keyboard in its "New in Inbox…";
+    /// again while it shows, the inspector closes.
+    @objc func showInboxRail(_ sender: Any?) {
+        if split.isInspectorOpen, split.inspector.mode == .inbox {
+            split.toggleInspector(sender)
+        } else {
+            split.show(.inbox)
+            split.inspector.rail.focusField()
+        }
     }
 
     private func updateShareItem() {
@@ -827,6 +844,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case #selector(showRecordInspector(_:)):
             item.state = split.isInspectorOpen && split.inspector.mode == .record ? .on : .off
             return MeetingRecorder.isRecording || state.page.allowsCreating
+        case #selector(showInboxRail(_:)):
+            item.state = split.isInspectorOpen && split.inspector.mode == .inbox ? .on : .off
+            return true
         case #selector(pasteAsNote(_:)):
             return state.page.allowsCreating
         default:
@@ -863,20 +883,33 @@ private struct RestoredState: Codable {
     var page: SidebarPage
     var selection: [UUID]
     var chatID: UUID?
+    /// The Inbox rail's scope and Filter, and whether the inspector showed the rail (woday stage 6). Optional: a state
+    /// written before has none.
+    var railScope: RailScope?
+    var railKind: SmartFilterKind?
+    var showsRail: Bool?
 
     @MainActor
-    init(_ state: WindowState) {
+    init(_ state: WindowState, showsRail: Bool) {
         page = state.page == .search ? .inbox : state.page
         selection = state.selection.filter { $0 != state.draft?.id }
         chatID = state.chatID
+        railScope = state.railScope
+        railKind = state.railKind
+        self.showsRail = showsRail
     }
 
     /// A restored window starts on Today (owner revision 5), not on the place it was left on; its size and place on
-    /// the screen come back as before (AppKit), and so does the chat that was open in the Chat place.
+    /// the screen come back as before (AppKit), and so does the chat that was open in the Chat place, and the rail's
+    /// scope (a bowl gone since: the Inbox, `InboxRail.resolved`).
     @MainActor
     func apply(to state: WindowState, library: Library) {
         state.page = .today
         state.chatID = chatID
+        if let railScope {
+            state.railScope = InboxRail.resolved(railScope, bowls: library.projects, filters: SmartFilterStore.shared.filters)
+        }
+        state.railKind = railKind
     }
 }
 

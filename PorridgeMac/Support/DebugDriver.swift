@@ -10,7 +10,7 @@ import SwiftData
 /// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline,
 /// card, done and captured), `today-card move|pick <yyyy-MM-dd>|hide|unhide`,
 /// `strip <yyyy-MM-dd>` (a day of the week strip), `drop-day <yyyy-MM-dd|nodate|later> <title>[|<title>…]` and
-/// `drop-sidebar today <title>` (to-dos dropped on a day, woday stage 5), `drag-begin` (the agenda's empty days), `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
+/// `drop-sidebar today <title>` (to-dos dropped on a day, woday stage 5), `drag-begin` (the agenda's empty days), the Inbox rail (woday stage 6) `rail open|close|focus|inbox|todos|nodue|captured|bowl <name>|smart <name>|filter <kind|all>|menu`, `rail-add <text>` / `rail-add-todo <text>` (Return / ⌘Return in its field), `rail-dump`, `rail-rows` / `list-rows` (row heights against what the cells ask for), `rail-select <title>`, `rail-drop <yyyy-MM-dd|nodate|later|sidebar> <title>[|…]`, `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
 /// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
@@ -830,6 +830,52 @@ enum DebugDriver {
             // same validate and accept code a drag with the mouse takes (the table and the outline: their data source's
             // validateDrop and acceptDrop, which AppKit calls).
             dropOnDay(parts.first ?? "", argument, controller: controller)
+        case "rail":
+            // `rail open|close|inbox|todos|nodue|captured|bowl <name>|smart <name>|filter <kind|all>|focus`: the Inbox
+            // rail (woday stage 6) as its menu and buttons set it.
+            railCommand(argument, controller: controller)
+        case "rail-add", "rail-add-todo":
+            // `rail-add <text>` (Return) / `rail-add-todo <text>` (⌘Return): typed into "New in Inbox…" and sent with
+            // that key, through the field's own key handling.
+            railAdd(argument, todo: parts.first == "rail-add-todo", controller: controller)
+        case "rail-rows", "list-rows":
+            // Each row's height against what its cell asks for at its width (a cut row: "cut").
+            let table = parts.first == "rail-rows" ? controller.split.inspector.rail.table : controller.split.content.notes.table
+            var lines: [String] = []
+            for row in 0..<table.numberOfRows {
+                guard let cell = table.view(atColumn: 0, row: row, makeIfNecessary: false) as? NSTableCellView else { continue }
+                let height = table.rect(ofRow: row).height
+                let fitting = cell.fittingSize.height
+                let title = (cell as? NoteCellView)?.noteID.flatMap { library.note($0)?.displayTitle } ?? "\(type(of: cell))"
+                lines.append("\(row) \(title) h=\(Int(height)) fit=\(Int(fitting)) w=\(Int(cell.frame.width))" + (fitting > height + 1 ? " CUT" : ""))
+            }
+            log("\(parts.first ?? ""): " + lines.joined(separator: " | "))
+        case "rail-dump":
+            log(controller.split.inspector.rail.debugDump)
+            log("rail lit rows=\(controller.split.inspector.rail.table.selectedRowIndexes.map { $0 }) list lit rows=\(controller.split.content.notes.table.selectedRowIndexes.map { $0 }) open=\(controller.openNote?.displayTitle ?? "none")")
+        case "rail-select":
+            // `rail-select <title>`: a click on that row of the rail.
+            let rail = controller.split.inspector.rail
+            guard let row = rail.debugRow(titled: argument) else { log("rail-select: no row \(argument)"); return }
+            rail.table.selectRowIndexes([row], byExtendingSelection: false)
+            DispatchQueue.main.async {
+                log("rail-select: open=\(controller.openNote?.displayTitle ?? "none") railRows=\(rail.table.selectedRowIndexes.map { $0 }) listRows=\(controller.split.content.notes.table.selectedRowIndexes.map { $0 })")
+            }
+        case "rail-drop":
+            // `rail-drop <yyyy-MM-dd|nodate|later|sidebar> <title>[|<title>…]`: those rows of the rail dragged (their
+            // pasteboard as the rail's table writes it) and dropped on a day: the strip (Today), the agenda's block
+            // (To-dos, a bowl's To-dos) or the sidebar's Today, through the same code as `drop-day`/`drop-sidebar`.
+            let bits = argument.split(separator: " ", maxSplits: 1).map(String.init)
+            guard bits.count == 2 else { log("rail-drop: day and titles needed"); return }
+            let rail = controller.split.inspector.rail
+            let titles = bits[1].split(separator: "|").map(String.init)
+            let rows = titles.compactMap { rail.debugRow(titled: $0) }
+            guard rows.count == titles.count else { log("rail-drop: not in the rail \(titles)"); return }
+            let sidebar = bits[0] == "sidebar"
+            dropOnDay(sidebar ? "drop-sidebar" : "drop-day", (sidebar ? "today" : bits[0]) + " " + bits[1], controller: controller) { pasteboard in
+                rail.debugWriteDrag(rows: rows, to: pasteboard)
+            }
+            rail.onDragEnded?()
         case "hover-end":
             for view in [controller.split.content.view, controller.split.detail.view] {
                 (view as? NSDraggingDestination)?.draggingExited?(nil)
@@ -881,7 +927,9 @@ enum DebugDriver {
 
     private static var nextSequence = 1000
 
-    private static func dropOnDay(_ command: String, _ argument: String, controller: MainWindowController) {
+    /// `write`: puts the drag on the pasteboard as its source does (the rail's table); nil: the notes of the titles.
+    private static func dropOnDay(_ command: String, _ argument: String, controller: MainWindowController,
+                                  write: ((NSPasteboard) -> Bool)? = nil) {
         let bits = argument.split(separator: " ", maxSplits: 1).map(String.init)
         guard bits.count == 2 else { log("\(command): day and titles needed"); return }
         let library = Library.shared
@@ -889,7 +937,11 @@ enum DebugDriver {
         let notes = titles.compactMap { title in library.notes.first { !$0.isDeleted && $0.displayTitle == title } }
         guard notes.count == titles.count else { log("\(command): not found \(titles)"); return }
         let pasteboard = NSPasteboard(name: .init("PorridgeDebugDayDrop"))
-        NotePasteboard.write(notes, to: pasteboard)
+        if let write {
+            guard write(pasteboard) else { log("\(command): the source wrote nothing"); return }
+        } else {
+            NotePasteboard.write(notes, to: pasteboard)
+        }
         func info(at point: NSPoint) -> DebugDraggingInfo {
             DebugDraggingInfo(pasteboard: pasteboard, window: controller.window, location: point, mask: [.move, .copy])
         }
@@ -937,6 +989,73 @@ enum DebugDriver {
             source.onDragEnded?()
         }
         log("\(command) due: " + notes.map { "\($0.displayTitle)=\($0.todoDue ?? "none") todo=\($0.isTodo)" }.joined(separator: ", "))
+    }
+
+    private static func railCommand(_ argument: String, controller: MainWindowController) {
+        let words = argument.split(separator: " ", maxSplits: 1).map(String.init)
+        let state = controller.state
+        let library = Library.shared
+        let rest = words.count > 1 ? words[1] : ""
+        switch words.first ?? "" {
+        case "open": controller.split.show(.inbox)
+        case "close": if controller.split.isInspectorOpen { controller.split.toggleInspector(nil) }
+        case "focus": controller.split.inspector.rail.focusField()
+        case "inbox": state.railScope = .inbox
+        case "todos": state.railScope = .todos
+        case "nodue": state.railScope = .noDueDate
+        case "captured": state.railScope = .capturedToday
+        case "bowl":
+            guard let bowl = library.projects.first(where: { $0.name == rest }) else { log("rail: no bowl \(rest)"); return }
+            state.railScope = .bowl(bowl.id)
+        case "smart":
+            guard let filter = SmartFilterStore.shared.filters.first(where: { $0.name == rest }) else { log("rail: no smart filter \(rest)"); return }
+            state.railScope = .smartFilter(filter.id)
+        case "filter":
+            state.railKind = InboxRail.kinds.first { $0.rawValue == rest || $0.title.lowercased() == rest.lowercased() }
+        case "menu":
+            // The scope menu as titles (ticked "✓", counts in brackets).
+            func lines(_ menu: NSMenu, _ indent: String) -> [String] {
+                menu.items.flatMap { item -> [String] in
+                    if item.isSeparatorItem { return [indent + "———"] }
+                    let line = indent + item.title + (item.badge.map { " (\($0.stringValue ?? ""))" } ?? "") + (item.state == .on ? " ✓" : "") + (item.submenu != nil ? " ▸" : "")
+                    return [line] + (item.submenu.map { lines($0, indent + "    ") } ?? [])
+                }
+            }
+            log("rail menu: " + lines(controller.split.inspector.rail.scopeMenu(), "").joined(separator: " | "))
+            return
+        default:
+            log("rail: open|close|focus|inbox|todos|nodue|captured|bowl <name>|smart <name>|filter <kind|all>|menu")
+            return
+        }
+        DispatchQueue.main.async {
+            log("rail: inspector=\(controller.split.isInspectorOpen ? "\(controller.split.inspector.mode)" : "closed") scope=\(state.railScope) kind=\(state.railKind?.rawValue ?? "all") responder=\(controller.window?.firstResponder.map { String(describing: type(of: $0)) } ?? "none")")
+        }
+    }
+
+    /// Types into the rail's capture line and sends Return (or ⌘Return) through the field: Return as the field
+    /// editor's newline command, ⌘Return as the key event the field takes before its editor.
+    private static func railAdd(_ text: String, todo: Bool, controller: MainWindowController) {
+        let rail = controller.split.inspector.rail
+        let field = rail.field
+        guard controller.window?.makeFirstResponder(field) == true, let editor = field.currentEditor() as? NSTextView else {
+            log("rail-add: the field takes no keyboard (rail closed?)"); return
+        }
+        field.stringValue = text
+        let before = Set(Library.shared.notes.map(\.id))
+        if todo {
+            guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0,
+                                               windowNumber: controller.window?.windowNumber ?? 0, context: nil, characters: "\r",
+                                               charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36) else { return }
+            log("rail-add-todo: taken=\(field.performKeyEquivalent(with: event))")
+        } else {
+            _ = rail.control(field, textView: editor, doCommandBy: #selector(NSResponder.insertNewline(_:)))
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            let made = Library.shared.notes.filter { !before.contains($0.id) }
+            log("rail-add: field=\"\(field.stringValue)\" made=" + made.map { note in
+                "\(note.isTodo ? "todo" : note.isLink ? "link" : "note") \(note.displayTitle) due=\(note.todoDue ?? "none") bowl=\(note.projectIDs.first.flatMap { UUID(uuidString: $0) }.flatMap { Library.shared.project($0)?.name } ?? "Inbox")"
+            }.joined(separator: ", ") + " toast=\(UndoToast.shared.current?.message ?? "none") responder=\(controller.window?.firstResponder.map { String(describing: type(of: $0)) } ?? "none")")
+        }
     }
 
     /// A drag that did not come from the mouse, for `drop`.

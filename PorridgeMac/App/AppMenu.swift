@@ -184,6 +184,8 @@ enum AppMenu {
         menu.addItem(.separator())
         item(menu, "Details", #selector(MainWindowController.showDetailsInspector(_:)), "i", [.command, .option], symbol: "info.circle")
         item(menu, "Record", #selector(MainWindowController.showRecordInspector(_:)), "r", [.command, .option], symbol: "mic")
+        // The inspector's third mode (woday stage 6): the Inbox rail.
+        item(menu, "Inbox Rail", #selector(MainWindowController.showInboxRail(_:)), "b", [.command, .option], symbol: "sidebar.right")
         menu.addItem(.separator())
         item(menu, "Show Sidebar", #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control])
         item(menu, "Show Toolbar", #selector(NSWindow.toggleToolbarShown(_:)), "t", [.command, .option])

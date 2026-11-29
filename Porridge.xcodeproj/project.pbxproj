@@ -17,6 +17,7 @@
 		01528762ABBA57FEA7E93C81 /* SummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDB2150AC1E2D50129B73B9 /* SummaryService.swift */; };
 		03275632F9D3B7995495AFAE /* DetailsInspectorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFDFECF78017E30CF18B63CF /* DetailsInspectorViewController.swift */; };
 		03555DEB53F6D5A63DE55404 /* SharedBowlRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D8DD54390A4A41AE8B64A6 /* SharedBowlRecords.swift */; };
+		036346A18A9FF93339990E82 /* InboxRailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D487E6385608C06371AEEF /* InboxRailTests.swift */; };
 		0399F246927B889E8AEBC98B /* MailImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA10EB1DEAF9F7CAE7D2BED6 /* MailImport.swift */; };
 		03DCEEDB98E0E488018ABD31 /* NoteBodyEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8931C85DA151D7EA0E959CA /* NoteBodyEditor.swift */; };
 		047FC43377F644CCEFDCB572 /* DueDateMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D6B2367455E40FE33850B71 /* DueDateMenu.swift */; };
@@ -136,6 +137,7 @@
 		3452BEEE447C4B9659A7F569 /* NoteBlockAttachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08FE388D83F96FD390B1DE68 /* NoteBlockAttachment.swift */; };
 		3489B6C68561ADF129E7BB9C /* TodoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB66B42946E5C12B53226492 /* TodoViews.swift */; };
 		35C75B3A97563BC15E1FC0BD /* CodeHighlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE4EB7B67D0F2ABCDDF7BF0D /* CodeHighlight.swift */; };
+		3607271C7FAED3055C666D0F /* RailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F0655D379B26F4C8568BD9 /* RailViewController.swift */; };
 		36A6BBA6784C154062770176 /* EntryMeta.swift in Sources */ = {isa = PBXBuildFile; fileRef = E403F181F4199294C555AEDB /* EntryMeta.swift */; };
 		36B30FC20E90D4B7715DE90E /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8971203514F93451723E779A /* Keychain.swift */; };
 		36FC1F5B5ABA1450AA93C559 /* SummaryTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84ACD4E1ED51AA2311A08EC4 /* SummaryTextView.swift */; };
@@ -459,6 +461,7 @@
 		C056F729E1C3D20668E8E1F1 /* DetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FF900DBD894022247A76252 /* DetailViewController.swift */; };
 		C0847486D6126A9A30E1BC6E /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 954EB304034ABFDA3E9FEF22 /* Tokenizers */; };
 		C0C41D93BDBF920CBA42AB71 /* AppleLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 236BD23C611F762C19EEB990 /* AppleLLM.swift */; };
+		C1775A091E48ABC1FC5E0ED8 /* InboxRail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4840B527B5CC71179C18313A /* InboxRail.swift */; };
 		C1C88665E83FED1FE0CB6A40 /* MeetingAlertScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E0001424169CACB4764CB4 /* MeetingAlertScheduler.swift */; };
 		C1D2B3CBADF7CCC996360451 /* NoteUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5487D3FC43AF98562B3E3837 /* NoteUndo.swift */; };
 		C288EDA60E7FBB915FD15ED9 /* TimelineSearchBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8577540515D71C4E5FE3504A /* TimelineSearchBar.swift */; };
@@ -520,6 +523,7 @@
 		D7E45FAA3F81A409EB39D806 /* AppointmentLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BA3F6B2C0B65A3385DE7C4F /* AppointmentLinks.swift */; };
 		D7E536A3D5CFEE0C6A218C48 /* AttachmentText.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2E49FB1B40E76B0AE2F1219 /* AttachmentText.swift */; };
 		D8538F472A63388E0207249B /* NoteFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536E6D547A46DCF6768AE6C5 /* NoteFolder.swift */; };
+		D8EB3A0F3DE984C3F828D56F /* InboxRail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4840B527B5CC71179C18313A /* InboxRail.swift */; };
 		D9049BB1247F9D188B44D1A2 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E56BE573144212F81BA70AC /* AppSettings.swift */; };
 		D9E816C9D65BE1BAEAFD4F99 /* SystemAudioTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F234DAA800C11A0E94048A3 /* SystemAudioTap.swift */; };
 		DA88FA2840C6F65CEA407033 /* CodeHighlight.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE4EB7B67D0F2ABCDDF7BF0D /* CodeHighlight.swift */; };
@@ -685,6 +689,7 @@
 		0132FE4589B6475010084FEE /* TodoRepeat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoRepeat.swift; sourceTree = "<group>"; };
 		028A50E6D145806F859298E0 /* EntryDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryDetails.swift; sourceTree = "<group>"; };
 		02AE4C8E6250AEF8C389CED0 /* RecordMeetingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordMeetingViewController.swift; sourceTree = "<group>"; };
+		03F0655D379B26F4C8568BD9 /* RailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailViewController.swift; sourceTree = "<group>"; };
 		059BFE98903972FCB137DF8B /* TodayTimelineCells.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayTimelineCells.swift; sourceTree = "<group>"; };
 		05F68F49429875E63DC4CCB6 /* CloudLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLLM.swift; sourceTree = "<group>"; };
 		060D4608E7335F781D010754 /* UXFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXFeaturesTests.swift; sourceTree = "<group>"; };
@@ -767,6 +772,7 @@
 		28E351C35792659E6BC889F1 /* Thumbnails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Thumbnails.swift; sourceTree = "<group>"; };
 		290A49FE86404918247E7F55 /* InboxBundler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxBundler.swift; sourceTree = "<group>"; };
 		29D0CE59D29E6AD1C1C19576 /* ShareImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareImportTests.swift; sourceTree = "<group>"; };
+		29D487E6385608C06371AEEF /* InboxRailTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxRailTests.swift; sourceTree = "<group>"; };
 		2A16B8629289B887438FC635 /* NoteRewrite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRewrite.swift; sourceTree = "<group>"; };
 		2B1CE0B6CCEDF3BFEB9D27B4 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		2C0B032D3D8A75CD30063473 /* SplitNoteViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitNoteViewController.swift; sourceTree = "<group>"; };
@@ -804,6 +810,7 @@
 		4667E36A1EFD0A7354B3D189 /* SearchAskTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchAskTests.swift; sourceTree = "<group>"; };
 		47CBE1DE2ED18108D163A9FB /* DocumentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentsTests.swift; sourceTree = "<group>"; };
 		47D1D74A7C21A5FD11592990 /* BowlChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlChange.swift; sourceTree = "<group>"; };
+		4840B527B5CC71179C18313A /* InboxRail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxRail.swift; sourceTree = "<group>"; };
 		4B340339B5F4B0D022E9A042 /* SummaryTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTemplate.swift; sourceTree = "<group>"; };
 		4C805C169E7DF186BE6332B0 /* DeviceImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceImport.swift; sourceTree = "<group>"; };
 		4C9AA7BE3FF0CEDF2C2BDF86 /* NotesFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesFeaturesTests.swift; sourceTree = "<group>"; };
@@ -1420,6 +1427,7 @@
 				E182874C1D986C3770337E86 /* EntryMetaTests.swift */,
 				9526EE583AF44FAF03AD2773 /* EntryModelFixtures.swift */,
 				E4630AFD814D752C9D249676 /* FullExportTests.swift */,
+				29D487E6385608C06371AEEF /* InboxRailTests.swift */,
 				C85FCD600A36406718B4076B /* InboxSnoozeTests.swift */,
 				CBB038AA5CA73FAFCB022177 /* InboxTests.swift */,
 				F6245EBD37630BA81987DE20 /* LineTodoTests.swift */,
@@ -1573,6 +1581,7 @@
 				CA27233B657C5D94A0EAA955 /* ImportDropView.swift */,
 				E7D53B72AB9AEE372046B8FC /* MainSplitViewController.swift */,
 				77644498B86198CE6FA0EA41 /* MainWindowController.swift */,
+				03F0655D379B26F4C8568BD9 /* RailViewController.swift */,
 				11016B83B499B5F56D547D82 /* WindowExtras.swift */,
 				0BD178D63DFCF6BABF5A3BF3 /* WindowState.swift */,
 			);
@@ -1707,6 +1716,7 @@
 				454999AAF0C479491C31A576 /* HomeList.swift */,
 				0761F9B0499DCE47CEF53E66 /* Inbox.swift */,
 				290A49FE86404918247E7F55 /* InboxBundler.swift */,
+				4840B527B5CC71179C18313A /* InboxRail.swift */,
 				1CBA851D4C3B59E34201A2D2 /* InboxSnooze.swift */,
 				1AE34F32C7524EC285A893DB /* InboxTriage.swift */,
 				32414C3CEEA797EEFFA6BDA4 /* InlineDictation.swift */,
@@ -2220,6 +2230,7 @@
 				483F6F5309FFBD747AD4FB1E /* InboxBundleViews.swift in Sources */,
 				26D3AE84AE6279DBE8FB7BE7 /* InboxBundler.swift in Sources */,
 				ECAB36B0B1815529D7401E75 /* InboxPlace.swift in Sources */,
+				C1775A091E48ABC1FC5E0ED8 /* InboxRail.swift in Sources */,
 				ECB88F4281691AB0F9323CFD /* InboxSnooze.swift in Sources */,
 				154A25B979BE88C83D17953E /* InboxTriage.swift in Sources */,
 				E3002DFA4AC2CB6F61BFF32A /* InlineDictation.swift in Sources */,
@@ -2502,6 +2513,7 @@
 				11B2C4167BF13223BAB1C441 /* Inbox.swift in Sources */,
 				FA990843B0A896E21C75A45F /* InboxBundleBanner.swift in Sources */,
 				956EAF59C6A6F0136ABFD95F /* InboxBundler.swift in Sources */,
+				D8EB3A0F3DE984C3F828D56F /* InboxRail.swift in Sources */,
 				8F2E3431B5D21CF4B56C996F /* InboxSnooze.swift in Sources */,
 				E6B524317282003E5B433138 /* InboxTriage.swift in Sources */,
 				5E0DB858F25A8CE3E43F784E /* InlineDictation.swift in Sources */,
@@ -2584,6 +2596,7 @@
 				4B6070EAB9B01A1A5784E265 /* ProcessingService.swift in Sources */,
 				861B45A7070D11F6513926F4 /* Projects.swift in Sources */,
 				A0CFC442227905D1998B20B7 /* QuickActions.swift in Sources */,
+				3607271C7FAED3055C666D0F /* RailViewController.swift in Sources */,
 				12CF88F8C159B06F5337B91B /* RecordMeetingViewController.swift in Sources */,
 				48C60C370EC336B5F9465953 /* RecordingActivity.swift in Sources */,
 				A5FF3D1F2C04F7A95360E2FF /* RecordingJournal.swift in Sources */,
@@ -2737,6 +2750,7 @@
 				4231FEBEAC3FA8C45ABCB989 /* EntryMetaTests.swift in Sources */,
 				D33A0D714AF0864A32698394 /* EntryModelFixtures.swift in Sources */,
 				3E9E4BA08E10B1D571EC8223 /* FullExportTests.swift in Sources */,
+				036346A18A9FF93339990E82 /* InboxRailTests.swift in Sources */,
 				C7D25663412A03B1523BE592 /* InboxSnoozeTests.swift in Sources */,
 				F8C811CA5FFCA8A1BD440F07 /* InboxTests.swift in Sources */,
 				89E9492C0C2B76AE7BED580E /* LineTodoTests.swift in Sources */,

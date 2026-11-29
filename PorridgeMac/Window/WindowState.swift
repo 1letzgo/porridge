@@ -132,6 +132,14 @@ final class WindowState {
     /// a to-do, ⌫ deletes it.
     var isTriaging = false
 
+    /// What the Inbox rail shows (woday stage 6, the inspector's third mode): its scope and its Filter. Kept with the
+    /// window's state (`RestoredState`), never in the model.
+    var railScope: RailScope = .inbox
+    var railKind: SmartFilterKind?
+    /// The entries last chosen in the rail. While they are the selection, the list's rows do not light up (and the
+    /// rail's do not once the list or anything else chose): the table clicked last wins.
+    var railSelection: [UUID]?
+
     /// Which chat shows; nil is a new one that is not kept until its first question.
     var chatID: UUID?
     /// What a new chat is about (`Projects.key`); nil is all bowls.

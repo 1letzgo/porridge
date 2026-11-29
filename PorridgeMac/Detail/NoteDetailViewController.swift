@@ -549,6 +549,15 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         view.window?.makeFirstResponder(titleField)
     }
 
+    /// The keyboard into the entry: its text where it shows one, else its title (Return in the Inbox rail).
+    func focusEntry() {
+        if let editor, editor.window != nil, !editor.isHiddenOrHasHiddenAncestor {
+            editor.focus()
+        } else {
+            focusTitle()
+        }
+    }
+
     // MARK: State of the note
 
     private var opensOnSummary: Bool { note.isRecording || note.isLink || note.isStored }

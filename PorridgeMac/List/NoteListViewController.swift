@@ -229,7 +229,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         })
         observers.append(Observing { [weak self] in
             guard let self else { return }
-            _ = self.state.selection
+            // The rail choosing (woday stage 6) takes the light off this list's rows.
+            _ = (self.state.selection, self.state.railSelection)
             self.syncSelection()
         })
     }
@@ -412,6 +413,11 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         DispatchQueue.main.async { [weak self] in self?.reload() }
     }
 
+    /// A drag that began elsewhere (the Inbox rail) is over: the agenda's empty days go again.
+    func dragFromElsewhereEnded() {
+        endDayDrag()
+    }
+
     private func endDayDrag() {
         DayDropHint.hide()
         guard showsEmptyDays else { return }
@@ -556,7 +562,9 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         isSyncingSelection = true
         defer { isSyncingSelection = false }
         var rows = IndexSet()
-        for id in state.selection {
+        // Chosen in the Inbox rail: the rail's row is lit, not this list's (the table clicked last wins).
+        let chosenInRail = state.railSelection != nil && state.railSelection == state.selection
+        for id in state.selection where !chosenInRail {
             if let row = dataSource.row(forItemIdentifier: .note(id)), row >= 0 { rows.insert(row) }
         }
         if table.selectedRowIndexes != rows {
@@ -578,6 +586,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: break
             }
         }
+        // Chosen here: the rail lets go of its rows.
+        if state.railSelection != nil { state.railSelection = nil }
         // A new note that was not written in yet stays open until another one is chosen.
         if ids != state.selection { state.selection = ids }
     }
