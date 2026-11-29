@@ -3,7 +3,8 @@ import SwiftUI
 
 // MARK: - The Today page
 
-/// Today: the hint of the day, today's card (in the morning "From Yesterday" with Move to Today and Pick a Day, from
+/// Today: the week strip (`DayStripView`: a tap shows a day, a swipe pages a week; not with the largest text sizes), the
+/// sentence of the day (`TodaySentence`, its chips scroll to their part), the hint of the day, today's card (in the morning "From Yesterday" with Move to Today and Pick a Day, from
 /// two hours before "Day Ends At" "Still Open Today" with Move to Tomorrow and Other Day; Hide puts it away until
 /// tomorrow), then the day as one timeline (`TodayPlan`): all-day appointments, then appointments and the to-dos with a
 /// reminder at a time of the day by their time, each appointment with what is linked to it, the now line among them
@@ -62,8 +63,16 @@ struct TodayPage: View {
         }
             // Phone: above the list. iPad: the list's first row (`PadListBar`), or above the page's empty view, so the
             // large title stays sharp.
+            // Phone: the week strip above the list (and the hint of the day above an empty day; on a day with
+            // something it is a row under the sentence). iPad: the list's first rows, or above the page's empty view, so
+            // the large title stays sharp.
             .pageTopBar(onPad: .inList) {
-                if !usesSystemBars { hintBar(isToday: TodayDay.isToday(shown), day: shown) }
+                if !usesSystemBars {
+                    VStack(spacing: 0) {
+                        strip(shown)
+                        if showsEmptyView(shown, now: TodayClock.now) { hintBar(isToday: TodayDay.isToday(shown), day: shown) }
+                    }
+                }
             }
         .sheet(item: $opened) { appointment in
             AppointmentSheet(
@@ -103,6 +112,25 @@ struct TodayPage: View {
         }
     }
 
+    /// The week strip (`DayStripView`), left out with the largest text sizes: a tap shows the day.
+    @ViewBuilder
+    private func strip(_ shown: Date) -> some View {
+        if !typeSize.isAccessibilitySize {
+            DayStripView(notes: notes, shown: shown, now: TodayClock.now) { picked in
+                withAnimation(.snappy) { day = TodayDay.isToday(picked) ? nil : picked }
+            }
+            .emptyStateBar()
+        }
+    }
+
+    /// Nothing at all on the day (the calendar read, no appointment, nothing due, no card, no What's New): one message
+    /// in the middle of the page.
+    private func showsEmptyView(_ shown: Date, now: Date) -> Bool {
+        let isToday = TodayDay.isToday(shown, now: now)
+        let showsWhatsNew = isToday && onboardingDone && !whatsNewSeen
+        return TodayCalendar.shared.status == .granted && !showsWhatsNew && plan(shown, now: now).isEmpty
+    }
+
     /// The settings of today's cards as stored (`TodaySettings`).
     private var cardSettings: TodaySettings {
         TodaySettings(dayEndsAt: TodaySettings.clamped(dayEndsAt), eveningReview: eveningReview,
@@ -139,8 +167,11 @@ struct TodayPage: View {
         if calendar.status == .granted, plan.isEmpty, !showsWhatsNew {
             return AnyView(
                 VStack(spacing: 0) {
-                    // iPad: the hint above the empty view (on a phone it stands above the page already).
-                    if usesSystemBars { hintBar(isToday: isToday, day: shown) }
+                    // iPad: the strip and the hint above the empty view (on a phone they stand above the page already).
+                    if usesSystemBars {
+                        strip(shown)
+                        hintBar(isToday: isToday, day: shown)
+                    }
                     EmptyStateView(
                         title: isToday ? "Nothing Today" : "Nothing on This Day",
                         message: isToday ? "Today's appointments, the to-dos due and what you capture show up here." : "The day's appointments and the to-dos due on it show up here.",
@@ -150,10 +181,23 @@ struct TodayPage: View {
                 }
             )
         }
-        return AnyView(List(selection: $selection) {
-            // iPad: the hint of the day as the list's first row.
-            if isToday, plan.shows(DailyHints.shared.current) != nil {
-                PadListBar { hintBar(isToday: isToday, day: shown) }
+        let sentence = TodaySentence.make(plan: plan, day: shown, now: now)
+        let showsHint = isToday && plan.shows(DailyHints.shared.current) != nil
+        let showsStrip = usesSystemBars && !typeSize.isAccessibilitySize
+        return AnyView(ScrollViewReader { proxy in List(selection: $selection) {
+            // On top: the week strip (iPad; a phone has it above the list), the sentence of the day, the hint of the day.
+            if showsStrip || sentence != nil || showsHint {
+                Section {
+                    if showsStrip { strip(shown).todayTopRow() }
+                    if let sentence {
+                        TodaySentenceView(sentence: sentence) { scroll(to: $0, with: proxy) }
+                            .padding(.horizontal, 20)
+                            .padding(.top, showsStrip || !usesSystemBars ? 0 : 6)
+                            .padding(.bottom, 6)
+                            .todayTopRow()
+                    }
+                    if showsHint { hintBar(isToday: isToday, day: shown).padding(.bottom, 4).todayTopRow() }
+                }
             }
             // After the update to the three places: what moved, once, on top of today.
             if showsWhatsNew {
@@ -223,7 +267,18 @@ struct TodayPage: View {
         .cardList()
         // A to-do ticked done leaves Today: the tick offers Undo.
         .environment(\.ticksLeaveList, true)
-        .refreshable { calendar.refresh() })
+        .refreshable { calendar.refresh() } })
+    }
+
+    /// A chip of the sentence: its part of the page scrolls to the top.
+    private func scroll(to target: TodaySentence.Target, with proxy: ScrollViewProxy) {
+        withAnimation(.snappy) {
+            switch target {
+            case .appointment(let key): proxy.scrollTo("appointment-" + key, anchor: .top)
+            case .timelineTodo(let id): proxy.scrollTo("todo-" + id.uuidString, anchor: .top)
+            case .note(let id): proxy.scrollTo(id, anchor: .top)
+            }
+        }
     }
 
     /// Today's card: its head with Hide, its to-dos (three, then "And 4 More"), and its buttons.

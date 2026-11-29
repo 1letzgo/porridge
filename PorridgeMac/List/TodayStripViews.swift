@@ -1,0 +1,350 @@
+import AppKit
+
+// MARK: - The day strip
+
+/// The week in Today's head (`DayStrip`), under the date line: seven days of the week of the day shown, today in a
+/// filled sky circle with its navy number, the day shown (when not today) in a sky ring, up to three dots under each
+/// (navy appointments, green to-dos due, red late ones today) and a green ring around today for what is done of it. A
+/// click shows the day; a sideways swipe on the trackpad over the strip pages a week (the day shown stays; ⌥← and ⌥→
+/// page the day shown by a week). Below 300 pt of list column five days, from the day before the one shown.
+final class DayStripView: NSView {
+    /// A day was clicked.
+    var onPick: ((Date) -> Void)?
+    /// The dots and rings of the days asked for (`DayStrip.marks`).
+    var marks: (([Date]) -> [DayStrip.Day])?
+
+    private var shown = Date.distantPast
+    private var now = Date()
+    /// Weeks paged away from the day shown by swiping; back to 0 when another day is shown.
+    private var weeks = 0
+    private var isNarrow = false
+    private var swipe: CGFloat = 0
+    private let row = NSStackView()
+
+    /// The strip's own width below which it has five days: a list column of 300 pt less the head's margins.
+    static let narrowWidth: CGFloat = DayStrip.fiveDayWidth - 32
+
+    init() {
+        super.init(frame: .zero)
+        row.orientation = .horizontal
+        row.distribution = .fillEqually
+        row.spacing = 0
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor),
+            row.topAnchor.constraint(equalTo: topAnchor),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor),
+        ])
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
+        setAccessibilityLabel(String(localized: "Week"))
+        setAccessibilityIdentifier("TodayDayStrip")
+        setAccessibilityCustomActions([
+            NSAccessibilityCustomAction(name: String(localized: "Previous Week")) { [weak self] in self?.page(by: -1); return true },
+            NSAccessibilityCustomAction(name: String(localized: "Next Week")) { [weak self] in self?.page(by: 1); return true },
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// Shows the week of `shown` (or the week swiped to, while the same day is shown).
+    func show(shown: Date, now: Date) {
+        if !Calendar.current.isDate(shown, inSameDayAs: self.shown) { weeks = 0 }
+        self.shown = shown
+        self.now = now
+        reload()
+    }
+
+    /// The strip of the day shown moved by `weeks` weeks.
+    func page(by weeks: Int) {
+        self.weeks += weeks
+        reload()
+    }
+
+    override func layout() {
+        super.layout()
+        let narrow = bounds.width > 0 && bounds.width < Self.narrowWidth
+        if narrow != isNarrow {
+            isNarrow = narrow
+            reload()
+        }
+    }
+
+    private func reload() {
+        let days = DayStrip.days(around: shown, weeks: weeks, narrow: isNarrow)
+        let marks = marks?(days) ?? days.map { DayStrip.Day(date: $0) }
+        while row.arrangedSubviews.count > marks.count { row.arrangedSubviews.last?.removeFromSuperview() }
+        while row.arrangedSubviews.count < marks.count {
+            let cell = DayStripCell()
+            cell.target = self
+            cell.action = #selector(dayClicked(_:))
+            row.addArrangedSubview(cell)
+        }
+        for (cell, day) in zip(row.arrangedSubviews.compactMap { $0 as? DayStripCell }, marks) {
+            cell.show(day, isToday: TodayDay.isToday(day.date, now: now), isShown: Calendar.current.isDate(day.date, inSameDayAs: shown), now: now)
+        }
+    }
+
+    @objc private func dayClicked(_ sender: DayStripCell) {
+        guard let day = sender.day else { return }
+        onPick?(day.date)
+    }
+
+    /// A sideways swipe of two fingers pages a week (left: the next one).
+    override func scrollWheel(with event: NSEvent) {
+        guard event.hasPreciseScrollingDeltas, abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY) || swipe != 0 else {
+            return super.scrollWheel(with: event)
+        }
+        if event.phase == .began { swipe = 0 }
+        swipe += event.scrollingDeltaX
+        if event.phase == .ended || event.phase == .cancelled {
+            if abs(swipe) > 40 { page(by: swipe < 0 ? 1 : -1) }
+            swipe = 0
+        }
+    }
+}
+
+/// One day of the strip: "MON", the number in its circle, the dots; a button VoiceOver reads as "Monday, 30 November,
+/// today, 3 appointments, 3 to-dos due, 2 of 5 done".
+final class DayStripCell: NSButton {
+    private(set) var day: DayStrip.Day?
+    private var isToday = false
+    private var isShown = false
+
+    init() {
+        super.init(frame: .zero)
+        isBordered = false
+        title = ""
+        setButtonType(.momentaryChange)
+        translatesAutoresizingMaskIntoConstraints = false
+        heightAnchor.constraint(equalToConstant: 60).isActive = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override var intrinsicContentSize: NSSize { NSSize(width: 36, height: 60) }
+
+    func show(_ day: DayStrip.Day, isToday: Bool, isShown: Bool, now: Date) {
+        self.day = day
+        self.isToday = isToday
+        self.isShown = isShown
+        setAccessibilityLabel(DayStrip.accessibilityLabel(day, now: now))
+        setAccessibilitySelected(isShown)
+        setAccessibilityIdentifier("TodayStripDay-" + Todos.dueKey(day.date))
+        toolTip = TodayDay.fullDate(day.date)
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let day else { return }
+        let center = bounds.midX
+        // The weekday.
+        let weekday = NSAttributedString(string: DayStrip.weekday(day.date), attributes: [
+            .font: NSFont.systemFont(ofSize: 10, weight: .bold),
+            .foregroundColor: isToday ? NSColor.brandSkyText : NSColor.secondaryLabelColor,
+            .kern: 0.2,
+        ])
+        let weekdaySize = weekday.size()
+        weekday.draw(at: NSPoint(x: center - weekdaySize.width / 2, y: 2))
+        // The circle: filled sky today, a sky ring around the day shown.
+        let circle = NSRect(x: center - 16, y: 19, width: 32, height: 32)
+        if isToday {
+            NSColor.brandSky.setFill()
+            NSBezierPath(ovalIn: circle).fill()
+        } else if isShown {
+            NSColor.brandSky.setStroke()
+            let ring = NSBezierPath(ovalIn: circle.insetBy(dx: 1, dy: 1))
+            ring.lineWidth = 2
+            ring.stroke()
+        } else if isHighlighted {
+            NSColor.quaternaryLabelColor.setFill()
+            NSBezierPath(ovalIn: circle).fill()
+        }
+        // Today's ring of what is done, from the top, clockwise.
+        if let progress = day.progress {
+            let radius: CGFloat = 19.5
+            let middle = NSPoint(x: circle.midX, y: circle.midY)
+            let track = NSBezierPath()
+            track.appendArc(withCenter: middle, radius: radius, startAngle: 0, endAngle: 360)
+            track.lineWidth = 2.5
+            NSColor.brandTask.withAlphaComponent(0.2).setStroke()
+            track.stroke()
+            if progress.fraction > 0 {
+                let arc = NSBezierPath()
+                // Flipped: -90° is the top, and growing angles go clockwise on screen.
+                arc.appendArc(withCenter: middle, radius: radius, startAngle: -90, endAngle: -90 + 360 * progress.fraction, clockwise: false)
+                arc.lineWidth = 2.5
+                arc.lineCapStyle = .round
+                NSColor.brandTask.setStroke()
+                arc.stroke()
+            }
+        }
+        let number = NSAttributedString(string: DayStrip.number(day.date), attributes: [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 15, weight: .bold),
+            .foregroundColor: isToday ? NSColor.brandSky.onFill : NSColor.labelColor,
+        ])
+        let numberSize = number.size()
+        number.draw(at: NSPoint(x: circle.midX - numberSize.width / 2, y: circle.midY - numberSize.height / 2))
+        // The dots.
+        var colors: [NSColor] = []
+        if day.hasAppointments { colors.append(NSColor.brandNavy.withAlphaComponent(0.7)) }
+        if day.hasDue { colors.append(.brandTask) }
+        if day.hasOverdue { colors.append(.systemRed) }
+        let total = CGFloat(colors.count) * 5 + CGFloat(max(colors.count - 1, 0)) * 3
+        var x = center - total / 2
+        for color in colors {
+            color.setFill()
+            NSBezierPath(ovalIn: NSRect(x: x, y: 55, width: 5, height: 5)).fill()
+            x += 8
+        }
+    }
+}
+
+// MARK: - The sentence of the day
+
+/// The sentence of the day (`TodaySentence`) under the strip: its numbers as chips; a click on a chip scrolls the list to
+/// its part. In a list column below 300 pt the chips are colored words without their wash. VoiceOver reads the sentence,
+/// the chips are its actions.
+final class TodaySentenceView: NSView {
+    var onChip: ((TodaySentence.Target) -> Void)?
+    private var sentence: TodaySentence?
+    private var placed: [(rect: NSRect, text: NSAttributedString, chip: (tone: TodaySentence.Tone, target: TodaySentence.Target?)?)] = []
+    private var height: CGFloat = 0
+    private var laidOutWidth: CGFloat = -1
+
+    private static let wordFont = NSFont.systemFont(ofSize: 14, weight: .medium)
+    private static let chipFont = NSFont.systemFont(ofSize: 11.5, weight: .semibold)
+
+    init() {
+        super.init(frame: .zero)
+        setContentHuggingPriority(.required, for: .vertical)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
+        setAccessibilityIdentifier("TodaySentence")
+        isHidden = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override var intrinsicContentSize: NSSize { NSSize(width: NSView.noIntrinsicMetric, height: height) }
+
+    func show(_ sentence: TodaySentence?) {
+        guard sentence != self.sentence else { return }
+        self.sentence = sentence
+        isHidden = sentence == nil
+        setAccessibilityLabel(sentence?.text)
+        setAccessibilityCustomActions(sentence?.chips.compactMap { chip in
+            guard let target = chip.target else { return nil }
+            return NSAccessibilityCustomAction(name: String(localized: "Show \(chip.text)")) { [weak self] in
+                self?.onChip?(target)
+                return true
+            }
+        } ?? [])
+        laidOutWidth = -1
+        needsLayout = true
+        relayout()
+    }
+
+    override func layout() {
+        super.layout()
+        relayout()
+    }
+
+    /// The words and chips in lines at the width there is.
+    private func relayout() {
+        let width = bounds.width
+        guard width > 0, width != laidOutWidth else { return }
+        laidOutWidth = width
+        let withChips = width >= DayStripView.narrowWidth
+        placed = []
+        let space = NSAttributedString(string: " ", attributes: [.font: Self.wordFont]).size().width
+        let lineHeight: CGFloat = 22
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var lineHasItems = false
+        for part in sentence?.parts ?? [] {
+            var tokens: [(text: NSAttributedString, chip: (tone: TodaySentence.Tone, target: TodaySentence.Target?)?, pad: CGFloat)] = []
+            switch part {
+            case .text(let text):
+                for word in text.split(separator: " ") {
+                    tokens.append((NSAttributedString(string: String(word), attributes: [.font: Self.wordFont, .foregroundColor: NSColor.labelColor]), nil, 0))
+                }
+            case .chip(let text, let tone, let target):
+                let font = withChips ? Self.chipFont : NSFont.systemFont(ofSize: 14, weight: .semibold)
+                tokens.append((NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: Self.text(tone)]), (tone, target), withChips ? 6 : 0))
+            }
+            for token in tokens {
+                let size = token.text.size()
+                let itemWidth = min(size.width + token.pad * 2, width)
+                let joins = token.chip == nil && (token.text.string.first.map { ".,:;".contains($0) } ?? false)
+                let gap = !lineHasItems || joins ? 0 : space
+                if lineHasItems, !joins, x + gap + itemWidth > width {
+                    x = 0
+                    y += lineHeight + 2
+                    lineHasItems = false
+                }
+                let start = x + (lineHasItems ? gap : 0)
+                let height = token.chip != nil && withChips ? 19 : size.height
+                placed.append((NSRect(x: start, y: y + (lineHeight - height) / 2, width: itemWidth, height: height), token.text, token.chip))
+                x = start + itemWidth
+                lineHasItems = true
+            }
+        }
+        let newHeight = placed.isEmpty ? 0 : y + lineHeight
+        if newHeight != height {
+            height = newHeight
+            invalidateIntrinsicContentSize()
+        }
+        window?.invalidateCursorRects(for: self)
+        needsDisplay = true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let withChips = bounds.width >= DayStripView.narrowWidth
+        for item in placed {
+            var textRect = item.rect
+            if let chip = item.chip, withChips {
+                Self.wash(chip.tone).setFill()
+                NSBezierPath(roundedRect: item.rect, xRadius: 6, yRadius: 6).fill()
+                textRect = item.rect.insetBy(dx: 6, dy: 0)
+            }
+            let size = item.text.size()
+            item.text.draw(with: NSRect(x: textRect.minX, y: textRect.midY - size.height / 2, width: textRect.width, height: size.height),
+                           options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine])
+        }
+    }
+
+    override func resetCursorRects() {
+        for item in placed where item.chip?.target != nil { addCursorRect(item.rect, cursor: .pointingHand) }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        guard let item = placed.first(where: { $0.chip != nil && $0.rect.insetBy(dx: -2, dy: -2).contains(point) }),
+              let target = item.chip?.target else { return super.mouseDown(with: event) }
+        onChip?(target)
+    }
+
+    static func text(_ tone: TodaySentence.Tone) -> NSColor {
+        switch tone {
+        case .appointment: .brandNavy
+        case .todo: .brandTaskText
+        case .late: .brandDangerText
+        }
+    }
+
+    static func wash(_ tone: TodaySentence.Tone) -> NSColor {
+        switch tone {
+        case .appointment: NSColor.brandNavy.withAlphaComponent(0.12)
+        case .todo: NSColor.brandTask.withAlphaComponent(0.15)
+        case .late: NSColor.systemRed.withAlphaComponent(0.12)
+        }
+    }
+}

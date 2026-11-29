@@ -47,7 +47,8 @@ final class TodayCardHeadCellView: NSTableCellView {
 
 /// The buttons of today's card: the main one as a sky wash ("Move to Today", "Move to Tomorrow"; ⌥⌘↩ while Today
 /// shows), and the menu of other days ("Pick a Day": Tomorrow, This Weekend, Next Week, Pick Date…; "Other Day" in
-/// the evening).
+/// the evening). Where both do not fit side by side (a list column below about 300 pt), the menu is a calendar symbol
+/// with its name for VoiceOver and as its tooltip, so it is never cut off.
 final class TodayCardActionsCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("today-card-actions")
     private let main = PillButton(title: "", symbol: "arrow.right", tint: .brandSky, target: nil, action: nil)
@@ -55,6 +56,9 @@ final class TodayCardActionsCellView: NSTableCellView {
     var onMain: (() -> Void)?
     /// The menu of other days, shown under the button.
     var otherMenu: (() -> NSMenu)?
+    private var otherTitle = ""
+    /// The menu shows as a symbol only.
+    private var isCompact = false
 
     init() {
         super.init(frame: .zero)
@@ -81,10 +85,48 @@ final class TodayCardActionsCellView: NSTableCellView {
     func show(_ card: TodayPlan.Card) {
         main.title = card.mainTitle
         main.toolTip = card.mainTitle + " (⌥⌘↩)"
-        other.title = card.otherTitle + " ▾"
+        otherTitle = card.otherTitle
         other.labelColor = .brandNavy
+        other.setAccessibilityLabel(card.otherTitle)
+        other.toolTip = card.otherTitle
+        applyCompact(fits() == false)
         main.invalidateIntrinsicContentSize()
+    }
+
+    /// Whether both buttons fit side by side with the menu in words.
+    private func fits() -> Bool {
+        guard bounds.width > 0 else { return !isCompact }
+        // The room up to the list's visible edge: the cell can be wider than the column shows (the inset table style).
+        var room = bounds.width
+        if let clip = enclosingScrollView?.contentView {
+            room = min(room, clip.bounds.maxX - convert(bounds, to: clip).minX - 10)
+        }
+        let words = NSAttributedString(string: otherTitle + " ▾", attributes: [.font: other.font ?? .systemFont(ofSize: 12)]).size().width + 20
+        return 10 + main.intrinsicContentSize.width + 8 + words + 10 <= room
+    }
+
+    private func applyCompact(_ compact: Bool) {
+        isCompact = compact
+        if compact {
+            other.title = ""
+            other.image = .symbol("calendar", size: 12, weight: .semibold, label: otherTitle)
+            other.imagePosition = .imageOnly
+        } else {
+            other.title = otherTitle + " ▾"
+            other.image = nil
+            other.imagePosition = .noImage
+        }
         other.invalidateIntrinsicContentSize()
+        other.needsDisplay = true
+    }
+
+    override func layout() {
+        super.layout()
+        let compact = !fits()
+        if compact != isCompact {
+            applyCompact(compact)
+            needsLayout = true
+        }
     }
 
     @objc private func mainClicked() { onMain?() }

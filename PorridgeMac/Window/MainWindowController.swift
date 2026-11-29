@@ -526,6 +526,20 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     // MARK: Pages
 
     @objc func showToday(_ sender: Any?) { state.page = .today }
+
+    /// View › Previous Week / Next Week (⌥← ⌥→): Today a week back or on. While text is being edited the keys keep
+    /// their meaning there (a word left or right), since the menu sees them first.
+    @objc func previousWeek(_ sender: Any?) { stepWeek(-1, sender: sender, words: #selector(NSResponder.moveWordLeft(_:))) }
+    @objc func nextWeek(_ sender: Any?) { stepWeek(1, sender: sender, words: #selector(NSResponder.moveWordRight(_:))) }
+
+    private func stepWeek(_ weeks: Int, sender: Any?, words: Selector) {
+        if NSApp.currentEvent?.type == .keyDown, let text = window?.firstResponder as? NSTextView {
+            text.doCommand(by: words)
+            return
+        }
+        guard state.page == .today else { return }
+        state.stepToday(by: weeks * 7)
+    }
     @objc func showInbox(_ sender: Any?) { state.page = .inbox }
     @objc func showBowls(_ sender: Any?) { state.page = .bowls }
     @objc func showChat(_ sender: Any?) { state.page = .chat }
@@ -764,6 +778,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return state.page.allowsCreating
         case #selector(emptyTrash(_:)):
             return library.notes.contains(where: \.isDeleted)
+        case #selector(previousWeek(_:)), #selector(nextWeek(_:)):
+            // Enabled while text is edited too, so ⌥← and ⌥→ reach the text (`stepWeek`).
+            return state.page == .today || window?.firstResponder is NSTextView
         case #selector(togglePin(_:)):
             let saved = notes.filter { $0.modelContext != nil && !$0.isDeleted }
             item.title = !saved.isEmpty && saved.allSatisfy(\.isPinned) ? "Unpin" : "Pin"

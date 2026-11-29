@@ -140,6 +140,14 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         header.onTriage = { [weak self] in self?.toggleTriage() }
         header.onStepDay = { [weak self] days in self?.state.stepToday(by: days) }
         header.onToday = { [weak self] in self?.state.todayDay = nil }
+        header.onPickDay = { [weak self] day in self?.state.todayDay = TodayDay.isToday(day) ? nil : day }
+        header.stripMarks = { [weak self] days in
+            guard let self else { return [] }
+            let calendar = TodayCalendar.shared
+            let appointments = calendar.status == .granted ? calendar.windowAppointments() : []
+            return DayStrip.marks(for: days, notes: self.library.notes, appointments: appointments, now: TodayClock.now)
+        }
+        header.onSentenceChip = { [weak self] target in self?.scroll(to: target) }
         header.onTodoSearch = { [weak self] text in self?.state.todoSearchText = text }
         header.onLogbook = { [weak self] on in
             guard let self else { return }
@@ -263,7 +271,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             self.syncSelection()
         }
         header.show(page: state.page, library: library, state: state, kindCounts: built.kindCounts, appointmentCount: built.appointmentCount,
-                    hidesOverdueHint: built.hidesOverdueHint)
+                    hidesOverdueHint: built.hidesOverdueHint, sentence: built.sentence)
         bundleBanner.host = self
         bundleBanner.refresh(isInbox: state.page == .inbox && state.searchText.isEmpty)
         let isEmpty = built.sections.isEmpty
@@ -545,13 +553,17 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         return true
     }
 
-    /// ← and → page Today a day back and on, T goes back to today, ⌥⌘↩ is the main button of today's card (while the
-    /// list has the keyboard).
+    /// ← and → page Today a day back and on, ⌥← and ⌥→ a week, T goes back to today, ⌥⌘↩ is the main button of today's
+    /// card (while the list has the keyboard).
     private func handleTodayKey(_ event: NSEvent) -> Bool {
         guard state.page == .today else { return false }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
         if flags == [.option, .command], event.keyCode == 36 || event.keyCode == 76 {
             moveTodayCard()
+            return true
+        }
+        if flags == .option, event.keyCode == 123 || event.keyCode == 124 {
+            state.stepToday(by: event.keyCode == 123 ? -7 : 7)
             return true
         }
         guard flags.isEmpty else { return false }
@@ -563,6 +575,19 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             state.todayDay = nil
         }
         return true
+    }
+
+    /// A chip of the sentence of the day: its row (an appointment, a to-do) scrolls into sight.
+    private func scroll(to target: TodaySentence.Target) {
+        let item: ListItem = switch target {
+        case .appointment(let key): .appointment(key)
+        case .timelineTodo(let id), .note(let id): .note(id)
+        }
+        guard let row = dataSource.row(forItemIdentifier: item), row >= 0 else { return }
+        // To the top of the list where it can (the section's head above it stays in sight).
+        let rect = table.rect(ofRow: max(row - 1, 0))
+        table.scroll(NSPoint(x: 0, y: rect.minY))
+        table.scrollRowToVisible(row)
     }
 
     private var triageNote: Note? {

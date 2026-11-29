@@ -9,7 +9,7 @@ import SwiftData
 /// `shot-ask <path.png>`, `shot-settings <path.png>`, `bucket <name>`, `select <row>`, `menu <Top>/<Item>[/<Sub>]`,
 /// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline,
 /// card, done and captured), `today-card move|pick <yyyy-MM-dd>|hide|unhide`,
-/// `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
+/// `strip <yyyy-MM-dd>` (a day of the week strip), `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
 /// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
@@ -338,7 +338,20 @@ enum DebugDriver {
             if let card = plan.card { rows.insert("card \(card.title): " + card.notes.map(\.displayTitle).joined(separator: ", "), at: 0) }
             if plan.doneCount > 0 { rows.append("\(plan.doneCount) done") }
             if plan.capturedTotal > 0 { rows.append("captured \(plan.capturedTotal): " + plan.captured.map(\.displayTitle).joined(separator: ", ")) }
+            if let sentence = TodaySentence.make(plan: plan, day: state.todayShownDay, now: TodayClock.now) { rows.insert("sentence: " + sentence.text, at: 0) }
+            // The week strip: each day with its dots (a appointments, d due, o overdue) and today's ring.
+            let calendar = TodayCalendar.shared
+            let days = DayStrip.marks(for: DayStrip.week(containing: state.todayShownDay), notes: library.notes,
+                                      appointments: calendar.status == .granted ? calendar.windowAppointments() : [], now: TodayClock.now)
+            rows.insert("strip: " + days.map { day in
+                Todos.dueKey(day.date) + (day.hasAppointments ? " a\(day.appointments)" : "") + (day.hasDue ? " d\(day.due)" : "")
+                    + (day.hasOverdue ? " o\(day.overdue)" : "") + (day.progress.map { " \($0.done)/\($0.total)" } ?? "")
+            }.joined(separator: ", "), at: 0)
             log("today-dump: " + (rows.isEmpty ? "empty" : rows.joined(separator: " | ")))
+        case "strip":
+            // `strip <yyyy-MM-dd>`: a click on that day of Today's week strip (shows it).
+            if let day = Todos.dueDate(argument) { state.todayDay = TodayDay.isToday(day) ? nil : day }
+            log("strip \(Todos.dueKey(state.todayShownDay))")
         case "today-card":
             // `today-card move|pick <yyyy-MM-dd>|hide|unhide`: the buttons of Today's card (`unhide` brings both cards
             // back today).

@@ -112,4 +112,25 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Done Today"].exists, "the To-dos page still has Done Today")
         XCTAssertEqual(done.count, 0, "the ticked to-do is on the To-dos page")
     }
+
+    /// The week strip under Today's bar (stage 3): a tap on a day shows it (the day is selected in the strip), a tap on
+    /// today goes back. Monday, 30 November 2026 by Today's clock; Thursday is in the same week in every locale.
+    func testTappingADayInTheStripShowsIt() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-todayNow", "2026-11-30T09:00"]
+        app.launch()
+        app.openTab("Today")
+        let today = app.buttons["TodayStripDay-2026-11-30"]
+        let thursday = app.buttons["TodayStripDay-2026-12-03"]
+        XCTAssertTrue(thursday.waitForExistence(timeout: 10), "no week strip on Today")
+        XCTAssertTrue(today.isSelected, "today is not the day shown")
+        thursday.tap()
+        XCTAssertTrue(app.buttons["TodayNextDay"].waitForExistence(timeout: 5))
+        XCTAssertTrue(thursday.isSelected, "the tapped day is not shown")
+        XCTAssertFalse(today.isSelected)
+        screenshot("today-strip-thursday", app)
+        today.tap()
+        XCTAssertTrue(today.isSelected, "today did not come back")
+    }
 }

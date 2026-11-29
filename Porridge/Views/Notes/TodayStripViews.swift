@@ -1,0 +1,249 @@
+import SwiftUI
+
+// MARK: - The day strip
+
+/// The week under Today's bar (`DayStrip`): seven days of the week of the day shown, today in a filled sky circle with
+/// its navy number, the day shown (when not today) in a sky ring, up to three dots under each (navy appointments, green
+/// to-dos due, red late ones today), and a green ring around today for what is done of it. A tap shows the day; a swipe
+/// across the strip pages a week (the day shown stays). Below 300 pt of width five days, from the day before the one
+/// shown. Left out with the largest text sizes (‹ › in the bar stay).
+struct DayStripView: View {
+    let notes: [Note]
+    /// The day Today shows.
+    let shown: Date
+    let now: Date
+    var onPick: (Date) -> Void
+
+    /// Weeks paged away from the day shown by swiping; back to 0 when another day is shown.
+    @State private var weeks = 0
+    @State private var width: CGFloat = 375
+
+    var body: some View {
+        let calendar = TodayCalendar.shared
+        let narrow = width < DayStrip.fiveDayWidth
+        let days = DayStrip.days(around: shown, weeks: weeks, narrow: narrow)
+        let appointments = calendar.status == .granted ? calendar.windowAppointments() : []
+        let marks = DayStrip.marks(for: days, notes: notes, appointments: appointments, now: now)
+        HStack(spacing: 0) {
+            ForEach(marks) { day in
+                DayStripCell(day: day, isToday: TodayDay.isToday(day.date, now: now),
+                             isShown: Calendar.current.isDate(day.date, inSameDayAs: shown), now: now) {
+                    onPick(day.date)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 2)
+        .padding(.bottom, 8)
+        .contentShape(Rectangle())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24).onEnded { drag in
+                guard abs(drag.translation.width) > 50, abs(drag.translation.width) > abs(drag.translation.height) else { return }
+                withAnimation(.snappy) { weeks += drag.translation.width < 0 ? 1 : -1 }
+            }
+        )
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: shown) { weeks = 0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Week")
+        .accessibilityAction(named: Text("Previous Week")) { withAnimation(.snappy) { weeks -= 1 } }
+        .accessibilityAction(named: Text("Next Week")) { withAnimation(.snappy) { weeks += 1 } }
+        .accessibilityIdentifier("TodayDayStrip")
+    }
+}
+
+/// One day of the strip: "MON", the number in its circle, the dots.
+private struct DayStripCell: View {
+    let day: DayStrip.Day
+    let isToday: Bool
+    let isShown: Bool
+    let now: Date
+    var onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            VStack(spacing: 3) {
+                Text(DayStrip.weekday(day.date))
+                    .font(.system(size: 11, weight: .bold))
+                    .tracking(0.2)
+                    .foregroundStyle(isToday ? Color.brandSkyText : Color.secondary)
+                ZStack {
+                    if isToday {
+                        Circle().fill(Color.brandSky)
+                    } else if isShown {
+                        Circle().strokeBorder(Color.brandSky, lineWidth: 2)
+                    }
+                    if let progress = day.progress {
+                        // Today's ring: what is done of it, in green, around the circle.
+                        Circle()
+                            .stroke(Color.brandTask.opacity(0.2), lineWidth: 2.5)
+                            .padding(-4)
+                        Circle()
+                            .trim(from: 0, to: progress.fraction)
+                            .stroke(Color.brandTask, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                            .padding(-4)
+                    }
+                    Text(DayStrip.number(day.date))
+                        .font(.system(size: 17, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(isToday ? Color.brandSky.onFill : Color.primary)
+                }
+                .frame(width: 36, height: 36)
+                .padding(4)
+                HStack(spacing: 3) {
+                    if day.hasAppointments { Circle().fill(Color.brandNavy.opacity(0.7)).frame(width: 5, height: 5) }
+                    if day.hasDue { Circle().fill(Color.brandTask).frame(width: 5, height: 5) }
+                    if day.hasOverdue { Circle().fill(Color.red).frame(width: 5, height: 5) }
+                }
+                .frame(height: 5)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(DayStrip.accessibilityLabel(day, now: now))
+        .accessibilityAddTraits(isShown ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("TodayStripDay-" + Todos.dueKey(day.date))
+    }
+}
+
+// MARK: - The sentence of the day
+
+/// The sentence of the day (`TodaySentence`) with its chips; a tap on a chip scrolls to its part of the page.
+/// VoiceOver reads it as one sentence, the chips as its actions.
+struct TodaySentenceView: View {
+    let sentence: TodaySentence
+    var onChip: (TodaySentence.Target) -> Void
+
+    var body: some View {
+        SentenceFlow(spacing: 4, lineSpacing: 5) {
+            ForEach(Array(tokens.enumerated()), id: \.offset) { _, token in
+                switch token {
+                case .word(let word):
+                    Text(word)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .layoutValue(key: JoinsPrevious.self, value: word.first.map { ".,:;".contains($0) } ?? false)
+                case .chip(let text, let tone, let target):
+                    Button { if let target { onChip(target) } } label: {
+                        Text(text)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .foregroundStyle(Self.text(tone))
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .frame(minHeight: 24)
+                            .background(Self.wash(tone), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(sentence.text)
+        .accessibilityActions {
+            ForEach(Array(sentence.chips.enumerated()), id: \.offset) { _, chip in
+                if let target = chip.target {
+                    Button("Show \(chip.text)") { onChip(target) }
+                }
+            }
+        }
+        .accessibilityIdentifier("TodaySentence")
+    }
+
+    private enum Token {
+        case word(String)
+        case chip(String, TodaySentence.Tone, TodaySentence.Target?)
+    }
+
+    /// The words between the chips one by one, so the line can wrap between them.
+    private var tokens: [Token] {
+        sentence.parts.flatMap { part -> [Token] in
+            switch part {
+            case .text(let text): text.split(separator: " ").map { .word(String($0)) }
+            case .chip(let text, let tone, let target): [.chip(text, tone, target)]
+            }
+        }
+    }
+
+    static func text(_ tone: TodaySentence.Tone) -> Color {
+        switch tone {
+        case .appointment: .brandNavy
+        case .todo: .brandTaskText
+        case .late: .brandDangerText
+        }
+    }
+
+    static func wash(_ tone: TodaySentence.Tone) -> Color {
+        switch tone {
+        case .appointment: Color.brandNavy.opacity(0.12)
+        case .todo: Color.brandTask.opacity(0.15)
+        case .late: Color.red.opacity(0.12)
+        }
+    }
+}
+
+/// A token that follows the one before without a gap (".", ",").
+private struct JoinsPrevious: LayoutValueKey {
+    static let defaultValue = false
+}
+
+/// Words and chips side by side, wrapping into lines, each line's items centered on it.
+private struct SentenceFlow: Layout {
+    var spacing: CGFloat
+    var lineSpacing: CGFloat
+
+    private func lines(_ width: CGFloat, _ subviews: Subviews) -> [(items: [(index: Int, x: CGFloat, size: CGSize)], height: CGFloat)] {
+        var lines: [(items: [(index: Int, x: CGFloat, size: CGSize)], height: CGFloat)] = [([], 0)]
+        var x: CGFloat = 0
+        for (index, subview) in subviews.enumerated() {
+            let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            let joins = subview[JoinsPrevious.self]
+            let gap = lines[lines.count - 1].items.isEmpty || joins ? 0 : spacing
+            if !lines[lines.count - 1].items.isEmpty, !joins, x + gap + size.width > width {
+                lines.append(([], 0))
+                x = 0
+            }
+            let start = x + (lines[lines.count - 1].items.isEmpty ? 0 : gap)
+            lines[lines.count - 1].items.append((index, start, size))
+            lines[lines.count - 1].height = max(lines[lines.count - 1].height, size.height)
+            x = start + size.width
+        }
+        return lines
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 320
+        let lines = lines(width, subviews)
+        let height = lines.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(lines.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for line in lines(bounds.width, subviews) {
+            for item in line.items {
+                subviews[item.index].place(
+                    at: CGPoint(x: bounds.minX + item.x, y: y + (line.height - item.size.height) / 2),
+                    proposal: ProposedViewSize(item.size)
+                )
+            }
+            y += line.height + lineSpacing
+        }
+    }
+}
+
+extension View {
+    /// A row on top of Today's list (the strip, the sentence, the hint): across the whole width, on the page's ground.
+    func todayTopRow() -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .selectionDisabled()
+    }
+}

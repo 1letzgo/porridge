@@ -84,6 +84,8 @@ enum NoteListContent {
         var card: TodayPlan.Card?
         /// The hint about late to-dos gives way while "From Yesterday" shows them.
         var hidesOverdueHint = false
+        /// Today's sentence of the day (`TodaySentence`).
+        var sentence: TodaySentence?
     }
 
     /// What Today shows opened: the folded appointments, the whole card, all of Captured Today.
@@ -265,6 +267,7 @@ enum NoteListContent {
         )
         built.card = plan.card
         built.hidesOverdueHint = plan.card?.kind == .leftover
+        built.sentence = TodaySentence.make(plan: plan, day: day, now: TodayClock.now)
         if calendar.status == .denied {
             sections.append((ListSection(id: "today-calendar", title: "", tint: .navy,
                                          footnote: String(localized: "Allow Porridge in System Settings under Privacy & Security, Calendars, to see your appointments here.")), []))

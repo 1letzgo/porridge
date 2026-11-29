@@ -18,6 +18,21 @@ final class ListHeaderView: NSView {
     var onTodoSearch: ((String) -> Void)?
     /// The To-dos page: its Logbook shown (true) or back to the open to-dos (false).
     var onLogbook: ((Bool) -> Void)?
+    /// Today: a day of the week strip clicked.
+    var onPickDay: ((Date) -> Void)? {
+        get { strip.onPick }
+        set { strip.onPick = newValue }
+    }
+    /// Today: the dots and rings of the strip's days (`DayStrip.marks`).
+    var stripMarks: (([Date]) -> [DayStrip.Day])? {
+        get { strip.marks }
+        set { strip.marks = newValue }
+    }
+    /// Today: a chip of the sentence of the day clicked.
+    var onSentenceChip: ((TodaySentence.Target) -> Void)? {
+        get { sentence.onChip }
+        set { sentence.onChip = newValue }
+    }
 
     private let icon = NSImageView()
     private let iconBox = NSView()
@@ -39,6 +54,9 @@ final class ListHeaderView: NSView {
     private let secondTrailing = NSStackView()
     private var iconTint: NSColor = .brandSky
     private let hintRow = DailyHintRow()
+    /// Today's week (`DayStripView`) and the sentence of the day (`TodaySentenceView`), under the date.
+    private let strip = DayStripView()
+    private let sentence = TodaySentenceView()
     /// The one-time "What's New" card (`WhatsNew`), in Today's head on today.
     private let whatsNew = WhatsNewPanel()
     /// The keys of the Inbox's triage, while it is on.
@@ -101,8 +119,11 @@ final class ListHeaderView: NSView {
         todoSearch.action = #selector(todoSearchChanged(_:))
         todoSearch.setAccessibilityIdentifier("TodosSearchField")
         todoSearch.isHidden = true
-        let stack = NSStackView.vertical([titleRow, secondRow, whatsNew, hintRow, triageKeys, todoSearch, filters, tags], spacing: 10)
+        strip.isHidden = true
+        let stack = NSStackView.vertical([titleRow, secondRow, strip, sentence, whatsNew, hintRow, triageKeys, todoSearch, filters, tags], spacing: 10)
         stack.setCustomSpacing(2, after: titleRow)
+        stack.setCustomSpacing(6, after: secondRow)
+        stack.setCustomSpacing(4, after: strip)
         hintRow.onOpen = { [weak self] hint in self?.onHint?(hint) }
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -113,6 +134,8 @@ final class ListHeaderView: NSView {
             titleRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             secondRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             hintRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            strip.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            sentence.widthAnchor.constraint(equalTo: stack.widthAnchor),
             whatsNew.widthAnchor.constraint(equalTo: stack.widthAnchor),
             todoSearch.widthAnchor.constraint(equalTo: stack.widthAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
@@ -139,8 +162,9 @@ final class ListHeaderView: NSView {
     @MainActor
     /// `appointmentCount`: a bowl's appointments, rows of All and counted in it.
     /// `hidesOverdueHint`: the hint about late to-dos gives way while Today's card "From Yesterday" shows them.
+    /// `sentence`: Today's sentence of the day (`TodaySentence`), nil for none.
     func show(page: SidebarPage, library: Library, state: WindowState, kindCounts: [KindFilter: Int], appointmentCount: Int = 0,
-              hidesOverdueHint: Bool = false) {
+              hidesOverdueHint: Bool = false, sentence: TodaySentence? = nil) {
         let (name, symbol, tint): (String, String, NSColor) = switch page {
         case .today: (TodayDay.title(state.todayShownDay), "calendar", .brandNavy)
         case .inbox: ("Inbox", "tray.fill", .brandSky)
@@ -184,6 +208,10 @@ final class ListHeaderView: NSView {
         }
         dateLine.stringValue = page == .today ? TodayDay.fullDate(state.todayShownDay) : ""
         dateLine.isHidden = page != .today
+        // Today: the week of the day shown, and the sentence of the day under it (E9: the hint stays below it).
+        strip.isHidden = page != .today
+        if page == .today { strip.show(shown: state.todayShownDay, now: TodayClock.now) }
+        self.sentence.show(page == .today ? sentence : nil)
         // The Bowls place: the one order of the bowls (Settings › General › Sort Bowls By, also the iPhone's).
         if page == .bowls {
             let sort = NSPopUpButton(frame: .zero, pullsDown: false)

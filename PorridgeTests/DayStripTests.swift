@@ -1,0 +1,139 @@
+import XCTest
+@testable import Porridge
+
+/// Today's week strip (`DayStrip`): the week by the calendar's first weekday, paging and the narrow five days, the dots
+/// of each day, late to-dos and the ring of what is done only on today.
+@MainActor
+final class DayStripTests: XCTestCase {
+    private func berlin(firstWeekday: Int = 2) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        calendar.firstWeekday = firstWeekday
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+        berlin().date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    private func keys(_ days: [Date], _ calendar: Calendar) -> [String] {
+        days.map { Todos.dueKey($0, calendar: calendar) }
+    }
+
+    private func todo(_ title: String, due: String?, done: Date? = nil) -> Note {
+        let note = Note()
+        note.title = title
+        note.titleIsCustom = true
+        note.todoState = done == nil ? .open : .done
+        note.todoDoneAt = done
+        note.todoDueDay = due
+        note.createdAt = Date(timeIntervalSince1970: 1_700_000_000)
+        return note
+    }
+
+    private func appointment(_ title: String, _ start: Date, minutes: Int = 30, allDay: Bool = false) -> CalendarAppointment {
+        CalendarAppointment(id: title, title: title, start: start, end: start.addingTimeInterval(TimeInterval(minutes * 60)),
+                            isAllDay: allDay, calendarName: "Test")
+    }
+
+    // MARK: Days
+
+    func testTheWeekStartsOnTheCalendarsFirstWeekday() {
+        let monday = berlin(firstWeekday: 2)
+        XCTAssertEqual(keys(DayStrip.week(containing: date(2026, 12, 2, 15), calendar: monday), monday),
+                       ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"])
+        let sunday = berlin(firstWeekday: 1)
+        XCTAssertEqual(keys(DayStrip.week(containing: date(2026, 12, 2, 15), calendar: sunday), sunday),
+                       ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"])
+        // The first day of the week belongs to its own week.
+        XCTAssertEqual(keys(DayStrip.week(containing: date(2026, 11, 30), calendar: monday), monday).first, "2026-11-30")
+        XCTAssertEqual(keys(DayStrip.week(containing: date(2026, 12, 6, 23, 59), calendar: monday), monday).last, "2026-12-06")
+    }
+
+    func testTheWeekCrossesTheYearAndTheClockChange() {
+        let calendar = berlin()
+        XCTAssertEqual(keys(DayStrip.week(containing: date(2026, 12, 31), calendar: calendar), calendar),
+                       ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"])
+        // 25 October 2026 has 25 hours: still seven days, each at its midnight.
+        let october = DayStrip.week(containing: date(2026, 10, 22), calendar: calendar)
+        XCTAssertEqual(keys(october, calendar), ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-10-24", "2026-10-25"])
+        XCTAssertTrue(october.allSatisfy { calendar.component(.hour, from: $0) == 0 })
+    }
+
+    func testPagingAWeekAndTheNarrowFiveDays() {
+        let calendar = berlin()
+        let wednesday = date(2026, 12, 2)
+        XCTAssertEqual(keys(DayStrip.days(around: wednesday, weeks: 1, calendar: calendar), calendar).first, "2026-12-07")
+        XCTAssertEqual(keys(DayStrip.days(around: wednesday, weeks: -1, calendar: calendar), calendar).first, "2026-11-23")
+        XCTAssertEqual(keys(DayStrip.days(around: wednesday, narrow: true, calendar: calendar), calendar),
+                       ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05"])
+        XCTAssertEqual(keys(DayStrip.days(around: wednesday, weeks: 1, narrow: true, calendar: calendar), calendar).first, "2026-12-08")
+    }
+
+    // MARK: Dots and ring
+
+    func testDotsOfEachDayAndLateOnesOnlyToday() {
+        let calendar = berlin()
+        let now = date(2026, 11, 30, 9)
+        let notes = [
+            todo("Today", due: "2026-11-30"),
+            todo("Late", due: "2026-11-28"),
+            todo("Thursday", due: "2026-12-03"),
+            todo("Thursday too", due: "2026-12-03"),
+            todo("Done Thursday", due: "2026-12-03", done: date(2026, 11, 29, 10)),
+            todo("No day", due: nil),
+        ]
+        let deleted = todo("Gone", due: "2026-12-01")
+        deleted.deletedAt = now
+        let appointments = [
+            appointment("Sync", date(2026, 11, 30, 10)),
+            appointment("Trip", date(2026, 12, 4), minutes: 2 * 24 * 60, allDay: true),
+        ]
+        let days = DayStrip.marks(for: DayStrip.week(containing: now, calendar: calendar), notes: notes + [deleted],
+                                  appointments: appointments, now: now, calendar: calendar)
+        XCTAssertEqual(days.map(\.due), [1, 0, 0, 2, 0, 0, 0])
+        XCTAssertEqual(days.map(\.appointments), [1, 0, 0, 0, 1, 1, 0], "an all-day appointment of two days on both")
+        XCTAssertEqual(days.map(\.overdue), [1, 0, 0, 0, 0, 0, 0], "late ones only on today")
+        XCTAssertNil(days[3].progress, "no ring but today's")
+        // Seen from Thursday, Monday's late one is no longer marked.
+        let later = DayStrip.marks(for: DayStrip.week(containing: now, calendar: calendar), notes: notes, appointments: [],
+                                   now: date(2026, 12, 3, 9), calendar: calendar)
+        XCTAssertEqual(later.map(\.overdue), [0, 0, 0, 2, 0, 0, 0], "on Thursday the ones of Monday and before are late")
+        XCTAssertEqual(later.map(\.appointments), [0, 0, 0, 0, 0, 0, 0], "without the calendars no navy dots")
+    }
+
+    func testTodaysRingCountsWhatIsDoneWithRounds() {
+        let calendar = berlin()
+        let now = date(2026, 11, 30, 18)
+        let done = todo("Done", due: "2026-11-30", done: date(2026, 11, 30, 9))
+        let doneYesterday = todo("Old", due: "2026-11-29", done: date(2026, 11, 29, 9))
+        let repeating = todo("Water plants", due: "2026-12-01")
+        repeating.logDoneRound(date(2026, 11, 30, 7))
+        let notes = [done, doneYesterday, repeating, todo("Open", due: "2026-11-30"), todo("Late", due: "2026-11-27"),
+                     todo("Tomorrow", due: "2026-12-01")]
+        let today = DayStrip.marks(for: [calendar.startOfDay(for: now)], notes: notes, appointments: [], now: now, calendar: calendar)[0]
+        XCTAssertEqual(today.progress, DayStrip.Progress(done: 2, total: 4), "done today: one to-do and one round; open by today: two")
+        XCTAssertEqual(today.progress?.fraction ?? 0, 0.5, accuracy: 0.001)
+        let empty = DayStrip.marks(for: [calendar.startOfDay(for: now)], notes: [todo("Tomorrow", due: "2026-12-01")],
+                                   appointments: [], now: now, calendar: calendar)[0]
+        XCTAssertNil(empty.progress, "no ring without a to-do of today")
+        let allDone = DayStrip.marks(for: [calendar.startOfDay(for: now)], notes: [done], appointments: [], now: now, calendar: calendar)[0]
+        XCTAssertEqual(allDone.progress?.fraction, 1)
+    }
+
+    func testVoiceOverReadsTheDay() {
+        let calendar = berlin()
+        let now = date(2026, 11, 30, 9)
+        var day = DayStrip.Day(date: date(2026, 11, 30))
+        day.appointments = 3
+        day.due = 1
+        day.progress = DayStrip.Progress(done: 2, total: 5)
+        XCTAssertEqual(DayStrip.accessibilityLabel(day, now: now, calendar: calendar, locale: Locale(identifier: "en_US")),
+                       "Monday, November 30, today, 3 appointments, 1 to-do due, 2 of 5 done")
+        let thursday = DayStrip.Day(date: date(2026, 12, 3))
+        XCTAssertEqual(DayStrip.accessibilityLabel(thursday, now: now, calendar: calendar, locale: Locale(identifier: "en_US")),
+                       "Thursday, December 3")
+        XCTAssertEqual(DayStrip.weekday(date(2026, 12, 3), calendar: calendar, locale: Locale(identifier: "en_US")), "THU")
+        XCTAssertEqual(DayStrip.number(date(2026, 12, 3), calendar: calendar), "3")
+    }
+}
