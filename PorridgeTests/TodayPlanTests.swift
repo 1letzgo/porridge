@@ -29,6 +29,8 @@ final class TodayPlanTests: XCTestCase {
         note.titleIsCustom = true
         note.todoState = .open
         note.todoDueDay = due
+        // Made long before the days of these tests: no one's "Captured Today".
+        note.createdAt = Date(timeIntervalSince1970: 1_700_000_000)
         if let remind { note.setMark(.remind, remind) }
         return note
     }

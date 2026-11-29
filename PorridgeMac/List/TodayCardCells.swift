@@ -1,0 +1,96 @@
+import AppKit
+
+/// The head of today's card ("From Yesterday 2", "Still Open Today 2"): its symbol in navy, the title and count, and
+/// "Hide" at the end (until tomorrow, on this Mac). Its context menu has the card's actions too
+/// (`NoteListViewController`).
+final class TodayCardHeadCellView: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("today-card-head")
+    private let icon = NSImageView()
+    private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold))
+    private let count = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .secondaryLabelColor)
+    private lazy var hide = ActionButton(title: String(localized: "Hide")) { [weak self] in self?.onHide?() }
+    var onHide: (() -> Void)?
+
+    init() {
+        super.init(frame: .zero)
+        identifier = Self.identifier
+        icon.contentTintColor = .brandNavy
+        hide.isBordered = false
+        hide.contentTintColor = .secondaryLabelColor
+        hide.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        hide.setAccessibilityIdentifier("TodayCardHide")
+        title.lineBreakMode = .byTruncatingTail
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let row = NSStackView.horizontal([icon, title, count, NSView(), hide], spacing: 7, alignment: .centerY)
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
+        ])
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
+        setAccessibilityIdentifier("TodayCard")
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ card: TodayPlan.Card) {
+        icon.image = .symbol(card.systemImage, size: 13, weight: .semibold)
+        title.stringValue = card.title
+        count.stringValue = "\(card.notes.count)"
+        setAccessibilityLabel(card.notes.count == 1 ? String(localized: "\(card.title), 1 to-do") : String(localized: "\(card.title), \(card.notes.count) to-dos"))
+    }
+}
+
+/// The buttons of today's card: the main one as a sky wash ("Move to Today", "Move to Tomorrow"; ⌥⌘↩ while Today
+/// shows), and the menu of other days ("Pick a Day": Tomorrow, This Weekend, Next Week, Pick Date…; "Other Day" in
+/// the evening).
+final class TodayCardActionsCellView: NSTableCellView {
+    static let identifier = NSUserInterfaceItemIdentifier("today-card-actions")
+    private let main = PillButton(title: "", symbol: "arrow.right", tint: .brandSky, target: nil, action: nil)
+    private let other = PillButton(title: "", symbol: nil, tint: .secondaryLabelColor, target: nil, action: nil)
+    var onMain: (() -> Void)?
+    /// The menu of other days, shown under the button.
+    var otherMenu: (() -> NSMenu)?
+
+    init() {
+        super.init(frame: .zero)
+        identifier = Self.identifier
+        main.target = self
+        main.action = #selector(mainClicked)
+        main.setAccessibilityIdentifier("TodayCardMain")
+        other.target = self
+        other.action = #selector(otherClicked)
+        other.setAccessibilityIdentifier("TodayCardOther")
+        let row = NSStackView.horizontal([main, other], spacing: 8, alignment: .centerY)
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            row.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
+        ])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    func show(_ card: TodayPlan.Card) {
+        main.title = card.mainTitle
+        main.toolTip = card.mainTitle + " (⌥⌘↩)"
+        other.title = card.otherTitle + " ▾"
+        other.labelColor = .brandNavy
+        main.invalidateIntrinsicContentSize()
+        other.invalidateIntrinsicContentSize()
+    }
+
+    @objc private func mainClicked() { onMain?() }
+
+    @objc private func otherClicked() {
+        guard let menu = otherMenu?() else { return }
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: other.isFlipped ? other.bounds.height + 4 : -4), in: other)
+    }
+}

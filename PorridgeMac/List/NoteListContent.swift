@@ -12,6 +12,10 @@ enum ListItem: Hashable {
     case nowLine
     /// Today's "N Earlier Appointments": a click folds them out or in again.
     case earlierAppointments
+    /// The head of today's card ("From Yesterday 2" with Hide; `TodayPlan.Card`).
+    case todayCardHead
+    /// The buttons of today's card: Move to Today / Move to Tomorrow, Pick a Day / Other Day.
+    case todayCardActions
 }
 
 /// The time column of a row of Today's timeline.
@@ -36,6 +40,12 @@ enum ListLink: Hashable {
     /// A round done of a repeating to-do in the Logbook (`TodoDoneLog`): the to-do and when. A click opens the to-do;
     /// the round itself cannot be changed.
     case logbookRound(UUID, Date)
+    /// Today's card: "And 4 More" (how many are not shown yet).
+    case todayCardMore(Int)
+    /// Today: "3 done today" ("on this day"); a click opens the To-dos' Logbook.
+    case doneToday(Int, isToday: Bool)
+    /// "Captured Today": "Show All 12".
+    case showAllCaptured(Int)
 }
 
 /// A section of the middle column: its header and color.
@@ -70,14 +80,25 @@ enum NoteListContent {
         /// Today: the time of the now line and how many appointments "Earlier Appointments" holds.
         var now: Date?
         var earlierCount = 0
+        /// Today's card, for its head and buttons.
+        var card: TodayPlan.Card?
+        /// The hint about late to-dos gives way while "From Yesterday" shows them.
+        var hidesOverdueHint = false
     }
 
-    /// `showsEarlier`: Today's folded appointments are shown after their row.
-    static func build(for state: WindowState, library: Library, showsEarlier: Bool = false) -> Built {
+    /// What Today shows opened: the folded appointments, the whole card, all of Captured Today.
+    struct TodayOpened: Equatable {
+        var earlier = false
+        var wholeCard = false
+        var allCaptured = false
+    }
+
+    /// `opened`: what of Today is shown opened (`TodayOpened`).
+    static func build(for state: WindowState, library: Library, opened: TodayOpened = TodayOpened()) -> Built {
         let notes = library.notes
         switch state.page {
         case .today:
-            return today(notes, day: state.todayShownDay, showsEarlier: showsEarlier)
+            return today(notes, day: state.todayShownDay, opened: opened)
         case .inbox:
             // Everything in no bowl, until it is filed (owner revision 9).
             let waiting = Inbox.notes(notes)
@@ -214,34 +235,47 @@ enum NoteListContent {
         }
     }
 
-    /// Today's plan of the day shown (`TodayPlan`), at Today's clock.
-    static func todayPlan(_ notes: [Note], day: Date, showsEarlier: Bool = false) -> TodayPlan {
+    /// Today's plan of the day shown (`TodayPlan`), at Today's clock, with this device's cards (`TodaySettings`).
+    static func todayPlan(_ notes: [Note], day: Date, opened: TodayOpened = TodayOpened()) -> TodayPlan {
         let calendar = TodayCalendar.shared
         let links = AppointmentLinks.shared
         return TodayPlan.build(
             notes: notes, appointments: calendar.appointments(on: day), status: calendar.status, day: day, now: TodayClock.now,
-            linked: { links.notes(for: $0, among: notes) }, showsEarlier: showsEarlier
+            linked: { links.notes(for: $0, among: notes) }, showsEarlier: opened.earlier,
+            cards: TodaySettings.current, showsAllCaptured: opened.allCaptured
         )
     }
 
-    /// Today (or the day paged to) as on the iPhone (`TodayPlan`): one timeline of the appointments, each with the
-    /// entries linked to it, and the to-dos with a reminder at a time of the day, by their time, with a time column,
-    /// the now line (today) and the folded "N Earlier Appointments"; then "Any Time", the other open to-dos due (on
-    /// today those due before too). Done to-dos never show in Today, and there is no "Up Next" (owner decision of
-    /// 2026-11-27): later to-dos are under To-dos and on their day.
-    static func today(_ notes: [Note], day: Date, showsEarlier: Bool = false) -> Built {
+    /// Today (or the day paged to) as on the iPhone (`TodayPlan`): today's card on top ("From Yesterday" in the
+    /// morning, "Still Open Today" in the evening), one timeline of the appointments, each with the entries linked to
+    /// it, and the to-dos with a reminder at a time of the day, by their time, with a time column, the now line (today)
+    /// and the folded "N Earlier Appointments"; then "Any Time", the other open to-dos due (on today those due before
+    /// too while the morning card is hidden), "3 done today" (to the Logbook) and "Captured Today". Done to-dos never
+    /// show in Today, and there is no "Up Next" (owner decision of 2026-11-27): later to-dos are under To-dos and on
+    /// their day.
+    static func today(_ notes: [Note], day: Date, opened: TodayOpened = TodayOpened()) -> Built {
         let calendar = TodayCalendar.shared
         let isToday = TodayDay.isToday(day)
-        let plan = todayPlan(notes, day: day, showsEarlier: showsEarlier)
+        let plan = todayPlan(notes, day: day, opened: opened)
         var sections: [(ListSection, [ListItem])] = []
         var built = Built(
             sections: [], emptyTitle: isToday ? "Nothing Today" : "Nothing on This Day",
-            emptyMessage: isToday ? "Today's appointments and the to-dos due show up here." : "The day's appointments and the to-dos due on it show up here.",
+            emptyMessage: isToday ? "Today's appointments, the to-dos due and what you capture show up here." : "The day's appointments and the to-dos due on it show up here.",
             emptySymbol: "calendar"
         )
+        built.card = plan.card
+        built.hidesOverdueHint = plan.card?.kind == .leftover
         if calendar.status == .denied {
             sections.append((ListSection(id: "today-calendar", title: "", tint: .navy,
                                          footnote: String(localized: "Allow Porridge in System Settings under Privacy & Security, Calendars, to see your appointments here.")), []))
+        }
+        // Today's card: its head, three of its to-dos (then "And 4 More"), its buttons.
+        if let card = plan.card {
+            let shown = opened.wholeCard ? card.notes : Array(card.notes.prefix(TodayPlan.cardRows))
+            var items: [ListItem] = [.todayCardHead] + shown.map { .note($0.id) }
+            if shown.count < card.notes.count { items.append(.link(.todayCardMore(card.notes.count - shown.count))) }
+            items.append(.todayCardActions)
+            sections.append((ListSection(id: "today-card-" + card.kind.rawValue, title: "", tint: .navy), items))
         }
         var items: [ListItem] = []
         func appointment(_ appointment: CalendarAppointment, linked: [Note], slot: TimelineSlot) {
@@ -283,6 +317,19 @@ enum NoteListContent {
                 id: "today-todos", title: isPast ? String(localized: "Still Open") : String(localized: "Any Time"),
                 tint: isPast ? .red : .task, count: plan.anyTime.count
             ), plan.anyTime.map { .note($0.id) }))
+        }
+        // One quiet line for what was done, to the Logbook (no done rows in Today).
+        if plan.doneCount > 0 {
+            sections.append((ListSection(id: "today-done", title: "", tint: .task), [.link(.doneToday(plan.doneCount, isToday: isToday))]))
+        }
+        // What came in on the day, the newest first: five, then Show All.
+        if !plan.captured.isEmpty {
+            var items = plan.captured.map { ListItem.note($0.id) }
+            if plan.capturedTotal > plan.captured.count { items.append(.link(.showAllCaptured(plan.capturedTotal))) }
+            sections.append((ListSection(
+                id: "today-captured", title: isToday ? String(localized: "Captured Today") : String(localized: "Captured on This Day"),
+                tint: .navy, count: plan.capturedTotal
+            ), items))
         }
         // Nothing on the day: the empty message; without the calendars the line about them stays instead.
         built.sections = plan.isEmpty && calendar.status != .denied ? [] : sections

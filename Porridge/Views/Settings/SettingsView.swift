@@ -518,8 +518,12 @@ private struct RemindersCard: View {
 
 /// "To-do Reminders": the notifications of to-dos with a reminder, on this device (on by default). Off plans none and
 /// keeps the times; on asks for notifications the first time when a reminder is set. Denied: where to allow them.
+/// Then Today's evening (`TodaySettings`, this device only): "Day Ends At" (18:00–23:30) and "Evening Review", the card
+/// "Still Open Today" from two hours before.
 private struct TodoRemindersCard: View {
     @AppStorage(TodoReminders.enabledKey) private var enabled = true
+    @AppStorage(TodaySettings.dayEndsAtKey) private var dayEndsAt = TodaySettings.defaultDayEndsAt
+    @AppStorage(TodaySettings.eveningReviewKey) private var eveningReview = true
     private let scheduler = TodoReminderScheduler.shared
 
     var body: some View {
@@ -534,6 +538,15 @@ private struct TodoRemindersCard: View {
             } else {
                 SettingsFootnote("A notification at the time you chose with Remind Me, with Mark as Done and Tomorrow.")
             }
+            CardDivider()
+            MenuRow(
+                title: "Day Ends At",
+                selection: Binding(get: { TodaySettings.clamped(dayEndsAt) }, set: { TodaySettings.setDayEndsAt($0) }),
+                options: TodaySettings.dayEndChoices.map { (value: $0, title: TodaySettings.timeTitle($0)) }
+            )
+            CardDivider()
+            SettingsToggle("Evening Review", isOn: Binding(get: { eveningReview }, set: { TodaySettings.setEveningReview($0) }))
+            SettingsFootnote("Two hours before the day ends, Today shows what is still open with Move to Tomorrow. On this device.")
         }
         .task { await scheduler.refresh() }
     }

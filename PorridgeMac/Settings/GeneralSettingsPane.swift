@@ -1,7 +1,8 @@
 import AppKit
 
 /// General, in the sections of the iPhone's: You (the summaries name the user), Sync (iCloud), Reminders (a one-time
-/// import of open reminders into the Inbox), To-dos (the switch of the to-dos' reminders), Bowls (their order), Note Templates, Hints, Export and About (the version, the
+/// import of open reminders into the Inbox), To-dos (the switch of the to-dos' reminders, Today's Day Ends At and
+/// Evening Review), Bowls (their order), Note Templates, Hints, Export and About (the version, the
 /// acknowledgements). Switching sync takes effect at the next launch; updates come through TestFlight.
 final class GeneralSettingsPane: SettingsPane {
     private lazy var nameField = SettingsTextField(placeholder: "Your Name") { name in
@@ -28,6 +29,15 @@ final class GeneralSettingsPane: SettingsPane {
     private var todoRemindersNote: (row: NSGridRow, label: NSTextField)?
     private lazy var openNotifications = NSButton.push("Open System Settings…") { ReminderPicker.openNotificationSettings() }
     private var openNotificationsRow: NSGridRow?
+    /// Today's evening on this Mac (`TodaySettings`): when the day ends (18:00–23:30) and whether "Still Open Today"
+    /// shows two hours before.
+    private lazy var dayEndsAt = SettingsPopUp { index in
+        guard TodaySettings.dayEndChoices.indices.contains(index) else { return }
+        TodaySettings.setDayEndsAt(TodaySettings.dayEndChoices[index])
+    }
+    private lazy var eveningReview = SettingsCheckbox("Evening Review") { on in
+        TodaySettings.setEveningReview(on)
+    }
     private lazy var dailyHint = SettingsCheckbox("Daily Hint in Today") { on in
         UserDefaults.standard.set(on, forKey: DailyHint.enabledKey)
         DailyHints.shared.refresh(notes: Library.shared.notes)
@@ -51,6 +61,9 @@ final class GeneralSettingsPane: SettingsPane {
         form.row("", todoReminders)
         openNotificationsRow = form.row("", openNotifications)
         todoRemindersNote = form.note()
+        form.row("Day Ends At", dayEndsAt)
+        form.row("", eveningReview)
+        form.note("Two hours before the day ends, Today shows what is still open with Move to Tomorrow. On this Mac.")
 
         form.section("Bowls")
         form.row("Sort Bowls By", bowlOrder)
@@ -103,6 +116,9 @@ final class GeneralSettingsPane: SettingsPane {
             contentChanged()
         }
         bowlOrder.set(HomeList.BowlOrder.allCases.map(\.title), selected: HomeList.BowlOrder.allCases.firstIndex(of: HomeList.bowlOrder))
+        let today = TodaySettings.current
+        dayEndsAt.set(TodaySettings.dayEndChoices.map { TodaySettings.timeTitle($0) }, selected: TodaySettings.dayEndChoices.firstIndex(of: today.dayEndsAt))
+        eveningReview.isOn = today.eveningReview
     }
 
     /// "Import": runs at once, or after "Import N Reminders?" when there are many.

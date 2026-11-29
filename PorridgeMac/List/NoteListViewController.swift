@@ -26,12 +26,16 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var slots: [ListItem: TimelineSlot] = [:]
     private var todayNow: Date?
     private var earlierCount = 0
-    /// "N Earlier Appointments" opened, for the day it was opened on.
-    private var showsEarlier = false
-    private var earlierDay: Date?
+    /// What of Today is opened ("N Earlier Appointments", the card's "And 4 More", Captured's "Show All"), for the day
+    /// it was opened on.
+    private var todayOpened = NoteListContent.TodayOpened()
+    private var openedDay: Date?
+    /// Today's card as built (its head and buttons).
+    private var todayCard: TodayPlan.Card?
     /// Moves the now line on every minute while Today shows today.
     private var minuteTimer: Timer?
     private var shownMinute = 0
+    private var settingsObserver: NSObjectProtocol?
 
     init(state: WindowState) {
         self.state = state
@@ -46,6 +50,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             library.stopObserving(libraryToken)
             observers.cancelAll()
             minuteTimer?.invalidate()
+            if let settingsObserver { NotificationCenter.default.removeObserver(settingsObserver) }
         }
     }
 
@@ -165,6 +170,14 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         }
         RunLoop.main.add(timer, forMode: .common)
         minuteTimer = timer
+        // Today's cards were hidden or their settings changed (`TodaySettings`, this Mac only).
+        let center = NotificationCenter.default.addObserver(forName: TodaySettings.changedNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.state.page == .today else { return }
+                self.reload()
+            }
+        }
+        settingsObserver = center
         // A new day: Today goes back to it.
         observers.append(Observing { [weak self] in
             guard let self else { return }
@@ -198,12 +211,12 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             // Meetings recorded for an appointment are linked to it, also those from before.
             Task { @MainActor [library] in AppointmentLinks.shared.linkRecentMeetings(library.notes, in: library.context) }
         }
-        // Folded appointments fold again on another day.
-        if earlierDay != state.todayShownDay {
-            earlierDay = state.todayShownDay
-            showsEarlier = false
+        // Folded appointments fold again on another day, the card and Captured close again.
+        if openedDay != state.todayShownDay {
+            openedDay = state.todayShownDay
+            todayOpened = NoteListContent.TodayOpened()
         }
-        let built = NoteListContent.build(for: state, library: library, showsEarlier: showsEarlier)
+        let built = NoteListContent.build(for: state, library: library, opened: todayOpened)
         let pageChanged = shownPage != state.page
         shownMinute = Self.minute(TodayClock.now)
         shownPage = state.page
@@ -224,11 +237,12 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         slots = built.slots
         todayNow = built.now
         earlierCount = built.earlierCount
+        todayCard = built.card
         let redrawn = Set(dataSource.snapshot().itemIdentifiers).intersection(snapshot.itemIdentifiers).filter { item in
             switch item {
             case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item]
             // Its line says how many entries are linked to it, which may have changed; the now line its time.
-            case .appointment, .nowLine, .earlierAppointments: true
+            case .appointment, .nowLine, .earlierAppointments, .todayCardHead, .todayCardActions: true
             default: false
             }
         }
@@ -248,7 +262,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             self.isApplying -= 1
             self.syncSelection()
         }
-        header.show(page: state.page, library: library, state: state, kindCounts: built.kindCounts, appointmentCount: built.appointmentCount)
+        header.show(page: state.page, library: library, state: state, kindCounts: built.kindCounts, appointmentCount: built.appointmentCount,
+                    hidesOverdueHint: built.hidesOverdueHint)
         bundleBanner.host = self
         bundleBanner.refresh(isInbox: state.page == .inbox && state.searchText.isEmpty)
         let isEmpty = built.sections.isEmpty
@@ -307,9 +322,55 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             return cell
         case .earlierAppointments:
             let cell = table.makeView(withIdentifier: EarlierAppointmentsCellView.identifier, owner: nil) as? EarlierAppointmentsCellView ?? EarlierAppointmentsCellView()
-            cell.show(count: earlierCount, isExpanded: showsEarlier)
+            cell.show(count: earlierCount, isExpanded: todayOpened.earlier)
+            return cell
+        case .todayCardHead:
+            let cell = table.makeView(withIdentifier: TodayCardHeadCellView.identifier, owner: nil) as? TodayCardHeadCellView ?? TodayCardHeadCellView()
+            if let card = todayCard {
+                cell.show(card)
+                cell.onHide = { [weak self] in self?.hideTodayCard() }
+            }
+            return cell
+        case .todayCardActions:
+            let cell = table.makeView(withIdentifier: TodayCardActionsCellView.identifier, owner: nil) as? TodayCardActionsCellView ?? TodayCardActionsCellView()
+            if let card = todayCard {
+                cell.show(card)
+                cell.onMain = { [weak self] in self?.moveTodayCard() }
+                cell.otherMenu = { [weak self] in self?.todayCardDayMenu(card, anchor: cell) ?? NSMenu() }
+            }
             return cell
         }
+    }
+
+    // MARK: Today's card
+
+    /// The card's to-dos to a day, all at once, with one undo toast ("Moved 2 to-dos to today"); nil: the main
+    /// button's day (today, or tomorrow in the evening).
+    func moveTodayCard(to key: String? = nil) {
+        guard state.page == .today, let card = todayCard else { return NSSound.beep() }
+        let now = TodayClock.now
+        Undoable.moveDue(key ?? card.mainKey(now: now), card.notes, in: library.context, now: now)
+    }
+
+    /// "Hide": the card is put away until tomorrow, on this Mac.
+    func hideTodayCard() {
+        guard let card = todayCard else { return }
+        TodaySettings.hide(card.kind, on: Todos.dueKey(TodayClock.now))
+    }
+
+    /// The days of "Pick a Day" ("Other Day"): Tomorrow, This Weekend, Next Week, Pick Date… (a calendar by `anchor`).
+    private func todayCardDayMenu(_ card: TodayPlan.Card, anchor: NSView?) -> NSMenu {
+        let menu = NSMenu(title: card.otherTitle)
+        for choice in card.otherChoices {
+            menu.add(choice.title, symbol: choice.systemImage) { [weak self] in
+                self?.moveTodayCard(to: Todos.dueKey(for: choice, now: TodayClock.now))
+            }
+        }
+        let window = view.window
+        menu.add(String(localized: "Pick Date…"), symbol: "calendar") { [weak self] in
+            DueDatePicker.present(for: card.notes, anchor: anchor, window: window) { key in self?.moveTodayCard(to: key) }
+        }
+        return menu
     }
 
     private static func minute(_ date: Date) -> Int { Int(date.timeIntervalSince1970 / 60) }
@@ -323,7 +384,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
 
     /// "N Earlier Appointments": shows the folded appointments, or folds them again.
     func toggleEarlierAppointments() {
-        showsEarlier.toggle()
+        todayOpened.earlier.toggle()
         reload()
     }
 
@@ -359,7 +420,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 // A bowl of the Bowls place or the archive opens.
                 state.page = .project(id)
                 return
-            case .appointment?, .link?, .nowLine?, .earlierAppointments?, nil: break
+            case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, nil: break
             }
         }
         // A new note that was not written in yet stays open until another one is chosen.
@@ -371,7 +432,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .note?, .project?: true
         // An appointment opens as a popover on a click (`rowClicked`), its menu is at the end of its row; a fixed row
         // acts on a click.
-        case .appointment?, .link?, .nowLine?, .earlierAppointments?, nil: false
+        case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, nil: false
         }
     }
 
@@ -407,6 +468,18 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             menu.add("Rename…", symbol: "pencil") { SmartFilterSheet.rename(filter, in: window) }
             menu.addSeparator()
             menu.add("Delete Smart Filter…", symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
+            return
+        }
+        // The head of today's card: Move All to Today (Tomorrow), Pick a Day ▸, Hide Until Tomorrow.
+        if clicked >= 0, case .todayCardHead? = dataSource.itemIdentifier(forRow: clicked), let card = todayCard {
+            let main = card.kind == .leftover ? String(localized: "Move All to Today") : String(localized: "Move All to Tomorrow")
+            menu.add(main, symbol: "arrow.right") { [weak self] in self?.moveTodayCard() }
+            let days = NSMenuItem(title: card.otherTitle, action: nil, keyEquivalent: "")
+            days.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: nil)
+            days.submenu = todayCardDayMenu(card, anchor: nil)
+            menu.addItem(days)
+            menu.addSeparator()
+            menu.add(String(localized: "Hide Until Tomorrow"), symbol: "eye.slash") { [weak self] in self?.hideTodayCard() }
             return
         }
         if clicked >= 0, case .appointment(let key)? = dataSource.itemIdentifier(forRow: clicked),
@@ -472,10 +545,15 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         return true
     }
 
-    /// ← and → page Today a day back and on, T goes back to today (while the list has the keyboard).
+    /// ← and → page Today a day back and on, T goes back to today, ⌥⌘↩ is the main button of today's card (while the
+    /// list has the keyboard).
     private func handleTodayKey(_ event: NSEvent) -> Bool {
         guard state.page == .today else { return false }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
+        if flags == [.option, .command], event.keyCode == 36 || event.keyCode == 76 {
+            moveTodayCard()
+            return true
+        }
         guard flags.isEmpty else { return false }
         switch event.keyCode {
         case 123: state.stepToday(by: -1)
@@ -578,6 +656,16 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .showMoreLogbook: state.logbookLimit += Todos.logbookPage
         // A round of a repeating to-do: the to-do opens (it is open again, for its next round).
         case .logbookRound(let id, _): state.selection = [id]
+        case .todayCardMore:
+            todayOpened.wholeCard = true
+            reload()
+        case .showAllCaptured:
+            todayOpened.allCaptured = true
+            reload()
+        // "3 done today": the To-dos' Logbook (its newest day first).
+        case .doneToday:
+            state.page = .todos
+            state.showsLogbook = true
         case .newBowl: controller?.newBucket(nil)
         case .newSmartFilter:
             let state = state
@@ -743,13 +831,20 @@ final class LinkCellView: NSTableCellView {
         case .newBowl:
             detail = String(localized: "No bowls yet. A bowl holds everything about one topic.")
             set(String(localized: "New Bowl…"), symbol: "folder.badge.plus", tint: .brandProject)
+        case .todayCardMore(let left):
+            set(String(localized: "And \(left) More"), symbol: "ellipsis", tint: .brandNavy)
+        case .doneToday(let done, let isToday):
+            detail = String(localized: "Logbook")
+            set(isToday ? String(localized: "\(done) done today") : String(localized: "\(done) done on this day"), symbol: "checkmark.circle", tint: .brandTask)
+        case .showAllCaptured(let total):
+            set(String(localized: "Show All \(total)"), symbol: "ellipsis", tint: .brandNavy)
         }
         summary.stringValue = detail ?? ""
         summary.isHidden = detail == nil
         count.stringValue = number > 0 ? "\(number)" : ""
         count.isHidden = number == 0
         let isMore = switch link {
-        case .showMoreLogbook, .logbookRound: true
+        case .showMoreLogbook, .logbookRound, .todayCardMore, .showAllCaptured: true
         default: false
         }
         chevron.isHidden = link == .newSmartFilter || link == .newBowl || isMore

@@ -98,7 +98,8 @@ enum TestSeed {
     /// in memory as far as the calendar goes: "Mia's birthday" all day, "Standup" 8:00–8:15, "Design Sync" 9:00–9:30,
     /// "Lunch with Jonas" 12:30–13:30 and "Dentist" 15:30–16:15 today, and three to-dos due today: "Pick up passport
     /// photos" with a reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber about the leak"
-    /// (due yesterday).
+    /// (due yesterday, for the card "From Yesterday"); for "3 done today" and "Captured Today" also "Book the venue"
+    /// (done today), the note "Gift ideas for Lena" and the link "Best induction hobs 2026", made today.
     @MainActor
     static func seedTimeline(_ context: ModelContext, now: Date = TodayClock.now) {
         let calendar = Calendar.current
@@ -117,7 +118,32 @@ enum TestSeed {
         let today = Todos.dueKey(day)
         let yesterday = Todos.dueKey(TodayDay.step(day, by: -1))
         let titles = ["Pick up passport photos", "Send offsite agenda to Mia", "Call plumber about the leak"]
-        removeSeeded(notes(in: context) { titles.contains($0.title) }, bowlsNamed: [], in: context)
+        let extras = ["Book the venue", "Gift ideas for Lena", "Best induction hobs 2026"]
+        removeSeeded(notes(in: context) { titles.contains($0.title) || extras.contains($0.title) }, bowlsNamed: [], in: context)
+        // Made earlier today (at most at the clock's time, so they count as today's at any hour).
+        func earlier(_ hour: Int, _ minute: Int) -> Date { min(at(hour, minute), now) }
+        let done = Note()
+        done.title = extras[0]
+        done.titleIsCustom = true
+        done.source = .note
+        done.todoState = .done
+        done.todoDueDay = today
+        done.todoDoneAt = earlier(7, 40)
+        done.createdAt = earlier(7, 30)
+        context.insert(done)
+        let idea = Note()
+        idea.title = extras[1]
+        idea.titleIsCustom = true
+        idea.source = .note
+        idea.createdAt = earlier(7, 55)
+        context.insert(idea)
+        let link = Note()
+        link.title = extras[2]
+        link.titleIsCustom = true
+        link.source = .link
+        link.url = "https://example.com/induction-hobs"
+        link.createdAt = earlier(7, 45)
+        context.insert(link)
         for title in titles {
             let todo = Note()
             todo.title = title

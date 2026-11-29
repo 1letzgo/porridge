@@ -389,12 +389,19 @@ struct RepeatMenuItems: View {
 }
 
 /// The system's calendar to pick a due day, in a sheet: for one to-do with its repeat rule, for several chosen ones
-/// (the selection bar) only the day, with the undo toast (`Undoable.due`).
+/// (the selection bar) only the day, with the undo toast (`Undoable.due`); with `onDay` (Today's cards) only the day,
+/// handed to it.
 struct DueDatePickerSheet: View {
     let notes: [Note]
+    /// Takes the day picked instead of setting it here.
+    var onDay: ((String) -> Void)?
 
     init(note: Note) { notes = [note] }
     init(notes: [Note]) { self.notes = notes }
+    init(notes: [Note], onDay: @escaping (String) -> Void) {
+        self.notes = notes
+        self.onDay = onDay
+    }
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -407,7 +414,7 @@ struct DueDatePickerSheet: View {
     @State private var time = Date()
 
     /// The one to-do whose repeat rule the sheet also sets.
-    private var single: Note? { notes.count == 1 ? notes.first : nil }
+    private var single: Note? { notes.count == 1 && onDay == nil ? notes.first : nil }
 
     var body: some View {
         NavigationStack {
@@ -446,7 +453,9 @@ struct DueDatePickerSheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        if let note = single {
+                        if let onDay {
+                            onDay(Todos.dueKey(day))
+                        } else if let note = single {
                             let key = Todos.dueKey(day)
                             Todos.setDue(key, note, in: context)
                             Todos.setRepeat(chosenRule, note, in: context)

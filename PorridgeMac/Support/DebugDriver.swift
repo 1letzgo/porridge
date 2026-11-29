@@ -7,7 +7,8 @@ import SwiftData
 ///
 /// Commands: `page today|inbox|bowls|todos|chat|archive|trash|search`, `search-ask <text>`, `search-ask-key …`,
 /// `shot-ask <path.png>`, `shot-settings <path.png>`, `bucket <name>`, `select <row>`, `menu <Top>/<Item>[/<Sub>]`,
-/// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline),
+/// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline,
+/// card, done and captured), `today-card move|pick <yyyy-MM-dd>|hide|unhide`,
 /// `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
 /// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
@@ -257,6 +258,8 @@ enum DebugDriver {
                     case .link(let link): rows.append("link \(link)")
                     case .nowLine: rows.append("now line")
                     case .earlierAppointments: rows.append("earlier appointments")
+                    case .todayCardHead: rows.append("card head")
+                    case .todayCardActions: rows.append("card actions")
                     }
                 }
             }
@@ -332,7 +335,23 @@ enum DebugDriver {
                 }
             }
             rows += plan.anyTime.map { "any time: \($0.displayTitle)" }
+            if let card = plan.card { rows.insert("card \(card.title): " + card.notes.map(\.displayTitle).joined(separator: ", "), at: 0) }
+            if plan.doneCount > 0 { rows.append("\(plan.doneCount) done") }
+            if plan.capturedTotal > 0 { rows.append("captured \(plan.capturedTotal): " + plan.captured.map(\.displayTitle).joined(separator: ", ")) }
             log("today-dump: " + (rows.isEmpty ? "empty" : rows.joined(separator: " | ")))
+        case "today-card":
+            // `today-card move|pick <yyyy-MM-dd>|hide|unhide`: the buttons of Today's card (`unhide` brings both cards
+            // back today).
+            let words = argument.split(separator: " ").map(String.init)
+            switch words.first ?? "" {
+            case "move": controller.split.content.notes.moveTodayCard()
+            case "pick" where words.count > 1 && Todos.isDueKey(words[1]): controller.split.content.notes.moveTodayCard(to: words[1])
+            case "hide": controller.split.content.notes.hideTodayCard()
+            case "unhide":
+                for key in [TodaySettings.hiddenLeftoverKey, TodaySettings.hiddenEveningKey] { UserDefaults.standard.removeObject(forKey: key) }
+                NotificationCenter.default.post(name: TodaySettings.changedNotification, object: nil)
+            default: log("today-card: move|pick <yyyy-MM-dd>|hide|unhide")
+            }
         case "fake-appointment-clear":
             // Takes the links of `fake-appointment` away again.
             for note in library.notes where AppointmentLinks.shared.appointment(for: note.id)?.seriesID.hasPrefix("debug-") == true {

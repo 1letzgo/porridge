@@ -284,6 +284,17 @@ enum Undoable {
         }
     }
 
+    /// Moves to-dos to a day from Today's cards ("Move to Today", "Move to Tomorrow", "Pick a Day"): their due day is
+    /// set as anywhere (`Todos.setDue`: a reminder moves along at its time, a repeating one counts from the new day),
+    /// with one toast "Moved 2 to-dos to tomorrow" (for one "Due Tomorrow") whose Undo puts back each one's own day.
+    static func moveDue(_ key: String, _ notes: [Note], in context: ModelContext, now: Date = TodayClock.now, toast: UndoToast = .shared) {
+        let todos = notes.filter { $0.isTodo && !$0.isDeleted && !BowlSharing.shared.isReadOnly($0) }
+        guard !todos.isEmpty else { return }
+        run(TodayPlan.moveMessage(key, count: todos.count, now: now), systemImage: "calendar", notes: todos, in: context, toast: toast) {
+            todos.forEach { Todos.setDue(key, $0, in: context) }
+        }
+    }
+
     /// Sets the priority of several to-dos at once, or takes it away (nil): "Priority set for 3 to-dos" with Undo,
     /// which puts back each one's own (the selection bar's More, a menu for several on the Mac). One to-do alone
     /// changes without a toast, as from its row's menu.

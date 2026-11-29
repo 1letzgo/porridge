@@ -3,10 +3,13 @@ import SwiftUI
 
 // MARK: - The Today page
 
-/// Today: the hint of the day, then the day as one timeline (`TodayPlan`): all-day appointments, then appointments and
-/// the to-dos with a reminder at a time of the day by their time, each appointment with what is linked to it, the now
-/// line among them (today only, in sky), appointments over for more than an hour folded into "N Earlier
-/// Appointments" (from two on); under it "Any Time", the other open to-dos due (on today the late ones too). No "Up
+/// Today: the hint of the day, today's card (in the morning "From Yesterday" with Move to Today and Pick a Day, from
+/// two hours before "Day Ends At" "Still Open Today" with Move to Tomorrow and Other Day; Hide puts it away until
+/// tomorrow), then the day as one timeline (`TodayPlan`): all-day appointments, then appointments and the to-dos with a
+/// reminder at a time of the day by their time, each appointment with what is linked to it, the now line among them
+/// (today only, in sky), appointments over for more than an hour folded into "N Earlier Appointments" (from two on);
+/// under it "Any Time", the other open to-dos due (on today the late ones too while the morning card is hidden); then
+/// "3 done today", one line to the Logbook, and "Captured Today", what came in that day (five, then Show All). No "Up
 /// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
 /// forward. Paged a day at a time (`TodayDay`). Only what is open: done to-dos never show, one ticked here leaves with
 /// the undo toast.
@@ -22,6 +25,8 @@ struct TodayPage: View {
     var onNewNote: (CalendarAppointment) -> Void
     /// The hint of the day was tapped.
     var onHint: (DailyHint) -> Void = { _ in }
+    /// "3 done today" was tapped: the Logbook opens.
+    var onLogbook: () -> Void = {}
 
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
@@ -35,6 +40,16 @@ struct TodayPage: View {
     @State private var opened: CalendarAppointment?
     /// "N Earlier Appointments" opened; closed again on another day.
     @State private var showsEarlier = false
+    /// The card's "And 4 More" and "Captured Today"'s "Show All" opened; closed again on another day.
+    @State private var showsWholeCard = false
+    @State private var showsAllCaptured = false
+    /// The card's to-dos whose day is being picked (Pick Date…).
+    @State private var pickingDay: [Note] = []
+    // Today's cards (`TodaySettings`, this device only): read here so a change draws Today again.
+    @AppStorage(TodaySettings.dayEndsAtKey) private var dayEndsAt = TodaySettings.defaultDayEndsAt
+    @AppStorage(TodaySettings.eveningReviewKey) private var eveningReview = true
+    @AppStorage(TodaySettings.hiddenLeftoverKey) private var hiddenLeftover = ""
+    @AppStorage(TodaySettings.hiddenEveningKey) private var hiddenEvening = ""
 
     var body: some View {
         let calendar = TodayCalendar.shared
@@ -48,7 +63,7 @@ struct TodayPage: View {
             // Phone: above the list. iPad: the list's first row (`PadListBar`), or above the page's empty view, so the
             // large title stays sharp.
             .pageTopBar(onPad: .inList) {
-                if !usesSystemBars { hintBar(isToday: TodayDay.isToday(shown)) }
+                if !usesSystemBars { hintBar(isToday: TodayDay.isToday(shown), day: shown) }
             }
         .sheet(item: $opened) { appointment in
             AppointmentSheet(
@@ -62,29 +77,59 @@ struct TodayPage: View {
         }
         // A new day (also one that began while the app was away) starts on it again.
         .onChange(of: calendar.today) { day = nil }
-        .onChange(of: day) { showsEarlier = false }
+        .onChange(of: day) {
+            showsEarlier = false
+            showsWholeCard = false
+            showsAllCaptured = false
+        }
+        .sheet(isPresented: Binding(get: { !pickingDay.isEmpty }, set: { if !$0 { pickingDay = [] } })) {
+            DueDatePickerSheet(notes: pickingDay) { key in
+                withAnimation(.snappy) { Undoable.moveDue(key, pickingDay, in: context) }
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { calendar.refresh() }
         }
     }
 
-    /// The hint of the day ("1 to-do is overdue"), today only: a bar for the empty views below (`emptyStateBar`).
+    /// The hint of the day ("1 to-do is overdue"), today only: a bar for the empty views below (`emptyStateBar`). The
+    /// one about late to-dos gives way while "From Yesterday" shows them.
     @ViewBuilder
-    private func hintBar(isToday: Bool) -> some View {
-        if isToday, let hint = DailyHints.shared.current {
+    private func hintBar(isToday: Bool, day: Date) -> some View {
+        if isToday, let hint = visibleHint(day: day) {
             DailyHintBanner(hint: hint) { onHint(hint) }
                 .emptyStateBar()
                 .transition(.opacity)
         }
     }
 
-    private func list(_ shown: Date, isToday: Bool, now: Date) -> some View {
+    /// The settings of today's cards as stored (`TodaySettings`).
+    private var cardSettings: TodaySettings {
+        TodaySettings(dayEndsAt: TodaySettings.clamped(dayEndsAt), eveningReview: eveningReview,
+                      hiddenLeftover: hiddenLeftover.isEmpty ? nil : hiddenLeftover,
+                      hiddenEvening: hiddenEvening.isEmpty ? nil : hiddenEvening)
+    }
+
+    private func plan(_ shown: Date, now: Date) -> TodayPlan {
         let calendar = TodayCalendar.shared
         let links = AppointmentLinks.shared
-        let plan = TodayPlan.build(
+        return TodayPlan.build(
             notes: notes, appointments: calendar.appointments(on: shown), status: calendar.status, day: shown, now: now,
-            linked: { links.notes(for: $0, among: notes) }, showsEarlier: showsEarlier
+            linked: { links.notes(for: $0, among: notes) }, showsEarlier: showsEarlier,
+            cards: cardSettings, showsAllCaptured: showsAllCaptured
         )
+    }
+
+    /// The hint of the day as Today shows it (`TodayPlan.shows`): the plan is only built for the hint about late to-dos.
+    private func visibleHint(day: Date) -> DailyHint? {
+        guard let hint = DailyHints.shared.current else { return nil }
+        guard hint.kind == .overdue else { return hint }
+        return plan(day, now: TodayClock.now).shows(hint)
+    }
+
+    private func list(_ shown: Date, isToday: Bool, now: Date) -> some View {
+        let calendar = TodayCalendar.shared
+        let plan = plan(shown, now: now)
         let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
         // A day in the past calls what is left of it "Still Open", in red.
         let isPast = TodayDay.offset(of: shown, now: now) < 0
@@ -95,10 +140,10 @@ struct TodayPage: View {
             return AnyView(
                 VStack(spacing: 0) {
                     // iPad: the hint above the empty view (on a phone it stands above the page already).
-                    if usesSystemBars { hintBar(isToday: isToday) }
+                    if usesSystemBars { hintBar(isToday: isToday, day: shown) }
                     EmptyStateView(
                         title: isToday ? "Nothing Today" : "Nothing on This Day",
-                        message: isToday ? "Today's appointments and the to-dos due show up here." : "The day's appointments and the to-dos due on it show up here.",
+                        message: isToday ? "Today's appointments, the to-dos due and what you capture show up here." : "The day's appointments and the to-dos due on it show up here.",
                         systemImage: "calendar"
                     )
                     .refreshable { calendar.refresh() }
@@ -107,8 +152,8 @@ struct TodayPage: View {
         }
         return AnyView(List(selection: $selection) {
             // iPad: the hint of the day as the list's first row.
-            if isToday, DailyHints.shared.current != nil {
-                PadListBar { hintBar(isToday: isToday) }
+            if isToday, plan.shows(DailyHints.shared.current) != nil {
+                PadListBar { hintBar(isToday: isToday, day: shown) }
             }
             // After the update to the three places: what moved, once, on top of today.
             if showsWhatsNew {
@@ -124,6 +169,10 @@ struct TodayPage: View {
                 Section {
                     calendarAccessRow
                 }
+            }
+            // Today's card: "From Yesterday" in the morning, "Still Open Today" in the evening.
+            if let card = plan.card {
+                cardSection(card, now: now, names: names)
             }
             if !plan.timeline.isEmpty {
                 Section {
@@ -141,7 +190,32 @@ struct TodayPage: View {
                 } header: {
                     ListHeader(
                         title: isPast ? String(localized: "Still Open") : String(localized: "Any Time"), count: plan.anyTime.count,
-                        tint: isPast ? .red : .brandTask, isFirst: plan.timeline.isEmpty && calendar.status == .granted
+                        tint: isPast ? .red : .brandTask, isFirst: plan.timeline.isEmpty && plan.card == nil && calendar.status == .granted
+                    )
+                }
+            }
+            // One quiet line for what was done, to the Logbook (no done rows in Today).
+            if plan.doneCount > 0 {
+                Section {
+                    TodayDoneRow(count: plan.doneCount, isToday: isToday, onOpen: onLogbook)
+                }
+            }
+            // What came in on the day, the newest first: five, then Show All.
+            if !plan.captured.isEmpty {
+                Section {
+                    ForEach(plan.captured) { note in
+                        NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
+                            .lastInSection(note.id == plan.captured.last?.id && plan.capturedTotal <= plan.captured.count)
+                    }
+                    if plan.capturedTotal > plan.captured.count {
+                        CapturedShowAllRow(total: plan.capturedTotal) {
+                            withAnimation(.snappy) { showsAllCaptured = true }
+                        }
+                    }
+                } header: {
+                    ListHeader(
+                        title: isToday ? String(localized: "Captured Today") : String(localized: "Captured on This Day"),
+                        count: plan.capturedTotal, tint: .brandNavy
                     )
                 }
             }
@@ -150,6 +224,39 @@ struct TodayPage: View {
         // A to-do ticked done leaves Today: the tick offers Undo.
         .environment(\.ticksLeaveList, true)
         .refreshable { calendar.refresh() })
+    }
+
+    /// Today's card: its head with Hide, its to-dos (three, then "And 4 More"), and its buttons.
+    @ViewBuilder
+    private func cardSection(_ card: TodayPlan.Card, now: Date, names: [String: String]) -> some View {
+        let shown = showsWholeCard ? card.notes : Array(card.notes.prefix(TodayPlan.cardRows))
+        let dayKey = Todos.dueKey(now)
+        Section {
+            TodayCardHead(card: card, onMain: { move(card, to: card.mainKey(now: now)) }, onHide: {
+                withAnimation(.snappy) { TodaySettings.hide(card.kind, on: dayKey) }
+            })
+            ForEach(shown) { note in
+                NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
+                    .environment(\.cardRowWash, TodayCardWash.color(card.kind))
+                    .listRowSeparator(.hidden)
+            }
+            if shown.count < card.notes.count {
+                TodayCardMoreRow(kind: card.kind, count: card.notes.count - shown.count) {
+                    withAnimation(.snappy) { showsWholeCard = true }
+                }
+            }
+            TodayCardActions(
+                card: card,
+                onMain: { move(card, to: card.mainKey(now: now)) },
+                onDay: { move(card, to: Todos.dueKey(for: $0, now: now)) },
+                onPickDate: { pickingDay = card.notes }
+            )
+        }
+    }
+
+    /// The card's to-dos to a day, all at once, with one undo toast.
+    private func move(_ card: TodayPlan.Card, to key: String) {
+        withAnimation(.snappy) { Undoable.moveDue(key, card.notes, in: context) }
     }
 
     /// The rows of one item of the timeline: an appointment with the entries linked to it, a to-do at its time, the

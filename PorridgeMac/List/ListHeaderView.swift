@@ -138,7 +138,9 @@ final class ListHeaderView: NSView {
 
     @MainActor
     /// `appointmentCount`: a bowl's appointments, rows of All and counted in it.
-    func show(page: SidebarPage, library: Library, state: WindowState, kindCounts: [KindFilter: Int], appointmentCount: Int = 0) {
+    /// `hidesOverdueHint`: the hint about late to-dos gives way while Today's card "From Yesterday" shows them.
+    func show(page: SidebarPage, library: Library, state: WindowState, kindCounts: [KindFilter: Int], appointmentCount: Int = 0,
+              hidesOverdueHint: Bool = false) {
         let (name, symbol, tint): (String, String, NSColor) = switch page {
         case .today: (TodayDay.title(state.todayShownDay), "calendar", .brandNavy)
         case .inbox: ("Inbox", "tray.fill", .brandSky)
@@ -231,7 +233,8 @@ final class ListHeaderView: NSView {
         }
         triageKeys.isHidden = !(page == .inbox && state.isTriaging)
         // The hint of the day: in Today's head, on today.
-        let hint = page == .today && state.todayDay == nil ? DailyHints.shared.current : nil
+        var hint = page == .today && state.todayDay == nil ? DailyHints.shared.current : nil
+        if hidesOverdueHint, hint?.kind == .overdue { hint = nil }
         hintRow.show(hint)
         whatsNew.isHidden = !(page == .today && state.todayDay == nil && WhatsNew.shows())
         if page == .trash, library.notes.contains(where: \.isDeleted) {

@@ -145,14 +145,18 @@ extension View {
 
     /// Row of a plain list: hairline separator from the text on, no row background; a highlighted row (the entry open
     /// beside the list on an iPad) on a rounded wash of sky.
-    func cardListRow(highlighted: Bool = false) -> some View {
+    /// `wash`: the ground of a block of rows (Today's card), drawn edge to edge between them.
+    func cardListRow(highlighted: Bool = false, wash: Color? = nil) -> some View {
         self
             .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
             .listRowBackground(
-                RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
-                    .fill(highlighted ? Color.brandSky.opacity(0.18) : Color.clear)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
+                ZStack {
+                    if let wash { Rectangle().fill(wash).padding(.horizontal, 8) }
+                    RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
+                        .fill(highlighted ? Color.brandSky.opacity(0.18) : Color.clear)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                }
             )
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + ThingsRowIcon.inset }
     }
@@ -354,6 +358,8 @@ struct ListRowLink<Content: View>: View {
     @Environment(\.editMode) private var editMode
     /// Today's timeline: the time column before the row (`entryTimelineSlot`).
     @Environment(\.timelineSlot) private var timelineSlot
+    /// Today's card: the ground of its rows (`TodayCardWash`).
+    @Environment(\.cardRowWash) private var cardRowWash
 
     var body: some View {
         // While choosing several the wash is not shown: it looked like a chosen row ("Select Entries" with the open
@@ -370,7 +376,7 @@ struct ListRowLink<Content: View>: View {
         // For VoiceOver one thing to press, not a symbol, two texts and a nameless button.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
-        .cardListRow(highlighted: isOpen)
+        .cardListRow(highlighted: isOpen, wash: cardRowWash)
     }
 }
 

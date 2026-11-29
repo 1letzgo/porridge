@@ -26,11 +26,58 @@ enum TodayClock {
     }
 }
 
-/// What the Today page shows of a day, free of views and of the shared calendar, so it can be tested: one timeline
-/// of the day's appointments and the to-dos with a reminder at a time of that day, mixed by time, with the now line
-/// (today only), and under it "Any Time": the other open to-dos of the day. iPhone, iPad and Mac build their lists
-/// from it.
+/// What the Today page shows of a day, free of views and of the shared calendar, so it can be tested: today a card on
+/// top (in the morning "From Yesterday", in the evening "Still Open Today", never both), one timeline of the day's
+/// appointments and the to-dos with a reminder at a time of that day, mixed by time, with the now line (today only),
+/// under it "Any Time": the other open to-dos of the day, then how many to-dos were done that day (a line to the
+/// Logbook) and "Captured Today", what came in that day. iPhone, iPad and Mac build their lists from it.
 struct TodayPlan {
+    /// The two cards of today.
+    enum CardKind: String {
+        /// "From Yesterday" (or "Still Open from Earlier"): the open to-dos due before today, until the evening.
+        case leftover
+        /// "Still Open Today": from two hours before "Day Ends At", the open to-dos due by today.
+        case evening
+    }
+
+    /// A card on top of today: its to-dos, and what its buttons do with them.
+    struct Card {
+        var kind: CardKind
+        var notes: [Note]
+        /// "From Yesterday": every one was due yesterday; else the card says "Still Open from Earlier".
+        var isFromYesterday = false
+
+        var title: String {
+            switch kind {
+            case .leftover: isFromYesterday ? String(localized: "From Yesterday") : String(localized: "Still Open from Earlier")
+            case .evening: String(localized: "Still Open Today")
+            }
+        }
+
+        /// The main button: "Move to Today", "Move to Tomorrow".
+        var mainTitle: String {
+            kind == .leftover ? String(localized: "Move to Today") : String(localized: "Move to Tomorrow")
+        }
+
+        /// The menu beside it: "Pick a Day", "Other Day".
+        var otherTitle: String {
+            kind == .leftover ? String(localized: "Pick a Day") : String(localized: "Other Day")
+        }
+
+        var systemImage: String { kind == .leftover ? "sunrise" : "moon" }
+
+        /// The day the main button moves them to: today, or tomorrow.
+        func mainKey(now: Date, calendar: Calendar = .current) -> String {
+            Todos.dueKey(for: kind == .leftover ? .today : .tomorrow, now: now, calendar: calendar)
+        }
+
+        /// The quick days of the menu beside it: Tomorrow, This Weekend, Next Week (the evening's without Tomorrow,
+        /// its main button); Pick Date… follows them.
+        var otherChoices: [Todos.DueChoice] {
+            kind == .leftover ? [.tomorrow, .thisWeekend, .nextWeek] : [.thisWeekend, .nextWeek]
+        }
+    }
+
     enum Item: Identifiable {
         /// An appointment of the whole day, with the entries linked to it (moved in under it).
         case allDay(CalendarAppointment, linked: [Note])
@@ -63,10 +110,20 @@ struct TodayPlan {
     var recordKey: String?
     /// How many appointments the row "N Earlier Appointments" holds (0: none folded).
     var earlierCount = 0
+    /// Today's card, if one shows.
+    var card: Card?
+    /// To-dos done on the day, the rounds of repeating ones included (as the Logbook counts them); never in the future.
+    var doneCount = 0
+    /// What came in on the day and is not on the page already, the newest first: at most `capturedLimit` unless all
+    /// are asked for. Never in the future.
+    var captured: [Note] = []
+    /// How many came in on the day (for "Show All 12").
+    var capturedTotal = 0
 
-    /// Nothing on the day: no appointment, no to-do (the now line alone is nothing).
+    /// Nothing on the day: no appointment, no to-do, no card, nothing done or captured (the now line alone is nothing).
     var isEmpty: Bool {
-        anyTime.isEmpty && timeline.allSatisfy { if case .now = $0 { true } else { false } }
+        anyTime.isEmpty && card == nil && doneCount == 0 && captured.isEmpty
+            && timeline.allSatisfy { if case .now = $0 { true } else { false } }
     }
 
     /// The entries moved in under appointments.
@@ -83,16 +140,28 @@ struct TodayPlan {
     static let foldAfter: TimeInterval = 3600
     /// From how many such appointments on they fold.
     static let foldFrom = 2
+    /// A card shows this many to-dos, then "And 4 More".
+    static let cardRows = 3
+    /// "Captured Today" shows this many, then "Show All 12".
+    static let capturedLimit = 5
 
     /// The plan of `day` at `now`. `appointments` are the day's (declined ones already left out), used only when
     /// `status` is granted; `linked` gives the entries linked to an appointment. `showsEarlier`: the folded appointments
-    /// are shown again after their row.
+    /// are shown again after their row. `cards`: the settings of today's cards (nil: no cards, as on a device without
+    /// them). `showsAllCaptured`: "Captured Today" without its limit.
     static func build(
         notes: [Note], appointments: [CalendarAppointment], status: CalendarAccess.Status, day: Date, now: Date,
-        calendar: Calendar = .current, linked: (CalendarAppointment) -> [Note] = { _ in [] }, showsEarlier: Bool = false
+        calendar: Calendar = .current, linked: (CalendarAppointment) -> [Note] = { _ in [] }, showsEarlier: Bool = false,
+        cards: TodaySettings? = nil, showsAllCaptured: Bool = false
     ) -> TodayPlan {
         let isToday = TodayDay.isToday(day, now: now, calendar: calendar)
         let dayKey = Todos.dueKey(day, calendar: calendar)
+        let dayStart = calendar.startOfDay(for: day)
+        let isFuture = dayStart > calendar.startOfDay(for: now)
+        // Today from two hours before the end of the day: the evening card takes the to-dos due by today, those of
+        // Any Time and those whose time has passed (unless it is off or hidden today).
+        let inEvening = isToday && cards.map { now >= $0.eveningStart(of: dayStart, calendar: calendar) } ?? false
+        let eveningCard = inEvening && cards.map { $0.eveningReview && !$0.isHidden(.evening, on: dayKey) } ?? false
         let shownAppointments = status == .granted ? appointments : []
         let open = TodayTodos.open(notes, on: day, now: now, calendar: calendar)
         let openIDs = Set(open.map(\.id))
@@ -127,12 +196,34 @@ struct TodayPlan {
                           .appointment(appointment, linked: notes, isRunning: isRunning, isOver: appointment.end <= now),
                           folded.contains(appointment.key)))
         }
+        var passed: [(at: Date, note: Note)] = []
         for (index, note) in open.enumerated() where !underAppointments.contains(note.id) {
             // A reminder on another day than the one shown (a late to-do's) puts it under Any Time.
             if let reminder = note.todoReminder, reminder.day == dayKey, let at = reminder.date(calendar: calendar) {
-                timed.append((at, 1, index, .todo(note, at: at), false))
+                if eveningCard, at <= now {
+                    passed.append((at, note))
+                } else {
+                    timed.append((at, 1, index, .todo(note, at: at), false))
+                }
             } else {
                 plan.anyTime.append(note)
+            }
+        }
+        if eveningCard {
+            // "Still Open Today": the to-dos whose time has passed, by their time, then those of Any Time.
+            let still = passed.sorted { $0.at < $1.at }.map(\.note) + plan.anyTime
+            if !still.isEmpty {
+                plan.card = Card(kind: .evening, notes: still)
+                plan.anyTime = []
+            }
+        } else if isToday, let cards, !inEvening, !cards.isHidden(.leftover, on: dayKey) {
+            // "From Yesterday": the late ones, until the evening; hidden, they stay red under Any Time.
+            let late = plan.anyTime.filter { ($0.todoDue ?? dayKey) < dayKey }
+            if !late.isEmpty {
+                let yesterday = Todos.dueKey(TodayDay.step(dayStart, by: -1, calendar: calendar), calendar: calendar)
+                plan.card = Card(kind: .leftover, notes: late, isFromYesterday: late.allSatisfy { $0.todoDue == yesterday })
+                let lateIDs = Set(late.map(\.id))
+                plan.anyTime.removeAll { lateIDs.contains($0.id) }
             }
         }
         timed.sort { ($0.at, $0.rank, $0.order) < ($1.at, $1.rank, $1.order) }
@@ -164,7 +255,63 @@ struct TodayPlan {
             let running = timedAppointments.filter { $0.start <= now && now < $0.end }
             plan.recordKey = (running.max { $0.start < $1.start } ?? timedAppointments.first { $0.start > now })?.key
         }
+
+        // What was done and what came in on the day (not on a day still to come).
+        if !isFuture {
+            let dayEnd = TodayDay.step(dayStart, by: 1, calendar: calendar)
+            let onDay = { (date: Date) in date >= dayStart && date < dayEnd }
+            plan.doneCount = doneCount(notes, on: onDay)
+            // Not what the page shows already (in the timeline, under an appointment, in the card or Any Time), and no
+            // done to-do (Today shows only what is open).
+            var shown = Set(plan.linkedNotes.map(\.id))
+            for item in plan.timeline { if case .todo(let note, _) = item { shown.insert(note.id) } }
+            shown.formUnion(plan.anyTime.map(\.id))
+            shown.formUnion(plan.card?.notes.map(\.id) ?? [])
+            // Under folded appointments too: they are in the timeline, only folded.
+            shown.formUnion(underAppointments)
+            let came = notes.filter { note in
+                !note.isDeleted && onDay(note.createdAt) && !(note.isTodo && note.isDone) && !shown.contains(note.id)
+            }.sorted { $0.createdAt != $1.createdAt ? $0.createdAt > $1.createdAt : $0.id.uuidString < $1.id.uuidString }
+            plan.capturedTotal = came.count
+            plan.captured = showsAllCaptured ? came : Array(came.prefix(capturedLimit))
+        }
         return plan
+    }
+
+    /// The to-dos done on a day, counted as the Logbook lists them (`Todos.logbookEntries`): each done to-do by its
+    /// day done, and each round done of a repeating one (`@doneLog`).
+    static func doneCount(_ notes: [Note], on day: (Date) -> Bool) -> Int {
+        var count = 0
+        for note in notes where note.isTodo && !note.isDeleted {
+            if note.isDone, day(Todos.doneDate(note)) { count += 1 }
+            count += note.todoDoneLog.filter(day).count
+        }
+        return count
+    }
+
+    /// The toast of moving to-dos to a day (`Undoable.moveDue`): "Moved 2 to-dos to today" ("… to tomorrow", "… to Thu
+    /// 3 Dec"); for one "Due Today", "Due Tomorrow", "Due Thu 3 Dec".
+    static func moveMessage(_ key: String, count: Int, now: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
+        let day = Todos.dueDate(key, calendar: calendar) ?? now
+        switch TodayDay.offset(of: day, now: now, calendar: calendar) {
+        case 0: return count == 1 ? String(localized: "Due Today") : String(localized: "Moved \(count) to-dos to today")
+        case 1: return count == 1 ? String(localized: "Due Tomorrow") : String(localized: "Moved \(count) to-dos to tomorrow")
+        default:
+            let formatter = DateFormatter()
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.locale = locale
+            let sameYear = calendar.component(.year, from: day) == calendar.component(.year, from: now)
+            formatter.setLocalizedDateFormatFromTemplate(sameYear ? "EEEdMMM" : "EEEdMMMy")
+            let name = formatter.string(from: day)
+            return count == 1 ? String(localized: "Due \(name)") : String(localized: "Moved \(count) to-dos to \(name)")
+        }
+    }
+
+    /// The hint of the day as Today shows it: the one about late to-dos gives way while "From Yesterday" shows them.
+    func shows(_ hint: DailyHint?) -> DailyHint? {
+        guard let hint else { return nil }
+        return hint.kind == .overdue && card?.kind == .leftover ? nil : hint
     }
 
     /// "10:00" (or "10:00 AM"), as the device writes times.

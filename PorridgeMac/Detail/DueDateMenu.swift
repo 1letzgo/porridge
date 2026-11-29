@@ -115,9 +115,11 @@ enum DueDateMenu {
 enum DueDatePicker {
     private static var popover: NSPopover?
 
-    static func present(for notes: [Note], anchor: NSView?, window: NSWindow?) {
+    /// `onDay`: takes the day picked instead of setting it (Today's card moves its to-dos with its own toast).
+    static func present(for notes: [Note], anchor: NSView?, window: NSWindow?, onDay: ((String) -> Void)? = nil) {
         guard !notes.isEmpty else { return }
         let controller = DueDatePickerController(notes: notes)
+        controller.onDay = onDay
         if let anchor, anchor.window != nil {
             let popover = NSPopover()
             popover.behavior = .transient
@@ -136,6 +138,8 @@ final class DueDatePickerController: NSViewController {
     private let notes: [Note]
     private let picker = NSDatePicker()
     var close: () -> Void = {}
+    /// Takes the day picked instead of setting it here.
+    var onDay: ((String) -> Void)?
 
     init(notes: [Note]) {
         self.notes = notes
@@ -174,7 +178,8 @@ final class DueDatePickerController: NSViewController {
     }
 
     private func commit() {
-        TodoBridge.setDue(Todos.dueKey(picker.dateValue), notes)
+        let key = Todos.dueKey(picker.dateValue)
+        if let onDay { onDay(key) } else { TodoBridge.setDue(key, notes) }
         close()
     }
 }

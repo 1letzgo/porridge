@@ -1021,7 +1021,8 @@ struct NotesView: View {
                 notes: notes, day: $todayDay, selection: $selection, onRemove: { remove($0) },
                 onRecord: { startRecording(for: $0) },
                 onNewNote: { addNote(for: $0) },
-                onHint: { openHint($0) }
+                onHint: { openHint($0) },
+                onLogbook: { go(.logbook) }
             )
         case .smartFilter(let id):
             if let filter = SmartFilterStore.shared.filter(id) {

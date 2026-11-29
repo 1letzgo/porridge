@@ -19,11 +19,14 @@ final class TodayFlowTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedTodos", prefix, "-seedAppointment", prefix + " Board"]
         app.launch()
 
-        // Today is the first tab: the timeline with the seeded appointment (`AppointmentRow`), then "Any Time".
+        // Today is the first tab: the timeline with the seeded appointment (`AppointmentRow`), then "Any Time" (from two
+        // hours before the day ends the card "Still Open Today" has them instead).
         app.openTab("Today")
         XCTAssertTrue(app.descendants(matching: .any)["AppointmentRow"].firstMatch.waitForExistence(timeout: 10), "no appointment on the Today page")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Any Time'")).firstMatch.exists, "no to-dos due on the Today page")
-        // The seeded to-do due today and the one long overdue are there; the one due later is not.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Any Time' OR label BEGINSWITH 'Still Open Today'")).firstMatch.exists,
+                      "no to-dos due on the Today page")
+        // The seeded to-do due today and the one long overdue are there (the late one in the card "Still Open from
+        // Earlier" until the evening); the one due later is not.
         XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].waitForExistence(timeout: 5), "an overdue to-do is missing")
         screenshot("today-page", app)
 
