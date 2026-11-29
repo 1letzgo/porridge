@@ -838,6 +838,18 @@ enum DebugDriver {
             // `rail-add <text>` (Return) / `rail-add-todo <text>` (⌘Return): typed into "New in Inbox…" and sent with
             // that key, through the field's own key handling.
             railAdd(argument, todo: parts.first == "rail-add-todo", controller: controller)
+        case "list-views":
+            // The list's row views as they are in the table (left from an update too): how many, against its rows, and
+            // which stand where another one stands.
+            let table = controller.split.content.notes.table
+            let rowViews = table.subviews.compactMap { $0 as? NSTableRowView }
+            var seen: [Int: Int] = [:]
+            for view in rowViews { seen[Int(view.frame.minY), default: 0] += 1 }
+            let doubled = seen.filter { $0.value > 1 }.keys.sorted()
+            let texts = rowViews.sorted { $0.frame.minY < $1.frame.minY }.map { view in
+                "\(Int(view.frame.minY))\(view.isHidden ? "h" : "")\(view.alphaValue < 1 ? "a\(String(format: "%.1f", view.alphaValue))" : ""):" + (texts(view).first ?? "-")
+            }
+            log("list-views: rows=\(table.numberOfRows) rowViews=\(rowViews.count) doubled=\(doubled) | " + texts.joined(separator: " | "))
         case "rail-rows", "list-rows":
             // Each row's height against what its cell asks for at its width (a cut row: "cut").
             let table = parts.first == "rail-rows" ? controller.split.inspector.rail.table : controller.split.content.notes.table

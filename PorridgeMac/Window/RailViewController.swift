@@ -224,18 +224,18 @@ final class RailViewController: NSViewController, NSTableViewDelegate, NSMenuDel
         }
         // Another scope draws its rows another way ("✦ Bowl" in the Inbox, the bowl's name elsewhere).
         let scopeChanged = shownScope != scope
-        if scopeChanged {
-            let kept = Set(dataSource.snapshot().itemIdentifiers).intersection(items)
-            if !kept.isEmpty { snapshot.reloadItems(Array(kept)) }
-        }
         shownScope = scope
         isApplying += 1
         dataSource.apply(snapshot, animatingDifferences: !scopeChanged && view.window != nil) { [weak self] in
             guard let self else { return }
             self.isApplying -= 1
             self.syncSelection()
-            // Rows of another scope (or first shown) at this width.
-            if scopeChanged { self.remeasureRows() }
+            // Rows of another scope are drawn again once the snapshot is in (a reload inside an update that also moves
+            // rows draws the wrong row, see `NoteListViewController.redraw`), and measured at this width.
+            if scopeChanged, self.table.numberOfRows > 0 {
+                self.table.reloadData(forRowIndexes: IndexSet(integersIn: 0..<self.table.numberOfRows), columnIndexes: IndexSet(integer: 0))
+                self.remeasureRows()
+            }
         }
         updateHead(scope: scope)
         empty.isHidden = !items.isEmpty

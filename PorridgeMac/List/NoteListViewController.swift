@@ -283,23 +283,23 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item] || oldAgenda[item] != agendaSlots[item]
             // Its line says how many entries are linked to it, which may have changed; the now line its time.
             case .appointment, .nowLine, .earlierAppointments, .todayCardHead, .todayCardActions: true
+            // The fixed rows (Open To-dos "5 open · 1 overdue", a smart filter's count) say what is in them: the same item
+            // keeps its cell, so it is drawn again.
+            case .link: true
             default: false
             }
         }
-        if !pageChanged, !redrawn.isEmpty { snapshot.reloadItems(Array(redrawn)) }
-        // The fixed rows (Open To-dos "5 open · 1 overdue", a smart filter's count) say what is in them: the same item
-        // keeps its cell, so it is drawn again.
-        let shown = Set(dataSource.snapshot().itemIdentifiers)
-        let links = snapshot.itemIdentifiers.filter { item in
-            if case .link = item { shown.contains(item) } else { false }
-        }
-        if !pageChanged, !links.isEmpty { snapshot.reloadItems(links) }
         // While rows move the table keeps its selection by row number and reports that after the animation:
         // it is not the user's choice, so the open note stays the one of the state.
         isApplying += 1
+        // The rows drawn again are drawn once the snapshot is in, at the rows they then have, not as reloads within it:
+        // a row that moved to another section and was reloaded in the same update got the cell of the row at its old
+        // place (Today, after the morning card became the evening one: "Call Mom" without its time where "Pick up
+        // passport photos" stood at 17:00, a second now line, the card's buttons gone), until the page changed.
         dataSource.apply(snapshot, animatingDifferences: !pageChanged && view.window != nil) { [weak self] in
             guard let self else { return }
             self.isApplying -= 1
+            if !pageChanged { self.redraw(redrawn) }
             self.syncSelection()
         }
         header.show(page: state.page, library: library, state: state, kindCounts: built.kindCounts, appointmentCount: built.appointmentCount,
@@ -312,6 +312,17 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         if isEmpty { empty.show(title: built.emptyTitle, message: built.emptyMessage, symbol: built.emptySymbol) }
         syncSelection()
         if pageChanged { table.scrollRowToVisible(0) }
+    }
+
+    /// Draws these rows again where they are now (their cells made anew), and measures them again.
+    private func redraw(_ items: Set<ListItem>) {
+        let rows = IndexSet(items.compactMap { item -> Int? in
+            guard let row = dataSource.row(forItemIdentifier: item), row >= 0, row < table.numberOfRows else { return nil }
+            return row
+        })
+        guard !rows.isEmpty else { return }
+        table.reloadData(forRowIndexes: rows, columnIndexes: IndexSet(integer: 0))
+        table.noteHeightOfRows(withIndexesChanged: rows)
     }
 
     private func cell(for item: ListItem, in table: NSTableView) -> NSView {
