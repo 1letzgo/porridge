@@ -221,7 +221,9 @@ struct TodayPage: View {
             if !plan.timeline.isEmpty {
                 Section {
                     ForEach(plan.timeline) { item in
-                        timelineRows(item, names: names, inTimeline: plan.hasTimeline)
+                        timelineRows(item, names: names)
+                            // Once nothing at a time is ahead: no guide line (the now line is not in the plan then).
+                            .environment(\.timelineShowsLines, plan.showsTimelineLines)
                     }
                 }
             }
@@ -319,14 +321,12 @@ struct TodayPage: View {
     /// The rows of one item of the timeline: an appointment with the entries linked to it, a to-do at its time, the
     /// now line or the folded appointments. With the largest text sizes the time is a line of its own above the row.
     @ViewBuilder
-    private func timelineRows(_ item: TodayPlan.Item, names: [String: String], inTimeline: Bool) -> some View {
+    private func timelineRows(_ item: TodayPlan.Item, names: [String: String]) -> some View {
         switch item {
         case .allDay(let appointment, let linked):
-            appointmentRows(appointment, linked: linked, time: String(localized: "All Day"), isRunning: false, isOver: false, names: names,
-                            inTimeline: inTimeline)
+            appointmentRows(appointment, linked: linked, time: String(localized: "All Day"), isRunning: false, isOver: false, names: names)
         case .appointment(let appointment, let linked, let isRunning, let isOver):
-            appointmentRows(appointment, linked: linked, time: TodayPlan.time(appointment.start), isRunning: isRunning, isOver: isOver,
-                            names: names, inTimeline: inTimeline)
+            appointmentRows(appointment, linked: linked, time: TodayPlan.time(appointment.start), isRunning: isRunning, isOver: isOver, names: names)
         case .todo(let note, let at):
             if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
@@ -334,15 +334,15 @@ struct TodayPage: View {
         case .now(let now):
             NowLine(now: now)
         case .earlier(let count):
-            EarlierAppointmentsRow(count: count, isExpanded: $showsEarlier, inTimeline: inTimeline)
+            EarlierAppointmentsRow(count: count, isExpanded: $showsEarlier)
         }
     }
 
     @ViewBuilder
     private func appointmentRows(_ appointment: CalendarAppointment, linked: [Note], time: String, isRunning: Bool, isOver: Bool,
-                                 names: [String: String], inTimeline: Bool = true) -> some View {
+                                 names: [String: String]) -> some View {
         let links = AppointmentLinks.shared
-        if typeSize.isAccessibilitySize, inTimeline { TimelineTimeRow(time: appointment.isAllDay ? time : AppointmentSheet.time(appointment, showsDay: false)) }
+        if typeSize.isAccessibilitySize { TimelineTimeRow(time: appointment.isAllDay ? time : AppointmentSheet.time(appointment, showsDay: false)) }
         AppointmentRow(
             appointment: appointment, bowlName: links.bowl(for: appointment).flatMap { names[$0] }, linked: linked.count,
             projects: projects,
@@ -352,11 +352,11 @@ struct TodayPage: View {
             onOpen: { opened = appointment },
             isOver: isOver, runningUntil: isRunning ? appointment.end : nil
         )
-        .timelineSlot(time: time, dot: .brandNavy, isDimmed: isOver, isRunning: isRunning, isShown: inTimeline)
+        .timelineSlot(time: time, dot: .brandNavy, isDimmed: isOver, isRunning: isRunning)
         // What belongs to it, moved in a little.
         ForEach(linked) { note in
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                .entryTimelineSlot(time: nil, dot: nil, isUnderAppointment: true, isShown: inTimeline)
+                .entryTimelineSlot(time: nil, dot: nil, isUnderAppointment: true)
         }
     }
 

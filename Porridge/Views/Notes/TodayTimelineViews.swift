@@ -18,12 +18,14 @@ struct TimelineSlotStyle: Equatable {
     var dot: Color?
     /// Moved in further, under its appointment (`underAppointment`).
     var isUnderAppointment = false
-    /// The day has a timeline (`TodayPlan.hasTimeline`); without one there is no column.
-    var isShown = true
 }
 
 private struct TimelineSlotKey: EnvironmentKey {
     static let defaultValue: TimelineSlotStyle? = nil
+}
+
+private struct TimelineLinesKey: EnvironmentKey {
+    static let defaultValue = true
 }
 
 extension EnvironmentValues {
@@ -31,12 +33,19 @@ extension EnvironmentValues {
         get { self[TimelineSlotKey.self] }
         set { self[TimelineSlotKey.self] = newValue }
     }
+
+    /// The timeline draws its guide line (`TodayPlan.showsTimelineLines`); without it the column keeps the times and
+    /// the dots.
+    var timelineShowsLines: Bool {
+        get { self[TimelineLinesKey.self] }
+        set { self[TimelineLinesKey.self] = newValue }
+    }
 }
 
 extension View {
     /// An entry's row in Today's timeline (`NoteListRow`): the column is drawn inside its `ListRowLink`.
-    func entryTimelineSlot(time: String?, dot: Color?, isUnderAppointment: Bool = false, isShown: Bool = true) -> some View {
-        environment(\.timelineSlot, TimelineSlotStyle(time: time, dot: dot, isUnderAppointment: isUnderAppointment, isShown: isShown))
+    func entryTimelineSlot(time: String?, dot: Color?, isUnderAppointment: Bool = false) -> some View {
+        environment(\.timelineSlot, TimelineSlotStyle(time: time, dot: dot, isUnderAppointment: isUnderAppointment))
             .listRowSeparator(.hidden)
     }
 
@@ -45,7 +54,7 @@ extension View {
     func timelineSlotIfAny(_ style: TimelineSlotStyle?) -> some View {
         if let style {
             (style.isUnderAppointment ? AnyView(underAppointment()) : AnyView(self))
-                .timelineSlot(time: style.time, dot: style.dot, isShown: style.isShown)
+                .timelineSlot(time: style.time, dot: style.dot)
         } else {
             self
         }
@@ -54,10 +63,10 @@ extension View {
     /// A row of Today's timeline: the time (nil: none, an entry under its appointment) in a column of 50 pt before it,
     /// a guide line through the column with a dot in the color of the kind (nil: no dot), grey once over; a running
     /// appointment gets a navy wash. The row itself is set in unchanged (its swipes, menu and taps stay). With the
-    /// largest text sizes there is no column: the time is a line of its own above the row (`TimelineTimeRow`). Without
-    /// a timeline (`isShown` false: nothing at a time ahead, `TodayPlan.hasTimeline`) neither column nor guide line.
-    func timelineSlot(time: String?, dot: Color?, isDimmed: Bool = false, isRunning: Bool = false, isShown: Bool = true) -> some View {
-        modifier(TimelineSlot(time: time, dot: dot, isDimmed: isDimmed, isRunning: isRunning, isShown: isShown))
+    /// largest text sizes there is no column: the time is a line of its own above the row (`TimelineTimeRow`). Once
+    /// nothing at a time is ahead (`timelineShowsLines` false) the guide line is left out.
+    func timelineSlot(time: String?, dot: Color?, isDimmed: Bool = false, isRunning: Bool = false) -> some View {
+        modifier(TimelineSlot(time: time, dot: dot, isDimmed: isDimmed, isRunning: isRunning))
     }
 }
 
@@ -66,13 +75,13 @@ private struct TimelineSlot: ViewModifier {
     let dot: Color?
     let isDimmed: Bool
     let isRunning: Bool
-    let isShown: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.timelineShowsLines) private var showsLines
 
     func body(content: Content) -> some View {
         // One shape of view for every text size (no `if`), so the row keeps its list traits; the largest sizes only
         // drop the column.
-        let column = isShown && !typeSize.isAccessibilitySize
+        let column = !typeSize.isAccessibilitySize
         content
             .background { runningWash }
             .padding(.leading, column ? TodayTimeline.inset : 0)
@@ -91,6 +100,7 @@ private struct TimelineSlot: ViewModifier {
                             .fill(Look.hairline)
                             .frame(width: 1)
                             .padding(.vertical, -11)
+                            .opacity(showsLines ? 1 : 0)
                         if let dot {
                             Circle()
                                 .fill(isDimmed ? Color.secondary.opacity(0.5) : dot)
@@ -184,8 +194,6 @@ struct NowLine: View {
 struct EarlierAppointmentsRow: View {
     let count: Int
     @Binding var isExpanded: Bool
-    /// After the time column; without a timeline where the rows begin.
-    var inTimeline = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -196,7 +204,7 @@ struct EarlierAppointmentsRow: View {
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.bold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                Text(TodayPlan.earlierTitle(count: count))
+                Text("\(count) Earlier Appointments")
                     .font(.subheadline.weight(.semibold))
                 Spacer(minLength: 0)
             }
@@ -206,7 +214,7 @@ struct EarlierAppointmentsRow: View {
         .buttonStyle(.plain)
         .accessibilityValue(isExpanded ? String(localized: "Shown") : String(localized: "Folded"))
         .accessibilityIdentifier("EarlierAppointments")
-        .timelineSlot(time: nil, dot: .secondary, isDimmed: true, isShown: inTimeline)
+        .timelineSlot(time: nil, dot: .secondary, isDimmed: true)
         .cardListRow()
         .selectionDisabled()
     }

@@ -33,7 +33,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var isNarrow = false
     private var todayNow: Date?
     private var earlierCount = 0
-    private var hasTimeline = true
     /// What of Today is opened ("N Earlier Appointments", the card's "And 4 More", Captured's "Show All"), for the day
     /// it was opened on.
     private var todayOpened = NoteListContent.TodayOpened()
@@ -277,7 +276,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         dayTargets = built.dayTargets
         todayNow = built.now
         earlierCount = built.earlierCount
-        hasTimeline = built.hasTimeline
         todayCard = built.card
         let redrawn = Set(dataSource.snapshot().itemIdentifiers).intersection(snapshot.itemIdentifiers).filter { item in
             switch item {
@@ -382,7 +380,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             return cell
         case .earlierAppointments:
             let cell = table.makeView(withIdentifier: EarlierAppointmentsCellView.identifier, owner: nil) as? EarlierAppointmentsCellView ?? EarlierAppointmentsCellView()
-            cell.show(count: earlierCount, isExpanded: todayOpened.earlier, inTimeline: hasTimeline)
+            cell.show(count: earlierCount, isExpanded: todayOpened.earlier)
             return cell
         case .todayCardHead:
             let cell = table.makeView(withIdentifier: TodayCardHeadCellView.identifier, owner: nil) as? TodayCardHeadCellView ?? TodayCardHeadCellView()

@@ -74,9 +74,8 @@ final class EarlierAppointmentsCellView: NSTableCellView {
         chevron.contentTintColor = .secondaryLabelColor
         let row = NSStackView.horizontal([chevron, label], spacing: 6, alignment: .centerY)
         addSubview(row)
-        leading = row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10 + TimelineSlot.columnWidth + 12)
         NSLayoutConstraint.activate([
-            leading,
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10 + TimelineSlot.columnWidth + 12),
             row.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
             row.topAnchor.constraint(equalTo: topAnchor, constant: 7),
             row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -7),
@@ -94,12 +93,8 @@ final class EarlierAppointmentsCellView: NSTableCellView {
         fitWrappingLabels([label])
     }
 
-    private var leading: NSLayoutConstraint!
-
-    /// `inTimeline`: after the time column; without a timeline (nothing at a time ahead) where the rows begin.
-    func show(count: Int, isExpanded: Bool, inTimeline: Bool = true) {
-        leading.constant = inTimeline ? 10 + TimelineSlot.columnWidth + 12 : 10
-        label.stringValue = TodayPlan.earlierTitle(count: count)
+    func show(count: Int, isExpanded: Bool) {
+        label.stringValue = String(localized: "\(count) Earlier Appointments")
         chevron.image = .symbol(isExpanded ? "chevron.down" : "chevron.right", size: 10, weight: .bold)
         setAccessibilityLabel(label.stringValue)
         setAccessibilityValue(isExpanded ? String(localized: "Shown") : String(localized: "Folded"))

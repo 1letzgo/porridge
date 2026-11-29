@@ -110,9 +110,6 @@ enum NoteListContent {
         /// Today: the time of the now line and how many appointments "Earlier Appointments" holds.
         var now: Date?
         var earlierCount = 0
-        /// Today's day has a timeline with a time column (`TodayPlan.hasTimeline`); without one the folded appointments'
-        /// row starts where the rows do.
-        var hasTimeline = true
         /// Today's card, for its head and buttons.
         var card: TodayPlan.Card?
         /// The hint about late to-dos gives way while "From Yesterday" shows them.
@@ -346,18 +343,16 @@ enum NoteListContent {
             sections.append((ListSection(id: "today-card-" + card.kind.rawValue, title: "", tint: .navy), items))
         }
         var items: [ListItem] = []
-        built.hasTimeline = plan.hasTimeline
         func appointment(_ appointment: CalendarAppointment, linked: [Note], slot: TimelineSlot) {
             let item = ListItem.appointment(appointment.key)
             items.append(item)
             var slot = slot
             slot.isRecordable = appointment.key == plan.recordKey
-            // Without a timeline (nothing at a time ahead) no time column: the row says its time itself.
-            if plan.hasTimeline { built.slots[item] = slot }
+            built.slots[item] = slot
             for note in linked {
                 items.append(.note(note.id))
                 built.indented.insert(note.id)
-                if plan.hasTimeline { built.slots[.note(note.id)] = TimelineSlot(time: "") }
+                built.slots[.note(note.id)] = TimelineSlot(time: "")
             }
         }
         for item in plan.timeline {
