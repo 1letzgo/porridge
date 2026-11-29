@@ -37,10 +37,9 @@ final class InboxShotsTests: XCTestCase {
         for _ in 0..<3 where !box.isHittable { app.swipeUp() }
         box.tap()
         shoot("today-ticked")
-        app.buttons["TodayNextDay"].tap()
+        app.showTodayDay(1)
         shoot("today-next-day")
-        app.buttons["TodayPreviousDay"].tap()
-        app.buttons["TodayPreviousDay"].tap()
+        app.showTodayDay(-2, from: 1)
         shoot("today-yesterday")
     }
 

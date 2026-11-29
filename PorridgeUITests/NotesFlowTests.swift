@@ -199,7 +199,7 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
         app.openTab("Today")
         XCTAssertTrue(app.addButton.waitForExistence(timeout: 10), "the tab bar has no +")
-        XCTAssertTrue(app.buttons["TodayNextDay"].exists, "Today has no day paging")
+        XCTAssertTrue(app.buttons["TodayChooseDay"].exists, "Today has no day picker")
         XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Today still has the Settings gear")
         XCTAssertFalse(app.buttons["TodayOpenTodos"].exists, "Open To-dos still hangs at the end of Today")
         app.openTab("Inbox")

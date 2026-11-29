@@ -160,7 +160,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             DailyHintFeed.open(hint, in: self?.view.window?.windowController as? MainWindowController)
         }
         header.onTriage = { [weak self] in self?.toggleTriage() }
-        header.onStepDay = { [weak self] days in self?.state.stepToday(by: days) }
         header.onToday = { [weak self] in self?.state.todayDay = nil }
         header.onPickDay = { [weak self] day in self?.state.todayDay = TodayDay.isToday(day) ? nil : day }
         header.stripMarks = { [weak self] days in
@@ -515,6 +514,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
 
     /// The week strip in the head, for the debug driver.
     var dayStrip: DayStripView { header.dayStrip }
+    /// The list's head (the debug driver opens Today's day picker through it).
+    var headerView: ListHeaderView { header }
 
     // MARK: Today's card
 

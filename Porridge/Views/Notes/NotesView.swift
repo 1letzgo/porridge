@@ -66,6 +66,8 @@ struct NotesView: View {
     @State private var recentSearches = SearchAsk.RecentSearches.all()
     /// The day the Today page shows; nil is today. Only while the app runs: opening Today starts on today.
     @State private var todayDay: Date?
+    /// Today's day picker is open (`TodayDayPicker`).
+    @State private var choosingDay = false
     @AppStorage(HomeList.bowlOrderKey) private var bowlOrder = HomeList.BowlOrder.lastChange
     /// How the To-dos page groups and sorts its to-dos (its sort menu, on this device).
     @AppStorage(TodoGrouping.key) private var todoGrouping = TodoGrouping.dueDate
@@ -975,17 +977,11 @@ struct NotesView: View {
     /// about 3 pt on another day ("↺ ‹ › +", the symbol grown from 40 to 46.5 pt). Beyond `.large` the large
     /// content viewer shows a chevron big, as the system's bar buttons do.
     private var padDayPair: some View {
-        HStack(spacing: 0) {
-            dayButton(-1, inPill: true, width: 30)
-                .accessibilityShowsLargeContentViewer()
-            dayButton(1, inPill: true, width: 30)
-                .accessibilityShowsLargeContentViewer()
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.plain)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(.primary)
-        .dynamicTypeSize(...DynamicTypeSize.large)
+        // The owner (2026-11-29): a date picker in place of ‹ › ("statt < und > ordentlichen Date picker").
+        todayDayPickerButton(inPill: false)
+            .labelStyle(.iconOnly)
+            .accessibilityShowsLargeContentViewer()
+            .dynamicTypeSize(...DynamicTypeSize.large)
     }
 
     @ViewBuilder
@@ -1868,44 +1864,39 @@ struct NotesView: View {
         if !AppSettings.recordsNewNotes { typedDraftID = draft?.id }
     }
 
-    /// The previous and next day of Today as one pill at the right of the bar (phone). The day is view state (nil is
-    /// today).
+    /// The day picker of Today as a pill at the right of the bar (phone), where ‹ › stood (owner, 2026-11-29). The day
+    /// is view state (nil is today).
     private var todayPager: some View {
-        HStack(spacing: 0) {
-            dayButton(-1, inPill: true)
-            dayButton(1, inPill: true)
+        todayDayPickerButton(inPill: true)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(listTint(.today).readable)
+            .background(listTint(.today).readable.opacity(0.14), in: Capsule())
+    }
+
+    /// "Choose Day": a calendar (`TodayDayPicker`) in a popover (iPad) or a sheet of medium height (iPhone); a day
+    /// chosen shows that day and its week, "Today" goes back to today.
+    private func todayDayPickerButton(inPill: Bool) -> some View {
+        Button { choosingDay = true } label: {
+            Label("Choose Day", systemImage: "calendar")
+                .frame(minWidth: inPill ? 52 : nil, minHeight: inPill ? 36 : nil)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(listTint(.today).readable)
-        .background(listTint(.today).readable.opacity(0.14), in: Capsule())
+        .help("Choose Day")
+        .accessibilityValue(TodayDay.fullDate(shownDay))
+        .accessibilityIdentifier("TodayChooseDay")
+        .popover(isPresented: $choosingDay) {
+            TodayDayPicker(day: shownDay) { day in
+                choosingDay = false
+                withAnimation(.snappy) { todayDay = day.flatMap { TodayDay.isToday($0) ? nil : $0 } }
+            }
+            .presentationCompactAdaptation(.sheet)
+            .presentationDetents([.medium, .large])
+        }
     }
 
     private var shownDay: Date { todayDay ?? TodayCalendar.shared.today }
-
-    /// A day back (-1) or on (1): half of the phone's pill, or a toolbar item of its own (iPad).
-    private func dayButton(_ days: Int, inPill: Bool, width: CGFloat = 38) -> some View {
-        Button { stepToday(days) } label: {
-            Group {
-                if days < 0 {
-                    Label("Previous Day", systemImage: "chevron.left")
-                } else {
-                    Label("Next Day", systemImage: "chevron.right")
-                }
-            }
-            .frame(minWidth: inPill ? width : nil, minHeight: inPill ? 36 : nil)
-            .contentShape(Rectangle())
-        }
-        .help(days < 0 ? "Previous Day" : "Next Day")
-        .accessibilityValue(TodayDay.fullDate(TodayDay.step(shownDay, by: days)))
-        .accessibilityIdentifier(days < 0 ? "TodayPreviousDay" : "TodayNextDay")
-    }
-
-    /// A day on or back; today is kept as nil.
-    private func stepToday(_ days: Int) {
-        let next = TodayDay.step(todayDay ?? TodayCalendar.shared.today, by: days)
-        withAnimation(.snappy) { todayDay = TodayDay.isToday(next) ? nil : next }
-    }
 
     // MARK: - Content of the list
 

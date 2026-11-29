@@ -60,6 +60,30 @@ final class DayStripTests: XCTestCase {
         XCTAssertTrue(october.allSatisfy { calendar.component(.hour, from: $0) == 0 })
     }
 
+    /// The strip's pages (owner, 2026-11-29: the strip scrolls a week at a time): a page is a number of weeks from the
+    /// day shown; a day chosen in the picker is in its own week, which the strip then shows as its page 0.
+    func testWeekPagesAndTheWeekOfAChosenDay() {
+        let calendar = berlin()
+        let shown = date(2026, 11, 30) // a Monday
+        XCTAssertEqual(DayStrip.weeks(from: shown, to: date(2026, 12, 6), calendar: calendar), 0, "Sunday of the same week")
+        XCTAssertEqual(DayStrip.weeks(from: shown, to: date(2026, 12, 7), calendar: calendar), 1)
+        XCTAssertEqual(DayStrip.weeks(from: shown, to: date(2026, 11, 29), calendar: calendar), -1, "the Sunday before")
+        // Across the year and the spring clock change (a week of 167 hours).
+        XCTAssertEqual(DayStrip.weeks(from: shown, to: date(2027, 1, 4), calendar: calendar), 5)
+        XCTAssertEqual(DayStrip.weeks(from: date(2027, 3, 22), to: date(2027, 3, 29), calendar: calendar), 1)
+        // Page n shows the week n weeks on, and the week of a chosen day is the page that holds it.
+        let chosen = date(2027, 1, 6)
+        let page = DayStrip.weeks(from: shown, to: chosen, calendar: calendar)
+        XCTAssertTrue(DayStrip.days(around: shown, weeks: page, calendar: calendar).contains(calendar.startOfDay(for: chosen)))
+        XCTAssertEqual(DayStrip.days(around: chosen, calendar: calendar), DayStrip.week(containing: chosen, calendar: calendar))
+        // The pages end two years each way; the strip's actions stay at the ends.
+        XCTAssertEqual(DayStrip.pages.first, -104)
+        XCTAssertEqual(DayStrip.pages.last, 104)
+        XCTAssertEqual(DayStrip.clampedPage(105), 104)
+        XCTAssertEqual(DayStrip.clampedPage(-200), -104)
+        XCTAssertEqual(DayStrip.clampedPage(3), 3)
+    }
+
     func testPagingAWeekAndTheNarrowFiveDays() {
         let calendar = berlin()
         let wednesday = date(2026, 12, 2)

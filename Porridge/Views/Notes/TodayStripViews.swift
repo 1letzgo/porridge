@@ -4,9 +4,10 @@ import SwiftUI
 
 /// The week under Today's bar (`DayStrip`): seven days of the week of the day shown, today in a filled sky circle with
 /// its navy number, the day shown (when not today) in a sky ring, up to three dots under each (navy appointments, green
-/// to-dos due, red late ones today), and a green ring around today for what is done of it. A tap shows the day; a swipe
-/// across the strip pages a week (the day shown stays). Below 300 pt of width five days, from the day before the one
-/// shown. Left out with the largest text sizes (‹ › in the bar stay).
+/// to-dos due, red late ones today), and a green ring around today for what is done of it. A tap shows the day. The
+/// strip scrolls sideways a week at a time and snaps to each week, the finger taking it along (owner, 2026-11-29: "Die
+/// wochenweise auf Today sollte schiebbar sein"); the day shown stays. Below 300 pt of width five days, from the day
+/// before the one shown. Left out with the largest text sizes (the bar's day picker stays).
 struct DayStripView: View {
     let notes: [Note]
     /// The day Today shows.
@@ -14,17 +15,51 @@ struct DayStripView: View {
     let now: Date
     var onPick: (Date) -> Void
 
-    /// Weeks paged away from the day shown by swiping; back to 0 when another day is shown.
-    @State private var weeks = 0
+    /// The week page in sight, as weeks from the day shown (`DayStrip.pages`); back to 0 when another day is shown.
+    @State private var page: Int? = 0
     @State private var width: CGFloat = 375
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let calendar = TodayCalendar.shared
         let narrow = width < DayStrip.fiveDayWidth
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(DayStrip.pages, id: \.self) { weeks in
+                    week(weeks, narrow: narrow)
+                        .containerRelativeFrame(.horizontal)
+                        // Only the week in sight is read by VoiceOver (the strip's actions page it).
+                        .accessibilityHidden(weeks != (page ?? 0))
+                        .id(weeks)
+                }
+            }
+            .scrollTargetLayout()
+        }
+        // As high as a week, not as high as the room offered (a scroll view takes all it gets).
+        .fixedSize(horizontal: false, vertical: true)
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $page)
+        .scrollIndicators(.hidden)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Another day shown (a tap, the picker, a new day): its week, without sliding there.
+        .onChange(of: Calendar.current.startOfDay(for: shown)) { page = 0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Week")
+        .accessibilityAction(named: Text("Previous Week")) { step(-1) }
+        .accessibilityAction(named: Text("Next Week")) { step(1) }
+        .accessibilityIdentifier("TodayDayStrip")
+    }
+
+    private func step(_ weeks: Int) {
+        let next = DayStrip.clampedPage((page ?? 0) + weeks)
+        withAnimation(reduceMotion ? nil : .snappy) { page = next }
+    }
+
+    private func week(_ weeks: Int, narrow: Bool) -> some View {
+        let calendar = TodayCalendar.shared
         let days = DayStrip.days(around: shown, weeks: weeks, narrow: narrow)
         let appointments = calendar.status == .granted ? calendar.windowAppointments() : []
         let marks = DayStrip.marks(for: days, notes: notes, appointments: appointments, now: now)
-        HStack(spacing: 0) {
+        return HStack(spacing: 0) {
             ForEach(marks) { day in
                 DayStripCell(day: day, isToday: TodayDay.isToday(day.date, now: now),
                              isShown: Calendar.current.isDate(day.date, inSameDayAs: shown), now: now) {
@@ -36,20 +71,43 @@ struct DayStripView: View {
         .padding(.horizontal, 10)
         .padding(.top, 2)
         .padding(.bottom, 8)
-        .contentShape(Rectangle())
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 24).onEnded { drag in
-                guard abs(drag.translation.width) > 50, abs(drag.translation.width) > abs(drag.translation.height) else { return }
-                withAnimation(.snappy) { weeks += drag.translation.width < 0 ? 1 : -1 }
+    }
+}
+
+/// Today's day picker (owner, 2026-11-29: "statt < und > ordentlichen Date picker"): a calendar of the month of the
+/// day shown; a day tapped shows that day (and its week in the strip), "Today" goes back to today. iPhone: a sheet of
+/// medium height; iPad: a popover by its bar button.
+struct TodayDayPicker: View {
+    let day: Date
+    /// The day chosen; nil: today.
+    var onPick: (Date?) -> Void
+    @State private var selection: Date
+
+    init(day: Date, onPick: @escaping (Date?) -> Void) {
+        self.day = day
+        self.onPick = onPick
+        _selection = State(initialValue: day)
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text("Choose Day")
+                    .font(.headline)
+                Spacer()
+                Button("Today") { onPick(nil) }
+                    .font(.body.weight(.semibold))
+                    .accessibilityIdentifier("TodayPickerToday")
             }
-        )
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onChange(of: shown) { weeks = 0 }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Week")
-        .accessibilityAction(named: Text("Previous Week")) { withAnimation(.snappy) { weeks -= 1 } }
-        .accessibilityAction(named: Text("Next Week")) { withAnimation(.snappy) { weeks += 1 } }
-        .accessibilityIdentifier("TodayDayStrip")
+            DatePicker("Day", selection: $selection, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .tint(Color.brandSky)
+                .accessibilityIdentifier("TodayDatePicker")
+        }
+        .padding(16)
+        .frame(minWidth: 320)
+        .onChange(of: selection) { _, new in onPick(Calendar.current.startOfDay(for: new)) }
     }
 }
 

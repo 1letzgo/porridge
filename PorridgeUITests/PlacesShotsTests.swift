@@ -73,7 +73,7 @@ final class PlacesShotsTests: XCTestCase {
             app.buttons["Close"].tap()
             // Another day with the longest short title of the week ahead.
             for step in 1...9 {
-                app.buttons["TodayNextDay"].tap()
+                app.showTodayDay(1, from: step - 1)
                 if step == 2 || step == 8 { shoot("today-day-\(step)") }
             }
             app.terminate()

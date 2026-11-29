@@ -11,8 +11,7 @@ final class ListHeaderView: NSView {
     var onHint: ((DailyHint) -> Void)?
     /// The Inbox's triage switched on or off.
     var onTriage: (() -> Void)?
-    /// Today paged a day back (-1) or on (1), and back to today.
-    var onStepDay: ((Int) -> Void)?
+    /// Today: back to today.
     var onToday: (() -> Void)?
     /// The To-dos page's search field changed.
     var onTodoSearch: ((String) -> Void)?
@@ -45,9 +44,13 @@ final class ListHeaderView: NSView {
     private let todoSearch = NSSearchField()
     private let tags = NSStackView()
     private let trailing = NSStackView()
-    /// Today's day stepper (‹ Today ›) in one compact control, as in Calendar: three separate push buttons and the
-    /// Weekly Review beside them left the title only "T…" at the list's usual width.
+    /// Today's day picker and "Today" in one compact control (owner, 2026-11-29: a date picker in place of ‹ ›): the
+    /// calendar opens `TodayDayPickerController` in a popover, "Today" goes back to today. One control, as before: three
+    /// separate push buttons and the Weekly Review beside them left the title only "T…" at the list's usual width.
     private let dayStepper = NSSegmentedControl()
+    private var dayPopover: NSPopover?
+    /// The day Today shows, for the picker.
+    private var shownDay = Date()
     /// The second row: Today's date, and the buttons that would crowd the title (Weekly Review, Delete All…, Save as
     /// Smart Filter…), so a place's name stays readable at every width of the list column.
     private let secondRow = NSStackView()
@@ -96,13 +99,11 @@ final class ListHeaderView: NSView {
         dayStepper.segmentStyle = .rounded
         dayStepper.trackingMode = .momentary
         dayStepper.controlSize = .small
-        dayStepper.segmentCount = 3
-        dayStepper.setImage(.symbol("chevron.left", size: 11, weight: .semibold, label: String(localized: "Previous Day")), forSegment: 0)
+        dayStepper.segmentCount = 2
+        dayStepper.setImage(.symbol("calendar", size: 12, weight: .semibold, label: String(localized: "Choose Day")), forSegment: 0)
         dayStepper.setLabel(String(localized: "Today"), forSegment: 1)
-        dayStepper.setImage(.symbol("chevron.right", size: 11, weight: .semibold, label: String(localized: "Next Day")), forSegment: 2)
-        dayStepper.setToolTip("\(String(localized: "Previous Day")) (←)", forSegment: 0)
+        dayStepper.setToolTip(String(localized: "Choose Day (← and → page a day)"), forSegment: 0)
         dayStepper.setToolTip("\(String(localized: "Go to Today")) (T)", forSegment: 1)
-        dayStepper.setToolTip("\(String(localized: "Next Day")) (→)", forSegment: 2)
         dayStepper.target = self
         dayStepper.action = #selector(dayStepped)
         dayStepper.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -195,6 +196,7 @@ final class ListHeaderView: NSView {
         // Today: the day before and after (also ← and → in the list), and back to today from another day.
         if page == .today {
             dayStepper.setEnabled(state.todayDay != nil, forSegment: 1)
+            shownDay = state.todayShownDay
             trailing.addArrangedSubview(dayStepper)
             // The Weekly Review (owner revision 9; before, a row of the Inbox's top card), also View › Weekly Review;
             // beside the date, so the title keeps its room.
@@ -439,12 +441,30 @@ final class ListHeaderView: NSView {
 
     @objc private func dayStepped() {
         switch dayStepper.selectedSegment {
-        case 0: onStepDay?(-1)
+        case 0: showDayPicker()
         case 1: onToday?()
-        case 2: onStepDay?(1)
         default: break
         }
     }
+
+    /// The calendar of the day picker in a popover under the control: a day clicked shows it (and its week in the
+    /// strip), "Today" goes back to today.
+    func showDayPicker() {
+        guard dayPopover?.isShown != true else { return }
+        let picker = TodayDayPickerController(day: shownDay)
+        let popover = NSPopover()
+        popover.behavior = .transient
+        popover.contentViewController = picker
+        picker.onPick = { [weak self, weak popover] day in
+            popover?.close()
+            if let day { self?.onPickDay?(day) } else { self?.onToday?() }
+        }
+        dayPopover = popover
+        popover.show(relativeTo: dayStepper.bounds, of: dayStepper, preferredEdge: .maxY)
+    }
+
+    /// The open day picker, for the debug driver.
+    var dayPicker: TodayDayPickerController? { dayPopover?.isShown == true ? dayPopover?.contentViewController as? TodayDayPickerController : nil }
 
     /// "Group By" (Due Date, Bowl, Priority), "Sort By" (Due Date, Priority, Title, Date Created) and "Show" (All Bowls,
     /// Inbox Only, the pinned bowls, Other Bowl ▸ the rest; never an archived one; woday stage 4), the current ones

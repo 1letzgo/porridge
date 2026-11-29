@@ -141,7 +141,7 @@ final class TabBarFlowTests: XCTestCase {
     func testSearchHasTheSettingsGear() {
         let app = launch()
         app.openTab("Today")
-        XCTAssertTrue(app.buttons["TodayNextDay"].waitForExistence(timeout: 30), "Today has no day pager")
+        XCTAssertTrue(app.buttons["TodayChooseDay"].waitForExistence(timeout: 30), "Today has no day picker")
         XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Today still has the gear")
         app.openSettings()
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5), "Settings did not open")
@@ -164,7 +164,7 @@ final class TabBarFlowTests: XCTestCase {
         // A new launch: Today.
         app.terminate()
         app.launch()
-        XCTAssertTrue(app.buttons["TodayNextDay"].waitForExistence(timeout: 30), "the app did not start on Today")
+        XCTAssertTrue(app.buttons["TodayChooseDay"].waitForExistence(timeout: 30), "the app did not start on Today")
         XCTAssertTrue(app.tab("Today").isSelected, "the app did not start on Today")
         // A link still moves on from Today.
         app.open(URL(string: "porridge://bowls")!)

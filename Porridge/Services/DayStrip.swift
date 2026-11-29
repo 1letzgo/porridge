@@ -47,6 +47,23 @@ enum DayStrip {
         return (0..<7).map { TodayDay.step(first, by: $0, calendar: calendar) }
     }
 
+    /// The week pages the strip can be scrolled through, as weeks from the day shown: two years each way (the strip
+    /// starts again at 0 whenever another day is shown).
+    static let pages = Array(-104...104)
+
+    /// A page that exists (the strip's Previous Week / Next Week at either end stays there).
+    static func clampedPage(_ page: Int) -> Int {
+        min(max(page, pages.first ?? 0), pages.last ?? 0)
+    }
+
+    /// How many weeks the week of `other` is from the week of `day` (the calendar's weeks; 0: the same week). The page of
+    /// the strip that shows `other` while `day` is shown.
+    static func weeks(from day: Date, to other: Date, calendar: Calendar = .current) -> Int {
+        guard let from = week(containing: day, calendar: calendar).first, let to = week(containing: other, calendar: calendar).first else { return 0 }
+        let days = calendar.dateComponents([.day], from: from, to: to).day ?? 0
+        return Int((Double(days) / 7).rounded())
+    }
+
     /// The days of the strip: the week of `day` moved by `weeks` (swiping the strip); when narrow, five days from the day
     /// before `day` (moved by `weeks` too).
     static func days(around day: Date, weeks: Int = 0, narrow: Bool = false, calendar: Calendar = .current) -> [Date] {

@@ -9,7 +9,7 @@ import SwiftData
 /// `shot-ask <path.png>`, `shot-settings <path.png>`, `bucket <name>`, `select <row>`, `menu <Top>/<Item>[/<Sub>]`,
 /// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline,
 /// card, done and captured), `today-card move|pick <yyyy-MM-dd>|hide|unhide`,
-/// `strip <yyyy-MM-dd>` (a day of the week strip), `drop-day <yyyy-MM-dd|nodate|later> <title>[|<title>…]` and
+/// `strip <yyyy-MM-dd>` (a day of the week strip), `day-picker open|pick <yyyy-MM-dd>|today|close` (Today's day picker), `drop-day <yyyy-MM-dd|nodate|later> <title>[|<title>…]` and
 /// `drop-sidebar today <title>` (to-dos dropped on a day, woday stage 5), `drag-begin` (the agenda's empty days), the Inbox rail (woday stage 6) `rail open|close|focus|inbox|todos|nodue|captured|bowl <name>|smart <name>|filter <kind|all>|menu`, `rail-add <text>` / `rail-add-todo <text>` (Return / ⌘Return in its field), `rail-dump`, `rail-rows` / `list-rows` (row heights against what the cells ask for), `rail-select <title>`, `rail-drop <yyyy-MM-dd|nodate|later|sidebar> <title>[|…]`, `seed-timeline`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
 /// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
@@ -358,6 +358,24 @@ enum DebugDriver {
             if let day = Todos.dueDate(argument) { state.todayDay = TodayDay.isToday(day) ? nil : day }
             let strip = controller.split.content.notes.dayStrip
             log("strip \(Todos.dueKey(state.todayShownDay)) width=\(Int(strip.bounds.width)) days=\(strip.debugDayCount)")
+        case "day-picker":
+            // `day-picker open|pick <yyyy-MM-dd>|today|close`: Today's day picker (the calendar of the head's control).
+            let header = controller.split.content.notes.headerView
+            let words = argument.split(separator: " ").map(String.init)
+            switch words.first ?? "" {
+            case "open": header.showDayPicker()
+            case "pick":
+                guard words.count > 1, let day = Todos.dueDate(words[1]), let picker = header.dayPicker else { log("day-picker: open it, then pick <yyyy-MM-dd>"); return }
+                picker.choose(day)
+            case "today":
+                guard let picker = header.dayPicker else { log("day-picker: not open"); return }
+                picker.goToday()
+            default:
+                header.dayPicker?.view.window?.close()
+            }
+            DispatchQueue.main.async {
+                log("day-picker: open=\(header.dayPicker != nil) shown=\(Todos.dueKey(state.todayShownDay)) strip=\(controller.split.content.notes.dayStrip.debugDayCount)")
+            }
         case "today-card":
             // `today-card move|pick <yyyy-MM-dd>|hide|unhide`: the buttons of Today's card (`unhide` brings both cards
             // back today).

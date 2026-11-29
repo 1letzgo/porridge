@@ -420,3 +420,78 @@ final class TodaySentenceView: NSView {
         }
     }
 }
+
+/// Today's day picker (owner, 2026-11-29: "statt < und > ordentlichen Date picker"): a graphical calendar of the month of
+/// the day shown (`NSDatePicker`, `.clockAndCalendar`, the date only) and "Today". A day clicked is chosen at once.
+final class TodayDayPickerController: NSViewController {
+    let picker = NSDatePicker()
+    /// The day chosen; nil: today.
+    var onPick: ((Date?) -> Void)?
+    private let day: Date
+    /// The picker's date before its last change: a change of month alone (its arrows keep the day of the month) only
+    /// pages the calendar.
+    private var last: Date
+
+    init(day: Date) {
+        self.day = day
+        last = day
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func loadView() {
+        picker.datePickerStyle = .clockAndCalendar
+        picker.datePickerElements = .yearMonthDay
+        picker.datePickerMode = .single
+        picker.isBordered = false
+        picker.drawsBackground = false
+        picker.dateValue = day
+        picker.target = self
+        picker.action = #selector(picked)
+        picker.setAccessibilityLabel(String(localized: "Choose Day"))
+        picker.setAccessibilityIdentifier("TodayDatePicker")
+        let title = NSTextField.label(String(localized: "Choose Day"), font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold))
+        let today = NSButton(title: String(localized: "Today"), target: self, action: #selector(goToday))
+        today.controlSize = .small
+        today.bezelStyle = .push
+        today.setAccessibilityIdentifier("TodayPickerToday")
+        // The day the calendar has (after paging months, a day of the same number is chosen with this).
+        let show = NSButton(title: String(localized: "Show"), target: self, action: #selector(showPicked))
+        show.controlSize = .small
+        show.bezelStyle = .push
+        show.keyEquivalent = "\r"
+        show.setAccessibilityIdentifier("TodayPickerShow")
+        let head = NSStackView.horizontal([title, NSView(), today, show], spacing: 6)
+        let stack = NSStackView.vertical([head, picker], spacing: 8, alignment: .leading)
+        head.widthAnchor.constraint(equalTo: picker.widthAnchor, constant: 8).isActive = true
+        let root = NSView()
+        root.addSubview(stack)
+        stack.pinEdges(to: root, insets: NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14))
+        view = root
+    }
+
+    @objc private func picked() {
+        let calendar = Calendar.current
+        let new = picker.dateValue
+        defer { last = new }
+        // The month's arrows keep the day of the month: only the calendar pages. A day clicked is chosen at once.
+        guard calendar.component(.day, from: new) != calendar.component(.day, from: last) else { return }
+        onPick?(calendar.startOfDay(for: new))
+    }
+
+    @objc private func showPicked() {
+        onPick?(Calendar.current.startOfDay(for: picker.dateValue))
+    }
+
+    @objc func goToday() {
+        onPick?(nil)
+    }
+
+    /// The debug driver: a day as if clicked.
+    func choose(_ date: Date) {
+        picker.dateValue = date
+        if Calendar.current.component(.day, from: date) == Calendar.current.component(.day, from: last) { showPicked() } else { picked() }
+    }
+}

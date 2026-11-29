@@ -112,6 +112,24 @@ extension XCUIApplication {
 
     /// A tab of the app's tab bar by its place: Today, Bowls, To-dos, Inbox, Search ("Add" is "+" right of the bar).
     /// Found by its identifier ("TabTo-dos"); there is no "TabChat".
+    /// Today shows the day `offset` days from the day it shows now (`shownOffset` days from today), as a user gets
+    /// there without ‹ › (owner, 2026-11-29): a tap on the day in the week strip, the strip swiped a week on or back
+    /// first when the day is in another week.
+    func showTodayDay(_ offset: Int, from shownOffset: Int = 0) {
+        let calendar = Calendar.current
+        guard let day = calendar.date(byAdding: .day, value: shownOffset + offset, to: calendar.startOfDay(for: Date())) else { return }
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let cell = buttons["TodayStripDay-" + formatter.string(from: day)]
+        let strip = descendants(matching: .any)["TodayDayStrip"].firstMatch
+        for _ in 0..<4 where !(cell.exists && cell.isHittable) {
+            if offset > 0 { strip.swipeLeft() } else { strip.swipeRight() }
+        }
+        cell.tap()
+    }
+
     func tab(_ name: String) -> XCUIElement {
         name == "Add" ? buttons["PlaceAdd"] : buttons["Tab" + name]
     }

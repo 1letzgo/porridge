@@ -16,7 +16,13 @@ final class TodayFlowTests: XCTestCase {
     func testTodayCardOpensTheDayAndAnEntryOffersAnAppointment() throws {
         let prefix = unique("Today")
         let app = XCUIApplication()
-        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedTodos", prefix, "-seedAppointment", prefix + " Board"]
+        // Today's clock at 19:00, while the seeded appointment (18:00–22:00) runs: after it ended Today has no timeline
+        // and folds it (owner, 2026-11-29), so a run late in the evening found no appointment row.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'19:00"
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedTodos", prefix, "-seedAppointment", prefix + " Board",
+                                "-todayNow", formatter.string(from: Date())]
         app.launch()
 
         // Today is the first tab: the timeline with the seeded appointment (`AppointmentRow`), then "Any Time" (from two
@@ -64,8 +70,7 @@ final class TodayFlowTests: XCTestCase {
         }
         screenshot("today-no-up-next", app)
         // Five days ahead it is there.
-        let next = app.buttons["TodayNextDay"]
-        for _ in 0..<5 { next.tap() }
+        app.showTodayDay(5)
         XCTAssertTrue(app.staticTexts["\(prefix) upcoming"].waitForExistence(timeout: 5), "the to-do is not on its day")
         // And on the To-dos tab under its day (the agenda: a block of its own five days on).
         app.openTab("To-dos")
@@ -106,12 +111,11 @@ final class TodayFlowTests: XCTestCase {
         open.firstMatch.tap()
         expectation(for: gone, evaluatedWith: open)
         waitForExpectations(timeout: 5)
-        app.buttons["TodayPreviousDay"].tap()
+        app.showTodayDay(-1)
         XCTAssertEqual(done.count, 0, "yesterday shows a done to-do")
-        app.buttons["TodayNextDay"].tap()
-        app.buttons["TodayNextDay"].tap()
+        app.showTodayDay(2, from: -1)
         XCTAssertEqual(done.count, 0, "tomorrow shows a done to-do")
-        app.buttons["TodayPreviousDay"].tap()
+        app.showTodayDay(-1, from: 1)
 
         // The To-dos tab shows only open ones: not it, no Done Today.
         app.openTodos()
@@ -134,7 +138,7 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(thursday.waitForExistence(timeout: 10), "no week strip on Today")
         XCTAssertTrue(today.isSelected, "today is not the day shown")
         thursday.tap()
-        XCTAssertTrue(app.buttons["TodayNextDay"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["TodayChooseDay"].waitForExistence(timeout: 5))
         XCTAssertTrue(thursday.isSelected, "the tapped day is not shown")
         XCTAssertFalse(today.isSelected)
         screenshot("today-strip-thursday", app)
