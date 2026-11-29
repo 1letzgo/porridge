@@ -335,7 +335,11 @@ final class NotesFeaturesTests: XCTestCase {
         app.openTab("Search")
         let suggestion = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "#\(tag)")).firstMatch
         XCTAssertTrue(suggestion.waitForExistence(timeout: 5), "tag not offered")
+        // Earlier runs leave tags and recent searches behind: on a 375 pt phone the chip can lie under the tab bar,
+        // where a tap reaches the bar instead.
+        XCTAssertTrue(app.moveAboveTabBar(suggestion), "tag chip stays under the tab bar")
         suggestion.tap()
+        XCTAssertTrue(app.buttons["Remove #\(tag)"].waitForExistence(timeout: 5), "the tag chip was not picked")
         XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), "note missing after filtering by the tag")
     }
 

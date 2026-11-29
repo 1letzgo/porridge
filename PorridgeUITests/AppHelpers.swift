@@ -300,6 +300,20 @@ extension XCUIApplication {
         return false
     }
 
+    /// Moves `element` up out from under the app's tab bar (`PlaceTabBar`, drawn over the bottom of the page): XCUITest
+    /// counts an element covered by it as hittable and does not scroll it, and the tap then lands on the bar. On a
+    /// 375 pt phone with ten recent searches Search's tag chips start right there. Dragged slowly by a short way, so
+    /// the page does not fling past it; returns whether it ends above the bar.
+    @discardableResult
+    func moveAboveTabBar(_ element: XCUIElement) -> Bool {
+        func covered() -> Bool { placeTabBar.exists && element.frame.maxY > placeTabBar.frame.minY }
+        for _ in 0..<6 where covered() {
+            let middle = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -120)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        return !covered()
+    }
+
     /// Same upwards: for a row that moved to the top of the list.
     func revealAbove(_ element: XCUIElement) -> Bool {
         for _ in 0..<12 where !element.isHittable { swipeDown() }
