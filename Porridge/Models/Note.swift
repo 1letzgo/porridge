@@ -84,6 +84,14 @@ final class Note {
 
     var isDeleted: Bool { deletedAt != nil }
 
+    /// Deleted for good and stored so (Undo of Make To-do or of a bowl change, Delete Now, an empty leftover): the
+    /// entry has left its store, and of its values only those read before are left; reading another one (its bowls,
+    /// its tags) stops the app. A view that still holds it for one more update (a row of a list in a tab not shown when
+    /// it went) draws nothing. Not a new entry that was never stored (a draft): that one has no store yet.
+    var isGoneForGood: Bool {
+        modelContext == nil && persistentModelID.storeIdentifier != nil
+    }
+
     var speakerMode: SpeakerMode {
         get { SpeakerMode(rawValue: speakerModeRaw) ?? .none }
         set { speakerModeRaw = newValue.rawValue }

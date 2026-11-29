@@ -313,6 +313,22 @@ final class LineTodoTests: XCTestCase {
         XCTAssertTrue(todos().isEmpty)
     }
 
+    /// The to-do the toast's Undo took away is gone for good: a row of a list that still holds it (the To-dos page in a
+    /// tab not shown) draws nothing instead of reading its bowls, which stopped the app (2026-11-29). A draft never
+    /// stored and a stored entry are not gone.
+    func testAToDoTakenAwayByUndoIsGoneForGoodADraftIsNot() throws {
+        try makeEditor("Plan\n- Buy milk\nEnd")
+        cursor(in: "milk")
+        _ = make()
+        let held = try XCTUnwrap(todos().first)
+        XCTAssertFalse(held.isGoneForGood, "a stored to-do")
+        toast.undo()
+        XCTAssertTrue(todos().isEmpty)
+        XCTAssertTrue(held.isGoneForGood, "the list's old object of the to-do taken away")
+        XCTAssertFalse(Note().isGoneForGood, "a draft, never stored")
+        XCTAssertFalse(source.isGoneForGood)
+    }
+
     func testSeparateToDoOfASubtaskWithItsSubtasksAndTicked() throws {
         try makeEditor("- [ ] Trip\n  - [x] Book flights\n    - [ ] Compare\n- [ ] Pack", todo: true)
         cursor(in: "flights")

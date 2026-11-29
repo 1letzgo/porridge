@@ -29,6 +29,18 @@ struct NoteListRow: View {
     @State private var dueSwipedAt = Date.distantPast
 
     var body: some View {
+        // An entry deleted for good while this row was alive (Undo of "To-do made" with the To-dos page in another
+        // tab): the list drops the row with its next update, but the row may be drawn once before, and reading its
+        // bowls stopped the app (`Note.isGoneForGood`).
+        if note.isGoneForGood {
+            EmptyView()
+        } else {
+            row
+        }
+    }
+
+    @ViewBuilder
+    private var row: some View {
         // In a bowl shared with me to view only: the pin (my own) and sharing the text, nothing that changes it.
         let readOnly = !note.isDeleted && BowlSharing.shared.isReadOnly(note)
         let files = inInbox && canFile

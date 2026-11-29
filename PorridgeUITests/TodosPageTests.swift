@@ -447,7 +447,8 @@ final class TodosPageTests: XCTestCase {
         let alsoButton = app.buttons.matching(NSPredicate(format: "label == %@", "Make To-do")).firstMatch
         if !make.waitForExistence(timeout: 3), !alsoButton.exists {
             // The menu's next page.
-            let forward = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'forward' OR label CONTAINS[c] 'next' OR identifier CONTAINS[c] 'forward'")).firstMatch
+            let page = app.buttons["Next Page"].firstMatch
+            let forward = page.exists ? page : app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'forward' OR label CONTAINS[c] 'next' OR identifier CONTAINS[c] 'forward'")).firstMatch
             if forward.exists { forward.tap() }
         }
         shoot("make-todo-menu")
