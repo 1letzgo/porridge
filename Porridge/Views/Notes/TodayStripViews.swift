@@ -133,6 +133,7 @@ private struct DayStripCell: View {
 struct TodaySentenceView: View {
     let sentence: TodaySentence
     var onChip: (TodaySentence.Target) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         SentenceFlow(spacing: 4, lineSpacing: 5) {
@@ -147,7 +148,10 @@ struct TodaySentenceView: View {
                     Button { if let target { onChip(target) } } label: {
                         Text(text)
                             .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
+                            // The largest text sizes: a chip wider than the line wraps inside (whole words) instead
+                            // of being cut ("Lunch with J…").
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                            .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
                             .foregroundStyle(Self.text(tone))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)

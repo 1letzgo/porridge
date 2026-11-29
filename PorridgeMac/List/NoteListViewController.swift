@@ -37,6 +37,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     /// it was opened on.
     private var todayOpened = NoteListContent.TodayOpened()
     private var openedDay: Date?
+    /// The calendar day Today last saw as today (`TodayDay.isNewDay`).
+    private var seenToday: Date?
     /// Today's card as built (its head and buttons).
     private var todayCard: TodayPlan.Card?
     /// Moves the now line on every minute while Today shows today.
@@ -205,11 +207,16 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             }
         }
         settingsObserver = center
-        // A new day: Today goes back to it.
+        // A new day: Today goes back to it. Only when the calendar day really changed: the day chosen is not read here
+        // before that, so choosing one (the strip, ‹ ›, View › Next Week) does not run this again and undo it (it did,
+        // within seconds).
         observers.append(Observing { [weak self] in
             guard let self else { return }
-            _ = TodayCalendar.shared.today
-            if self.state.todayDay != nil { self.state.todayDay = nil }
+            let today = TodayCalendar.shared.today
+            let isNew = TodayDay.isNewDay(today, after: self.seenToday)
+            self.seenToday = today
+            guard isNew, self.state.todayDay != nil else { return }
+            self.state.todayDay = nil
         })
         observers.append(Observing { [weak self] in
             guard let self else { return }
@@ -918,7 +925,8 @@ final class NoteTableView: NSTableView {
 private final class SectionHeaderCell: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("section")
     private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .bold))
-    private let footnote = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
+    /// Wraps (Today's "Allow Porridge in System Settings under Privacy & Security, …").
+    private let footnote = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 0)
     private let count = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
 
     init() {
@@ -929,6 +937,7 @@ private final class SectionHeaderCell: NSTableCellView {
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
+            footnote.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -20),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 8),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
         ])
@@ -937,6 +946,11 @@ private final class SectionHeaderCell: NSTableCellView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        fitWrappingLabels([footnote])
+    }
 
     func show(_ section: ListSection) {
         title.stringValue = section.title

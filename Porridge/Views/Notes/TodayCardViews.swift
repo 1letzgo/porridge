@@ -10,24 +10,33 @@ struct TodayCardHead: View {
     var onMain: () -> Void
     var onHide: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: card.systemImage)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.brandNavy.readable)
-            Text(card.title)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(.primary)
-            Text("\(card.notes.count)")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .fixedSize()
-            Spacer(minLength: 8)
-            Button("Hide", action: onHide)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier("TodayCardHide")
+        Group {
+            if typeSize.isAccessibilitySize {
+                // The largest text sizes: the title on lines of its own, whole words, the symbol, count and Hide under it
+                // (beside them the title broke inside its words, "Fro/m/Yes-/ter-/day").
+                // The symbol goes with them: beside it the line was too short for "from Earlier" ("Ear-/lier").
+                VStack(alignment: .leading, spacing: 6) {
+                    title
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        symbol
+                        count
+                        Spacer(minLength: 8)
+                        hide
+                    }
+                }
+            } else {
+                HStack(spacing: 8) {
+                    symbol
+                    title
+                    count
+                    Spacer(minLength: 8)
+                    hide
+                }
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(card.notes.count == 1 ? String(localized: "\(card.title), 1 to-do") : String(localized: "\(card.title), \(card.notes.count) to-dos"))
@@ -39,6 +48,33 @@ struct TodayCardHead: View {
         .listRowSeparator(.hidden)
         .listRowBackground(TodayCardWash(kind: card.kind, edge: .top))
         .selectionDisabled()
+    }
+
+    private var symbol: some View {
+        Image(systemName: card.systemImage)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.brandNavy.readable)
+    }
+
+    private var title: some View {
+        Text(card.title)
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(.primary)
+    }
+
+    private var count: some View {
+        Text("\(card.notes.count)")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .fixedSize()
+    }
+
+    private var hide: some View {
+        Button("Hide", action: onHide)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("TodayCardHide")
     }
 }
 

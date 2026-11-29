@@ -356,7 +356,8 @@ enum DebugDriver {
         case "strip":
             // `strip <yyyy-MM-dd>`: a click on that day of Today's week strip (shows it).
             if let day = Todos.dueDate(argument) { state.todayDay = TodayDay.isToday(day) ? nil : day }
-            log("strip \(Todos.dueKey(state.todayShownDay))")
+            let strip = controller.split.content.notes.dayStrip
+            log("strip \(Todos.dueKey(state.todayShownDay)) width=\(Int(strip.bounds.width)) days=\(strip.debugDayCount)")
         case "today-card":
             // `today-card move|pick <yyyy-MM-dd>|hide|unhide`: the buttons of Today's card (`unhide` brings both cards
             // back today).

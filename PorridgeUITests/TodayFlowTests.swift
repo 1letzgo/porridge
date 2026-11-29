@@ -44,8 +44,8 @@ final class TodayFlowTests: XCTestCase {
         app.buttons["Cancel"].tap()
     }
 
-    /// Today has no "Up Next" (owner decision of 2026-11-27): a to-do due in five days is not on today's page but
-    /// under "Upcoming" on the To-dos tab, and on its own day when Today is paged forward.
+    /// Today has no "Up Next" (owner decision of 2026-11-27): a to-do due in five days is not due on today's page (made
+    /// today, Captured Today may list it) but on the To-dos tab, and on its own day when Today is paged forward.
     func testTodayHasNoUpNext() throws {
         let prefix = unique("Next")
         let app = XCUIApplication()
@@ -55,7 +55,13 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["\(prefix) today"].waitForExistence(timeout: 10), "the to-do due today is missing")
         XCTAssertFalse(app.staticTexts["Up Next"].exists, "Today still shows Up Next")
         XCTAssertFalse(app.buttons["Up Next"].exists, "Today still shows Up Next")
-        XCTAssertFalse(app.staticTexts["\(prefix) upcoming"].exists, "a to-do due in five days is on today's page")
+        // Made today, it may stand under "Captured Today" (woday stage 2), but not as due (timeline, Any Time, card).
+        let upcoming = app.staticTexts["\(prefix) upcoming"].firstMatch
+        if upcoming.exists {
+            let captured = app.staticTexts["Captured Today"].firstMatch
+            XCTAssertTrue(captured.exists && upcoming.frame.minY > captured.frame.minY,
+                          "a to-do due in five days is on today's page as due, not only under Captured Today")
+        }
         screenshot("today-no-up-next", app)
         // Five days ahead it is there.
         let next = app.buttons["TodayNextDay"]

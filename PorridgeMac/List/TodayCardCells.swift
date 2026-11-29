@@ -6,7 +6,8 @@ import AppKit
 final class TodayCardHeadCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("today-card-head")
     private let icon = NSImageView()
-    private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold))
+    /// Two lines in a narrow list column rather than "From Yester…".
+    private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold), lines: 2)
     private let count = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .secondaryLabelColor)
     private lazy var hide = ActionButton(title: String(localized: "Hide")) { [weak self] in self?.onHide?() }
     var onHide: (() -> Void)?
@@ -19,8 +20,8 @@ final class TodayCardHeadCellView: NSTableCellView {
         hide.contentTintColor = .secondaryLabelColor
         hide.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         hide.setAccessibilityIdentifier("TodayCardHide")
-        title.lineBreakMode = .byTruncatingTail
-        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        count.setContentCompressionResistancePriority(.required, for: .horizontal)
+        hide.setContentCompressionResistancePriority(.required, for: .horizontal)
         let row = NSStackView.horizontal([icon, title, count, NSView(), hide], spacing: 7, alignment: .centerY)
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -36,6 +37,11 @@ final class TodayCardHeadCellView: NSTableCellView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        fitWrappingLabels([title])
+    }
 
     func show(_ card: TodayPlan.Card) {
         icon.image = .symbol(card.systemImage, size: 13, weight: .semibold)

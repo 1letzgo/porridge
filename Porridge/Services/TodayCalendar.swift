@@ -122,6 +122,13 @@ final class TodayCalendar {
 /// The day the Today page shows: paged a day at a time, as view state only (not kept, back to today at launch and
 /// when the day turns). Days are their start in the device calendar.
 enum TodayDay {
+    /// Whether `today` begins another calendar day than the one seen before (`seen`; nil: nothing seen yet). A day
+    /// chosen in Today (the strip, ‹ ›) goes back to today only then, not each time today is read or set again.
+    static func isNewDay(_ today: Date, after seen: Date?, calendar: Calendar = .current) -> Bool {
+        guard let seen else { return false }
+        return !calendar.isDate(today, inSameDayAs: seen)
+    }
+
     /// The day `days` after (or before) `day`, by the calendar, so a day of 23 or 25 hours is still one day.
     static func step(_ day: Date, by days: Int, calendar: Calendar = .current) -> Date {
         let start = calendar.startOfDay(for: day)

@@ -136,4 +136,15 @@ final class DayStripTests: XCTestCase {
         XCTAssertEqual(DayStrip.weekday(date(2026, 12, 3), calendar: calendar, locale: Locale(identifier: "en_US")), "THU")
         XCTAssertEqual(DayStrip.number(date(2026, 12, 3), calendar: calendar), "3")
     }
+
+    /// A day chosen in the strip goes back to today only when a new calendar day begins (Mac: it jumped back within
+    /// seconds whenever today was read or set again).
+    func testANewDayOnlyWhenTheCalendarDayChanges() {
+        let calendar = berlin()
+        let monday = date(2026, 11, 30, 0)
+        XCTAssertFalse(TodayDay.isNewDay(monday, after: nil, calendar: calendar), "nothing seen yet")
+        XCTAssertFalse(TodayDay.isNewDay(monday, after: monday, calendar: calendar), "the same day read again")
+        XCTAssertFalse(TodayDay.isNewDay(date(2026, 11, 30, 23, 59), after: monday, calendar: calendar))
+        XCTAssertTrue(TodayDay.isNewDay(date(2026, 12, 1, 0), after: monday, calendar: calendar), "midnight")
+    }
 }

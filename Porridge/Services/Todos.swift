@@ -189,8 +189,9 @@ enum Todos {
         case later
     }
 
-    /// Where a due day stands against today. Overdue starts at midnight after the due day.
-    static func dueStatus(_ key: String, now: Date = Date(), calendar: Calendar = .current) -> DueStatus? {
+    /// Where a due day stands against today. Overdue starts at midnight after the due day. `now` is Today's clock
+    /// (`TodayClock`: the real time, or in a debug build the one fixed by `-todayNow`, so rows agree with Today).
+    static func dueStatus(_ key: String, now: Date = TodayClock.now, calendar: Calendar = .current) -> DueStatus? {
         guard isDueKey(key) else { return nil }
         let today = dueKey(now, calendar: calendar)
         // Keys are zero-padded, so they compare like the days they name.
@@ -199,7 +200,7 @@ enum Todos {
 
     /// The due day as the list shows it: "Today", "Tomorrow", "Yesterday", a weekday for the next six days
     /// ("Fri"), otherwise day and month ("12 Dec"), with the year when it is not this year ("12 Dec 2027").
-    static func dueLabel(_ key: String, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> String {
+    static func dueLabel(_ key: String, now: Date = TodayClock.now, calendar: Calendar = .current, locale: Locale = .current) -> String {
         guard let due = dueDate(key, calendar: calendar) else { return "" }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: due).day ?? 0
         switch days {

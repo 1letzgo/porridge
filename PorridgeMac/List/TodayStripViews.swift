@@ -23,8 +23,11 @@ final class DayStripView: NSView {
     private var swipe: CGFloat = 0
     private let row = NSStackView()
 
-    /// The strip's own width below which it has five days: a list column of 300 pt less the head's margins.
-    static let narrowWidth: CGFloat = DayStrip.fiveDayWidth - 32
+    /// The strip's own width below which it has five days: seven days need 32 pt each (a smaller circle below 40 pt,
+    /// `DayStripCell`), so the list column's narrowest width (260 pt, a strip of about 229) still has the whole week.
+    static let narrowWidth: CGFloat = 7 * 32
+    /// Below this width the sentence's chips are colored words without their wash (a list column under 300 pt).
+    static let chipWidth: CGFloat = DayStrip.fiveDayWidth - 32
 
     init() {
         super.init(frame: .zero)
@@ -99,6 +102,9 @@ final class DayStripView: NSView {
             cell.bounds.contains(cell.convert(windowPoint, from: nil))
         }
     }
+
+    /// How many days the strip shows, for the debug driver.
+    var debugDayCount: Int { row.arrangedSubviews.count }
 
     /// The cell of a day ("yyyy-MM-dd"), for the debug driver.
     func cell(for key: String) -> DayStripCell? {
@@ -211,8 +217,10 @@ final class DayStripCell: NSButton {
         ])
         let weekdaySize = weekday.size()
         weekday.draw(at: NSPoint(x: center - weekdaySize.width / 2, y: 2))
-        // The circle: filled sky today, a sky ring around the day shown.
-        let circle = NSRect(x: center - 16, y: 19, width: 32, height: 32)
+        // The circle: filled sky today, a sky ring around the day shown; smaller where the day has less than 40 pt, so
+        // today's ring keeps clear of its neighbours.
+        let size = min(32, max(24, bounds.width - 12))
+        let circle = NSRect(x: center - size / 2, y: 35 - size / 2, width: size, height: size)
         if isDropTarget {
             NSColor.brandSky.withAlphaComponent(0.25).setFill()
             NSBezierPath(ovalIn: circle.insetBy(dx: -6, dy: -6)).fill()
@@ -231,7 +239,7 @@ final class DayStripCell: NSButton {
         }
         // Today's ring of what is done, from the top, clockwise.
         if let progress = day.progress {
-            let radius: CGFloat = 19.5
+            let radius: CGFloat = size / 2 + 3.5
             let middle = NSPoint(x: circle.midX, y: circle.midY)
             let track = NSBezierPath()
             track.appendArc(withCenter: middle, radius: radius, startAngle: 0, endAngle: 360)
@@ -249,7 +257,7 @@ final class DayStripCell: NSButton {
             }
         }
         let number = NSAttributedString(string: DayStrip.number(day.date), attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 15, weight: .bold),
+            .font: NSFont.monospacedDigitSystemFont(ofSize: size < 30 ? 13 : 15, weight: .bold),
             .foregroundColor: isToday ? NSColor.brandSky.onFill : NSColor.labelColor,
         ])
         let numberSize = number.size()
@@ -326,7 +334,7 @@ final class TodaySentenceView: NSView {
         let width = bounds.width
         guard width > 0, width != laidOutWidth else { return }
         laidOutWidth = width
-        let withChips = width >= DayStripView.narrowWidth
+        let withChips = width >= DayStripView.chipWidth
         placed = []
         let space = NSAttributedString(string: " ", attributes: [.font: Self.wordFont]).size().width
         let lineHeight: CGFloat = 22
@@ -371,7 +379,7 @@ final class TodaySentenceView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let withChips = bounds.width >= DayStripView.narrowWidth
+        let withChips = bounds.width >= DayStripView.chipWidth
         for item in placed {
             var textRect = item.rect
             if let chip = item.chip, withChips {

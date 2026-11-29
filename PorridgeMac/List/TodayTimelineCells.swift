@@ -65,7 +65,8 @@ final class NowLineCellView: NSTableCellView {
 final class EarlierAppointmentsCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("earlier-appointments")
     private let chevron = NSImageView()
-    private let label = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .secondaryLabelColor)
+    /// Two lines in a narrow list column rather than cut at its edge.
+    private let label = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .secondaryLabelColor, lines: 2)
 
     init() {
         super.init(frame: .zero)
@@ -86,6 +87,11 @@ final class EarlierAppointmentsCellView: NSTableCellView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        fitWrappingLabels([label])
+    }
 
     func show(count: Int, isExpanded: Bool) {
         label.stringValue = String(localized: "\(count) Earlier Appointments")
