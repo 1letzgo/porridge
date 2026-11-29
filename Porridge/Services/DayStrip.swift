@@ -19,6 +19,10 @@ enum DayStrip {
         /// Today only: what is done of today, "2 of 5"; nil without a to-do of today (no ring then).
         var progress: Progress?
 
+        /// A day of the weekend as the calendar has it (`Calendar.isDateInWeekend`: Saturday and Sunday in most places,
+        /// not in all): set apart in the strip, quietly.
+        var isWeekend = false
+
         var id: Date { date }
         var hasAppointments: Bool { appointments > 0 }
         var hasDue: Bool { due > 0 }
@@ -91,6 +95,7 @@ enum DayStrip {
             let dayEnd = TodayDay.step(dayStart, by: 1, calendar: calendar)
             let key = Todos.dueKey(dayStart, calendar: calendar)
             var day = Day(date: dayStart)
+            day.isWeekend = calendar.isDateInWeekend(dayStart)
             day.appointments = appointments.filter { appointment in
                 // An appointment of no length still belongs to the day it is on.
                 appointment.start < dayEnd && (appointment.end > dayStart || appointment.start >= dayStart)
@@ -104,6 +109,48 @@ enum DayStrip {
             }
             return day
         }
+    }
+
+    /// How a weekend day's wash joins its neighbours: Saturday and Sunday side by side share one wash (rounded at its
+    /// outer ends); a weekend day alone at an end of the strip (Sunday first in the US) has its own.
+    struct WeekendShape: Equatable {
+        var joinsPrevious = false
+        var joinsNext = false
+    }
+
+    /// The wash of each day of the strip, nil for a weekday.
+    static func weekendShapes(_ days: [Day]) -> [WeekendShape?] {
+        days.indices.map { index in
+            guard days[index].isWeekend else { return nil }
+            return WeekendShape(joinsPrevious: index > 0 && days[index - 1].isWeekend,
+                                joinsNext: index < days.count - 1 && days[index + 1].isWeekend)
+        }
+    }
+
+    // MARK: Paging (iPhone, iPad)
+
+    /// The part of the strip's width a slow drag must carry a week before it lets go for the strip to page (both ways).
+    static let pagingDistance = 1.0 / 3
+    /// A flick faster than this (strip widths a second) pages whatever the distance.
+    static let pagingFlick = 0.5
+    /// Another day shown up to this many weeks away: the strip slides there; further, it is there at once.
+    static let slidingWeeks = 2
+
+    /// The page the strip settles on after a drag that began on `start`: `travelled` is where the drag would come to
+    /// rest, in strip widths from `start` (negative: back), `velocity` the flick in strip widths a second. One page at
+    /// most either way, so a quick swipe never skips a week; within `pages`.
+    static func settledPage(from start: Int, travelled: Double, velocity: Double) -> Int {
+        let step: Int
+        if abs(velocity) >= pagingFlick {
+            step = velocity > 0 ? 1 : -1
+        } else if travelled >= pagingDistance {
+            step = 1
+        } else if travelled <= -pagingDistance {
+            step = -1
+        } else {
+            step = 0
+        }
+        return clampedPage(start + step)
     }
 
     /// "MON": the short weekday as the strip writes it.

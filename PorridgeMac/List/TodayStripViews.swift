@@ -21,6 +21,9 @@ final class DayStripView: NSView {
     private var weeks = 0
     private var isNarrow = false
     private var swipe: CGFloat = 0
+    /// The swipe going on is the strip's (it started sideways); `decided`: its first movement was seen.
+    private var isSwiping = false
+    private var decided = false
     private let row = NSStackView()
 
     /// The strip's own width below which it has five days: seven days need 32 pt each (a smaller circle below 40 pt,
@@ -89,8 +92,10 @@ final class DayStripView: NSView {
             cell.action = #selector(dayClicked(_:))
             row.addArrangedSubview(cell)
         }
-        for (cell, day) in zip(row.arrangedSubviews.compactMap { $0 as? DayStripCell }, marks) {
-            cell.show(day, isToday: TodayDay.isToday(day.date, now: now), isShown: Calendar.current.isDate(day.date, inSameDayAs: shown), now: now)
+        let weekend = DayStrip.weekendShapes(marks)
+        for (index, (cell, day)) in zip(row.arrangedSubviews.compactMap { $0 as? DayStripCell }, marks).enumerated() {
+            cell.show(day, isToday: TodayDay.isToday(day.date, now: now), isShown: Calendar.current.isDate(day.date, inSameDayAs: shown),
+                      weekend: weekend[index], now: now)
         }
     }
 
@@ -155,15 +160,31 @@ final class DayStripView: NSView {
         onPick?(day.date)
     }
 
-    /// A sideways swipe of two fingers pages a week (left: the next one).
+    /// A sideways swipe of two fingers pages one week (left: the next one) when the fingers lift. Whether a swipe is the
+    /// strip's is settled by its first movement: one that starts sideways is the strip's to its end, its coasting
+    /// included (which pages nothing more: one swipe, one week); one that starts up or down scrolls the list, all of it.
+    /// Before, the coasting after the fingers lifted added to the next swipe's sum and the first event of a scroll of
+    /// the list right after a swipe was taken by the strip.
     override func scrollWheel(with event: NSEvent) {
-        guard event.hasPreciseScrollingDeltas, abs(event.scrollingDeltaX) >= abs(event.scrollingDeltaY) || swipe != 0 else {
-            return super.scrollWheel(with: event)
+        guard event.hasPreciseScrollingDeltas else { return super.scrollWheel(with: event) }
+        if event.momentumPhase != [] {
+            guard isSwiping else { return super.scrollWheel(with: event) }
+            if event.momentumPhase == .ended || event.momentumPhase == .cancelled { isSwiping = false }
+            return
         }
-        if event.phase == .began { swipe = 0 }
+        if event.phase == .mayBegin || event.phase == .began {
+            swipe = 0
+            isSwiping = false
+            decided = false
+        }
+        if !decided, event.scrollingDeltaX != 0 || event.scrollingDeltaY != 0 {
+            decided = true
+            isSwiping = abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY)
+        }
+        guard isSwiping else { return super.scrollWheel(with: event) }
         swipe += event.scrollingDeltaX
         if event.phase == .ended || event.phase == .cancelled {
-            if abs(swipe) > 40 { page(by: swipe < 0 ? 1 : -1) }
+            if event.phase == .ended, abs(swipe) > 40 { page(by: swipe < 0 ? 1 : -1) }
             swipe = 0
         }
     }
@@ -175,6 +196,8 @@ final class DayStripCell: NSButton {
     private(set) var day: DayStrip.Day?
     private var isToday = false
     private var isShown = false
+    /// A day of the weekend: its number quieter, on a light wash shared with the other weekend day beside it.
+    private var weekend: DayStrip.WeekendShape?
     /// A to-do is dragged over the day: a sky ring with a halo.
     var isDropTarget = false {
         didSet { if isDropTarget != oldValue { needsDisplay = true } }
@@ -195,8 +218,9 @@ final class DayStripCell: NSButton {
     override var isFlipped: Bool { true }
     override var intrinsicContentSize: NSSize { NSSize(width: 36, height: 60) }
 
-    func show(_ day: DayStrip.Day, isToday: Bool, isShown: Bool, now: Date) {
+    func show(_ day: DayStrip.Day, isToday: Bool, isShown: Bool, weekend: DayStrip.WeekendShape? = nil, now: Date) {
         self.day = day
+        self.weekend = weekend
         self.isToday = isToday
         self.isShown = isShown
         setAccessibilityLabel(DayStrip.accessibilityLabel(day, now: now))
@@ -209,6 +233,19 @@ final class DayStripCell: NSButton {
     override func draw(_ dirtyRect: NSRect) {
         guard let day else { return }
         let center = bounds.midX
+        if let weekend {
+            // One wash for Saturday and Sunday side by side, rounded at its outer ends: a rounded rectangle reaching
+            // past the sides that join a neighbour, cut at the cell's edge.
+            var wash = bounds
+            if weekend.joinsPrevious { wash.origin.x -= 12; wash.size.width += 12 }
+            if weekend.joinsNext { wash.size.width += 12 }
+            NSGraphicsContext.saveGraphicsState()
+            // A view draws past its bounds unless told (`clipsToBounds` is off): the neighbour's wash would lie twice.
+            NSBezierPath.clip(bounds)
+            NSColor.labelColor.withAlphaComponent(0.05).setFill()
+            NSBezierPath(roundedRect: wash, xRadius: 9, yRadius: 9).fill()
+            NSGraphicsContext.restoreGraphicsState()
+        }
         // The weekday.
         let weekday = NSAttributedString(string: DayStrip.weekday(day.date), attributes: [
             .font: NSFont.systemFont(ofSize: 10, weight: .bold),
@@ -258,7 +295,8 @@ final class DayStripCell: NSButton {
         }
         let number = NSAttributedString(string: DayStrip.number(day.date), attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: size < 30 ? 13 : 15, weight: .bold),
-            .foregroundColor: isToday ? NSColor.brandSky.onFill : NSColor.labelColor,
+            // The weekend's numbers in the secondary color; the day shown keeps the label color in its ring.
+            .foregroundColor: isToday ? NSColor.brandSky.onFill : weekend != nil && !isShown ? NSColor.secondaryLabelColor : NSColor.labelColor,
         ])
         let numberSize = number.size()
         number.draw(at: NSPoint(x: circle.midX - numberSize.width / 2, y: circle.midY - numberSize.height / 2))

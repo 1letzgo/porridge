@@ -15,20 +15,32 @@ struct DayStripView: View {
     let now: Date
     var onPick: (Date) -> Void
 
-    /// The week page in sight, as weeks from the day shown (`DayStrip.pages`); back to 0 when another day is shown.
+    /// The day the pages count from (`DayStrip.pages`, weeks from its week): the day shown when the strip came, and
+    /// again when a day shown lies beyond the pages (or the strip has five days, which stand around the day shown).
+    /// Another day shown within them keeps it, so the strip only moves to that day's week, never draws its week on a
+    /// page that showed another one a moment before.
+    @State private var anchor: Date?
+    /// The week page in sight while it scrolls, as weeks from `anchor`.
     @State private var page: Int? = 0
+    /// The page the strip rests on: where a drag starts from (`WeekPaging`).
+    @State private var settled = 0
+    /// Counts the drags that ended on another week: a light tick each time.
+    @State private var snaps = 0
     @State private var width: CGFloat = 375
+    /// Where the strip is scrolled to, for the paging (not drawn: it changes with every point of a drag).
+    @State private var offset = WeekPaging.Offset()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let narrow = width < DayStrip.fiveDayWidth
+        let base = anchor ?? shown
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(DayStrip.pages, id: \.self) { weeks in
-                    week(weeks, narrow: narrow)
+                    week(weeks, from: base, narrow: narrow)
                         .containerRelativeFrame(.horizontal)
                         // Only the week in sight is read by VoiceOver (the strip's actions page it).
-                        .accessibilityHidden(weeks != (page ?? 0))
+                        .accessibilityHidden(weeks != (page ?? settled))
                         .id(weeks)
                 }
             }
@@ -36,12 +48,24 @@ struct DayStripView: View {
         }
         // As high as a week, not as high as the room offered (a scroll view takes all it gets).
         .fixedSize(horizontal: false, vertical: true)
-        .scrollTargetBehavior(.paging)
+        // A week at a time, from a third of the width on or with a flick, the same both ways; never two at once.
+        .scrollTargetBehavior(WeekPaging(start: settled - (DayStrip.pages.first ?? 0), offset: offset))
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x } action: { _, x in offset.x = x }
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
+        .onScrollPhaseChange { old, new in
+            offset.isDragging = new == .interacting
+            guard new == .idle else { return }
+            let rest = page ?? settled
+            if rest != settled, old != .animating { snaps += 1 }
+            settled = rest
+        }
+        .sensoryFeedback(.selection, trigger: snaps)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        // Another day shown (a tap, the picker, a new day): its week, without sliding there.
-        .onChange(of: Calendar.current.startOfDay(for: shown)) { page = 0 }
+        .onAppear { if anchor == nil { anchor = shown } }
+        // Another day shown (a tap, the picker, Today, a new day): its week comes into sight.
+        .onChange(of: Calendar.current.startOfDay(for: shown)) { show(shown, narrow: narrow) }
+        .onChange(of: narrow) { rebase(on: shown) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Week")
         .accessibilityAction(named: Text("Previous Week")) { step(-1) }
@@ -49,28 +73,82 @@ struct DayStripView: View {
         .accessibilityIdentifier("TodayDayStrip")
     }
 
+    /// The week of the day shown: a week or two away the strip slides there, further it is there at once (no ride
+    /// through many weeks); without motion when Reduce Motion is on. Five days stand around the day shown: they start
+    /// again from it.
+    private func show(_ day: Date, narrow: Bool) {
+        let target = DayStrip.weeks(from: anchor ?? day, to: day)
+        guard !narrow, DayStrip.clampedPage(target) == target else { return rebase(on: day) }
+        let current = page ?? settled
+        guard target != current else { return }
+        if !reduceMotion, abs(target - current) <= DayStrip.slidingWeeks {
+            withAnimation(.snappy) { page = target }
+        } else {
+            page = target
+            settled = target
+        }
+    }
+
+    /// The pages count from `day` again, its week in sight.
+    private func rebase(on day: Date) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            anchor = day
+            page = 0
+            settled = 0
+        }
+    }
+
     private func step(_ weeks: Int) {
-        let next = DayStrip.clampedPage((page ?? 0) + weeks)
+        let next = DayStrip.clampedPage((page ?? settled) + weeks)
         withAnimation(reduceMotion ? nil : .snappy) { page = next }
     }
 
-    private func week(_ weeks: Int, narrow: Bool) -> some View {
+    private func week(_ weeks: Int, from base: Date, narrow: Bool) -> some View {
         let calendar = TodayCalendar.shared
-        let days = DayStrip.days(around: shown, weeks: weeks, narrow: narrow)
+        let days = DayStrip.days(around: base, weeks: weeks, narrow: narrow)
         let appointments = calendar.status == .granted ? calendar.windowAppointments() : []
         let marks = DayStrip.marks(for: days, notes: notes, appointments: appointments, now: now)
+        let weekend = DayStrip.weekendShapes(marks)
         return HStack(spacing: 0) {
-            ForEach(marks) { day in
+            ForEach(Array(marks.enumerated()), id: \.element.id) { index, day in
                 DayStripCell(day: day, isToday: TodayDay.isToday(day.date, now: now),
-                             isShown: Calendar.current.isDate(day.date, inSameDayAs: shown), now: now) {
+                             isShown: Calendar.current.isDate(day.date, inSameDayAs: shown), weekend: weekend[index], now: now) {
                     onPick(day.date)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
         .padding(.horizontal, 10)
-        .padding(.top, 2)
-        .padding(.bottom, 8)
+        // The cells' own 2 pt above and below (the weekend's wash) and these keep the strip as high as before.
+        .padding(.bottom, 6)
+    }
+}
+
+/// The strip's paging: from the page it rests on (`start`, its place among the pages) a drag pages one week when it
+/// comes to rest a third of the width away or ends in a flick, either way, and never more than one (`DayStrip.settledPage`).
+/// `.paging` before needed about half the width: a slow drag of 40 % sprang back to the old week.
+private struct WeekPaging: ScrollTargetBehavior {
+    /// Where the strip is when the finger lets go: the context's own target is the page the drag began on when the
+    /// finger rests before it lifts, so the distance is measured from here.
+    final class Offset {
+        var x: CGFloat = 0
+        /// A finger moves the strip: the target asked for is where its drag ends. Otherwise the strip is sent somewhere
+        /// (another day shown, VoiceOver's Next Week, a new width) and goes there.
+        var isDragging = false
+    }
+
+    let start: Int
+    let offset: Offset
+
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        let width = context.containerSize.width
+        guard width > 0, offset.isDragging else { return }
+        let first = DayStrip.pages.first ?? 0
+        let travelled = (offset.x - CGFloat(start) * width) / width
+        let page = DayStrip.settledPage(from: start + first, travelled: travelled, velocity: context.velocity.dx / width)
+        target.rect.origin.x = CGFloat(page - first) * width
     }
 }
 
@@ -116,6 +194,8 @@ private struct DayStripCell: View {
     let day: DayStrip.Day
     let isToday: Bool
     let isShown: Bool
+    /// A day of the weekend: its number quieter, on a light wash shared with the other weekend day beside it.
+    var weekend: DayStrip.WeekendShape?
     let now: Date
     var onTap: () -> Void
     @Environment(\.modelContext) private var context
@@ -160,7 +240,9 @@ private struct DayStripCell: View {
                     Text(DayStrip.number(day.date))
                         .font(.system(size: 17, weight: .bold))
                         .monospacedDigit()
-                        .foregroundStyle(isToday ? Color.brandSky.onFill : Color.primary)
+                        // The weekend's numbers in the secondary color (large bold text, 3:1 and more on the wash); the
+                        // day shown keeps the primary one in its ring.
+                        .foregroundStyle(isToday ? Color.brandSky.onFill : weekend != nil && !isShown ? Color.secondary : Color.primary)
                 }
                 .frame(width: 36, height: 36)
                 .padding(4)
@@ -171,7 +253,19 @@ private struct DayStripCell: View {
                 }
                 .frame(height: 5)
             }
+            .padding(.vertical, 2)
             .frame(maxWidth: .infinity)
+            .background {
+                if let weekend {
+                    // One wash for Saturday and Sunday side by side, rounded at its outer ends.
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: weekend.joinsPrevious ? 0 : 12, bottomLeadingRadius: weekend.joinsPrevious ? 0 : 12,
+                        bottomTrailingRadius: weekend.joinsNext ? 0 : 12, topTrailingRadius: weekend.joinsNext ? 0 : 12,
+                        style: .continuous
+                    )
+                    .fill(Color.primary.opacity(0.05))
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

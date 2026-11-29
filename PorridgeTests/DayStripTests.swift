@@ -94,6 +94,43 @@ final class DayStripTests: XCTestCase {
         XCTAssertEqual(keys(DayStrip.days(around: wednesday, weeks: 1, narrow: true, calendar: calendar), calendar).first, "2026-12-08")
     }
 
+    // MARK: Weekend and paging (owner, 2026-11-29: "Markiere Wochenende und optimiere scroll Verhalten")
+
+    /// The weekend is the calendar's (`isDateInWeekend`), not fixed weekdays; Saturday and Sunday side by side share one
+    /// wash, each alone at an end of a week that begins on Sunday.
+    func testTheWeekendAsTheCalendarHasItAndItsWash() {
+        let monday = berlin(firstWeekday: 2)
+        let week = DayStrip.marks(for: DayStrip.week(containing: date(2026, 12, 2), calendar: monday), notes: [], appointments: [],
+                                  now: date(2026, 12, 2, 9), calendar: monday)
+        XCTAssertEqual(week.map(\.isWeekend), [false, false, false, false, false, true, true])
+        XCTAssertEqual(DayStrip.weekendShapes(week), [nil, nil, nil, nil, nil,
+                                                      DayStrip.WeekendShape(joinsPrevious: false, joinsNext: true),
+                                                      DayStrip.WeekendShape(joinsPrevious: true, joinsNext: false)])
+        let sunday = berlin(firstWeekday: 1)
+        let us = DayStrip.marks(for: DayStrip.week(containing: date(2026, 12, 2), calendar: sunday), notes: [], appointments: [],
+                                now: date(2026, 12, 2, 9), calendar: sunday)
+        XCTAssertEqual(DayStrip.weekendShapes(us), [DayStrip.WeekendShape(), nil, nil, nil, nil, nil, DayStrip.WeekendShape()])
+        // Five days ending on Saturday: its wash is its own.
+        let narrow = DayStrip.marks(for: DayStrip.days(around: date(2026, 12, 2), narrow: true, calendar: monday), notes: [],
+                                    appointments: [], now: date(2026, 12, 2, 9), calendar: monday)
+        XCTAssertEqual(DayStrip.weekendShapes(narrow).last, DayStrip.WeekendShape())
+    }
+
+    /// A drag pages one week from a third of the width on or with a flick, the same both ways; never two weeks; at the
+    /// ends of the pages it stays.
+    func testPagingFromAThirdOfTheWidthOrAFlickOneWeekAtMost() {
+        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 0.2, velocity: 0), 0, "a short slow drag")
+        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 0.4, velocity: 0), 1, "40 % forward (`.paging` stayed)")
+        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: -0.4, velocity: 0), -1, "40 % back")
+        XCTAssertEqual(DayStrip.settledPage(from: 5, travelled: 0.34, velocity: 0.1), 6)
+        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 0.1, velocity: 2), 1, "a flick pages")
+        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: -0.1, velocity: -2), -1)
+        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 3.5, velocity: 9), 1, "a strong flick pages one week")
+        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 0.5, velocity: -1), -1, "the flick's direction wins")
+        XCTAssertEqual(DayStrip.settledPage(from: 104, travelled: 0.6, velocity: 0), 104, "the last page")
+        XCTAssertEqual(DayStrip.settledPage(from: -104, travelled: -0.6, velocity: -3), -104)
+    }
+
     // MARK: Dots and ring
 
     func testDotsOfEachDayAndLateOnesOnlyToday() {

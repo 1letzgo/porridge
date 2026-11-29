@@ -145,4 +145,64 @@ final class TodayFlowTests: XCTestCase {
         today.tap()
         XCTAssertTrue(today.isSelected, "today did not come back")
     }
+
+    /// The strip pages a week at a time (owner, 2026-11-29: "optimiere scroll Verhalten"): a slow drag over a third of
+    /// its width pages, in both directions; a shorter one stays; a quick swipe pages one week, not several. The day
+    /// shown stays. Monday, 30 November 2026 by Today's clock (its week ends by 13 December in every locale).
+    func testTheStripPagesOneWeekForASlowOrAQuickDrag() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-todayNow", "2026-11-30T09:00"]
+        app.launch()
+        app.openTab("Today")
+        let today = app.buttons["TodayStripDay-2026-11-30"]
+        XCTAssertTrue(today.waitForExistence(timeout: 10), "no week strip on Today")
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        let width = window.frame.width
+        let y = today.frame.midY - window.frame.minY
+        /// A drag over the strip from `from` to `to` (parts of the window's width), slow or quick.
+        func drag(_ from: CGFloat, _ to: CGFloat, quick: Bool = false) {
+            let start = origin.withOffset(CGVector(dx: width * from, dy: y))
+            let end = origin.withOffset(CGVector(dx: width * to, dy: y))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: quick ? .fast : 250, thenHoldForDuration: quick ? 0 : 0.2)
+            usleep(900_000)
+        }
+        /// Whether the strip shows the week of the day `key` (only the week in sight is read).
+        func shows(_ key: String) -> Bool {
+            let day = app.buttons["TodayStripDay-" + key]
+            return day.waitForExistence(timeout: 2) && day.isHittable
+        }
+        let nextWeek = "2026-12-07", weekAfter = "2026-12-14"
+        drag(0.8, 0.2)
+        XCTAssertTrue(shows(nextWeek), "a slow drag forward over most of the strip left the week")
+        drag(0.2, 0.8)
+        XCTAssertTrue(shows("2026-11-30"), "a slow drag back did not page back")
+        drag(0.6, 0.45)
+        XCTAssertTrue(shows("2026-11-30"), "a short drag paged")
+        drag(0.75, 0.35)
+        XCTAssertTrue(shows(nextWeek), "a slow drag over a third of the strip did not page")
+        drag(0.35, 0.75)
+        XCTAssertTrue(shows("2026-11-30"), "a slow drag back over a third of the strip did not page")
+        drag(0.9, 0.1, quick: true)
+        XCTAssertTrue(shows(nextWeek), "a quick swipe did not page a week")
+        let after = app.buttons["TodayStripDay-" + weekAfter]
+        XCTAssertFalse(after.exists && after.isHittable, "a quick swipe paged more than a week")
+        drag(0.1, 0.9, quick: true)
+        XCTAssertTrue(shows("2026-11-30"))
+        XCTAssertTrue(app.buttons["TodayStripDay-2026-11-30"].isSelected, "paging changed the day shown")
+        // A day of the next week tapped: the strip stays on that week, the day shown; Today in the picker goes back.
+        drag(0.8, 0.2)
+        let wednesday = app.buttons["TodayStripDay-2026-12-09"]
+        XCTAssertTrue(shows("2026-12-09"))
+        wednesday.tap()
+        XCTAssertTrue(wednesday.waitForExistence(timeout: 2) && wednesday.isSelected, "the tapped day is not shown")
+        XCTAssertTrue(shows("2026-12-09"), "the strip left the week of the tapped day")
+        app.buttons["TodayChooseDay"].tap()
+        let back = app.buttons["TodayPickerToday"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        back.tap()
+        XCTAssertTrue(shows("2026-11-30"), "Today did not bring back today's week")
+        XCTAssertTrue(app.buttons["TodayStripDay-2026-11-30"].isSelected)
+    }
 }
