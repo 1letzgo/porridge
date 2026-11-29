@@ -100,7 +100,8 @@ final class WindowState {
     /// Narrows a bowl's list or the search to one kind.
     var kindFilter: KindFilter?
 
-    /// The To-dos page's own search field (in its head): narrows the open to-dos by title and subtasks (`TodoSearch`).
+    /// The Logbook's search field (in the To-dos head while the Logbook shows): narrows the done to-dos by title and
+    /// subtasks (`TodoSearch`). The open to-dos have no search of their own (owner, 2026-11-29).
     var todoSearchText = ""
     /// The To-dos page shows its Logbook (the done to-dos, `Todos.logbookGroups`) in place of the open ones; the sidebar
     /// stays on To-dos.
@@ -108,7 +109,7 @@ final class WindowState {
         didSet {
             if showsLogbook != oldValue {
                 logbookLimit = Todos.logbookPage
-                // The Logbook has its own search (the done to-dos), the open ones theirs: each starts empty.
+                // The Logbook's search starts empty each time.
                 todoSearchText = ""
             }
         }

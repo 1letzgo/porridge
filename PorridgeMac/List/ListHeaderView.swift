@@ -40,8 +40,8 @@ final class ListHeaderView: NSView {
     /// Today's date under its title.
     private let dateLine = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1), color: .secondaryLabelColor)
     private let filters = NSStackView()
-    /// The To-dos page's own search (title and subtasks of the open to-dos, `TodoSearch`). One field kept across
-    /// reloads, so typing keeps its focus while the list follows.
+    /// The Logbook's search (title and subtasks of the done to-dos, `TodoSearch`); the open to-dos have none since
+    /// 2026-11-29 (owner). One field kept across reloads, so typing keeps its focus while the list follows.
     private let todoSearch = NSSearchField()
     private let tags = NSStackView()
     private let trailing = NSStackView()
@@ -244,8 +244,9 @@ final class ListHeaderView: NSView {
             // Group By and Sort By of the open to-dos (on this device, as the iPhone's menu in the bar).
             if !showsLogbook { trailing.addArrangedSubview(todoSortMenu(bowls: library.projects)) }
         }
-        // The open to-dos and the Logbook each have the field (a switch between them empties it, `WindowState`).
-        let showsTodoSearch = page == .todos
+        // Only the Logbook has the field (owner, 2026-11-29: the open to-dos have no search of their own; a switch
+        // between them empties it, `WindowState`).
+        let showsTodoSearch = page == .todos && state.showsLogbook
         todoSearch.isHidden = !showsTodoSearch
         if todoSearch.stringValue != state.todoSearchText, todoSearch.currentEditor() == nil || !showsTodoSearch {
             todoSearch.stringValue = state.todoSearchText

@@ -161,10 +161,6 @@ final class TodoPriorityTests: XCTestCase {
         XCTAssertEqual(Todos.folder([a, b, c, d], now: now, calendar: calendar).groups.map(\.title), ["Overdue", "Today", "Tomorrow", "No Date"])
         XCTAssertTrue(Todos.isOverdueGroup("Overdue", grouping: .dueDate))
         XCTAssertFalse(Todos.isOverdueGroup("Overdue", grouping: .bowl), "a bowl named so is no late group")
-
-        // The search works in every grouping.
-        let found = TodoSearch.filter(groups: folder.groups, query: "zoo")
-        XCTAssertEqual(found.map(\.title), ["Medium", "No Priority"])
     }
 
     func testSorts() throws {

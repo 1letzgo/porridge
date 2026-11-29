@@ -157,22 +157,17 @@ enum NoteListContent {
             let names = Dictionary(library.projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
             let show = TodoBowlFilter.current.resolved(among: library.projects)
             let folder = Todos.folder(notes, grouping: grouping, sorting: TodoSorting.current, bowlNames: names, show: show, emptyDays: emptyDays)
-            // The head's search field narrows them by title and subtasks; empty groups fall away.
+            // No search of its own (owner, 2026-11-29: Search finds to-dos); the Logbook keeps its field.
             var built = Built(
                 sections: [], emptyTitle: "Nothing to Do",
                 emptyMessage: "Open to-dos from the inbox and every bowl show up here.", emptySymbol: "checklist"
             )
-            var found = false
             if let agenda = folder.agenda {
                 // Grouped by Due Date: the agenda with its day column.
-                let blocks = TodoSearch.filter(blocks: agenda, query: state.todoSearchText)
-                found = !blocks.isEmpty
-                built.sections = agendaSections(blocks, prefix: "folder", narrow: narrow, namesInbox: show == .all, into: &built.agenda,
+                built.sections = agendaSections(agenda, prefix: "folder", narrow: narrow, namesInbox: show == .all, into: &built.agenda,
                                                 targets: &built.dayTargets)
             } else {
-                let groups = TodoSearch.filter(groups: folder.groups, query: state.todoSearchText)
-                found = !groups.isEmpty
-                built.sections = groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
+                built.sections = folder.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
                     let late = Todos.isOverdueGroup(group.title, grouping: grouping)
                     return (ListSection(id: "folder-\(grouping.rawValue)-\(index)-" + group.title, title: group.title, tint: late ? .red : .task, count: group.notes.count),
                             group.notes.map { .note($0.id) })
@@ -183,12 +178,6 @@ enum NoteListContent {
                 return Built(
                     sections: [], emptyTitle: String(localized: "Nothing to Do in \(name)"),
                     emptyMessage: String(localized: "Its open to-dos show up here. Click the chip above to show every bowl."), emptySymbol: "checklist"
-                )
-            }
-            if !folder.isEmpty, !found {
-                return Built(
-                    sections: [], emptyTitle: "No To-dos Found",
-                    emptyMessage: "No open to-do has these words in its title or subtasks.", emptySymbol: "magnifyingglass"
                 )
             }
             return built

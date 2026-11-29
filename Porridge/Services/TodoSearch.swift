@@ -1,8 +1,8 @@
 import Foundation
 
-/// The search of the To-dos page (owner, 2026-11-28, "todo auch mit mehr Funktionen"): narrows the open to-dos to those
-/// whose title and subtasks hold every word typed, case and diacritics aside ("pruf ol" finds "Prüfe Ölstand").
-/// Only the page's own field: Search & Ask stays as it is.
+/// Finding to-dos by words (owner, 2026-11-28): those whose title and subtasks hold every word typed, case and
+/// diacritics aside ("pruf ol" finds "Prüfe Ölstand"). The Logbook's search and the Shortcuts' to-do query use it; the
+/// To-dos page has no search of its own any more (owner, 2026-11-29). Search & Ask stays as it is.
 enum TodoSearch {
     /// The words typed, folded; empty when nothing but spaces was typed.
     static func words(_ query: String) -> [String] {
@@ -30,12 +30,5 @@ enum TodoSearch {
         let words = words(query)
         guard !words.isEmpty else { return notes }
         return notes.filter { matches($0, words: words) }
-    }
-
-    /// The groups of the page (`Todos.dueGroups`) with only the to-dos that match; groups left empty fall away.
-    static func filter(groups: [(title: String, notes: [Note])], query: String) -> [(title: String, notes: [Note])] {
-        let words = words(query)
-        guard !words.isEmpty else { return groups }
-        return groups.map { ($0.title, $0.notes.filter { matches($0, words: words) }) }.filter { !$0.1.isEmpty }
     }
 }

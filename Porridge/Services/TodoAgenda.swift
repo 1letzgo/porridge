@@ -152,16 +152,3 @@ extension Todos {
         return blocks
     }
 }
-
-extension TodoSearch {
-    /// The agenda's blocks with only the to-dos that match; blocks left empty fall away.
-    static func filter(blocks: [Todos.AgendaBlock], query: String) -> [Todos.AgendaBlock] {
-        let words = words(query)
-        guard !words.isEmpty else { return blocks }
-        return blocks.compactMap { block in
-            var block = block
-            block.notes = block.notes.filter { matches($0, words: words) }
-            return block.notes.isEmpty ? nil : block
-        }
-    }
-}

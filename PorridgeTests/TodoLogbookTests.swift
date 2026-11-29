@@ -2,7 +2,7 @@ import SwiftData
 import XCTest
 @testable import Porridge
 
-/// The To-dos page's search (`TodoSearch`) and its Logbook of the done to-dos (`Todos.logbookGroups`, `Undoable.notDone`).
+/// The Logbook's search (`TodoSearch`; the To-dos page has none since 2026-11-29) and the Logbook of the done to-dos (`Todos.logbookGroups`, `Undoable.notDone`).
 @MainActor
 final class TodoLogbookTests: XCTestCase {
     // MARK: Search
@@ -35,24 +35,6 @@ final class TodoLogbookTests: XCTestCase {
         XCTAssertEqual(found.map(\.title), ["Change the tyres"], "one word in the title, one in a subtask")
         XCTAssertEqual(TodoSearch.filter([tyres, garage], query: "garage").count, 2)
         XCTAssertTrue(TodoSearch.filter([tyres, garage], query: "garage bicycle").isEmpty)
-    }
-
-    func testGroupsStayAndEmptyOnesFallAway() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
-        let now = at("2026-11-28 10:00", calendar)
-        let late = todo("Pay the invoice", due: "2026-11-01")
-        let today = todo("Water the plants", due: "2026-11-28")
-        let soon = todo("Pay the rent", due: "2026-12-01")
-        let undated = todo("Read the book")
-        let groups = Todos.dueGroups([late, today, soon, undated], now: now, calendar: calendar)
-        XCTAssertEqual(groups.map(\.title), ["Overdue", "Today", "Upcoming", "No Due Date"])
-
-        let paying = TodoSearch.filter(groups: groups, query: "pay")
-        XCTAssertEqual(paying.map(\.title), ["Overdue", "Upcoming"])
-        XCTAssertEqual(paying.flatMap(\.notes).map(\.title), ["Pay the invoice", "Pay the rent"])
-        XCTAssertTrue(TodoSearch.filter(groups: groups, query: "nothing like it").isEmpty, "no match: no group (the page says No To-dos Found)")
-        XCTAssertEqual(TodoSearch.filter(groups: groups, query: "").map(\.title), groups.map(\.title))
     }
 
     // MARK: Logbook

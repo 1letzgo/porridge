@@ -120,10 +120,8 @@ struct BowlsPlace: View {
 /// open to-do by due day, grouped as the search's "Open To-dos". Only open ones (owner, 2026-11-27): a to-do ticked
 /// done fades out and leaves the page with the undo toast; it stays in its bowl or the Inbox. Each row names its bowl.
 /// Only a view: the to-dos stay where they are. "Select" in the bar chooses several (as in the Inbox): the groups stay,
-/// "N Selected · Select All" is the first row and the selection bar takes the tab bar's place. The page's own search
-/// (owner, 2026-11-28) narrows the open to-dos by title and subtasks (`TodoSearch`): on a phone a field above the list,
-/// on an iPad the system's field under the title; neither takes the keyboard by itself. Logbook (the done ones) is a
-/// page of its own (`TodoLogbook`) from the bar. The bar's sort menu groups them by due date, bowl or priority and
+/// "N Selected · Select All" is the first row and the selection bar takes the tab bar's place. No search of its own
+/// (owner, 2026-11-29: Search finds to-dos). Logbook (the done ones) is a page of its own (`TodoLogbook`) from the bar. The bar's sort menu groups them by due date, bowl or priority and
 /// sorts each group by due date, priority, title or creation (`TodoGrouping`, `TodoSorting`).
 struct OpenTodosList: View {
     let notes: [Note]
@@ -139,8 +137,6 @@ struct OpenTodosList: View {
     var onRemove: (Note) -> Void
     @Environment(\.usesSystemBars) private var usesSystemBars
     @Environment(\.modelContext) private var context
-    /// What the page's field narrows the to-dos to.
-    @State private var query = ""
 
     var body: some View {
         // A bowl deleted or archived since it was chosen: every bowl again.
@@ -149,8 +145,8 @@ struct OpenTodosList: View {
         let folder = Todos.folder(notes, grouping: grouping, sorting: sorting, bowlNames: bowlNames, show: shown,
                                   emptyDays: DayDragState.shared.isActive && !isSelecting)
         // Grouped by Due Date the page is the agenda (`Todos.agenda`), otherwise sections with heads.
-        let blocks = folder.agenda.map { TodoSearch.filter(blocks: $0, query: query) }
-        let groups: [(title: String, notes: [Note])] = blocks.map { $0.map { (title: $0.heading, notes: $0.notes) } } ?? TodoSearch.filter(groups: folder.groups, query: query)
+        let blocks = folder.agenda
+        let groups = folder.groups
         let listed = groups.flatMap(\.notes)
         let filterName = shown.name(among: projects)
         return Group {
@@ -169,7 +165,7 @@ struct OpenTodosList: View {
                 .environment(\.editMode, .constant(.active))
             } else {
                 List(selection: $selection) {
-                    // iPad: the chip of Show on top of the list (the phone has it under its search field).
+                    // iPad: the chip of Show on top of the list (the phone has it above the list).
                     if usesSystemBars, let filterName {
                         Section {} header: {
                             TodoShowChip(name: filterName, isInbox: shown == .inbox) { show = .all }
@@ -186,7 +182,6 @@ struct OpenTodosList: View {
         .agendaList()
         // The agenda takes a dragged to-do on a block (woday stage 5).
         .dayDropCatcher(space: DayDropSpace.agenda, context: context)
-        .scrollDismissesKeyboard(.interactively)
         .overlay {
             if !isSelecting, folder.isEmpty {
                 EmptyStateView(title: "Nothing to Do", message: "Open to-dos from the inbox and every bowl show up here.", systemImage: "checklist")
@@ -201,24 +196,16 @@ struct OpenTodosList: View {
                         .buttonStyle(ChunkyButtonStyle())
                         .accessibilityIdentifier("TodosShowAllBowls")
                 }
-            } else if !folder.isEmpty, folder.shown > 0, groups.isEmpty {
-                EmptyStateView(title: "No To-dos Found", message: "No open to-do has these words in its title or subtasks.", systemImage: "magnifyingglass")
             }
         }
-        // Phone: the search field above the list, the chip of Show under it, and "N Selected · Select All" under them
-        // while choosing.
+        // Phone: the chip of Show above the list, and "N Selected · Select All" under it while choosing.
         .pageTopBar(onPad: .inList) {
             if !usesSystemBars {
                 VStack(spacing: 0) {
-                    if !folder.isEmpty || !query.isEmpty {
-                        TodoSearchField(text: $query)
-                            .padding(.horizontal)
-                            .padding(.top, 2)
-                            .padding(.bottom, 8)
-                    }
                     if let filterName {
                         TodoShowChip(name: filterName, isInbox: shown == .inbox) { show = .all }
                             .padding(.horizontal)
+                            .padding(.top, 2)
                             .padding(.bottom, 8)
                     }
                     if isSelecting {
@@ -228,8 +215,6 @@ struct OpenTodosList: View {
                 .emptyStateBar()
             }
         }
-        // iPad: the system's field under the title, as Search's (never focused by itself).
-        .modifier(TodoSystemSearchField(isOn: usesSystemBars, text: $query))
         // The selection bar in the tab bar's place (`NotesView` hides the tab bar while choosing).
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if isSelecting {

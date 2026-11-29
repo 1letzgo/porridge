@@ -140,13 +140,6 @@ final class TodoAgendaTests: XCTestCase {
         XCTAssertEqual(bowl.last?.detail, "2")
     }
 
-    func testSearchKeepsBlocksWithMatchesOnly() {
-        let blocks = agenda([todo("Buy milk", due: "2026-11-30"), todo("Call Paul", due: "2026-12-01")], now: "2026-11-30 09:00")
-        let found = TodoSearch.filter(blocks: blocks, query: "milk")
-        XCTAssertEqual(titles(found), ["Today: Buy milk"])
-        XCTAssertEqual(TodoSearch.filter(blocks: blocks, query: "  ").count, 2)
-    }
-
     // MARK: Show
 
     func testShowInboxOneBowlAndAll() {

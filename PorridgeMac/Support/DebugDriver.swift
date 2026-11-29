@@ -702,7 +702,7 @@ enum DebugDriver {
             // `logbook on|off`: the To-dos page's Logbook, as its button in the list's head.
             state.showsLogbook = argument != "off"
         case "todo-search":
-            // `todo-search <text>`: the To-dos page's search field, as typed.
+            // `todo-search <text>`: the Logbook's search field, as typed (the open to-dos have none).
             state.todoSearchText = argument
         case "todo-show":
             // `todo-show all|inbox|<bowl name>`: the To-dos page's Show, as its menu sets it.

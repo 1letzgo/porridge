@@ -67,8 +67,7 @@ final class TodosPageTests: XCTestCase {
         for (index, title) in ticked.enumerated() {
             let cell = row(app, title)
             XCTAssertTrue(app.reveal(cell), "\(title) missing")
-            // A row half under the tab bar takes no swipe: moved up a little first (the page's search field above the
-            // list leaves less room, so the last rows end there more often).
+            // A row half under the tab bar takes no swipe: moved up a little first.
             for _ in 0..<3 where app.placeTabBar.exists && cell.frame.maxY > app.placeTabBar.frame.minY - 8 {
                 let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
                 middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -180)))
@@ -102,8 +101,7 @@ final class TodosPageTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Done: “\(ticked[3])”"].waitForExistence(timeout: 5), "the box offers no undo toast")
         waitUntilGone(app, ticked[3])
 
-        // Back to the top first: `reveal` only scrolls down, and with the page's search field above the list the first
-        // rows are out of view by now.
+        // Back to the top first: `reveal` only scrolls down, and the first rows may be out of view by now.
         for _ in 0..<6 where !app.staticTexts["\(prefix) long overdue"].firstMatch.exists { app.swipeDown() }
         for name in ["long overdue", "today", "upcoming", "no date", "task 5"] {
             XCTAssertTrue(app.reveal(app.staticTexts["\(prefix) \(name)"].firstMatch), "\(name) left the page without being ticked")
@@ -300,28 +298,6 @@ final class TodosPageTests: XCTestCase {
         }
     }
 
-    /// The page's search (owner, 2026-11-28): the field does not take the keyboard by itself; what is typed narrows the
-    /// open to-dos (case and diacritics aside), empty groups go, and without a match the page says No To-dos Found.
-    func testSearchNarrowsTheOpenTodos() throws {
-        let prefix = unique("Find")
-        let app = launch(prefix, count: 2)
-        let field = app.textFields["TodosSearchField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "the To-dos page has no search field")
-        XCTAssertFalse(app.keyboards.firstMatch.exists, "the page took the keyboard by itself")
-        field.tap()
-        field.typeText("ÜPCÖMING")
-        XCTAssertTrue(row(app, "\(prefix) upcoming").waitForExistence(timeout: 5), "the search does not find the to-do")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'AgendaBlock-'")).firstMatch.exists, "its block is gone")
-        XCTAssertFalse(row(app, "\(prefix) today").exists, "the search keeps a to-do that does not match")
-        XCTAssertFalse(app.staticTexts["Overdue"].exists, "an empty group stays")
-        shoot("search-found")
-        field.typeText(" nothing")
-        XCTAssertTrue(app.staticTexts["No To-dos Found"].waitForExistence(timeout: 5), "no empty state without a match")
-        shoot("search-none")
-        app.buttons["Clear Text"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 5), "clearing the field does not bring every to-do back")
-    }
-
     /// The Logbook (owner, 2026-11-28): a to-do ticked done is there under Today; Mark as Not Done opens it again with
     /// the undo toast, it leaves the Logbook and is back on the To-dos page.
     func testLogbookShowsADoneTodoAndMarkAsNotDoneBringsItBack() throws {
@@ -495,14 +471,14 @@ final class TodosPageTests: XCTestCase {
     }
 
     /// Show (woday stage 4): Group and Sort › Show › the seed's bowl leaves only that bowl's to-dos on the page, with a
-    /// chip under the search field; the chip shows every bowl again.
+    /// chip above the list; the chip shows every bowl again.
     func testShowOnlyOneBowl() throws {
         let prefix = unique("Show")
         let app = launch(prefix, count: 0)
         let sort = app.buttons["TodosSort"]
         XCTAssertTrue(sort.waitForExistence(timeout: 5), "the To-dos page has no Group and Sort menu")
         sort.tap()
-        let show = app.buttons["Show"].firstMatch
+        let show = app.buttons["TodosShow"].firstMatch
         XCTAssertTrue(show.waitForExistence(timeout: 5), "the menu has no Show")
         show.tap()
         XCTAssertTrue(app.buttons["All Bowls"].firstMatch.waitForExistence(timeout: 5), "Show offers no All Bowls")
