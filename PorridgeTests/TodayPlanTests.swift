@@ -94,7 +94,8 @@ final class TodayPlanTests: XCTestCase {
         let appointments = [appointment("Sync", monday(10)), appointment("Dentist", monday(15, 30), minutes: 45)]
         XCTAssertEqual(words(plan([], appointments, now: monday(8, 12))), ["now", "10:00 Sync", "15:30 Dentist"])
         XCTAssertEqual(words(plan([], appointments, now: monday(12, 47))), ["10:00 Sync over", "now", "15:30 Dentist"])
-        XCTAssertEqual(words(plan([], appointments, now: monday(17))), ["10:00 Sync over", "15:30 Dentist over", "now"])
+        // Once the last one ended there is no timeline (owner, 2026-11-29): both in the folded row, no now line.
+        XCTAssertEqual(words(plan([], appointments, now: monday(17))), ["earlier 2"])
     }
 
     func testARunningAppointmentStandsAboveTheNowLine() {
@@ -112,10 +113,12 @@ final class TodayPlanTests: XCTestCase {
         let future = plan([todo("Thing", due: "2026-12-03", remind: "2026-12-03T11:00")], appointments, day: date(2026, 12, 3, 0), now: monday(12))
         XCTAssertEqual(words(future), ["10:00 Sync", "todo 11:00 Thing", "16:00 Call"])
         XCTAssertNil(future.recordKey)
-        // A past day: all over, nothing folded, no line.
+        // A past day: all over, folded into one row, no line, no timeline (owner, 2026-11-29).
         let past = plan([], [appointment("Sync", date(2026, 11, 23, 9)), appointment("Call", date(2026, 11, 23, 10))], day: date(2026, 11, 23, 0), now: monday(12))
-        XCTAssertEqual(words(past), ["09:00 Sync over", "10:00 Call over"])
-        XCTAssertEqual(past.earlierCount, 0)
+        XCTAssertEqual(words(past), ["earlier 2"])
+        XCTAssertEqual(past.earlierCount, 2)
+        XCTAssertFalse(past.hasTimeline)
+        XCTAssertTrue(future.hasTimeline, "days to come keep their timeline")
     }
 
     func testNoNowLineWithoutAnythingAtATime() {
@@ -145,7 +148,7 @@ final class TodayPlanTests: XCTestCase {
         XCTAssertEqual(words(plan([], appointments, now: monday(10, 30))).first, "earlier 2")
         XCTAssertEqual(words(plan([], appointments, now: monday(10, 29))), ["08:00 Standup over", "09:00 Sync over", "now", "12:30 Lunch", "15:30 Dentist"])
         // Late in the evening all four fold.
-        XCTAssertEqual(words(plan([], appointments, now: monday(20, 15))), ["earlier 4", "now"])
+        XCTAssertEqual(words(plan([], appointments, now: monday(20, 15))), ["earlier 4"])
     }
 
     func testAnOpenTodoUnderAFoldedAppointmentStaysInSight() {
@@ -154,7 +157,7 @@ final class TodayPlanTests: XCTestCase {
         let minutes = Note()
         minutes.title = "Minutes"
         let result = plan([followUp], appointments, now: monday(20), linked: ["Sync": [minutes, followUp]])
-        XCTAssertEqual(words(result), ["earlier 2", "now"])
+        XCTAssertEqual(words(result), ["earlier 2"])
         XCTAssertEqual(result.anyTime.map(\.title), ["Follow up"])
         // Unfolded, the note is under Sync, the to-do still not twice.
         let open = plan([followUp], appointments, now: monday(20), linked: ["Sync": [minutes, followUp]], showsEarlier: true)
@@ -163,6 +166,77 @@ final class TodayPlanTests: XCTestCase {
         }
         XCTAssertEqual(linked.map(\.title), ["Minutes"])
         XCTAssertEqual(open.anyTime.map(\.title), ["Follow up"])
+    }
+
+    // MARK: No timeline once nothing at a time is ahead (owner, 2026-11-29)
+
+    func testTheLastAppointmentEndingNowEndsTheTimeline() {
+        let appointments = [appointment("Sync", monday(10)), appointment("Dentist", monday(15, 30), minutes: 45)]
+        // One minute before the Dentist ends it runs: the timeline stays.
+        let running = plan([], appointments, now: monday(16, 14))
+        XCTAssertTrue(running.hasTimeline)
+        XCTAssertEqual(words(running), ["10:00 Sync over", "15:30 Dentist running", "now"])
+        // It ends exactly now: nothing ahead, no timeline.
+        let ended = plan([], appointments, now: monday(16, 15))
+        XCTAssertFalse(ended.hasTimeline)
+        XCTAssertEqual(words(ended), ["earlier 2"])
+        XCTAssertEqual(ended.foldedAppointments.map(\.title), ["Sync", "Dentist"])
+        XCTAssertNil(ended.recordKey)
+        // Opened, the appointments are there in their order, still without a now line.
+        XCTAssertEqual(words(plan([], appointments, now: monday(16, 15), showsEarlier: true)), ["earlier 2", "10:00 Sync over", "15:30 Dentist over"])
+    }
+
+    func testAReminderStillToComeKeepsTheTimeline() {
+        let photos = todo("Photos", remind: "2026-11-30T21:00")
+        let result = plan([photos], [appointment("Sync", monday(10))], now: monday(19))
+        XCTAssertTrue(result.hasTimeline)
+        XCTAssertEqual(words(result), ["10:00 Sync over", "now", "todo 21:00 Photos"])
+    }
+
+    func testOnlyPassedThingsLeaveNoTimeline() {
+        let photos = todo("Photos", remind: "2026-11-30T17:00")
+        let agenda = todo("Agenda")
+        let result = plan([photos, agenda], [appointment("Birthday", monday(0), minutes: 24 * 60, allDay: true),
+                                             appointment("Sync", monday(10))], now: monday(18))
+        XCTAssertFalse(result.hasTimeline)
+        // All-day on top, the appointment folded, the to-do whose time has passed with the other open ones.
+        XCTAssertEqual(words(result), ["allDay:Birthday", "earlier 1"])
+        XCTAssertEqual(Set(result.anyTime.map(\.title)), ["Photos", "Agenda"])
+        XCTAssertFalse(result.timeline.contains { if case .now = $0 { true } else { false } }, "no now line alone")
+        // Only a passed reminder, no appointment: no timeline, no line.
+        let alone = plan([photos], [], now: monday(18))
+        XCTAssertTrue(alone.timeline.isEmpty)
+        XCTAssertEqual(alone.anyTime.map(\.title), ["Photos"])
+    }
+
+    func testASinglePassedAppointmentFolds() {
+        let result = plan([], [appointment("Sync", monday(10))], now: monday(10, 45))
+        XCTAssertEqual(words(result), ["earlier 1"])
+        XCTAssertEqual(result.earlierCount, 1)
+        XCTAssertEqual(TodayPlan.earlierTitle(count: 1), "1 Earlier Appointment")
+        XCTAssertEqual(TodayPlan.earlierTitle(count: 3), "3 Earlier Appointments")
+    }
+
+    func testInTheEveningPassedRemindersGoToTheCard() {
+        let photos = todo("Photos", remind: "2026-11-30T17:00")
+        let result = TodayPlan.build(notes: [photos], appointments: [appointment("Sync", monday(10))], status: .granted,
+                                     day: berlin.startOfDay(for: monday(21)), now: monday(21), calendar: berlin,
+                                     cards: TodaySettings())
+        XCTAssertFalse(result.hasTimeline)
+        XCTAssertEqual(result.card?.kind, .evening)
+        XCTAssertEqual(result.card?.notes.map(\.title), ["Photos"])
+        XCTAssertEqual(words(result), ["earlier 1"])
+    }
+
+    func testThePastDaysSentenceStillCountsItsAppointments() {
+        let day = date(2026, 11, 23, 0)
+        let past = plan([], [appointment("Sync", date(2026, 11, 23, 9)), appointment("Call", date(2026, 11, 23, 10))], day: day, now: monday(12))
+        let sentence = TodaySentence.make(plan: past, day: berlin.startOfDay(for: day), now: monday(12), calendar: berlin, locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(sentence?.text, "Monday, November 23: 2 appointments.")
+        // Today after the last one: no "is on now", nothing ahead.
+        let today = plan([todo("Agenda")], [appointment("Sync", monday(10))], now: monday(18))
+        let text = TodaySentence.make(plan: today, day: berlin.startOfDay(for: monday(18)), now: monday(18), calendar: berlin, locale: Locale(identifier: "en_US"))?.text
+        XCTAssertEqual(text, "Good evening. 1 to-do today.")
     }
 
     // MARK: Linked entries

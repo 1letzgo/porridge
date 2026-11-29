@@ -67,6 +67,10 @@ struct TodaySentence: Equatable {
                 break
             }
         }
+        // Folded into "N Earlier Appointments" (all of a day gone by): still the day's appointments; they are over.
+        for appointment in plan.foldedAppointments where !appointments.contains(where: { $0.key == appointment.key }) {
+            appointments.append((appointment.key, false, true, false, appointment.title))
+        }
         // The to-dos of the day: at a time, under Any Time, and those the evening card took; the first one leads.
         var todoTarget: Target? = timedTodos.first.map { .timelineTodo($0) }
         var todoCount = timedTodos.count + plan.anyTime.count
