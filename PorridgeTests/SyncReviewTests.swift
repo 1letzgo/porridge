@@ -218,4 +218,29 @@ final class SyncReviewTests: XCTestCase {
         try context.save()
         XCTAssertEqual([kept, gone, draft].stillStored.map(\.id), [kept.id, draft.id], "a draft never stored stays")
     }
+
+    // MARK: - Small shared helpers
+
+    func testPinningIsAChange() throws {
+        let context = try TestStore.context()
+        let note = Note()
+        note.updatedAt = Date(timeIntervalSince1970: 0)
+        context.insert(note)
+        NoteStore.setPinned(true, [note], in: context)
+        XCTAssertTrue(note.isPinned)
+        XCTAssertGreaterThan(note.updatedAt, Date(timeIntervalSince1970: 0), "an older copy from another device does not win")
+    }
+
+    func testTrashLastDeletedFirst() {
+        let old = Note(), new = Note(), kept = Note()
+        old.deletedAt = Date(timeIntervalSince1970: 10)
+        new.deletedAt = Date(timeIntervalSince1970: 20)
+        XCTAssertEqual(NoteStore.trashed([old, kept, new]).map(\.id), [new.id, old.id])
+    }
+
+    func testPlaceOwnPagesHaveThePlacesColor() {
+        for place in Place.allCases {
+            XCTAssertEqual(Place(root: place.root), place)
+        }
+    }
 }

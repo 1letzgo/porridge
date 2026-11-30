@@ -15,6 +15,21 @@ enum NoteStore {
         try? context.save()
     }
 
+    /// Recently Deleted: the deleted entries, the last deleted first (both apps' lists).
+    static func trashed(_ notes: [Note]) -> [Note] {
+        notes.filter(\.isDeleted).sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
+    }
+
+    /// Pins or unpins entries (a row's swipe, ⋯ More, the Mac's menus) and saves. A change like any other: without a
+    /// new `updatedAt` an older copy from another device could win over the pin.
+    static func setPinned(_ pinned: Bool, _ notes: [Note], in context: ModelContext, now: Date = Date()) {
+        for note in notes where note.isPinned != pinned {
+            note.isPinned = pinned
+            note.updatedAt = now
+        }
+        try? context.save()
+    }
+
     /// An audio or video file from outside becomes a meeting that is transcribed. `save: false` leaves saving to
     /// the caller (the share import saves once per share, then takes it out of the inbox).
     @discardableResult

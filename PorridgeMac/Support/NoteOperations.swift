@@ -203,13 +203,7 @@ enum NoteOperations {
     }
 
     static func setPinned(_ pinned: Bool, _ notes: [Note]) {
-        // A change like any other: the sync otherwise lets an older copy of the note win over the pin.
-        let now = Date()
-        for note in notes where note.isPinned != pinned {
-            note.isPinned = pinned
-            note.updatedAt = now
-        }
-        library.save()
+        NoteStore.setPinned(pinned, notes, in: library.context)
     }
 
     static func copy(_ notes: [Note]) {

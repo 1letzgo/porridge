@@ -89,12 +89,7 @@ struct PadSidebar: View {
 
     /// The colors of the places' heads on the phone; To-dos in the to-dos' green.
     private func tint(of shown: Place) -> Color {
-        switch shown {
-        case .today, .search, .chat: .brandNavy
-        case .inbox: .brandSky
-        case .todos: .brandTask
-        case .bowls: .brandProject
-        }
+        shown.tint
     }
 }
 

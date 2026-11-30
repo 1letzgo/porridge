@@ -84,7 +84,7 @@ struct RecordingView: View {
                 dismiss()
             }
         }
-        .alert("Can't Record", isPresented: .constant(errorMessage != nil)) {
+        .alert("Can't Record", isPresented: .shown(errorMessage != nil, dismiss: { errorMessage = nil })) {
             Button("OK") { dismiss() }
         } message: {
             Text(errorMessage ?? "")

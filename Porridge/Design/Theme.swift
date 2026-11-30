@@ -508,6 +508,8 @@ struct ChromeBar<Actions: View>: View {
         .chromeTitleLabel(wordless ? title : nil)
         .accessibilityAddTraits(onTitleTap == nil ? .isHeader : [.isHeader, .isButton])
         .accessibilityHint(onTitleTap == nil ? "" : titleHint)
+        // A button for VoiceOver and Voice Control too: the tap gesture alone is no action of the element.
+        .modifier(TitleAction(action: onTitleTap))
         .accessibilityIdentifier("PageTitle")
         .contentShape(Rectangle())
         .onTapGesture { onTitleTap?() }
@@ -895,5 +897,26 @@ extension View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.appBackground)
             .listRowInsets(EdgeInsets())
+    }
+}
+
+extension Binding where Value == Bool {
+    /// Whether an alert shows, worked out from state (an error, the item being renamed), and what puts that state away
+    /// when the alert goes by any way. A real binding instead of `.constant`, which the alert could not set back.
+    static func shown(_ isShown: @escaping @autoclosure () -> Bool, dismiss: @escaping () -> Void) -> Binding<Bool> {
+        Binding(get: isShown, set: { if !$0 { dismiss() } })
+    }
+}
+
+/// The title's tap as its accessibility action, where it has one (`ChromeBar`).
+private struct TitleAction: ViewModifier {
+    let action: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let action {
+            content.accessibilityAction(.default) { action() }
+        } else {
+            content
+        }
     }
 }

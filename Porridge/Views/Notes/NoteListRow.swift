@@ -214,7 +214,6 @@ struct NoteListRow: View {
     }
 
     private func togglePin() {
-        note.isPinned.toggle()
-        try? context.save()
+        NoteStore.setPinned(!note.isPinned, [note], in: context)
     }
 }

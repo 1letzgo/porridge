@@ -693,7 +693,7 @@ struct NotesView: View {
                 projectName = ""
             }
         }
-        .alert("Rename Bowl", isPresented: .constant(renamingProject != nil)) {
+        .alert("Rename Bowl", isPresented: .shown(renamingProject != nil, dismiss: { renamingProject = nil })) {
             TextField("Name", text: $projectName)
             Button("Cancel", role: .cancel) {
                 renamingProject = nil
@@ -1237,7 +1237,7 @@ struct NotesView: View {
     }
 
     private var trash: some View {
-        let deleted = notes.filter(\.isDeleted).sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
+        let deleted = NoteStore.trashed(notes)
         return List(selection: $selection) {
             if !deleted.isEmpty {
                 Section {
@@ -1962,7 +1962,9 @@ struct NotesView: View {
 
     /// Color of the square in front of the title.
     private func listTint(_ shown: ListPage) -> Color {
-        switch shown {
+        // A place's own page has the place's color (`Place.tint`, as its sidebar row).
+        if let place = Place(root: shown) { return place.tint }
+        return switch shown {
         case .project: project(on: shown) == nil ? .brandSky : .brandProject
         case .bowls: .brandProject
         case .archive, .chat, .search, .smartFilter, .weeklyReview: .brandNavy
@@ -2487,6 +2489,16 @@ enum Place: String, CaseIterable {
     }
 
     /// The page at the start of the place's stack.
+    /// The place's color: its sidebar row's symbol, its page's head and its list (`listTint`).
+    var tint: Color {
+        switch self {
+        case .today, .search, .chat: .brandNavy
+        case .inbox: .brandSky
+        case .todos: .brandTask
+        case .bowls: .brandProject
+        }
+    }
+
     var root: ListPage {
         switch self {
         case .today: .today

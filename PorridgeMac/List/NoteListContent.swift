@@ -258,7 +258,7 @@ enum NoteListContent {
                 emptyMessage: "Archive a bowl from its context menu.", emptySymbol: "archivebox"
             )
         case .trash:
-            let deleted = notes.filter(\.isDeleted).sorted { ($0.deletedAt ?? .distantPast) > ($1.deletedAt ?? .distantPast) }
+            let deleted = NoteStore.trashed(notes)
             return Built(
                 sections: deleted.isEmpty ? [] : [(
                     ListSection(id: "trash", title: "Recently Deleted", tint: .red, footnote: "Notes are deleted after \(NoteStore.trashDays) days."),

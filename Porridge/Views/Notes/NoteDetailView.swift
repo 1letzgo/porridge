@@ -364,7 +364,7 @@ struct NoteDetailView: View {
                 enhance(model: model)
             }
         }
-        .alert("Enhance Failed", isPresented: .constant(processing.enhanceErrors[note.id] != nil)) {
+        .alert("Enhance Failed", isPresented: .shown(processing.enhanceErrors[note.id] != nil, dismiss: { processing.clearEnhanceError(note.id) })) {
             Button("OK") { processing.clearEnhanceError(note.id) }
         } message: {
             Text(processing.enhanceErrors[note.id] ?? "")
@@ -390,17 +390,17 @@ struct NoteDetailView: View {
         } message: {
             Text(AudioStore.deleteRecordingMessage)
         }
-        .alert("Rename Speaker", isPresented: .constant(renamingSpeaker != nil)) {
+        .alert("Rename Speaker", isPresented: .shown(renamingSpeaker != nil, dismiss: { renamingSpeaker = nil })) {
             TextField("Name", text: $renameText)
             Button("Cancel", role: .cancel) { renamingSpeaker = nil }
             Button("Save") { commitRename() }
         }
-        .alert("Summary Failed", isPresented: .constant(summaryError != nil)) {
+        .alert("Summary Failed", isPresented: .shown(summaryError != nil, dismiss: { processing.clearSummaryError(note.id) })) {
             Button("OK") { processing.clearSummaryError(note.id) }
         } message: {
             Text(summaryError ?? "")
         }
-        .alert("Can't Dictate", isPresented: .constant(dictation.errorMessage != nil && dictation.phase == .idle)) {
+        .alert("Can't Dictate", isPresented: .shown(dictation.errorMessage != nil && dictation.phase == .idle, dismiss: { dictation.dismissError() })) {
             Button("OK") { dictation.dismissError() }
         } message: {
             Text(dictation.errorMessage ?? "")
@@ -760,9 +760,7 @@ struct NoteDetailView: View {
     private func run(_ item: EntryMenus.MoreItem) {
         switch item {
         case .pin:
-            note.isPinned.toggle()
-            note.updatedAt = Date()
-            try? context.save()
+            NoteStore.setPinned(!note.isPinned, [note], in: context)
         case .markDone:
             // What the box showed when it was tapped, before the typing that is handed over now moves it.
             let done = !note.isDone

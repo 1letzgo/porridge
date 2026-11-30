@@ -52,7 +52,7 @@ struct MergeNotesSheet: View {
                     Button("Cancel") { dismiss() }.disabled(isMerging)
                 }
             }
-            .alert("Merge Failed", isPresented: .constant(errorMessage != nil)) {
+            .alert("Merge Failed", isPresented: .shown(errorMessage != nil, dismiss: { errorMessage = nil })) {
                 Button("OK") { errorMessage = nil }
             } message: {
                 Text(errorMessage ?? "")
