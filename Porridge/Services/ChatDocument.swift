@@ -52,7 +52,14 @@ struct ChatDocument: Codable, Equatable {
 
     init(note: Note) {
         noteID = note.id
-        kind = note.isTodo ? .todo : note.isLink ? .link : note.isImage ? .image : note.isFile ? .file : note.isRecording ? .meeting : .note
+        kind = switch EntryKind(note) {
+        case .todo: .todo
+        case .link: .link
+        case .image: .image
+        case .document: .file
+        case .meeting: .meeting
+        case .note: .note
+        }
         title = note.displayTitle
         createdAt = note.createdAt
         bucketIDs = note.projectIDs

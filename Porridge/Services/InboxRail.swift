@@ -85,7 +85,9 @@ enum InboxRail {
             found = SmartFilters.results(filter.criteria, in: live)
         }
         guard let kind else { return found }
-        return found.filter(kind.matches)
+        // The Filter is a bowl's filter: each entry under its one kind (`EntryKind`), a to-do whatever it holds.
+        guard let entryKind = kind.entryKind else { return found.filter(kind.matches) }
+        return found.filter { EntryKind($0) == entryKind }
     }
 
     /// What the rail says when a scope has nothing (with a kind chosen: "No Links Here").

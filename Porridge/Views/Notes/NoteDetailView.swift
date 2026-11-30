@@ -1263,7 +1263,7 @@ struct NoteDetailView: View {
 
     /// Entry › Find in Note for this entry: notes, to-dos and meetings outside Recently Deleted.
     private var noteFindAction: NoteFindAction? {
-        let kind = EntryKind(note)
+        let kind = EntryKind.content(of: note)
         guard !note.isDeleted, kind == .note || kind == .todo || kind == .meeting else { return nil }
         return NoteFindAction(id: note.id, run: findInNote)
     }

@@ -54,33 +54,6 @@ enum SidebarPage: Hashable, Codable {
     }
 }
 
-/// The kinds of elements a bowl's list or the search can be narrowed to.
-enum KindFilter: String, CaseIterable, Codable {
-    case todos, meetings, notes, links, images, files
-
-    var title: String {
-        switch self {
-        case .todos: "To-dos"
-        case .meetings: "Meetings"
-        case .notes: "Notes"
-        case .links: "Links"
-        case .images: "Images"
-        case .files: "Files"
-        }
-    }
-
-    func matches(_ note: Note) -> Bool {
-        switch self {
-        case .todos: note.isTodo
-        case .meetings: note.isRecording && !note.isLink
-        case .notes: !note.isRecording && !note.isLink && !note.isStored && !note.isTodo
-        case .links: note.isLink
-        case .images: note.isImage
-        case .files: note.isFile
-        }
-    }
-}
-
 /// The state of one main window: the page of the sidebar, the open note, the search. Every window and tab has
 /// its own; the views follow it through Observation.
 @MainActor

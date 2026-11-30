@@ -42,29 +42,6 @@ struct EntryContext {
     }
 }
 
-/// What an entry is, for its menus and its Details: the kinds of the design's table (HTML 3.1). A link, an image
-/// and a stored file are what they hold; a recording is a meeting (imported audio too); a note is a to-do when it
-/// is one.
-enum EntryKind: Equatable {
-    case note, todo, meeting, link, image, document
-
-    init(_ note: Note) {
-        if note.isLink {
-            self = .link
-        } else if note.isImage {
-            self = .image
-        } else if note.isFile {
-            self = .document
-        } else if note.isRecording {
-            self = .meeting
-        } else if note.isTodo {
-            self = .todo
-        } else {
-            self = .note
-        }
-    }
-}
-
 /// The Details panel (iPhone sheet, Mac inspector): its sections in their fixed order and the rows of each. Only
 /// what is shown where; the views fill in the values and the controls. A section is left out only where it makes
 /// no sense for the kind (Document only for stored files, Speakers only for recordings); an empty value inside a
@@ -234,7 +211,7 @@ enum EntryDetails {
     /// What the type row names: the kind without its to-do state (that is the switch beside it). "Note", "Meeting",
     /// "Link", "Image", "PDF", "File".
     static func typeName(for note: Note) -> String {
-        switch EntryKind(note) {
+        switch EntryKind.content(of: note) {
         case .note, .todo: String(localized: "Note")
         case .meeting: String(localized: "Meeting")
         case .link: String(localized: "Link")

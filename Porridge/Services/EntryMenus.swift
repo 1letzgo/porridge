@@ -172,7 +172,7 @@ enum EntryMenus {
         let ask: [AIItem] = isInBowl(note) ? [.askAboutBowl] : []
         if context.isReadOnly { return ask.isEmpty ? [] : [ask] }
         var main: [AIItem]
-        switch EntryKind(note) {
+        switch EntryKind.content(of: note) {
         case .note:
             main = [.enhance]
             if context.canUndoEnhance { main.append(.undoEnhance) }
@@ -199,7 +199,7 @@ enum EntryMenus {
     /// What Share hands over; nothing in Recently Deleted.
     static func share(for note: Note) -> ShareItem? {
         if note.isDeleted { return nil }
-        switch EntryKind(note) {
+        switch EntryKind.content(of: note) {
         case .note: return .markdown
         case .todo: return .todoText
         case .meeting: return .exportSheet
@@ -216,13 +216,13 @@ enum EntryMenus {
     static func more(for note: Note, context: EntryContext, platform: Platform = .current) -> [[MoreItem]] {
         if note.isDeleted { return [[.recover, .deleteNow]] }
         // Find in Note where the entry's own text is the page (iPhone and iPad; the Mac's is Find ⌘F).
-        let finds = platform == .iPhone && [.note, .todo, .meeting].contains(EntryKind(note))
+        let finds = platform == .iPhone && [.note, .todo, .meeting].contains(EntryKind.content(of: note))
         if context.isReadOnly {
             var groups: [[MoreItem]] = [[.pin] + (finds ? [.findInNote] : []) + [.copy, .saveAsTemplate]]
             if platform == .mac { groups.append([.openInNewWindow]) }
             return groups
         }
-        let kind = EntryKind(note)
+        let kind = EntryKind.content(of: note)
         var organize: [MoreItem] = [.pin]
         if note.isTodo { organize.append(.markDone) }
         switch kind {
@@ -258,7 +258,7 @@ enum EntryMenus {
     /// The file Share hands over for an image or a document, when it is on this device; nil otherwise (then the
     /// text goes).
     static func shareFile(for note: Note) -> URL? {
-        let kind = EntryKind(note)
+        let kind = EntryKind.content(of: note)
         guard kind == .image || kind == .document else { return nil }
         let attachments = note.attachments
         let file = kind == .image

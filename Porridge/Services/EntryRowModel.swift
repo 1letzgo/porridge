@@ -8,9 +8,14 @@ enum EntryKindColor: Equatable {
 }
 
 extension Note {
-    /// The color of the entry's kind (`EntryKindColor`).
+    /// The color of the entry's kind (`EntryKind`, `EntryKindColor`): a to-do green whatever it holds.
     var kindColor: EntryKindColor {
-        isTodo ? .task : isLink ? .link : (isRecording || isStored ? .navy : .sky)
+        switch EntryKind(self) {
+        case .todo: .task
+        case .link: .link
+        case .meeting, .image, .document: .navy
+        case .note: .sky
+        }
     }
 }
 

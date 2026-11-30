@@ -63,12 +63,12 @@ enum EntryMeta {
         return parts.joined(separator: " · ")
     }
 
-    /// The kind as the line names it: a PDF is a "PDF", other files "File".
+    /// The kind as the line names it (`EntryKind`: a to-do whatever it holds): a PDF is a "PDF", other files "File".
     static func kindWord(for note: Note) -> String {
         switch EntryKind(note) {
         case .note: String(localized: "Note")
         case .todo: String(localized: "To-do")
-        case .meeting: note.isTodo ? String(localized: "To-do") : String(localized: "Meeting")
+        case .meeting: String(localized: "Meeting")
         case .link: String(localized: "Link")
         case .image: String(localized: "Image")
         case .document: note.attachments.first?.kind == .pdf ? String(localized: "PDF") : String(localized: "File")

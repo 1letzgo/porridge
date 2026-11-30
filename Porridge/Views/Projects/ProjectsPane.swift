@@ -413,18 +413,15 @@ struct ProjectContent {
         }
     }
 
+    /// Each entry in the group of its kind (`EntryKind`): a to-do among the to-dos, whatever it holds.
     private mutating func add(_ note: Note) {
-        if note.isTodo {
-            todos.append(note)
-        } else if note.isLink {
-            links.append(note)
-        } else if note.isStored {
-            // Read once: telling an image from a file decodes the note's attachments.
-            if note.isImage { images.append(note) } else { files.append(note) }
-        } else if note.isRecording {
-            meetings.append(note)
-        } else {
-            notes.append(note)
+        switch EntryKind(note) {
+        case .todo: todos.append(note)
+        case .meeting: meetings.append(note)
+        case .note: notes.append(note)
+        case .link: links.append(note)
+        case .image: images.append(note)
+        case .document: files.append(note)
         }
     }
 
@@ -461,6 +458,19 @@ struct ProjectContent {
 
 enum ProjectFilter: CaseIterable {
     case all, todos, meetings, notes, links, images, files
+
+    /// The kind it narrows to (`EntryKind`); nil for All.
+    var kind: EntryKind? {
+        switch self {
+        case .all: nil
+        case .todos: .todo
+        case .meetings: .meeting
+        case .notes: .note
+        case .links: .link
+        case .images: .image
+        case .files: .document
+        }
+    }
 
     var title: LocalizedStringKey {
         switch self {

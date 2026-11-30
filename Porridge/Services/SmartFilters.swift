@@ -30,16 +30,30 @@ enum SmartFilterKind: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    /// The same rules as the search's kinds.
+    /// The kind of a bowl's filter it stands for (`EntryKind`), for the Mac Inbox rail's Filter; nil for Open
+    /// To-dos and Documents.
+    var entryKind: EntryKind? {
+        switch self {
+        case .todos: .todo
+        case .meetings: .meeting
+        case .notes: .note
+        case .links: .link
+        case .images: .image
+        case .files: .document
+        case .openTodos, .documents: nil
+        }
+    }
+
+    /// The same rules as the search's kinds (`EntryKind.searchKinds`); To-dos are every to-do, done ones too.
     func matches(_ note: Note) -> Bool {
         switch self {
-        case .openTodos: note.isTodo && !note.isDone
+        case .openTodos: EntryKind.searchKinds(of: note).contains(.todo)
         case .todos: note.isTodo
-        case .meetings: note.isRecording && !note.isLink
-        case .notes: !note.isRecording && !note.isLink && !note.isStored && !note.isTodo
-        case .links: note.isLink
-        case .images: note.isImage
-        case .files: note.isFile
+        case .meetings: EntryKind.searchKinds(of: note).contains(.meeting)
+        case .notes: EntryKind.searchKinds(of: note).contains(.note)
+        case .links: EntryKind.searchKinds(of: note).contains(.link)
+        case .images: EntryKind.searchKinds(of: note).contains(.image)
+        case .files: EntryKind.searchKinds(of: note).contains(.document)
         case .documents: note.isDocument
         }
     }

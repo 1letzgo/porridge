@@ -445,7 +445,7 @@ enum NoteListContent {
         var result = notes.filter { !$0.isDeleted }
         if let kind = state.kindFilter {
             // In the search the chip is "Open To-dos": not done.
-            result = result.filter { kind == .todos ? $0.isTodo && !$0.isDone : kind.matches($0) }
+            result = result.filter { kind.matchesInSearch($0) }
         }
         if !state.searchTags.isEmpty {
             let wanted = state.searchTags.map { $0.lowercased() }

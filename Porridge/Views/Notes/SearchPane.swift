@@ -48,15 +48,21 @@ enum SearchKind: CaseIterable {
         }
     }
 
-    func matches(_ note: Note) -> Bool {
+    /// The kind it finds (`EntryKind.searchKinds`): Open To-dos are the to-dos not done.
+    var kind: EntryKind {
         switch self {
-        case .todos: note.isTodo && !note.isDone
-        case .meetings: note.isRecording && !note.isLink
-        case .notes: !note.isRecording && !note.isLink && !note.isStored && !note.isTodo
-        case .links: note.isLink
-        case .images: note.isImage
-        case .files: note.isFile
+        case .todos: .todo
+        case .meetings: .meeting
+        case .notes: .note
+        case .links: .link
+        case .images: .image
+        case .files: .document
         }
+    }
+
+    /// The entry is found under it: its kind (a done to-do under Notes) or what it holds (`EntryKind.searchKinds`).
+    func matches(_ note: Note) -> Bool {
+        EntryKind.searchKinds(of: note).contains(kind)
     }
 }
 

@@ -31,6 +31,7 @@ enum TestSeed {
         seedAppointment(container)
         if UserDefaults.standard.bool(forKey: "seedTimeline"), UserDefaults.standard.bool(forKey: "emptyStore") { seedTimeline(container.mainContext) }
         if UserDefaults.standard.bool(forKey: "seedEntryKinds") { seedEntryKinds(container.mainContext) }
+        if UserDefaults.standard.bool(forKey: "seedTodoKinds"), UserDefaults.standard.bool(forKey: "emptyStore") { seedTodoKinds(container.mainContext) }
         // Only on the store in memory: added on every launch, it would pile up in a real one.
         if UserDefaults.standard.bool(forKey: "seedInbox"), UserDefaults.standard.bool(forKey: "emptyStore") { seedInbox(container.mainContext) }
         if UserDefaults.standard.bool(forKey: "seedDomainLinks"), UserDefaults.standard.bool(forKey: "emptyStore") { seedDomainLinks(container.mainContext) }
@@ -324,6 +325,8 @@ enum TestSeed {
         static let link = UUID(uuidString: "5EED0000-0000-4000-8000-000000000004")!
         static let note = UUID(uuidString: "5EED0000-0000-4000-8000-000000000005")!
         static let image = UUID(uuidString: "5EED0000-0000-4000-8000-000000000006")!
+        /// `seedTodoKinds`: a meeting that is a to-do.
+        static let todoMeeting = UUID(uuidString: "5EED0000-0000-4000-8000-000000000007")!
 
         static func named(_ name: String) -> UUID? {
             ["meeting": meeting, "todo": todo, "pdf": pdf, "link": link, "note": note, "image": image][name]
@@ -426,6 +429,30 @@ enum TestSeed {
             note.pageText = "Roadmap Q1: Login, Payments, Export"
             note.statusRaw = ProcessingStatus.ready.rawValue
         }
+        try? context.save()
+    }
+
+    /// `-seedTodoKinds YES` (with `-emptyStore YES`): the mixed kinds of "To-do gewinnt" (`EntryKind`): "Call with the
+    /// landlord", a recorded meeting that is an open to-do (`KindID.todoMeeting`), and "Pay the rent", a done to-do.
+    @MainActor
+    static func seedTodoKinds(_ context: ModelContext) {
+        let meeting = Note()
+        meeting.id = KindID.todoMeeting
+        meeting.title = "Call with the landlord"
+        meeting.titleIsCustom = true
+        meeting.source = .meeting
+        meeting.audioFileName = "landlord-call.m4a"
+        meeting.duration = 7 * 60
+        meeting.statusRaw = ProcessingStatus.ready.rawValue
+        meeting.segments = [TranscriptSegment(speakerId: "1", start: 0, end: 20, text: "The heating will be fixed next week.")]
+        meeting.todoState = .open
+        context.insert(meeting)
+        let done = Note()
+        done.title = "Pay the rent"
+        done.titleIsCustom = true
+        done.source = .note
+        done.todoState = .done
+        context.insert(done)
         try? context.save()
     }
 

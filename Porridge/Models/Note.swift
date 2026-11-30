@@ -191,9 +191,16 @@ final class Note {
         return attachmentsData != nil ? "paperclip" : "text.alignleft"
     }
 
-    /// The name of the note's kind, for VoiceOver and the bar of its page.
+    /// The name of the note's kind (`EntryKind`), for VoiceOver and the bar of its page.
     var kindName: String {
-        isTodo ? "To-do" : isLink ? "Link" : isImage ? "Image" : isFile ? "File" : isRecording ? "Meeting" : "Note"
+        switch EntryKind(self) {
+        case .todo: "To-do"
+        case .link: "Link"
+        case .image: "Image"
+        case .document: "File"
+        case .meeting: "Meeting"
+        case .note: "Note"
+        }
     }
 
     /// The site of a link without "www.", e.g. "github.com".
