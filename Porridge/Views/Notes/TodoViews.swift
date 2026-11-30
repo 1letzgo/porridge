@@ -166,7 +166,8 @@ struct TodoDueLabel: View {
     var showsDay = true
 
     var body: some View {
-        if let due = note.todoDue, showsDay || note.todoRepeat != nil || note.todoReminder != nil {
+        // Not for an entry deleted for good (`Note.isGoneForGood`), drawn once more before its row goes.
+        if !note.isGoneForGood, let due = note.todoDue, showsDay || note.todoRepeat != nil || note.todoReminder != nil {
             let label = Todos.dueLabel(due)
             HStack(spacing: 3) {
                 if showsDay {

@@ -97,6 +97,17 @@ struct LogbookRoundRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        // An entry deleted for good while this view was alive (`Note.isGoneForGood`): drawn once more before its list
+        // lets go of it, it draws nothing instead of reading what it no longer has.
+        if note.isGoneForGood {
+            EmptyView()
+        } else {
+            row
+        }
+    }
+
+    @ViewBuilder
+    private var row: some View {
         ListRowLink(value: note.id) {
             HStack(alignment: .top, spacing: 12) {
                 ThingsRowIcon(systemImage: note.kindSymbol, tint: .brandTask)

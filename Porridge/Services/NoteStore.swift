@@ -59,8 +59,15 @@ enum NoteStore {
             MainActor.assumeIsolated { BowlSharing.shared.willDeletePermanently(note) }
         }
         note.storedFileNames.forEach(AudioStore.delete)
-        context.delete(note)
+        deleteForGood(note, in: context)
         try? context.save()
+    }
+
+    /// Deletes an entry for good (not to Recently Deleted; the caller saves), every value read first
+    /// (`Note.resolveStoredValues`): rows and lists that still hold it for one more update can read it.
+    static func deleteForGood(_ note: Note, in context: ModelContext) {
+        note.resolveStoredValues()
+        context.delete(note)
     }
 
     /// Deletes notes that were in the trash longer than `trashDays`.

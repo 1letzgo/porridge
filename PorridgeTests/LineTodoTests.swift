@@ -329,6 +329,36 @@ final class LineTodoTests: XCTestCase {
         XCTAssertFalse(source.isGoneForGood)
     }
 
+    /// A list that still holds the to-do the toast's Undo took away reads it once more (the Inbox's row: its bowls via
+    /// `isInInbox`, its tags, its due day): every value is still there instead of stopping the app (found by the full
+    /// test run on a79f101, 2026-11-30: Make To-do, Undo, Done, back to the list).
+    func testAToDoTakenAwayByUndoCanStillBeReadByAListThatHoldsIt() throws {
+        try makeEditor("Plan\n- Buy milk tomorrow\nEnd")
+        cursor(in: "milk")
+        _ = make()
+        // Held the way a list holds it: fetched again after the save, nothing of it read yet.
+        let held = try XCTUnwrap(todos().first)
+        toast.undo()
+        XCTAssertTrue(todos().isEmpty)
+        XCTAssertTrue(held.isGoneForGood)
+        XCTAssertTrue(held.isInInbox, "its bowls")
+        XCTAssertEqual(held.title, "Buy milk")
+        XCTAssertNotNil(held.todoDue)
+        XCTAssertTrue(held.tags.isEmpty)
+        XCTAssertTrue(held.attachments.isEmpty)
+        XCTAssertTrue(held.suggestedProjectIDs.isEmpty)
+        XCTAssertEqual(held.todoSourceID, source.id.uuidString)
+    }
+
+    /// What is read before an entry is deleted for good is every stored value of the model (`Note.storedValues`).
+    func testEveryStoredValueOfAnEntryIsReadBeforeItIsDeletedForGood() throws {
+        let schema = Schema([Note.self])
+        let attributes = try XCTUnwrap(schema.entities.first { $0.name == "Note" }).attributes.map(\.name)
+        let read = Note.storedValues.map { String(describing: $0).components(separatedBy: ".").last ?? "" }
+        XCTAssertEqual(Set(read), Set(attributes))
+        XCTAssertEqual(read.count, attributes.count)
+    }
+
     func testSeparateToDoOfASubtaskWithItsSubtasksAndTicked() throws {
         try makeEditor("- [ ] Trip\n  - [x] Book flights\n    - [ ] Compare\n- [ ] Pack", todo: true)
         cursor(in: "flights")

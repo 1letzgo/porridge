@@ -41,7 +41,7 @@ final class LineTodoMaker {
         for id in ids {
             let descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.id == id })
             for todo in (try? context.fetch(descriptor)) ?? [] {
-                context.delete(todo)
+                NoteStore.deleteForGood(todo, in: context)
                 removed = true
             }
         }

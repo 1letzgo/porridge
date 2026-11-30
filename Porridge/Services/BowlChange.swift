@@ -80,7 +80,7 @@ enum BowlMaking {
                 if !note.isDeleted { NoteStore.trash(note, in: context) }
                 kept.insert(id)
             } else {
-                context.delete(note)
+                NoteStore.deleteForGood(note, in: context)
             }
         }
         for moved in change.moved {

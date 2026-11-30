@@ -2233,7 +2233,7 @@ struct NotesView: View {
     private func removeEmptyNotes() {
         let empty = notes.filter { $0.isEmptyLeftover && processing.stages[$0.id] == nil }
         guard !empty.isEmpty else { return }
-        empty.forEach { context.delete($0) }
+        empty.forEach { NoteStore.deleteForGood($0, in: context) }
         try? context.save()
     }
 }
@@ -2262,6 +2262,17 @@ struct NoteRow: View {
     private var isChoosing: Bool { editMode?.wrappedValue.isEditing == true }
 
     var body: some View {
+        // An entry deleted for good while this view was alive (`Note.isGoneForGood`): drawn once more before its list
+        // lets go of it, it draws nothing instead of reading what it no longer has.
+        if note.isGoneForGood {
+            EmptyView()
+        } else {
+            row
+        }
+    }
+
+    @ViewBuilder
+    private var row: some View {
         // Plain notes are sky blue, recorded meetings navy, saved links orange, to-dos green.
         HStack(alignment: .top, spacing: 12) {
             if agendaRow == nil {

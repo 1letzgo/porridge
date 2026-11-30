@@ -86,11 +86,32 @@ final class Note {
 
     /// Deleted for good and stored so (Undo of Make To-do or of a bowl change, Delete Now, an empty leftover): the
     /// entry has left its store, and of its values only those read before are left; reading another one (its bowls,
-    /// its tags) stops the app. A view that still holds it for one more update (a row of a list in a tab not shown when
-    /// it went) draws nothing. Not a new entry that was never stored (a draft): that one has no store yet.
+    /// its tags) stops the app. Deleting it through `NoteStore.deleteForGood` reads them all first; a row that still
+    /// holds it for one more update (a list in a tab not shown when it went, an entry deleted on another device) draws
+    /// nothing all the same. Not a new entry that was never stored (a draft): that one has no store yet.
     var isGoneForGood: Bool {
         modelContext == nil && persistentModelID.storeIdentifier != nil
     }
+
+    /// Reads every stored value once, so the object keeps them after it was deleted for good: a list that still holds
+    /// it for one more update reads what it was instead of stopping the app (SwiftData: "This backing data was
+    /// detached from a context without resolving attribute faults"; found by the full test run on a79f101,
+    /// 2026-11-30: Make To-do, Undo, back to the Inbox, whose row read the to-do's bowls).
+    func resolveStoredValues() {
+        for value in Self.storedValues {
+            _ = self[keyPath: value]
+        }
+    }
+
+    /// Every stored value of the model (a test holds it against the schema, so none is forgotten when one is added).
+    static let storedValues: [PartialKeyPath<Note>] = [
+        \.id, \.title, \.text, \.createdAt, \.updatedAt, \.statusRaw, \.errorMessage, \.pendingAudioFileName,
+        \.audioFileNames, \.folderID, \.projectIDs, \.isPinned, \.deletedAt, \.archivedAt, \.url, \.pageText, \.labels,
+        \.summary, \.summaryModel, \.summarizedAt, \.titleIsCustom, \.duration, \.inputName, \.channelCount,
+        \.speakerModeRaw, \.audioFileName, \.speakersData, \.segmentsData, \.sourceRaw, \.attachmentsData, \.filedAt,
+        \.suggestedProjectIDs, \.todoStateRaw, \.todoDoneAt, \.todoSourceID, \.todoDueDay, \.todoSuggestionsRaw,
+        \.shareCopyToken,
+    ]
 
     var speakerMode: SpeakerMode {
         get { SpeakerMode(rawValue: speakerModeRaw) ?? .none }

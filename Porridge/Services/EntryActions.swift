@@ -303,7 +303,7 @@ enum EntryActions {
                 }
             case .removeNote(let id):
                 if let note = (try? context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.id == id })))?.first {
-                    context.delete(note)
+                    NoteStore.deleteForGood(note, in: context)
                 }
             case .removeBowl(let id):
                 guard let bowl = folder(id, in: context) else { continue }

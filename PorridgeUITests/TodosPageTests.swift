@@ -436,6 +436,25 @@ final class TodosPageTests: XCTestCase {
         let prefix = unique("MakeLine")
         let app = launch(prefix, count: 0)
         app.newNote(title: prefix)
+        let editor = makeToDoFromALine(app)
+        let shown = (editor.value as? String) ?? ""
+        XCTAssertFalse(shown.contains("milk tomorrow"), "the line stayed: \(shown)")
+        shoot("make-todo-note")
+        // The keyboard away, so the tab bar shows.
+        app.buttons["Done"].firstMatch.tap()
+        app.openTodos()
+        let todo = row(app, "Buy milk")
+        XCTAssertTrue(todo.waitForExistence(timeout: 10), "the to-do is not on the To-dos page")
+        let tomorrow = app.staticTexts["AgendaBlock-Tomorrow"].firstMatch
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 5), "no block Tomorrow")
+        XCTAssertGreaterThan(todo.frame.minY, tomorrow.frame.minY, "Buy milk is not in Tomorrow")
+        shoot("make-todo-page")
+    }
+
+    /// A new note's line "Buy milk tomorrow" made a to-do from the editor's menu (Make To-do), the toast "To-do made"
+    /// shown. Returns the editor.
+    @discardableResult
+    private func makeToDoFromALine(_ app: XCUIApplication) -> XCUIElement {
         let editor = app.bodyEditor
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
         editor.tap()
@@ -457,18 +476,35 @@ final class TodosPageTests: XCTestCase {
         item.tap()
         XCTAssertTrue(app.staticTexts["To-do made"].firstMatch.waitForExistence(timeout: 5) || app.buttons["Undo"].firstMatch.exists,
                       "no toast")
-        let shown = (editor.value as? String) ?? ""
-        XCTAssertFalse(shown.contains("milk tomorrow"), "the line stayed: \(shown)")
-        shoot("make-todo-note")
-        // The keyboard away, so the tab bar shows.
-        app.buttons["Done"].firstMatch.tap()
+        return editor
+    }
+
+    /// Make To-do taken back with the toast's Undo, then Done and back to the Inbox: the lists that held the to-do for a
+    /// moment (the To-dos page opened before, the Inbox) let it go without stopping the app (found by the full test run
+    /// on a79f101, 2026-11-30: SwiftData stopped the app in the Inbox's row reading the to-do's bowls).
+    func testUndoOfMakeToDoThenBackToTheList() throws {
+        let prefix = unique("UndoLine")
+        let app = launch(prefix, count: 0)
+        app.openTab("Inbox")
+        app.newNote(title: prefix)
+        makeToDoFromALine(app)
+        let undo = app.buttons["Undo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 5), "the toast has no Undo")
+        undo.tap()
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 5), "the toast stayed")
+        let shown = (app.bodyEditor.value as? String) ?? ""
+        XCTAssertTrue(shown.contains("milk tomorrow"), "Undo did not bring the line back: \(shown)")
+        let done = app.buttons["Done"].firstMatch
+        if done.exists { done.tap() }
+        app.goBack()
+        XCTAssertEqual(app.state, .runningForeground, "the app stopped going back to the list")
+        XCTAssertTrue(row(app, prefix).waitForExistence(timeout: 10), "the note is not in the Inbox")
+        XCTAssertFalse(row(app, "Buy milk").exists, "the to-do taken back is in the Inbox")
+        shoot("undo-make-todo-inbox")
         app.openTodos()
-        let todo = row(app, "Buy milk")
-        XCTAssertTrue(todo.waitForExistence(timeout: 10), "the to-do is not on the To-dos page")
-        let tomorrow = app.staticTexts["AgendaBlock-Tomorrow"].firstMatch
-        XCTAssertTrue(tomorrow.waitForExistence(timeout: 5), "no block Tomorrow")
-        XCTAssertGreaterThan(todo.frame.minY, tomorrow.frame.minY, "Buy milk is not in Tomorrow")
-        shoot("make-todo-page")
+        XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 10), "the To-dos page did not open")
+        XCTAssertFalse(row(app, "Buy milk").exists, "the to-do taken back is on the To-dos page")
+        XCTAssertEqual(app.state, .runningForeground)
     }
 
     /// Show (woday stage 4): Group and Sort › Show › the seed's bowl leaves only that bowl's to-dos on the page, with a
