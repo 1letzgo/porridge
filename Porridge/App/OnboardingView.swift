@@ -108,7 +108,7 @@ struct OnboardingView: View {
     /// is for.
     private var ready: some View {
         page(icon: "checkmark.seal.fill", title: "All Set",
-             text: "Porridge has five tabs, with “+” beside them to add and Chat in Search:") {
+             text: "Porridge has four tabs, with “+” beside them to add and Chat in Search:") {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(WhatsNew.places(mac: false), id: \.self) { place in
                     HStack(alignment: .top, spacing: 12) {

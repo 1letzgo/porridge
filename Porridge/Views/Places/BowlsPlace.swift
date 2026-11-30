@@ -1,13 +1,19 @@
 import SwiftData
 import SwiftUI
 
-/// Bowls, a place without a switch (owner revision 13): every bowl (pinned first,
-/// then "All Bowls" in the order of Sort Bowls By, no limit), then the smart filters with "New Smart Filter…", always
-/// there, and last the section Archive with its one row (owner revision 10), which opens the archived bowls.
+/// Bowls, a place without a switch (owner revision 13): on a phone first the section Inbox with its one row (owner,
+/// 2026-11-30: "Inbox soll keine eigene Tabbar View mehr sein, stattdessen zeige es als eigene Kategorie ganz oben in
+/// bowls", "Über pinned", "Überschrift inbox Und title auch. Keine Einträge anzeigen, gleiches Verhalten wie bei
+/// bowls"), then every bowl (pinned first, then "All Bowls" in the order of Sort Bowls By, no limit), then the smart
+/// filters with "New Smart Filter…", always there, and last the section Archive with its one row (owner revision 10),
+/// which opens the archived bowls.
 struct BowlsPlace: View {
     let notes: [Note]
     let projects: [NoteFolder]
     let order: HomeList.BowlOrder
+    /// The section Inbox on top: on a phone (and an iPad window of compact width), where the Inbox is no tab; an iPad's
+    /// sidebar has its own row for it.
+    var showsInbox = false
     var onOpen: (ListPage) -> Void
     var onNewBowl: () -> Void
     var onRename: (NoteFolder) -> Void
@@ -27,6 +33,14 @@ struct BowlsPlace: View {
         let contents = ProjectContent.byProject(notes, appointments: AppointmentLinks.shared.appointmentCounts())
         let filters = SmartFilterStore.shared.filters
         List {
+            if showsInbox {
+                CardSection {
+                    InboxBowlRow(notes: notes) { onOpen(.inbox) }
+                        .lastInSection(true)
+                } header: {
+                    ListHeader(title: PageKind.inbox.title, tint: Place.inbox.tint, isFirst: true)
+                }
+            }
             if bowls.isEmpty {
                 Section {
                     VStack(alignment: .leading, spacing: 10) {
@@ -47,14 +61,14 @@ struct BowlsPlace: View {
                     .cardListRow()
                     .lastInSection(true)
                 } header: {
-                    ListHeader(title: String(localized: "All Bowls"), tint: .brandProject, isFirst: true)
+                    ListHeader(title: String(localized: "All Bowls"), tint: .brandProject, isFirst: !showsInbox)
                 }
             }
             if !pinned.isEmpty {
                 CardSection {
                     rows(pinned, contents: contents)
                 } header: {
-                    ListHeader(title: String(localized: "Pinned"), tint: .brandProject, isFirst: true)
+                    ListHeader(title: String(localized: "Pinned"), tint: .brandProject, isFirst: !showsInbox)
                 }
             }
             if !others.isEmpty {
@@ -62,7 +76,7 @@ struct BowlsPlace: View {
                     rows(others, contents: contents)
                 } header: {
                     ListHeader(
-                        title: String(localized: "All Bowls"), tint: .brandProject, isFirst: pinned.isEmpty,
+                        title: String(localized: "All Bowls"), tint: .brandProject, isFirst: pinned.isEmpty && !showsInbox,
                         detail: String(localized: "by \(order.title)")
                     )
                 }
@@ -111,6 +125,48 @@ struct BowlsPlace: View {
             )
             .lastInSection(project.id == bowls.last?.id)
         }
+    }
+}
+
+/// The Inbox as the one row of its section on top of Bowls (phone): as a bowl's row (`ProjectRow`), its tray in the
+/// Inbox's color, "Inbox", what is in it and how many (the count of the Bowls tab's badge). It opens the Inbox page on
+/// Bowls' stack. Nothing of a bowl's own: no swipes, no menu (the Inbox is not pinned, renamed, archived or shared).
+/// Always there, also when the Inbox is empty, so the place is found.
+struct InboxBowlRow: View {
+    let notes: [Note]
+    var onOpen: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let content = ProjectContent(inbox: notes)
+        let count = Places.inboxCount(notes)
+        Button(action: onOpen) {
+            HStack(alignment: .top, spacing: 12) {
+                ThingsRowIcon(systemImage: PageKind.inbox.symbol, tint: Place.inbox.tint)
+                    .padding(.top, 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(PageKind.inbox.title)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(content.summary)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                }
+                Spacer(minLength: 0)
+                if count > 0 {
+                    Text("\(count)")
+                        .font(.subheadline)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .cardListRow()
+        .accessibilityIdentifier("BowlsInbox")
     }
 }
 

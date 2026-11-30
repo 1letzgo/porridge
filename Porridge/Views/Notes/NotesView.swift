@@ -3,8 +3,9 @@ import SwiftUI
 import UserNotifications
 
 /// The app's root on iPhone and iPad: the places Today · Inbox · To-dos · Bowls · Search · Chat (`Place`). On a phone
-/// (and an iPad window of compact width) five tabs, Today · Inbox · Bowls · To-dos · Search, with a stack each (an entry opens on top of it), one page per tab;
-/// Chat is a page pushed onto Search's stack from the round button right of the tab bar on Search (`TabBarAction.openChat`). On an
+/// (and an iPad window of compact width) four tabs, Today · Bowls · To-dos · Search, with a stack each (an entry opens on top of it), one page per tab;
+/// Chat is a page pushed onto Search's stack from the round button right of the tab bar on Search (`TabBarAction.openChat`), the
+/// Inbox one pushed onto Bowls' stack from its row on top of Bowls (owner, 2026-11-30). On an
 /// iPad of regular width a split view: the sidebar lists the six places
 /// (`PadSidebar`); right of it the place's own stack with
 /// the same pages as on the phone (bowls and smart filters open from the Bowls page there), and, where the width
@@ -287,8 +288,9 @@ struct NotesView: View {
     private var usesSystemBars: Bool { sizeClass != .compact }
 
 
-    /// The five places as tabs, "+" right of them: Today · Inbox · Bowls · To-dos · Search (+). Each place has its own
-    /// stack, so it keeps where it was. "+" is no tab: it opens the Add sheet and the tab in front stays.
+    /// The four places as tabs, "+" right of them: Today · Bowls · To-dos · Search (+); the Inbox is a page on Bowls'
+    /// stack, Chat one on Search's. Each tab has its own stack, so it keeps where it was. "+" is no tab: it opens the
+    /// Add sheet and the tab in front stays.
     private var tabs: some View {
         // The system's tab bar is hidden: it gave a big "+" no room (owner revision 6). The app's own bar
         // (`PlaceTabBar`) lies over the bottom, and the pages keep its height free (lists scroll under it). While
@@ -301,8 +303,9 @@ struct NotesView: View {
         let showsBar = action.showsBar
         let room = showsBar && !keyboardShown ? max(0, layout.contentInset - bottomSafeArea) : 0
         let selected = place.tab
-        // Today and the Inbox count what waits there; To-dos has no badge (owner).
-        let badges: [Place: Int] = [.today: Places.todayCount(notes), .inbox: inboxCount]
+        // Today and Bowls count what waits there, Bowls the Inbox's entries (the Inbox is its first row); To-dos has no
+        // badge (owner).
+        let badges: [Place: Int] = [.today: Places.todayCount(notes), .bowls: inboxCount]
         return TabView(selection: Binding(get: { place.tab }, set: { chooseTab($0) })) {
             ForEach(Place.tabs, id: \.self) { shown in
                 // The app's own bowl is an image, not an SF Symbol (`Places.bowlsSymbol`).
@@ -451,6 +454,10 @@ struct NotesView: View {
             showChatPage()
             return
         }
+        if target == .inbox, !usesSystemBars {
+            showInboxPage()
+            return
+        }
         if let root = Place(root: target) {
             place = root
             paths[stackKey(root)] = []
@@ -477,14 +484,27 @@ struct NotesView: View {
         chatEntry = ChatSpot(chatNavigation)
     }
 
-    /// iPad: a window made narrow on the place Chat shows Search with the chat on it; made wide again on the chat
-    /// page, the place Chat.
+    /// Phone: the Inbox as a page right on Bowls (owner, 2026-11-30: no Inbox tab, its row on top of Bowls), from that
+    /// row and from everything that goes to the Inbox (a link, a widget, a shortcut, a hint of Today, the
+    /// search's Go To, ⌘2). Back leaves it for Bowls.
+    private func showInboxPage() {
+        place = .bowls
+        paths[.bowls] = [.page(.inbox)]
+    }
+
+    /// iPad: a window made narrow on the place Chat or Inbox shows Search or Bowls with that page on it; made wide again
+    /// on the page, its place.
     private func fitChatToWidth() {
         if !usesSystemBars, place == .chat {
             showChatPage()
+        } else if !usesSystemBars, place == .inbox {
+            showInboxPage()
         } else if usesSystemBars, place == .search, let index = paths[.search]?.firstIndex(of: .page(.chat)) {
             paths[.search] = Array(paths[.search, default: []][..<index])
             place = .chat
+        } else if usesSystemBars, place == .bowls, let index = paths[.bowls]?.firstIndex(of: .page(.inbox)) {
+            paths[.bowls] = Array(paths[.bowls, default: []][..<index])
+            place = .inbox
         }
     }
 
@@ -1078,6 +1098,8 @@ struct NotesView: View {
     private var bowlsList: some View {
         BowlsPlace(
             notes: notes, projects: projects, order: bowlOrder,
+            // Phone: the Inbox is no tab but the first row here (an iPad's sidebar has its own row).
+            showsInbox: !usesSystemBars,
             onOpen: { go($0) },
             onNewBowl: { showNewProject = true },
             onRename: { project in
@@ -1552,9 +1574,9 @@ struct NotesView: View {
                 if usesSystemBars { Task { searchFieldFocused = true } }
             },
             showPlace: { shown in
-                if shown == .chat, !usesSystemBars {
-                    // Phone: Chat is the page on Search's stack, no tab of its own.
-                    go(.chat)
+                if shown.isPageOnPhone, !usesSystemBars {
+                    // Phone: Chat is the page on Search's stack, the Inbox the one on Bowls', no tabs of their own.
+                    go(shown.root)
                 } else {
                     if place != shown { place = shown }
                     // ⌘1: back to today and its week, as a press on the tab or the sidebar's row.
@@ -1954,7 +1976,7 @@ struct NotesView: View {
            usesSystemBars || ChatSpot(chatNavigation) != chatEntry {
             return { withAnimation(.snappy) { chatNavigation.back() } }
         }
-        guard Place(root: shown) == nil || (shown == .chat && !usesSystemBars) else { return nil }
+        guard Place(root: shown) == nil || ((shown == .chat || shown == .inbox) && !usesSystemBars) else { return nil }
         return { if !currentPath.isEmpty { paths[activeStack]?.removeLast() } }
     }
 

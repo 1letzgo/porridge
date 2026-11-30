@@ -93,11 +93,16 @@ extension XCUIApplication {
         gear.tap()
     }
 
-    /// One of the places' tabs: Today, Inbox, Bowls, To-dos, Search. "Chat" is the chat page on Search's stack, from the
-    /// round button right of the tab bar on Search (`PlaceOpenChat`; no Search | Chat switch, no Chat pill).
+    /// One of the places' tabs: Today, Bowls, To-dos, Search. "Chat" is the chat page on Search's stack, from the
+    /// round button right of the tab bar on Search (`PlaceOpenChat`; no Search | Chat switch, no Chat pill); "Inbox"
+    /// the Inbox page on Bowls' stack, from its row on top of Bowls (owner, 2026-11-30: no Inbox tab).
     func openTab(_ name: String) {
         if name == "Chat" {
             openChat()
+            return
+        }
+        if name == "Inbox" {
+            openInbox()
             return
         }
         let button = tab(name)
@@ -110,7 +115,7 @@ extension XCUIApplication {
         descendants(matching: .any).matching(identifier: "PlaceTabBar").firstMatch
     }
 
-    /// A tab of the app's tab bar by its place: Today, Inbox, Bowls, To-dos, Search ("Add" is "+" right of the bar).
+    /// A tab of the app's tab bar by its place: Today, Bowls, To-dos, Search ("Add" is "+" right of the bar).
     /// Found by its identifier ("TabTo-dos"); there is no "TabChat".
     /// Today shows the day `offset` days from the day it shows now (`shownOffset` days from today), as a user gets
     /// there without ‹ › (owner, 2026-11-29): a tap on the day in the week strip, the strip swiped a week on or back
@@ -128,6 +133,20 @@ extension XCUIApplication {
             if offset > 0 { strip.swipeLeft() } else { strip.swipeRight() }
         }
         cell.tap()
+    }
+
+    /// The Inbox: Bowls' tab (a tap on it in front takes its stack back to Bowls), then the Inbox's row on top of it.
+    func openInbox() {
+        let bowls = tab("Bowls")
+        XCTAssertTrue(bowls.waitForExistence(timeout: 30), "tab Bowls missing")
+        bowls.tap()
+        let row = buttons["BowlsInbox"]
+        if !row.waitForExistence(timeout: 5) {
+            // Bowls came to the front with a page on its stack (the Inbox, a bowl): a second tap takes it back to Bowls.
+            bowls.tap()
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "Bowls has no Inbox row")
+        row.tap()
     }
 
     func tab(_ name: String) -> XCUIElement {

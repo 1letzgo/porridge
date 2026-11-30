@@ -5,7 +5,8 @@ import XCTest
 /// Owner revision 6: "+" raised and bigger, in a middle slot of its own (`PlaceTabBar`). Owner revision 13: the open
 /// to-dos are the Inbox tab's To-dos side. Owner revision of 2026-11-27: five tabs without switches (their order the
 /// owner's of 2026-11-27: Today · Inbox · Bowls · To-dos · Search), "+" a round button of its own right of the bar, Chat
-/// a button in Search's bar.
+/// a button in Search's bar. Owner, 2026-11-30: four tabs, Today · Bowls · To-dos · Search; the Inbox is the first row
+/// of Bowls, a page on its stack, and its count the badge of Bowls.
 final class TabBarFlowTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -25,17 +26,18 @@ final class TabBarFlowTests: XCTestCase {
         add(attachment)
     }
 
-    /// Five tabs, Today · Inbox · Bowls · To-dos · Search, and the big "+" on its own right of them, its middle level
-    /// with the bar's (owner revision of 2026-11-27); every tab keeps its name and symbol.
-    func testPlusStandsRightOfFiveTabs() {
+    /// Four tabs, Today · Bowls · To-dos · Search, and the big "+" on its own right of them, its middle level with the
+    /// bar's (owner revision of 2026-11-27; owner, 2026-11-30: no Inbox tab); every tab keeps its name and symbol.
+    func testPlusStandsRightOfFourTabs() {
         let app = launch()
         let plus = app.addButton
         XCTAssertTrue(plus.waitForExistence(timeout: 30) && plus.isHittable, "+ is not on screen")
-        let names = ["Today", "Inbox", "Bowls", "To-dos", "Search"]
+        let names = ["Today", "Bowls", "To-dos", "Search"]
         let tabs = names.map { app.tab($0) }
         XCTAssertTrue(tabs.allSatisfy(\.exists), "a tab is missing")
+        XCTAssertFalse(app.tab("Inbox").exists, "the Inbox is still a tab")
         let order = tabs.map(\.frame.midX)
-        XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Inbox · Bowls · To-dos · Search")
+        XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Bowls · To-dos · Search")
         XCTAssertEqual(tabs.map(\.label), names, "a tab is not named after its place")
         let search = app.tab("Search").frame
         XCTAssertGreaterThanOrEqual(plus.frame.minX, search.maxX + 4, "+ is not right of the bar")
@@ -61,24 +63,26 @@ final class TabBarFlowTests: XCTestCase {
         }
     }
 
-    /// With a badge of three digits on the Inbox (and each tab chosen once, its selection capsule drawn) the badge
-    /// ends before the symbol of Search, its right neighbour without a badge, stays above Search's name and inside the
-    /// bar: pictures of the bar to look at (`SHOTS_DIR`).
-    func testTheInboxHasRoomForAThreeDigitBadge() {
+    /// With a badge of three digits on Bowls, the Inbox's count (and each tab chosen once, its selection capsule drawn),
+    /// the badge ends before the symbol of To-dos, its right neighbour without a badge, stays above its name and inside
+    /// the bar; the Inbox's row on top of Bowls counts the same: pictures of the bar to look at (`SHOTS_DIR`).
+    func testBowlsHasRoomForTheInboxsThreeDigitBadge() {
         let app = launch(["-emptyStore", "YES", "-seedInboxCount", "120", "-seedTodos", unique("Badge")])
-        app.openTab("Inbox")
-        XCTAssertTrue(app.tab("Inbox").waitForExistence(timeout: 30))
-        let badge = app.tab("Inbox").value as? String ?? ""
+        app.openTab("Bowls")
+        XCTAssertTrue(app.tab("Bowls").waitForExistence(timeout: 30))
+        let badge = app.tab("Bowls").value as? String ?? ""
         // 120 notes and the seeded to-dos in no bowl.
-        XCTAssertEqual(badge.count, 3, "the Inbox has no three-digit badge: \(badge)")
+        XCTAssertEqual(badge.count, 3, "Bowls has no three-digit badge: \(badge)")
+        XCTAssertTrue(app.buttons["BowlsInbox"].waitForExistence(timeout: 10), "Bowls has no Inbox row")
+        XCTAssertTrue(app.buttons["BowlsInbox"].label.contains(badge), "the Inbox row does not count as the badge: \(app.buttons["BowlsInbox"].label)")
         XCTAssertEqual(app.tab("To-dos").value as? String ?? "", "", "To-dos has a badge")
         XCTAssertEqual(app.tab("Search").value as? String ?? "", "", "Search has a badge")
-        let inbox = app.tab("Inbox").frame, search = app.tab("Search").frame
-        XCTAssertLessThanOrEqual(inbox.maxX, search.minX + 0.5, "the Inbox is not left of Search")
+        let bowls = app.tab("Bowls").frame, todos = app.tab("To-dos").frame
+        XCTAssertLessThanOrEqual(bowls.maxX, todos.minX + 0.5, "Bowls is not left of To-dos")
         XCTAssertTrue(app.addButton.isHittable)
         let folder = shotsFolder(default: "/tmp/porridge-s11-shots")
         let suffix = ProcessInfo.processInfo.environment["SHOTS_SUFFIX"] ?? ""
-        for tab in ["Today", "Bowls", "To-dos", "Inbox", "Search"] {
+        for tab in ["Today", "Bowls", "To-dos", "Search"] {
             app.openTab(tab)
             XCTAssertTrue(app.tab(tab).isSelected, "\(tab) is not chosen")
             sleep(1)
@@ -95,7 +99,7 @@ final class TabBarFlowTests: XCTestCase {
     func testTheInboxEntriesAreOnTopAndTheLastRowClearsThePlus() {
         let app = launch(["-emptyStore", "YES", "-seedInboxCount", "30"])
         app.openTab("Inbox")
-        XCTAssertEqual(app.tab("Inbox").label, "Inbox")
+        XCTAssertTrue(app.tab("Bowls").isSelected, "the Inbox is not on Bowls")
         let first = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Inbox note '")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5), "no entries")
         XCTAssertGreaterThan(first.frame.minY, app.buttons["InboxTriage"].frame.maxY, "the entries are not under the bar")
@@ -194,12 +198,15 @@ final class TabBarFlowTests: XCTestCase {
         XCTAssertTrue(review.waitForExistence(timeout: 5), "Back did not return to Today")
     }
 
-    /// An empty Inbox says so; neither the Inbox nor To-dos shows a "0".
+    /// An empty Inbox says so and keeps its row on top of Bowls (so it is found); neither Bowls nor To-dos shows a "0".
     func testEmptyInboxSaysSo() {
         let app = launch(["-emptyStore", "YES"])
         app.openTab("Inbox")
         XCTAssertTrue(app.staticTexts["Inbox Empty"].waitForExistence(timeout: 10), "the empty Inbox says nothing")
-        XCTAssertEqual(app.tab("Inbox").value as? String ?? "", "", "a 0 on the Inbox")
+        XCTAssertEqual(app.tab("Bowls").value as? String ?? "", "", "a 0 on Bowls")
+        // Back to Bowls: the Inbox's row is still there.
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["BowlsInbox"].waitForExistence(timeout: 5), "an empty Inbox has no row on Bowls")
         XCTAssertEqual(app.openTodos().value as? String ?? "", "", "a 0 on To-dos")
         app.openTab("Inbox")
         screenshot("inbox-empty", app)

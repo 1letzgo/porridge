@@ -106,7 +106,7 @@ final class NotesFlowTests: XCTestCase {
         field.tap()
         field.typeText(title)
         app.buttons["Back"].firstMatch.tap()
-        // A new note waits in the Inbox, the second tab.
+        // A new note waits in the Inbox, the first row of Bowls.
         app.openTab("Inbox")
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "row is not a button:\n\(app.debugDescription)")
@@ -123,6 +123,7 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(app.addButton.isHittable, "the tab bar's + is cut off")
         // Search's round button is Chat (e6872e9), To-dos' New To-do; each place's own button stays whole.
         for tab in ["Inbox", "Bowls", "Search", "Today"] {
+            // "Inbox": the Inbox page on Bowls' stack.
             app.openTab(tab)
             let button = tab == "Search" ? app.buttons["PlaceOpenChat"] : app.placeButton
             XCTAssertTrue(button.waitForExistence(timeout: 5) && button.isHittable, "\(tab): the round button right of the tab bar is cut off")
@@ -188,15 +189,16 @@ final class NotesFlowTests: XCTestCase {
         return count
     }
 
-    /// The places and the search are five tabs with "+" right of them; neither Today nor Bowls has the gear, the Inbox
-    /// no switch, To-dos is a tab, Bowls ends in Smart Filters and the Archive row and has the trash pill (both open
-    /// pages, also when empty); Search's chat button opens the chat page.
+    /// The places and the search are four tabs with "+" right of them; neither Today nor Bowls has the gear, the Inbox
+    /// is the first row of Bowls (no tab, no switch), To-dos is a tab, Bowls ends in Smart Filters and the Archive row
+    /// and has the trash pill (both open pages, also when empty); Search's chat button opens the chat page.
     func testThreePlacesAsTabs() throws {
         let app = launchApp()
-        for tab in ["Today", "Inbox", "To-dos", "Bowls", "Search", "Add"] {
+        for tab in ["Today", "To-dos", "Bowls", "Search", "Add"] {
             XCTAssertTrue(app.tab(tab).waitForExistence(timeout: 30), "tab \(tab) missing")
         }
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
+        XCTAssertFalse(app.tab("Inbox").exists, "the Inbox still has a tab of its own")
         app.openTab("Today")
         XCTAssertTrue(app.addButton.waitForExistence(timeout: 10), "the tab bar has no +")
         XCTAssertTrue(app.buttons["TodayChooseDay"].exists, "Today has no day picker")
@@ -206,8 +208,12 @@ final class NotesFlowTests: XCTestCase {
         // The open to-dos are a tab of their own (owner revision of 2026-11-27; before, the Inbox tab's To-dos side).
         app.openTodos()
         XCTAssertTrue(app.tab("To-dos").waitForExistence(timeout: 5) && app.tab("To-dos").isSelected, "To-dos is not chosen")
+        // Bowls comes back where it was left, on the Inbox; Back (or its tab once more) is Bowls itself.
         app.openTab("Bowls")
+        XCTAssertTrue(app.buttons["InboxTriage"].waitForExistence(timeout: 5), "Bowls did not come back on the Inbox")
+        app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.buttons["BowlSort"].waitForExistence(timeout: 5), "Bowls has no sort menu")
+        XCTAssertTrue(app.buttons["BowlsInbox"].exists, "Bowls has no Inbox row")
         XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Bowls still has the Settings gear")
         XCTAssertTrue(app.buttons["BowlsTrash"].exists, "Bowls has no trash pill")
         XCTAssertTrue(app.reveal(app.buttons["NewSmartFilter"]), "New Smart Filter… missing")
@@ -311,7 +317,7 @@ final class NotesFlowTests: XCTestCase {
         let before = bowl.value as? String ?? ""
         let target = before == "Inbox" ? "Q4 Planning" : "Inbox"
         bowl.tap()
-        // The tab bar has an "Inbox" button too (behind the sheet): the menu's row is another one. The menu can take a
+        // The page behind the sheet may have a button of the same name: the menu's row is another one. The menu can take a
         // moment to open; it is opened again when it did not.
         let tab = app.tab(target)
         let tabFrame = tab.exists ? tab.frame : .zero

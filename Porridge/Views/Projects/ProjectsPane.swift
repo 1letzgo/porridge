@@ -391,6 +391,11 @@ struct ProjectContent {
         for note in all where !note.isDeleted && note.projectIDs.contains(id) { add(note) }
     }
 
+    /// What waits in the Inbox (`Note.isInInbox`): the summary of its row on top of Bowls.
+    init(inbox all: [Note]) {
+        for note in all where note.isInInbox { add(note) }
+    }
+
     /// The content of every bowl in one pass over the notes, by the bowl's key (`Projects.key`). For lists of
     /// bowls: asking each bowl on its own would walk all notes once per bowl.
     static func byProject(_ all: [Note], appointments: [String: Int] = [:]) -> [String: ProjectContent] {

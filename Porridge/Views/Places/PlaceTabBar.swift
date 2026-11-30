@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Where the parts of the phone's tab bar go (owner revision 6: the app draws its own bar, the system's gave a big
-/// "+" no room; owner revision of 2026-11-27: five tabs and "+" beside the bar). A capsule of glass holds the five
-/// tabs Today · Inbox · Bowls · To-dos · Search (`Place.tabs`) in even slots; the round "+" stands on its own right of it, as tall as
-/// the bar and level with it.
+/// "+" no room; owner revision of 2026-11-27: the tabs and "+" beside the bar; owner, 2026-11-30: no Inbox tab). A
+/// capsule of glass holds the four tabs Today · Bowls · To-dos · Search (`Place.tabs`) in even slots; the round "+"
+/// stands on its own right of it, as tall as the bar and level with it.
 struct TabBarLayout: Equatable {
     /// The screen's width.
     let width: CGFloat
@@ -29,9 +29,9 @@ struct TabBarLayout: Equatable {
     var diameter: CGFloat { TabBarAddButton.diameter }
     /// The capsule with the tabs.
     var barWidth: CGFloat { groupWidth - Self.addGap - diameter }
-    /// Each of the five tabs.
+    /// Each of the tabs.
     var tabWidth: CGFloat { (barWidth - 2 * Self.padding) / CGFloat(Self.tabCount) }
-    /// The middle of tab `index` (0…4), from the bar's leading edge.
+    /// The middle of tab `index` (0…3), from the bar's leading edge.
     func tabCenter(_ index: Int) -> CGFloat {
         Self.padding + tabWidth * (CGFloat(index) + 0.5)
     }
@@ -56,19 +56,19 @@ struct TabBarLayout: Equatable {
     static var badgeBottom: CGFloat { badgeHeight - badgeRise }
     static var titleTop: CGFloat { symbolHeight + titleGap }
 
-    /// The Inbox's slot in the bar (`Place.tabs`).
-    static var inboxIndex: Int { Place.tabs.firstIndex(of: .inbox) ?? 0 }
+    /// The slot of Bowls in the bar (`Place.tabs`): its badge counts the Inbox's entries.
+    static var bowlsIndex: Int { Place.tabs.firstIndex(of: .bowls) ?? 0 }
 
-    /// Where a badge of `width` on the Inbox ends, from the bar's leading edge.
-    func inboxBadgeEnd(width badge: CGFloat) -> CGFloat {
-        tabCenter(Self.inboxIndex) + Self.badgeLead + badge
+    /// Where a badge of `width` on Bowls ends, from the bar's leading edge.
+    func bowlsBadgeEnd(width badge: CGFloat) -> CGFloat {
+        tabCenter(Self.bowlsIndex) + Self.badgeLead + badge
     }
 
-    /// Where the symbol of the tab right of the Inbox (Bowls, no badge) starts, from the bar's leading edge.
-    var inboxNeighbourSymbolStart: CGFloat { tabCenter(Self.inboxIndex + 1) - Self.symbolWidth / 2 }
+    /// Where the symbol of the tab right of Bowls (To-dos, no badge) starts, from the bar's leading edge.
+    var bowlsNeighbourSymbolStart: CGFloat { tabCenter(Self.bowlsIndex + 1) - Self.symbolWidth / 2 }
 
-    /// Where the name of the tab right of the Inbox starts, for a name `width` wide (centered in its slot).
-    func inboxNeighbourTitleStart(width title: CGFloat) -> CGFloat { tabCenter(Self.inboxIndex + 1) - title / 2 }
+    /// Where the name of the tab right of Bowls starts, for a name `width` wide (centered in its slot).
+    func bowlsNeighbourTitleStart(width title: CGFloat) -> CGFloat { tabCenter(Self.bowlsIndex + 1) - title / 2 }
 
     /// Where the capsule's inside ends (its rounded edge), from the bar's leading edge.
     var barInnerEnd: CGFloat { barWidth - Self.padding }
@@ -77,10 +77,10 @@ struct TabBarLayout: Equatable {
     static let threeDigitBadge: CGFloat = 36
 }
 
-/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Inbox · Bowls · To-dos · Search on a
+/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Bowls · To-dos · Search on a
 /// floating capsule of glass, and the round "+" (`TabBarAddButton`) on its own right of it. Every tab has one page:
-/// its name and symbol never change. The selected tab sits in a soft capsule; Today and the Inbox carry badges,
-/// To-dos none (owner). Its symbols and words keep their size at every text size (a long press shows them in the
+/// its name and symbol never change. The selected tab sits in a soft capsule; Today and Bowls carry badges (Bowls the
+/// Inbox's entries, the Inbox being its first row), To-dos none (owner). Its symbols and words keep their size at every text size (a long press shows them in the
 /// large content viewer), as in the system's tab bar. Tapping the tab in front takes its stack back to its start.
 struct PlaceTabBar: View {
     let layout: TabBarLayout
@@ -174,7 +174,7 @@ struct PlaceTabBar: View {
     }
 
     /// A red badge over the symbol's top right corner; it grows to the right, over the next tab's edge: a badge "120"
-    /// on the Inbox ends before the symbol of Search (`TabBarLayout.inboxBadgeEnd`), above Search's name.
+    /// on Bowls ends before the symbol of To-dos (`TabBarLayout.bowlsBadgeEnd`), above its name.
     private func badge(_ count: Int) -> some View {
         Text(count > 999 ? "999+" : "\(count)")
             .font(.system(size: 13, weight: .semibold))

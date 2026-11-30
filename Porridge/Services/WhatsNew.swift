@@ -22,7 +22,7 @@ enum WhatsNew {
                 symbol: "square.grid.2x2", title: String(localized: "Three Places"),
                 text: mac
                     ? String(localized: "Today, Inbox, To-dos and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5).")
-                    : String(localized: "Today, Inbox, Bowls, To-dos and Search are the tabs, with the big “+” beside them to add anything. Chat and the gear for Settings are in Search’s bar.")
+                    : String(localized: "Today, Bowls, To-dos and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; Chat and the gear for Settings are in Search’s bar.")
             ),
             Item(
                 symbol: "info.circle", title: String(localized: "Details"),
@@ -64,24 +64,26 @@ enum WhatsNew {
     }
 
     /// The last page of the onboarding: the places and what each is for. iPhone: the tab bar from left to right
-    /// (Today, Inbox, Bowls, To-dos, Search with Chat in its bar, then "+"; owner, 2026-11-30); Mac: the
-    /// sidebar (To-dos and Chat have their own rows) and the field.
+    /// (Today, Bowls with the Inbox on top, To-dos, Search with Chat in its bar, then "+"; owner, 2026-11-30: no Inbox
+    /// tab); Mac: the sidebar (To-dos and Chat have their own rows) and the field.
     static func places(mac: Bool) -> [Item] {
         let today = Item(symbol: "calendar", title: String(localized: "Today"), text: String(localized: "Appointments and the to-dos that are due."))
         let inbox = Item(symbol: "tray.fill", title: String(localized: "Inbox"), text: String(localized: "Everything new lands here first and stays until it is filed into a bowl."))
         let todos = Item(symbol: "checklist", title: String(localized: "To-dos"), text: String(localized: "Every open to-do, from the Inbox and every bowl, by when it is due."))
-        let bowls = Item(symbol: Places.bowlsSymbol, title: String(localized: "Bowls"), text: mac
-            ? String(localized: "One bowl per topic and the smart filters; Archive and Recently Deleted have their own rows.")
-            : String(localized: "One bowl per topic, the smart filters and the Archive; the trash shows Recently Deleted."))
         if mac {
+            let bowls = Item(symbol: Places.bowlsSymbol, title: String(localized: "Bowls"),
+                             text: String(localized: "One bowl per topic and the smart filters; Archive and Recently Deleted have their own rows."))
             return [
                 today, inbox, todos, bowls,
                 Item(symbol: "bubble.left.and.bubble.right.fill", title: String(localized: "Chat"), text: String(localized: "Ask about your notes; answers name their sources.")),
                 Item(symbol: "magnifyingglass", title: String(localized: "Search or Ask (⌘K)"), text: String(localized: "Find any entry, go to a bowl, or ask Porridge.")),
             ]
         }
+        // The Inbox is the first row of Bowls (owner, 2026-11-30).
+        let bowls = Item(symbol: Places.bowlsSymbol, title: String(localized: "Bowls"),
+                         text: String(localized: "The Inbox on top: everything new lands there until it is filed. Then one bowl per topic, the smart filters and the Archive."))
         return [
-            today, bowls, todos, inbox,
+            today, bowls, todos,
             Item(symbol: "magnifyingglass", title: String(localized: "Search and Chat"),
                  text: String(localized: "Find any entry or go to a bowl; Chat in its bar asks about your notes, with sources.")),
             Item(symbol: "plus.circle.fill", title: String(localized: "Add"), text: String(localized: "The big “+” right of the tabs adds a note, to-do, meeting, link or file where you are.")),

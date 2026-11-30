@@ -20,22 +20,31 @@ enum ListRoute: Hashable {
 
 /// The places (owner revision 13: places per platform), the one state both layouts are drawn from. An iPad of regular
 /// width lists all six in its sidebar, each with a stack of its own: Today · Inbox · To-dos · Bowls · Search · Chat. A
-/// phone (and an iPad window of compact width) has five tabs, one page each (owner revision of 2026-11-27: no
-/// switches; their order the owner's of 2026-11-30, "Platziere inbox hinter Today in Tabbar"): Today · Inbox · Bowls · To-dos · Search, and "+" right of them,
-/// which is no tab. The sidebar and its ⌘1–⌘6 keep the order of `allCases`, also with a keyboard on a phone: a key
-/// opens its place, never "the n-th tab". Chat is a page pushed
-/// onto Search's stack from the round button on Search (`tab`). So a window made narrow on Chat shows Search with
-/// the chat page on it, and made wide again the sidebar's Chat.
+/// phone (and an iPad window of compact width) has four tabs, one page each (owner revision of 2026-11-27: no
+/// switches; owner, 2026-11-30: "Inbox soll keine eigene Tabbar View mehr sein, stattdessen zeige es als eigene
+/// Kategorie ganz oben in bowls"): Today · Bowls · To-dos · Search, and "+" right of them, which is no tab. The sidebar
+/// and its ⌘1–⌘6 keep the order of `allCases`, also with a keyboard on a phone: a key opens its place, never "the n-th
+/// tab". On a phone two places are pages pushed onto a tab's stack (`tab`): Chat onto Search's (from the round button on
+/// Search), the Inbox onto Bowls' (from its row on top of Bowls). So a window made narrow on Chat or the Inbox shows
+/// Search or Bowls with that page on it, and made wide again the sidebar's Chat or Inbox.
 enum Place: String, CaseIterable {
     case today, inbox, todos, bowls, search, chat
 
     /// The phone's tabs, from left to right ("+" right of them is no tab).
-    static let tabs: [Place] = [.today, .inbox, .bowls, .todos, .search]
+    static let tabs: [Place] = [.today, .bowls, .todos, .search]
 
-    /// The phone's tab that shows the place: Chat is a page of Search's stack, every other place its own tab.
+    /// The phone's tab that shows the place: Chat is a page of Search's stack, the Inbox one of Bowls', every other
+    /// place its own tab.
     var tab: Place {
-        self == .chat ? .search : self
+        switch self {
+        case .chat: .search
+        case .inbox: .bowls
+        default: self
+        }
     }
+
+    /// On a phone a page pushed onto another tab's stack (`tab`), not a tab of its own.
+    var isPageOnPhone: Bool { tab != self }
 
     /// The page at the start of the place's stack.
     /// The place's color: its sidebar row's symbol, its page's head and its list (`listTint`).
@@ -79,13 +88,14 @@ struct ChatSpot: Equatable {
 enum ListPage: Hashable {
     /// Today: the day's appointments with their entries and the to-dos due (`TodayPage`). A place.
     case today
-    /// The inbox: what is new or in no bowl. A place.
+    /// The inbox: what is new or in no bowl. A place on an iPad; on a phone a page pushed onto Bowls' stack from its
+    /// row on top of Bowls.
     case inbox
     /// Every open to-do (`OpenTodosList`). A place.
     case todos
     /// The done to-dos by the day they were done (`TodoLogbook`), pushed onto the To-dos stack from "Logbook" in its bar.
     case logbook
-    /// Every bowl, the smart filters and the Archive row (`BowlsPlace`). A place.
+    /// Every bowl, the smart filters and the Archive row (`BowlsPlace`), on a phone with the Inbox's row on top. A place.
     case bowls
     /// Search & Ask: the search through everything, the places, smart filters and bowls to go to, and "Ask
     /// Porridge: …", which hands the question over to the chat. The last tab; its bar has Chat and the gear.
