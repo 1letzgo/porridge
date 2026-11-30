@@ -268,7 +268,7 @@ final class NoteTemplatesTests: XCTestCase {
         """
         let url = root.appendingPathComponent("t.json")
         try Data(json.utf8).write(to: url)
-        let file = try XCTUnwrap(NoteTemplateStore.read(url))
+        let file = try XCTUnwrap(JSONFileCoding.read(url, as: NoteTemplateFile.self))
         XCTAssertEqual(file.templates.map(\.name), ["Good"])
         XCTAssertEqual(file.templates.first?.kind, .todo)
         XCTAssertEqual(file.templates.first?.subtasks, [])
@@ -290,7 +290,7 @@ final class NoteTemplatesTests: XCTestCase {
 
         // Someone with templates of their own gets none.
         let own = root.appendingPathComponent("b.json")
-        NoteTemplateStore.write(NoteTemplateFile(templates: [NoteTemplate(name: "Mine")]), to: own)
+        JSONFileCoding.write(NoteTemplateFile(templates: [NoteTemplate(name: "Mine")]), to: own)
         let other = try XCTUnwrap(UserDefaults(suiteName: "NoteTemplatesTests-\(UUID().uuidString)"))
         let store = NoteTemplateStore(localURL: own, cloudFolder: { nil }, examplesKey: "examples", defaults: other)
         await store.flush()

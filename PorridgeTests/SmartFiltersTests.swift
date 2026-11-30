@@ -200,7 +200,7 @@ final class SmartFiltersTests: XCTestCase {
         {"version":1,"filters":[{"id":"not-a-uuid"},{"id":"\(UUID().uuidString)","name":"Kept","criteria":{},"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}]}
         """
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = SmartFilterStore.dateDecoding
+        decoder.dateDecodingStrategy = SettingsFileDates.decoding
         let file = try decoder.decode(SmartFilterFile.self, from: Data(json.utf8))
         XCTAssertEqual(file.filters.map(\.name), ["Kept"])
     }
@@ -247,11 +247,11 @@ final class SmartFiltersTests: XCTestCase {
 
     func testDatesSurviveTheFileExactly() {
         let date = Date(timeIntervalSinceReferenceDate: 801_234_567.891_234_5)
-        let kept = SmartFilterStore.wholeMillis(date)
-        XCTAssertEqual(SmartFilterStore.date(from: SmartFilterStore.dateText(kept)), kept)
-        XCTAssertEqual(SmartFilterStore.date(from: SmartFilterStore.dateText(date)), kept)
-        XCTAssertEqual(SmartFilterStore.date(from: "2026-01-01T00:00:00Z"), SmartFilterStore.wholeMillis(Date(timeIntervalSince1970: 1_767_225_600)))
-        XCTAssertGreaterThan(SmartFilterStore.later(kept, than: kept), kept)
+        let kept = SettingsFileDates.wholeMillis(date)
+        XCTAssertEqual(SettingsFileDates.date(from: SettingsFileDates.text(kept)), kept)
+        XCTAssertEqual(SettingsFileDates.date(from: SettingsFileDates.text(date)), kept)
+        XCTAssertEqual(SettingsFileDates.date(from: "2026-01-01T00:00:00Z"), SettingsFileDates.wholeMillis(Date(timeIntervalSince1970: 1_767_225_600)))
+        XCTAssertGreaterThan(SettingsFileDates.later(kept, than: kept), kept)
     }
 
     func testTwoDevicesShareTheFileInICloud() async {
@@ -293,7 +293,41 @@ final class SmartFiltersTests: XCTestCase {
 
         let online = SmartFilterStore(localURL: local, cloudFolder: { cloud })
         await online.flush()
-        XCTAssertEqual(SmartFilterStore.read(cloud.appendingPathComponent(SmartFilterStore.fileName))?.filters.map(\.name), ["Mine"])
+        XCTAssertEqual(JSONFileCoding.read(cloud.appendingPathComponent(SmartFilterStore.fileName), as: SmartFilterFile.self)?.filters.map(\.name), ["Mine"])
+    }
+
+    func testAnICloudCopyThatDoesNotReadIsNeverWrittenOver() async throws {
+        let cloud = root.appendingPathComponent("cloud", isDirectory: true)
+        let cloudFile = cloud.appendingPathComponent(SmartFilterStore.fileName)
+        try FileManager.default.createDirectory(at: cloud, withIntermediateDirectories: true)
+        // Half arrived: the copy of another device that cannot be merged now.
+        let broken = Data(#"{"version":1,"filters":[{"id":"#.utf8)
+        try broken.write(to: cloudFile)
+        let store = SmartFilterStore(localURL: root.appendingPathComponent("device/smart-filters.json"), cloudFolder: { cloud })
+        await store.flush()
+        store.add(name: "Mine", criteria: SmartFilterCriteria(text: "x"))
+        await store.flush()
+        await store.reload()
+        XCTAssertEqual(try Data(contentsOf: cloudFile), broken, "neither a save nor a reload writes over it")
+        XCTAssertEqual(store.filters.map(\.name), ["Mine"], "kept here")
+
+        // Once it reads, the two are merged.
+        JSONFileCoding.write(SmartFilterFile(filters: [SmartFilter(name: "Theirs", criteria: SmartFilterCriteria(text: "y"))]), to: cloudFile)
+        await store.reload()
+        XCTAssertEqual(store.filters.map(\.name), ["Mine", "Theirs"])
+        XCTAssertEqual(JSONFileCoding.read(cloudFile, as: SmartFilterFile.self)?.filters.map(\.name).sorted(), ["Mine", "Theirs"])
+    }
+
+    func testICloudCopyTellsMissingFromUnreadable() throws {
+        let folder = root.appendingPathComponent("cloud", isDirectory: true)
+        let transport = ICloudDriveSettingsFile(folder: folder, name: SmartFilterStore.fileName)
+        XCTAssertNil(transport.read(SmartFilterFile.self).file)
+        guard case .absent = transport.read(SmartFilterFile.self) else { return XCTFail("nothing there is absent") }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: transport.url)
+        guard case .unreadable = transport.read(SmartFilterFile.self) else { return XCTFail("there but not readable") }
+        transport.write(SmartFilterFile(filters: [SmartFilter(name: "A", criteria: SmartFilterCriteria())]))
+        XCTAssertEqual(transport.read(SmartFilterFile.self).file?.filters.map(\.name), ["A"])
     }
 
     // MARK: Similar entries
