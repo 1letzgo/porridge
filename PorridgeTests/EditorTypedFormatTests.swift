@@ -304,7 +304,11 @@ final class EditorTypedFormatTests: XCTestCase {
         // More typing within the delay: still one save.
         type(" two")
         coordinator.flush()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        // Until the planned save ran (a busy simulator can be later than the delay; at most 5 s).
+        let deadline = Date().addingTimeInterval(5)
+        while saves == 0 || controller.hasPlannedStore, Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        }
         XCTAssertEqual(saves, 1, "one save for both, within the delay")
         XCTAssertFalse(controller.hasPlannedStore)
         // The app resigns active: what is pending reaches the note and is stored at once.

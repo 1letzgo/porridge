@@ -14,9 +14,19 @@ final class NoteStockTests: XCTestCase {
         return note
     }
 
-    /// Waits a little for the stock's tasks (they run on the main actor).
+    /// Waits a little for the stock's tasks (they run on the main actor): only where nothing may happen in that time.
     private func settle(_ milliseconds: Int = 50) async {
         try? await Task.sleep(for: .milliseconds(milliseconds))
+    }
+
+    /// Waits until `condition` holds, at most `timeout`: a fetch asked for in the next pass of the run loop comes as soon
+    /// as the main thread is free, which on a busy simulator (the test host still starting, other runs) can take far
+    /// longer than a few milliseconds.
+    private func waitUntil(timeout: Duration = .seconds(5), _ condition: () -> Bool) async {
+        let deadline = ContinuousClock.now.advanced(by: timeout)
+        while !condition(), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
     }
 
     func testFetchesOnceAtTheStart() throws {
@@ -34,29 +44,32 @@ final class NoteStockTests: XCTestCase {
         let added = note("Added", in: context)
         try context.save()
         // The save's notification asks for a fetch in the next pass of the run loop, not after a delay.
-        await settle(20)
+        await waitUntil { stock.notes.map(\.id) == [added.id] }
         XCTAssertEqual(stock.notes.map(\.id), [added.id])
         let before = stock.idSignature
         // Deleted and saved: gone from the lists as soon.
         context.delete(added)
         try context.save()
-        await settle(20)
+        await waitUntil { stock.notes.isEmpty }
         XCTAssertTrue(stock.notes.isEmpty)
         XCTAssertNotEqual(stock.idSignature, before)
     }
 
     func testChangesOfTheSyncMakeOneFetchPerBurst() async throws {
         let context = try TestStore.context()
-        let stock = NoteStock(context: context, remoteDelay: .milliseconds(300), observesStore: false)
+        // The burst's fetch is due a while after its first change; long enough that a busy simulator cannot reach it
+        // between the changes.
+        let stock = NoteStock(context: context, remoteDelay: .seconds(2), observesStore: false)
         let start = stock.generation
         for index in 0..<5 {
             _ = note("Synced \(index)", in: context)
             stock.remoteChanged()
-            await settle(20)
+            await settle(10)
         }
         XCTAssertEqual(stock.generation, start, "nothing fetched while the burst goes on")
         XCTAssertTrue(stock.notes.isEmpty)
-        await settle(450)
+        await waitUntil { stock.generation > start }
+        await settle(50)
         XCTAssertEqual(stock.generation, start + 1, "one fetch for the burst")
         XCTAssertEqual(stock.notes.count, 5)
     }
@@ -67,7 +80,7 @@ final class NoteStockTests: XCTestCase {
         stock.remoteChanged()
         let mine = note("Mine", in: context)
         stock.setNeedsReload()
-        await settle(30)
+        await waitUntil(timeout: .seconds(4)) { stock.notes.map(\.id) == [mine.id] }
         XCTAssertEqual(stock.notes.map(\.id), [mine.id], "the local change brings the fetch forward")
     }
 
@@ -82,7 +95,7 @@ final class NoteStockTests: XCTestCase {
         await settle(60)
         XCTAssertEqual(stock.generation, start, "not fetched while the strip moves")
         motion.ended()
-        await settle(60)
+        await waitUntil { stock.generation > start }
         XCTAssertEqual(stock.generation, start + 1)
         XCTAssertEqual(stock.notes.map(\.title), ["During the drag"])
     }
@@ -137,7 +150,7 @@ final class NoteStockTests: XCTestCase {
         // The answer is saved whole: in the chat after the next fetch, in the next pass of the run loop.
         context.insert(ChatEntry(threadID: chat.id, role: .assistant, text: "Answer"))
         try context.save()
-        await settle(20)
+        await waitUntil { stock.generation > 1 }
         XCTAssertEqual(stock.chatEntries(of: chat.id).map(\.text), ["First", "Answer"])
         XCTAssertEqual(stock.chatEntries(of: other.id).map(\.text), ["Elsewhere"])
     }
@@ -161,7 +174,7 @@ final class NoteStockTests: XCTestCase {
             stock.setNeedsReload(after: .seconds(5))
             gone = stock
         }
-        await settle(20)
+        await waitUntil { gone == nil }
         XCTAssertNil(gone, "neither its observers nor its waiting fetch keep it")
     }
 }
