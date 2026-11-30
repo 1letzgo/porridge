@@ -22,7 +22,6 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private var dictationStart = 0
     private var liveText = ""
     private var tab = NoteTab.note
-    private var didChooseTab = false
     private var observers: [Observing] = []
     private var libraryToken: UUID?
     /// Pages of the document's PDF, once counted (for the meta line).
@@ -1023,7 +1022,6 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         // Another tab: the summary edited in place keeps what was typed.
         if tab == .summary, next != .summary { finishEditingSummary(rendering: false) }
         tab = next
-        didChooseTab = true
         render()
     }
 
@@ -1045,7 +1043,6 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         if note.summary == nil { note.summary = "" }
         summaryEditor.reload()
         tab = .summary
-        didChooseTab = true
         render()
         DispatchQueue.main.async { [weak self] in self?.summaryEditor.focus() }
     }

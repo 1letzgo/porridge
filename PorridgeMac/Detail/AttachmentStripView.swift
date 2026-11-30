@@ -58,7 +58,6 @@ final class FlowView: NSView {
 final class AttachmentStripView: NSView, QLPreviewPanelDataSource, QLPreviewPanelDelegate {
     private let stack = NSStackView()
     private var attachments: [Attachment] = []
-    private var previewIndex = 0
     var onRemove: ((Attachment) -> Void)?
 
     init() {
@@ -143,7 +142,6 @@ final class AttachmentStripView: NSView, QLPreviewPanelDataSource, QLPreviewPane
     }
 
     private func openPreview(at index: Int) {
-        previewIndex = index
         guard let panel = QLPreviewPanel.shared() else { return }
         panel.dataSource = self
         panel.delegate = self

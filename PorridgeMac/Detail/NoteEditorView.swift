@@ -377,10 +377,6 @@ final class NoteEditorView: NSView {
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
     }
 
-    @objc func insertTable(_ sender: Any?) { controller.insert(.table) }
-    @objc func insertDivider(_ sender: Any?) { controller.insert(.divider) }
-    @objc func insertCodeBlock(_ sender: Any?) { controller.insert(.code) }
-
     /// Images from disk, put on the note and shown at the cursor.
     @objc func chooseImages() {
         guard controller.canInsertImages else { return }

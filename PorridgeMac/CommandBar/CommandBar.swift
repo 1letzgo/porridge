@@ -314,10 +314,6 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         bar.present()
     }
 
-    static func closeCurrent() {
-        current?.close()
-    }
-
     private init(controller: MainWindowController, anchor: NSSearchField?) {
         self.controller = controller
         self.anchor = anchor
