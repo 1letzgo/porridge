@@ -117,4 +117,17 @@ final class SyncReviewTests: XCTestCase {
             "dictation.m4a": CloudFiles.Owned(kind: .recording, note: doneID),
         ], "a note still being worked on keeps its file here")
     }
+
+    // MARK: - The index wakes up from small values
+
+    func testIndexWakesUpFromSmallValues() {
+        let note = Note()
+        note.summary = "Old"
+        let before = NoteIndex.wakeSignature([note])
+        SummaryService.saveEdited(note, text: "New summary")
+        XCTAssertNotEqual(NoteIndex.wakeSignature([note]), before, "an edited summary is a change (updatedAt)")
+        let edited = NoteIndex.wakeSignature([note])
+        note.status = .transcribing
+        XCTAssertNotEqual(NoteIndex.wakeSignature([note]), edited)
+    }
 }

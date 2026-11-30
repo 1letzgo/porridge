@@ -175,6 +175,8 @@ enum SummaryService {
             removeSummary(note)
         } else if note.summary != trimmed {
             note.summary = trimmed
+            // A change like any other: the index wakes up, and an older copy from another device does not win.
+            note.updatedAt = Date()
         }
     }
 

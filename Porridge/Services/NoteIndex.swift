@@ -46,6 +46,24 @@ final class NoteIndex {
 
     // MARK: - Keeping up with the notes
 
+    /// Changes when a note's content may have changed, from small values only (no text is read or counted): every
+    /// edit that changes what is indexed sets `updatedAt` or the status, a summary written or edited also sets
+    /// `updatedAt`, speakers given to a passage change the transcript's data. This only wakes the index up: it
+    /// compares each note's own hash (`indexHash`) before it cuts anything again.
+    nonisolated static func wakeSignature(_ notes: [Note]) -> Int {
+        var hasher = Hasher()
+        for note in notes {
+            hasher.combine(note.id)
+            hasher.combine(note.updatedAt)
+            hasher.combine(note.statusRaw)
+            hasher.combine(note.deletedAt)
+            hasher.combine(note.summarizedAt)
+            hasher.combine(note.segmentsData?.count ?? 0)
+            hasher.combine(note.speakersData?.count ?? 0)
+        }
+        return hasher.finalize()
+    }
+
     /// Makes the index match `notes`: new and changed notes are cut into passages (and embedded in the
     /// background), deleted ones are dropped. Cheap when nothing changed.
     func refresh(_ notes: [Note]) async {

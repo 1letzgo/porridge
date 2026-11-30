@@ -22,7 +22,8 @@ final class Library {
     private(set) var generation = 0
 
     private var observers: [UUID: @MainActor () -> Void] = [:]
-    private var reloadScheduled = false
+    private var reloadTask: Task<Void, Never>?
+    private var reloadDeadline: ContinuousClock.Instant?
     private var indexTask: Task<Void, Never>?
     private var lastIndexSignature = 0
     private var lastShareProjects: [ShareInbox.Project] = []
@@ -42,8 +43,9 @@ final class Library {
         center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.setNeedsReload() }
         }
+        // The sync brings changes in bursts (many a second while it catches up): one reload for each burst.
         center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.setNeedsReload() }
+            MainActor.assumeIsolated { self?.setNeedsReload(after: Self.remoteChangeDelay) }
         }
         center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -100,14 +102,21 @@ final class Library {
         observers[id] = nil
     }
 
-    /// Something changed: the lists are fetched again shortly (many saves in a row make one reload).
-    func setNeedsReload() {
-        guard !reloadScheduled else { return }
-        reloadScheduled = true
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(60))
-            reloadScheduled = false
-            reload()
+    /// How long a change that came in through the sync waits for the rest of its burst.
+    static let remoteChangeDelay: Duration = .milliseconds(600)
+
+    /// Something changed: the lists are fetched again shortly (many saves in a row make one reload). A reload already
+    /// due sooner is kept; one due later (a remote change) is brought forward.
+    func setNeedsReload(after delay: Duration = .milliseconds(60)) {
+        let deadline = ContinuousClock.now.advanced(by: delay)
+        if let reloadDeadline, reloadDeadline <= deadline { return }
+        reloadDeadline = deadline
+        reloadTask?.cancel()
+        reloadTask = Task { @MainActor in
+            try? await Task.sleep(until: deadline, clock: .continuous)
+            guard !Task.isCancelled else { return }
+            self.reloadDeadline = nil
+            self.reload()
         }
     }
 
@@ -161,16 +170,7 @@ final class Library {
             lastShareProjects = share
             ShareInbox.writeProjects(share)
         }
-        var hasher = Hasher()
-        for note in notes {
-            hasher.combine(note.id)
-            hasher.combine(note.updatedAt)
-            hasher.combine(note.summary?.utf8.count ?? 0)
-            hasher.combine(note.segmentsData?.count ?? 0)
-            hasher.combine(note.pageText?.utf8.count ?? 0)
-            hasher.combine(note.isDeleted)
-        }
-        let signature = hasher.finalize()
+        let signature = NoteIndex.wakeSignature(notes)
         guard signature != lastIndexSignature else { return }
         lastIndexSignature = signature
         indexTask?.cancel()
