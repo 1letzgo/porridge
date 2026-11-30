@@ -41,6 +41,8 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     /// The page the strip rests on (or was last sent to).
     private var restPage = 0
     private var laidOutSize = CGSize.zero
+    /// Whether the cell for a second week in sight is made (`prepareSecondCell`).
+    private var hasSecondCell = false
     private let haptics = UISelectionFeedbackGenerator()
     #if DEBUG
     private var frames: DayStripFrameCounter?
@@ -168,8 +170,26 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         restPage = page
         layout.invalidateLayout()
         collectionView.reloadData()
-        collectionView.layoutIfNeeded()
+        // Put on its week before the cells are made: only that week is built (not the first page's as well).
         collectionView.contentOffset = offset(for: page)
+        collectionView.layoutIfNeeded()
+        prepareSecondCell()
+    }
+
+    /// A drag shows two weeks at once, and the second needs a cell of its own: made here, once, with the strip at rest
+    /// (half a page on, both weeks built and configured, then back), so it waits in the reuse queue and a drag only takes
+    /// it (owner, 2026-11-30, from the iPhone 17 Pro Max: "Die ersten 2-4 Wochen lädt er merklich noch": every first drag
+    /// built a week cell, seven days with their layers, in its first frames). From then on the strip pages with the same
+    /// two cells.
+    private func prepareSecondCell() {
+        guard !hasSecondCell, laidOutSize.width > 0, window != nil else { return }
+        hasSecondCell = true
+        let resting = collectionView.contentOffset
+        let towards: CGFloat = restPage < (DayStrip.pages.last ?? 0) ? 0.5 : -0.5
+        collectionView.contentOffset = CGPoint(x: resting.x + towards * pageWidth, y: resting.y)
+        collectionView.layoutIfNeeded()
+        collectionView.contentOffset = resting
+        collectionView.layoutIfNeeded()
     }
 
     private var pageWidth: CGFloat { max(collectionView.bounds.width, 1) }
@@ -283,6 +303,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     override func didMoveToWindow() {
         super.didMoveToWindow()
         updateDropPlaces()
+        prepareSecondCell()
     }
 
     /// iPad: Today's list hands a drop to its catcher, which finds the day under the finger here (only asked while a to-do
@@ -404,6 +425,7 @@ final class DayStripDayView: UIControl {
     private let dots = [CAShapeLayer(), CAShapeLayer(), CAShapeLayer()]
 
     private var day: DayStrip.Day?
+    private var now = Date()
     private var isToday = false
     private var isShown = false
     private var isTargeted = false
@@ -434,10 +456,6 @@ final class DayStripDayView: UIControl {
         content.addSubview(weekdayLabel)
         content.addSubview(numberLabel)
         isAccessibilityElement = true
-        accessibilityCustomActions = [
-            UIAccessibilityCustomAction(name: String(localized: "Previous Week")) { [weak self] _ in self?.onStep(-1); return true },
-            UIAccessibilityCustomAction(name: String(localized: "Next Week")) { [weak self] _ in self?.onStep(1); return true },
-        ]
         addTarget(self, action: #selector(tapped), for: .touchUpInside)
         registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (view: DayStripDayView, _) in
             view.applyColors()
@@ -448,6 +466,24 @@ final class DayStripDayView: UIControl {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     @objc private func tapped() { onTap() }
+
+    /// What VoiceOver reads, made when it asks (not each time a week is configured: the date formatter and the
+    /// localized counts cost most of a configure).
+    override var accessibilityLabel: String? {
+        get { day.map { DayStrip.accessibilityLabel($0, now: now) } }
+        set {}
+    }
+
+    /// Previous Week / Next Week, made when VoiceOver first asks.
+    private lazy var stepActions = [
+        UIAccessibilityCustomAction(name: String(localized: "Previous Week")) { [weak self] _ in self?.onStep(-1); return true },
+        UIAccessibilityCustomAction(name: String(localized: "Next Week")) { [weak self] _ in self?.onStep(1); return true },
+    ]
+
+    override var accessibilityCustomActions: [UIAccessibilityCustomAction]? {
+        get { stepActions }
+        set {}
+    }
 
     override func accessibilityActivate() -> Bool {
         onTap()
@@ -464,7 +500,7 @@ final class DayStripDayView: UIControl {
             || self.isTargeted != isTargeted || self.key != key
         self.key = key
         accessibilityIdentifier = "TodayStripDay-" + key
-        accessibilityLabel = DayStrip.accessibilityLabel(day, now: now)
+        self.now = now
         accessibilityTraits = isShown ? [.button, .selected] : .button
         guard changed else { return }
         self.day = day
