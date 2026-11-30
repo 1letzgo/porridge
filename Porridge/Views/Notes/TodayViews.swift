@@ -443,10 +443,13 @@ struct TodayPage: View {
             isOver: isOver, runningUntil: isRunning ? appointment.end : nil
         )
         .timelineSlot(time: time, isDimmed: isOver, isRunning: isRunning, bar: bars?.first)
-        // What belongs to it, moved in a little, the appointment's bar running on beside it.
+        // What belongs to it, one line each with its symbol where the appointment's title starts, the appointment's bar
+        // running on beside it.
         ForEach(Array(linked.enumerated()), id: \.element.id) { index, note in
-            NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                .entryTimelineSlot(time: nil, isUnderAppointment: true, bar: bars.flatMap { index + 1 < $0.count ? $0[index + 1] : nil })
+            NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }, form: .underAppointment(hasNext: index + 1 < linked.count)) {
+                onRemove(note)
+            }
+            .entryTimelineSlot(time: nil, bar: bars.flatMap { index + 1 < $0.count ? $0[index + 1] : nil })
         }
     }
 
@@ -482,10 +485,5 @@ extension View {
     /// `insets` (above and below together) included; the content in the middle, as the list placed it.
     func keepsListRowHeight(insets: CGFloat = 0) -> some View {
         frame(minHeight: 44 - insets)
-    }
-
-    /// An entry linked to the appointment above it, moved in a little as belonging to it (Today, a bowl).
-    func underAppointment() -> some View {
-        padding(.leading, 24)
     }
 }

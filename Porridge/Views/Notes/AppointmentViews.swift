@@ -20,13 +20,16 @@ struct AppointmentRow: View {
     /// Running until then (Today's timeline): the line says "Now · until 13:30" instead of the time.
     var runningUntil: Date?
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The menu button's side at the row's trailing edge; an entry under the appointment has its to-do box in the
+    /// middle of the same width (`LinkedEntryLayout`).
+    static let menuSize: CGFloat = 44
 
     var body: some View {
         let isOver = self.isOver ?? (appointment.end < TodayClock.now)
         // The icon stays by the first line of the title, one or two lines, as in the entries' rows and level with the
         // time of Today's timeline (owner, 2026-11-30: "Das Icon sollte top der Zeile sein nicht mittig"); only the
         // menu button stays in the middle of the row.
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: ThingsRowIcon.spacing) {
             ThingsRowIcon(systemImage: "calendar", tint: .brandNavy)
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
@@ -64,7 +67,7 @@ struct AppointmentRow: View {
                 .foregroundStyle(.secondary)
             }
             // Room for the menu button: the gap before it, the row's spacing and its 44 pt.
-            Spacer(minLength: 8 + 12 + 44)
+            Spacer(minLength: 8 + 12 + Self.menuSize)
         }
         .frame(minHeight: 44, alignment: .top)
         .overlay(alignment: .trailing) {
@@ -72,7 +75,7 @@ struct AppointmentRow: View {
                 Image(systemName: "ellipsis.circle")
                     .font(.title3)
                     .foregroundStyle(Color.brandNavy.readable)
-                    .frame(width: 44, height: 44)
+                    .frame(width: Self.menuSize, height: Self.menuSize)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Appointment Actions")

@@ -100,7 +100,9 @@ enum TestSeed {
     /// `-seedTimeline YES` (with `-emptyStore YES`; the Mac driver's `seed-timeline`): a day for Today's timeline, only
     /// in memory as far as the calendar goes: "Mia's birthday" all day, "Standup" 8:00–8:15, "Design Sync" 9:00–9:30,
     /// "Sprint Planning" 10:00–11:00 and "1:1 with Sam" 11:00–11:30 (one right after the other), "Lunch with Jonas"
-    /// 12:30–13:30 with the note "Questions for Jonas" linked under it, "Dentist" 15:30–16:15 and "Westerstede: Sitzung
+    /// 12:30–13:30 with the note "Questions for Jonas" and the to-do "Book table for Friday" (due the coming Friday)
+    /// linked under it, filed with both into the bowl "Jonas" (which also has "Ideas for the trip" and the to-do "Send
+    /// photos from the hike"), "Dentist" 15:30–16:15 and "Westerstede: Sitzung
     /// des Bauausschusses im Rathaus" 17:30–18:30 (a title of two lines) today, in the colors of a work calendar (sky),
     /// a personal one (green) and one of the council (violet) for the bars of the timeline; and three to-dos due today:
     /// "Pick up passport photos" with a reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber
@@ -136,8 +138,9 @@ enum TestSeed {
         let today = Todos.dueKey(day)
         let yesterday = Todos.dueKey(TodayDay.step(day, by: -1))
         let titles = ["Pick up passport photos", "Send offsite agenda to Mia", "Call plumber about the leak"]
-        let extras = ["Book the venue", "Gift ideas for Lena", "Best induction hobs 2026", "Return library books", "Questions for Jonas"]
-        removeSeeded(notes(in: context) { titles.contains($0.title) || extras.contains($0.title) }, bowlsNamed: [], in: context)
+        let extras = ["Book the venue", "Gift ideas for Lena", "Best induction hobs 2026", "Return library books", "Questions for Jonas",
+                      "Book table for Friday", "Ideas for the trip", "Send photos from the hike"]
+        removeSeeded(notes(in: context) { titles.contains($0.title) || extras.contains($0.title) }, bowlsNamed: ["Jonas"], in: context)
         // Made earlier today (at most at the clock's time, so they count as today's at any hour).
         func earlier(_ hour: Int, _ minute: Int) -> Date { min(at(hour, minute), now) }
         let done = Note()
@@ -179,6 +182,35 @@ enum TestSeed {
         questions.createdAt = earlier(7, 50)
         context.insert(questions)
         AppointmentLinks.shared.link(questions, to: lunch, in: context)
+        // And a to-do due on the coming Friday, for the box of an entry under its appointment.
+        let table = Note()
+        table.title = extras[5]
+        table.titleIsCustom = true
+        table.source = .note
+        table.todoState = .open
+        let toFriday = (6 - calendar.component(.weekday, from: day) + 7) % 7
+        table.todoDueDay = Todos.dueKey(TodayDay.step(day, by: toFriday == 0 ? 7 : toFriday))
+        table.createdAt = earlier(8, 5)
+        context.insert(table)
+        AppointmentLinks.shared.link(table, to: lunch, in: context)
+        // The lunch filed into the bowl "Jonas", which takes the two entries linked to it.
+        let bowl = NoteFolder(name: "Jonas")
+        context.insert(bowl)
+        try? context.save()
+        AppointmentLinks.shared.setBowl(Projects.key(bowl), for: lunch, notes: [questions, table], in: context)
+        // Two more of the bowl's own, one changed after the lunch's place in its list and one before.
+        for (title, isTodo, daysAgo) in [(extras[6], false, 0), (extras[7], true, 3)] {
+            let entry = Note()
+            entry.title = title
+            entry.titleIsCustom = true
+            entry.source = .note
+            if isTodo { entry.todoState = .open }
+            entry.createdAt = TodayDay.step(day, by: -3 - daysAgo)
+            entry.updatedAt = daysAgo == 0 ? now : TodayDay.step(day, by: -daysAgo)
+            entry.projectIDs = [Projects.key(bowl)]
+            entry.filedAt = entry.createdAt
+            context.insert(entry)
+        }
         for title in titles {
             let todo = Note()
             todo.title = title

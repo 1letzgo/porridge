@@ -26,8 +26,6 @@ enum TodayTimeline {
 /// card list's insets: set from outside around the entry's row, the list gave that row narrower insets).
 struct TimelineSlotStyle: Equatable {
     var time: String?
-    /// Moved in further, under its appointment (`underAppointment`).
-    var isUnderAppointment = false
     /// The bar beside the time (an entry under an appointment: the appointment's bar running on).
     var bar: TimelineTrack.Bar?
 }
@@ -45,8 +43,8 @@ extension EnvironmentValues {
 
 extension View {
     /// An entry's row in Today's timeline (`NoteListRow`): the column is drawn inside its `ListRowLink`.
-    func entryTimelineSlot(time: String?, isUnderAppointment: Bool = false, bar: TimelineTrack.Bar? = nil) -> some View {
-        environment(\.timelineSlot, TimelineSlotStyle(time: time, isUnderAppointment: isUnderAppointment, bar: bar))
+    func entryTimelineSlot(time: String?, bar: TimelineTrack.Bar? = nil) -> some View {
+        environment(\.timelineSlot, TimelineSlotStyle(time: time, bar: bar))
             .listRowSeparator(.hidden)
     }
 
@@ -54,8 +52,7 @@ extension View {
     @ViewBuilder
     func timelineSlotIfAny(_ style: TimelineSlotStyle?) -> some View {
         if let style {
-            (style.isUnderAppointment ? AnyView(underAppointment()) : AnyView(self))
-                .timelineSlot(time: style.time, isDimmed: style.bar?.isOver == true && style.time != nil, bar: style.bar)
+            timelineSlot(time: style.time, isDimmed: style.bar?.isOver == true && style.time != nil, bar: style.bar)
         } else {
             self
         }

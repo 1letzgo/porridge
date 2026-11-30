@@ -9,11 +9,13 @@ struct NoteListRow: View {
     var buckets: [String] = []
     var inInbox = false
     var suggestion: NoteFolder?
+    /// One line under the appointment the entry is linked to (Today, a bowl), else the usual row.
+    var form: NoteRow.Form = .standard
     var onRemove: () -> Void
 
     var body: some View {
         // The sheets and the due day's dialog are the page's (`entryRowSheets`); a row outside such a page hosts them.
-        NoteListRowBody(note: note, buckets: buckets, inInbox: inInbox, suggestion: suggestion, onRemove: onRemove)
+        NoteListRowBody(note: note, buckets: buckets, inInbox: inInbox, suggestion: suggestion, form: form, onRemove: onRemove)
             .modifier(EntryRowSheetsFallback())
     }
 }
@@ -26,6 +28,7 @@ private struct NoteListRowBody: View {
     var inInbox = false
     /// The bowl suggested for an Inbox entry (`EntryMeta.suggestion`): "✦ Bowl" in the row, "File" in the swipe.
     var suggestion: NoteFolder?
+    var form: NoteRow.Form = .standard
     /// Moves the note to the trash, or deletes it when it already is there.
     var onRemove: () -> Void
 
@@ -58,7 +61,7 @@ private struct NoteListRowBody: View {
         ListRowLink(value: note.id) {
             NoteRow(
                 note: note, stage: processing.stages[note.id], buckets: buckets, showsInboxAge: inInbox,
-                suggestion: files ? suggestion : nil, onFile: fileIntoSuggestion
+                suggestion: files ? suggestion : nil, onFile: fileIntoSuggestion, form: form
             )
         }
         .swipeActions(edge: .leading) {

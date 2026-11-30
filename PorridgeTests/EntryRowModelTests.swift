@@ -177,4 +177,44 @@ final class EntryRowModelTests: XCTestCase {
         late.todoRepeat = .daily
         XCTAssertEqual(EntryRowModel.dueAccessibility(late), "Overdue, due Yesterday, repeats \(TodoRepeat.daily.title)")
     }
+    /// An entry under its appointment says one thing at the end of its line (owner, 2026-11-30: chose proposal A): the
+    /// time it was made today, else its day; a to-do its due day, green while open, red once late, grey once done, and
+    /// nothing without a due day.
+    func testLinkedDetailUnderAnAppointment() throws {
+        let context = try TestStore.context()
+        let calendar = Calendar.current
+        let now = Date()
+        let note = F.note(in: context)
+        note.createdAt = now
+        let today = try XCTUnwrap(EntryRowModel.linkedDetail(note, now: now))
+        XCTAssertEqual(today.role, .date)
+        XCTAssertEqual(today.text, now.formatted(.dateTime.hour().minute()))
+        XCTAssertEqual(today.tone, .secondary)
+        let earlier = try XCTUnwrap(calendar.date(byAdding: .day, value: -3, to: now))
+        note.createdAt = earlier
+        XCTAssertEqual(EntryRowModel.linkedDetail(note, now: now)?.text, earlier.formatted(.dateTime.day().month(.abbreviated)))
+
+        XCTAssertNil(EntryRowModel.linkedDetail(F.todo(in: context), now: now), "a to-do without a due day says nothing")
+        let soon = F.todo(due: F.day(3), in: context)
+        let open = try XCTUnwrap(EntryRowModel.linkedDetail(soon, now: now))
+        XCTAssertEqual(open.role, .dueDay)
+        XCTAssertEqual(open.text, Todos.dueLabel(F.day(3), now: now))
+        XCTAssertEqual(open.tone, .task)
+        XCTAssertTrue(open.isBold)
+        let late = F.todo(due: F.day(-2), in: context)
+        XCTAssertEqual(EntryRowModel.linkedDetail(late, now: now)?.tone, .danger)
+        soon.todoState = .done
+        let done = try XCTUnwrap(EntryRowModel.linkedDetail(soon, now: now))
+        XCTAssertEqual(done.tone, .secondary)
+        XCTAssertFalse(done.isBold)
+    }
+    /// The fluchten of an entry under its appointment: its symbol where the appointment's title starts (tile and gap,
+    /// the tile at most 42 pt), its title 26 pt after that at the default text size.
+    func testLinkedEntryFluchten() {
+        XCTAssertEqual(ThingsRowIcon.titleLeading(scaledSize: ThingsRowIcon.size), ThingsRowIcon.inset)
+        XCTAssertEqual(ThingsRowIcon.titleLeading(scaledSize: 60), ThingsRowIcon.maxSize + ThingsRowIcon.spacing)
+        XCTAssertEqual(LinkedEntryLayout.textOffset(scaledSymbol: LinkedEntryLayout.symbolWidth), 26)
+        XCTAssertEqual(LinkedEntryLayout.textOffset(scaledSymbol: 40), LinkedEntryLayout.maxSymbolWidth + LinkedEntryLayout.symbolGap)
+        XCTAssertEqual(LinkedEntryLayout.minHeight + 2 * 10, 44)
+    }
 }

@@ -281,6 +281,22 @@ struct EntryRowModel: Equatable {
         return parts
     }
 
+    /// The one detail at the end of an entry's row under its appointment (`LinkedEntryLayout`; owner, 2026-11-30: chose
+    /// proposal A): a to-do's due day ("Fri"), green and bold while open, red once late, grey once done, none without a
+    /// due day; any other entry the time it was made ("07:50"), or its day ("27 Nov") when that was before `now`'s day.
+    static func linkedDetail(_ note: Note, now: Date = TodayClock.now, calendar: Calendar = .current) -> Part? {
+        if note.isTodo {
+            guard let due = note.todoDue else { return nil }
+            let tone: Tone = note.isDone ? .secondary : Todos.dueStatus(due, now: now, calendar: calendar) == .overdue ? .danger : .task
+            return Part(role: .dueDay, text: Todos.dueLabel(due, now: now, calendar: calendar), tone: tone, isBold: !note.isDone)
+        }
+        let made = note.createdAt
+        let text = calendar.isDate(made, inSameDayAs: now)
+            ? made.formatted(.dateTime.hour().minute())
+            : made.formatted(.dateTime.day().month(.abbreviated))
+        return Part(role: .date, text: text)
+    }
+
     /// "Overdue, due Fri, repeats Daily, reminder at 9:00 AM" / "Due Today", for VoiceOver; empty without a due day.
     static func dueAccessibility(_ note: Note) -> String {
         guard let due = note.todoDue else { return "" }

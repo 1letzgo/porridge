@@ -232,12 +232,13 @@ struct ProjectPage: View {
                     onOpen: { opened = appointment },
                     showsDay: true
                 )
-                .lastInSection(linked.isEmpty && row.id == lastID)
-                // What belongs to it, moved in a little (as in Today).
-                ForEach(linked) { note in
-                    NoteListRow(note: note) { onRemove(note) }
-                        .underAppointment()
-                        .lastInSection(note.id == linked.last?.id && row.id == lastID)
+                // No line between the appointment and what belongs to it: the group's line comes after its last entry.
+                .listRowSeparator(linked.isEmpty && row.id != lastID ? .automatic : .hidden, edges: .bottom)
+                // What belongs to it, one line each with its symbol where the appointment's title starts (as in Today).
+                ForEach(Array(linked.enumerated()), id: \.element.id) { index, note in
+                    let isLast = index + 1 == linked.count
+                    NoteListRow(note: note, form: .underAppointment(hasNext: !isLast)) { onRemove(note) }
+                        .listRowSeparator(isLast && row.id != lastID ? .automatic : .hidden, edges: .bottom)
                 }
             }
         }

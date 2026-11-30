@@ -11,6 +11,16 @@ struct NoteRow: View {
     /// The suggested bowl of an Inbox entry: "✦ Bowl" at the end of the footer, a tap files it (`onFile`).
     var suggestion: NoteFolder?
     var onFile: () -> Void = {}
+    /// The row's form: an entry's usual two lines, or one line under the appointment it is linked to.
+    var form: Form = .standard
+
+    enum Form: Equatable {
+        case standard
+        /// Under its appointment (Today, a bowl; owner, 2026-11-30: chose proposal A): one line, the kind's symbol in
+        /// the flucht of the appointment's title (`LinkedEntryLayout`). `hasNext`: another entry of the appointment
+        /// follows, a hairline from the text on parts them.
+        case underAppointment(hasNext: Bool)
+    }
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var context
@@ -29,6 +39,10 @@ struct NoteRow: View {
         // lets go of it, it draws nothing instead of reading what it no longer has.
         if note.isGoneForGood {
             EmptyView()
+        } else if case .underAppointment(let hasNext) = form {
+            LinkedEntryRow(note: note, stage: stage, hasNext: hasNext, isChoosing: isChoosing) {
+                withAnimation(Todos.tickAnimation(reduceMotion: reduceMotion)) { Todos.tick(note, leavesList: ticksLeaveList, in: context) }
+            }
         } else {
             row
         }
@@ -37,7 +51,7 @@ struct NoteRow: View {
     @ViewBuilder
     private var row: some View {
         // Plain notes are sky blue, recorded meetings navy, saved links orange, to-dos green.
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: ThingsRowIcon.spacing) {
             if agendaRow == nil {
                 ThingsRowIcon(systemImage: note.kindSymbol, tint: tint, isPinned: note.isPinned)
                     .accessibilityLabel(note.kindName)
@@ -157,6 +171,144 @@ struct NoteRow: View {
         if let suggestion {
             SuggestionWord(name: suggestion.name, onFile: onFile)
                 .layoutPriority(1)
+        }
+    }
+}
+
+/// The measures of an entry's row under its appointment (Today, a bowl; owner, 2026-11-30: chose proposal A, "Bündig
+/// am Titel"): the kind's symbol where the appointment's title starts (`ThingsRowIcon.titleLeading`), its title
+/// `textOffset` after that, a to-do's box in the middle of the appointment's ⋯ button (`AppointmentRow.menuSize`).
+enum LinkedEntryLayout {
+    /// The symbol's column at the default text size (it grows with the text as the tiles do, up to `maxSymbolWidth`).
+    static let symbolWidth: CGFloat = 18
+    static let maxSymbolWidth: CGFloat = 25
+    /// From the symbol's column to the title.
+    static let symbolGap: CGFloat = 8
+    /// The row's content at the least (the list's 10 pt above and below make the 44 pt of a row).
+    static let minHeight: CGFloat = 44 - 2 * 10
+
+    /// From the appointment's title (the symbol's leading edge) to the entry's title.
+    static func textOffset(scaledSymbol: CGFloat) -> CGFloat {
+        min(scaledSymbol, maxSymbolWidth) + symbolGap
+    }
+}
+
+/// An entry under the appointment it is linked to, in one line (`NoteRow.Form.underAppointment`): no tile, the kind's
+/// symbol in its color in the flucht of the appointment's title, the title cut with "…", at the end the time it was made
+/// (a day before today: the day) or a to-do's due day in green (late: red), or the state of its processing in place of
+/// these; a to-do's box in the middle of the appointment's ⋯ button. What does not fit gives way before the title. With
+/// the largest text sizes the title takes up to three lines and the detail goes under it.
+private struct LinkedEntryRow: View {
+    let note: Note
+    let stage: String?
+    let hasNext: Bool
+    let isChoosing: Bool
+    let onTick: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var tileSize: CGFloat = ThingsRowIcon.size
+    @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = LinkedEntryLayout.symbolWidth
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let model = EntryRowModel.current(note, stage: stage, style: .phone)
+        let lead = ThingsRowIcon.titleLeading(scaledSize: tileSize)
+        let column = min(symbolWidth, LinkedEntryLayout.maxSymbolWidth)
+        let tint = Color(note.kindColor)
+        HStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: LinkedEntryLayout.symbolGap) {
+                Image(systemName: note.kindSymbol)
+                    .font(.subheadline.weight(.semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundStyle(tint.readable)
+                    .frame(width: column)
+                    .overlay(alignment: .topTrailing) {
+                        if note.isPinned {
+                            Image(systemName: "pin.fill")
+                                .font(.system(size: 7, weight: .bold))
+                                .foregroundStyle(Color.brandNavy.readable)
+                                .offset(x: 4, y: -4)
+                                .accessibilityLabel("Pinned")
+                        }
+                    }
+                    .accessibilityLabel(note.kindName)
+                if typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 2) {
+                        title(lines: 3)
+                        detail(model).fixedSize(horizontal: false, vertical: true)
+                    }
+                } else if model.badge != nil {
+                    // The state is never left out: the title gives way to it.
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        title()
+                        Spacer(minLength: 0)
+                        detail(model).fixedSize()
+                    }
+                } else {
+                    // The time or the due day only where the whole title fits beside it; else the title alone.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            title()
+                            Spacer(minLength: 0)
+                            detail(model).fixedSize()
+                        }
+                        HStack(spacing: 0) {
+                            title()
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+            }
+            .padding(.leading, lead)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if note.isTodo {
+                TodoCheckbox(isDone: note.isDone, size: 26, progress: note.todoProgress, toggle: onTick)
+                    .disabled(note.isDeleted || BowlSharing.shared.isReadOnly(note))
+                    .allowsHitTesting(!isChoosing)
+                    .accessibilityHidden(isChoosing)
+                    .frame(width: AppointmentRow.menuSize)
+            }
+        }
+        .frame(minHeight: LinkedEntryLayout.minHeight)
+        // Between two entries of the appointment, from the text on, where the list's separator would be (the list's
+        // room of 10 pt under the row).
+        .overlay(alignment: .bottomLeading) {
+            if hasNext {
+                Rectangle()
+                    .fill(Look.hairline)
+                    .frame(height: 1 / displayScale)
+                    .padding(.leading, lead + LinkedEntryLayout.textOffset(scaledSymbol: symbolWidth))
+                    .offset(y: 10)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func title(lines: Int = 1) -> some View {
+        titleText
+            .font(.body)
+            .foregroundStyle(note.isDone ? .secondary : .primary)
+            .strikethrough(note.isDone, color: .secondary)
+            .lineLimit(lines)
+            .accessibilityLabel(note.todoPriority.map { "\($0.accessibilityLabel), \(note.displayTitle)" } ?? note.displayTitle)
+    }
+
+    private var titleText: Text {
+        guard let priority = note.todoPriority else { return Text(note.displayTitle) }
+        let marks = Text(priority.marks).fontWeight(.bold).foregroundStyle(note.isDone ? Color.secondary : Color.brandNavy)
+        return Text("\(marks) \(note.displayTitle)")
+    }
+
+    /// The state of the processing when there is one, else the time made or the due day.
+    @ViewBuilder
+    private func detail(_ model: EntryRowModel) -> some View {
+        if let badge = model.badge {
+            StatusBadge(text: badge.text, color: badge.color, spinning: badge.isSpinning)
+        } else if let part = EntryRowModel.linkedDetail(note) {
+            Text(part.text)
+                .font(.subheadline.weight(part.isBold ? .semibold : .regular).monospacedDigit())
+                .foregroundStyle(Color(part.tone))
+                .accessibilityLabel(part.role == .dueDay ? EntryRowModel.dueAccessibility(note) : part.text)
         }
     }
 }

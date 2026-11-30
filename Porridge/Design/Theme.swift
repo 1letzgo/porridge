@@ -224,21 +224,32 @@ extension View {
 /// The design's token (stage 7): 30 pt, corner 8, a 15 % wash of the kind's color without a border, the symbol in
 /// the readable value of the color; it grows a little with the text size.
 struct ThingsRowIcon: View {
+    /// The tile's side at the default text size, and the most it grows to with larger text.
+    static let size: CGFloat = 30
+    static let maxSize: CGFloat = 42
+    /// From the tile to the row's title (entries' and appointments' rows).
+    static let spacing: CGFloat = 12
     /// Where the separator starts: icon + spacing.
-    static let inset: CGFloat = 30 + 12
+    static let inset: CGFloat = size + spacing
+
+    /// Where a row's title starts after its tile, `scaledSize` the tile's side scaled for the text size (as `size`
+    /// scales, `relativeTo: .body`): the flucht an entry under an appointment puts its symbol in (`LinkedEntryLayout`).
+    static func titleLeading(scaledSize: CGFloat) -> CGFloat {
+        min(scaledSize, maxSize) + spacing
+    }
 
     let systemImage: String
     var tint: Color = .brandSky
     /// A pinned entry wears a pin on the icon's border, top right.
     var isPinned = false
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 30
+    @ScaledMetric(relativeTo: .body) private var size: CGFloat = ThingsRowIcon.size
 
     var body: some View {
         SymbolImage(systemImage, textStyle: .subheadline)
             .font(.subheadline.weight(.semibold))
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundStyle(tint.readable)
-            .frame(width: min(size, 42), height: min(size, 42))
+            .frame(width: min(size, Self.maxSize), height: min(size, Self.maxSize))
             .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 if isPinned {
