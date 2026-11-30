@@ -99,9 +99,12 @@ enum TestSeed {
 
     /// `-seedTimeline YES` (with `-emptyStore YES`; the Mac driver's `seed-timeline`): a day for Today's timeline, only
     /// in memory as far as the calendar goes: "Mia's birthday" all day, "Standup" 8:00–8:15, "Design Sync" 9:00–9:30,
-    /// "Lunch with Jonas" 12:30–13:30, "Dentist" 15:30–16:15 and "Westerstede: Sitzung des Bauausschusses im
-    /// Rathaus" 17:30–18:30 (a title of two lines) today, and three to-dos due today: "Pick up passport photos" with a
-    /// reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber about the leak"
+    /// "Sprint Planning" 10:00–11:00 and "1:1 with Sam" 11:00–11:30 (one right after the other), "Lunch with Jonas"
+    /// 12:30–13:30 with the note "Questions for Jonas" linked under it, "Dentist" 15:30–16:15 and "Westerstede: Sitzung
+    /// des Bauausschusses im Rathaus" 17:30–18:30 (a title of two lines) today, in the colors of a work calendar (sky),
+    /// a personal one (green) and one of the council (violet) for the bars of the timeline; and three to-dos due today:
+    /// "Pick up passport photos" with a reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber
+    /// about the leak"
     /// (due yesterday, for the card "From Yesterday"); for "3 done today" and "Captured Today" also "Book the venue"
     /// (done today), the note "Gift ideas for Lena" and the link "Best induction hobs 2026", made today; for the week
     /// strip "Return library books", due in two days.
@@ -112,22 +115,28 @@ enum TestSeed {
         func at(_ hour: Int, _ minute: Int) -> Date {
             calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         }
+        let work = "#1BADF8", home = "#63DA38", council = "#CC73E1"
+        func appointment(_ id: String, _ title: String, _ start: Date, _ end: Date, _ color: String, location: String? = nil) -> CalendarAppointment {
+            CalendarAppointment(id: id, title: title, start: start, end: end, isAllDay: false, calendarName: "Test", location: location,
+                                calendarColor: color)
+        }
+        let lunch = appointment("seeded-lunch", "Lunch with Jonas", at(12, 30), at(13, 30), home, location: "Café Laurin")
         let appointments = [
-            CalendarAppointment(id: "seeded-birthday", title: "Mia's birthday", start: day, end: TodayDay.step(day, by: 1), isAllDay: true, calendarName: "Test"),
-            CalendarAppointment(id: "seeded-standup", title: "Standup", start: at(8, 0), end: at(8, 15), isAllDay: false, calendarName: "Test"),
-            CalendarAppointment(id: "seeded-sync", title: "Design Sync", start: at(9, 0), end: at(9, 30), isAllDay: false, calendarName: "Test"),
-            CalendarAppointment(id: "seeded-lunch", title: "Lunch with Jonas", start: at(12, 30), end: at(13, 30), isAllDay: false, calendarName: "Test", location: "Café Laurin"),
-            CalendarAppointment(id: "seeded-dentist", title: "Dentist", start: at(15, 30), end: at(16, 15), isAllDay: false, calendarName: "Test"),
-            CalendarAppointment(
-                id: "seeded-council", title: "Westerstede: Sitzung des Bauausschusses im Rathaus", start: at(17, 30), end: at(18, 30),
-                isAllDay: false, calendarName: "Test"
-            ),
+            CalendarAppointment(id: "seeded-birthday", title: "Mia's birthday", start: day, end: TodayDay.step(day, by: 1), isAllDay: true,
+                                calendarName: "Test", calendarColor: home),
+            appointment("seeded-standup", "Standup", at(8, 0), at(8, 15), work),
+            appointment("seeded-sync", "Design Sync", at(9, 0), at(9, 30), work),
+            appointment("seeded-planning", "Sprint Planning", at(10, 0), at(11, 0), work),
+            appointment("seeded-one-on-one", "1:1 with Sam", at(11, 0), at(11, 30), work),
+            lunch,
+            appointment("seeded-dentist", "Dentist", at(15, 30), at(16, 15), home),
+            appointment("seeded-council", "Westerstede: Sitzung des Bauausschusses im Rathaus", at(17, 30), at(18, 30), council),
         ]
         for appointment in appointments { TodayCalendar.shared.addForTesting(appointment) }
         let today = Todos.dueKey(day)
         let yesterday = Todos.dueKey(TodayDay.step(day, by: -1))
         let titles = ["Pick up passport photos", "Send offsite agenda to Mia", "Call plumber about the leak"]
-        let extras = ["Book the venue", "Gift ideas for Lena", "Best induction hobs 2026", "Return library books"]
+        let extras = ["Book the venue", "Gift ideas for Lena", "Best induction hobs 2026", "Return library books", "Questions for Jonas"]
         removeSeeded(notes(in: context) { titles.contains($0.title) || extras.contains($0.title) }, bowlsNamed: [], in: context)
         // Made earlier today (at most at the clock's time, so they count as today's at any hour).
         func earlier(_ hour: Int, _ minute: Int) -> Date { min(at(hour, minute), now) }
@@ -162,6 +171,14 @@ enum TestSeed {
         later.todoDueDay = Todos.dueKey(TodayDay.step(day, by: 2))
         later.createdAt = TodayDay.step(day, by: -10)
         context.insert(later)
+        // Linked under the lunch: its bar runs on beside it.
+        let questions = Note()
+        questions.title = extras[4]
+        questions.titleIsCustom = true
+        questions.source = .note
+        questions.createdAt = earlier(7, 50)
+        context.insert(questions)
+        AppointmentLinks.shared.link(questions, to: lunch, in: context)
         for title in titles {
             let todo = Note()
             todo.title = title

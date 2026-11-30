@@ -2,13 +2,21 @@ import SwiftUI
 
 // MARK: - Today's timeline
 
-/// The measures of Today's timeline: the time column and the gap to the row. No dots beside the time (owner,
-/// 2026-11-30: "Verzichte ganz auf die Punkte"): the icon tile tells the kind, the time's grey tells what is over.
+/// The measures of Today's timeline: the time column, the bar beside it (`TimelineTrack`) and the gap to the row. No
+/// dots beside the time (owner, 2026-11-30: "Verzichte ganz auf die Punkte"): the icon tile tells the kind, the time's
+/// grey tells what is over.
 enum TodayTimeline {
-    static let timeWidth: CGFloat = 50
+    static let timeWidth: CGFloat = 46
+    /// The bar's leading edge and its width (owner, 2026-11-30, from a screenshot: "Und die Art der Timeline Aufbau
+    /// Markierung").
+    static let barLeading: CGFloat = 50
+    static let barWidth: CGFloat = 4
+    /// From the bar to the row's icon.
     static let gap: CGFloat = 10
-    /// How far a row of the timeline is moved in for the column.
-    static var inset: CGFloat { timeWidth + gap }
+    /// How far a row of the timeline is moved in for the column and the bar.
+    static var inset: CGFloat { barLeading + barWidth + gap }
+    /// The list's room above and below a row of the timeline (`timelineSlot`): the lines between bars run through it.
+    static let rowInset: CGFloat = 10
 }
 
 /// A row of Today's timeline as an entry's row takes it (`ListRowLink` sets the column inside its row, before the
@@ -17,6 +25,8 @@ struct TimelineSlotStyle: Equatable {
     var time: String?
     /// Moved in further, under its appointment (`underAppointment`).
     var isUnderAppointment = false
+    /// The bar beside the time (an entry under an appointment: the appointment's bar running on).
+    var bar: TimelineTrack.Bar?
 }
 
 private struct TimelineSlotKey: EnvironmentKey {
@@ -32,8 +42,8 @@ extension EnvironmentValues {
 
 extension View {
     /// An entry's row in Today's timeline (`NoteListRow`): the column is drawn inside its `ListRowLink`.
-    func entryTimelineSlot(time: String?, isUnderAppointment: Bool = false) -> some View {
-        environment(\.timelineSlot, TimelineSlotStyle(time: time, isUnderAppointment: isUnderAppointment))
+    func entryTimelineSlot(time: String?, isUnderAppointment: Bool = false, bar: TimelineTrack.Bar? = nil) -> some View {
+        environment(\.timelineSlot, TimelineSlotStyle(time: time, isUnderAppointment: isUnderAppointment, bar: bar))
             .listRowSeparator(.hidden)
     }
 
@@ -42,7 +52,7 @@ extension View {
     func timelineSlotIfAny(_ style: TimelineSlotStyle?) -> some View {
         if let style {
             (style.isUnderAppointment ? AnyView(underAppointment()) : AnyView(self))
-                .timelineSlot(time: style.time)
+                .timelineSlot(time: style.time, isDimmed: style.bar?.isOver == true && style.time != nil, bar: style.bar)
         } else {
             self
         }
@@ -52,9 +62,10 @@ extension View {
     /// paler once over; a running appointment gets a navy wash behind the row and its time, the time in navy. No guide line (owner, 2026-11-30: "Wir wollen auf den
     /// Uhrzeit Strich auf Today komplett verzichten!") and no dots (owner, 2026-11-30: "Verzichte ganz auf die
     /// Punkte"). The row itself is set in unchanged (its swipes, menu and taps stay). With the largest text sizes there
-    /// is no column: the time is a line of its own above the row (`TimelineTimeRow`).
-    func timelineSlot(time: String?, isDimmed: Bool = false, isRunning: Bool = false) -> some View {
-        modifier(TimelineSlot(time: time, isDimmed: isDimmed, isRunning: isRunning))
+    /// is no column: the time is a line of its own above the row (`TimelineTimeRow`). `bar`: the bar between the time
+    /// and the row with its lines to the bars above and below (`TimelineTrack`; none with the largest text sizes).
+    func timelineSlot(time: String?, isDimmed: Bool = false, isRunning: Bool = false, bar: TimelineTrack.Bar? = nil) -> some View {
+        modifier(TimelineSlot(time: time, isDimmed: isDimmed, isRunning: isRunning, bar: bar))
     }
 }
 
@@ -62,6 +73,7 @@ private struct TimelineSlot: ViewModifier {
     let time: String?
     let isDimmed: Bool
     let isRunning: Bool
+    let bar: TimelineTrack.Bar?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     func body(content: Content) -> some View {
@@ -81,11 +93,20 @@ private struct TimelineSlot: ViewModifier {
                     .opacity(column ? 1 : 0)
                 .accessibilityHidden(true)
             }
+            // Over the whole row and into the list's room above and below it, where the lines to the next bars run.
+            .overlay(alignment: .topLeading) {
+                if let bar, column {
+                    TimelineBarView(bar: bar)
+                        .padding(.vertical, -TodayTimeline.rowInset)
+                        .offset(x: TodayTimeline.barLeading - TimelineBarView.slack)
+                        .accessibilityHidden(true)
+                }
+            }
             // Behind the whole row with its time (owner, 2026-11-30: "uhrzeit bitte auch in die markierung des
             // aktuellen termins mit reinnehmen"): the time column keeps its place, so every time stays in one column.
             .background { runningWash }
             // The card list's insets, set again here: those of the row inside did not always reach the list.
-            .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
+            .listRowInsets(EdgeInsets(top: TodayTimeline.rowInset, leading: 20, bottom: TodayTimeline.rowInset, trailing: 20))
             .listRowSeparator(.hidden)
     }
 
@@ -104,6 +125,95 @@ private struct TimelineSlot: ViewModifier {
                 .padding(.horizontal, -10)
                 .padding(.vertical, -6)
         }
+    }
+}
+
+/// The bar of a row of Today's timeline in a frame as high as the row and the list's room above and below it
+/// (`TodayTimeline.rowInset`): the bar over the row (rounded where it begins or ends, square where it runs on into an
+/// entry under its appointment or from the appointment above), the line to the bar above and below in the room (solid
+/// when joined, dashed when there is free time). A past row's bar paler; the lines a quiet grey.
+struct TimelineBarView: View {
+    let bar: TimelineTrack.Bar
+    /// Room on either side of the bar for nothing (the frame is a little wider than the bar).
+    static let slack: CGFloat = 2
+
+    var body: some View {
+        Canvas { context, size in
+            let room = TodayTimeline.rowInset
+            let x = Self.slack
+            let width = TodayTimeline.barWidth
+            let top = bar.startsHere ? room : 0
+            let bottom = bar.endsHere ? size.height - room : size.height
+            let radius = width / 2
+            let rect = CGRect(x: x, y: top, width: width, height: max(bottom - top, width))
+            let shape = UnevenRoundedRectangle(
+                topLeadingRadius: bar.startsHere ? radius : 0, bottomLeadingRadius: bar.endsHere ? radius : 0,
+                bottomTrailingRadius: bar.endsHere ? radius : 0, topTrailingRadius: bar.startsHere ? radius : 0
+            ).path(in: rect)
+            context.fill(shape, with: .color(TimelineBarView.color(bar.tint).opacity(bar.isOver ? 0.35 : 1)))
+            let middle = x + width / 2
+            if bar.startsHere, let above = bar.above {
+                Self.line(above, from: 0, to: top - 2, x: middle, in: &context)
+            }
+            if bar.endsHere, let below = bar.below {
+                Self.line(below, from: bottom + 2, to: size.height, x: middle, in: &context)
+            }
+        }
+        .frame(width: TodayTimeline.barWidth + 2 * Self.slack)
+    }
+
+    /// The thin line between two bars: solid, or dashed over free time.
+    static func line(_ link: TimelineTrack.Link, from top: CGFloat, to bottom: CGFloat, x: CGFloat, in context: inout GraphicsContext) {
+        guard bottom > top else { return }
+        var path = Path()
+        path.move(to: CGPoint(x: x, y: top))
+        path.addLine(to: CGPoint(x: x, y: bottom))
+        let dash: [CGFloat] = link == .joined ? [] : [3, 3]
+        context.stroke(path, with: .color(lineColor), style: StrokeStyle(lineWidth: 1.5, lineCap: .butt, dash: dash))
+    }
+
+    static var lineColor: Color { Color.secondary.opacity(0.45) }
+
+    /// The bar's color: the calendar's, the bowls' violet, the appointments' navy or the to-do's kind.
+    static func color(_ tint: TimelineTrack.Tint) -> Color {
+        switch tint {
+        case .calendar(let hex):
+            guard let rgb = TimelineTrack.rgb(hex) else { return .brandNavy }
+            return Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue)
+        case .bowl: return .brandProject
+        case .appointment: return .brandNavy
+        case .kind(let kind): return Color(kind)
+        }
+    }
+}
+
+/// The free time between two rows of Today's timeline: the dashed line on in the bar's track and the time beside it
+/// ("30m", "2h 15m"), quiet; VoiceOver reads "30 minutes free". Left out with the largest text sizes (no column there).
+struct TimelineGapRow: View {
+    let minutes: Int
+
+    var body: some View {
+        Text(TimelineTrack.freeText(minutes: minutes))
+            .font(.caption.weight(.medium).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .padding(.leading, TodayTimeline.inset)
+            // As high as the list's rows are at least (44 pt): the line runs through the whole row.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(alignment: .topLeading) {
+                Canvas { context, size in
+                    TimelineBarView.line(.free(minutes: minutes), from: 0, to: size.height, x: TimelineBarView.slack + TodayTimeline.barWidth / 2,
+                                         in: &context)
+                }
+                .frame(width: TodayTimeline.barWidth + 2 * TimelineBarView.slack)
+                .offset(x: TodayTimeline.barLeading - TimelineBarView.slack)
+            }
+            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(TimelineTrack.freeLabel(minutes: minutes))
+            .accessibilityIdentifier("TimelineGap")
     }
 }
 

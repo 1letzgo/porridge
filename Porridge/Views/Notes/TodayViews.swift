@@ -269,7 +269,7 @@ struct TodayPage: View {
             if !plan.timeline.isEmpty {
                 Section {
                     ForEach(plan.timeline) { item in
-                        timelineRows(item, names: names)
+                        timelineRows(item, plan: plan, now: now, names: names)
                     }
                 }
             }
@@ -400,25 +400,33 @@ struct TodayPage: View {
         withAnimation(.snappy) { Undoable.moveDue(key, card.notes, in: context) }
     }
 
-    /// The rows of one item of the timeline: an appointment with the entries linked to it, a to-do at its time, or the
-    /// folded appointments. With the largest text sizes the time is a line of its own above the row.
+    /// The rows of one item of the timeline: an appointment with the entries linked to it, or a to-do at its time, each
+    /// with its bar (`TimelineTrack`), then the free time before the next one, if any. With the largest text sizes the
+    /// time is a line of its own above the row (no bars, no free time there).
     @ViewBuilder
-    private func timelineRows(_ item: TodayPlan.Item, names: [String: String]) -> some View {
+    private func timelineRows(_ item: TodayPlan.Item, plan: TodayPlan, now: Date, names: [String: String]) -> some View {
+        let mark = plan.track[item.id]
         switch item {
         case .allDay(let appointment, let linked):
-            appointmentRows(appointment, linked: linked, time: String(localized: "All Day"), isRunning: false, isOver: false, names: names)
+            appointmentRows(appointment, linked: linked, time: String(localized: "All Day"), isRunning: false, isOver: false, bars: nil, names: names)
         case .appointment(let appointment, let linked, let isRunning, let isOver):
-            appointmentRows(appointment, linked: linked, time: TodayPlan.time(appointment.start), isRunning: isRunning, isOver: isOver, names: names)
+            let tint = TimelineTrack.tint(calendarColor: appointment.calendarColor, hasBowl: AppointmentLinks.shared.bowl(for: appointment) != nil)
+            appointmentRows(appointment, linked: linked, time: TodayPlan.time(appointment.start), isRunning: isRunning, isOver: isOver,
+                            bars: TimelineTrack.bars(for: item, mark: mark, tint: tint, now: now), names: names)
         case .todo(let note, let at):
             if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                .entryTimelineSlot(time: TodayPlan.time(at))
+                .entryTimelineSlot(time: TodayPlan.time(at), bar: TimelineTrack.bars(for: item, mark: mark, tint: .kind(note.kindColor), now: now)?.first)
+        }
+        if case .free(let minutes)? = mark?.below, !typeSize.isAccessibilitySize {
+            TimelineGapRow(minutes: minutes)
+                .id("gap-" + item.id)
         }
     }
 
     @ViewBuilder
     private func appointmentRows(_ appointment: CalendarAppointment, linked: [Note], time: String, isRunning: Bool, isOver: Bool,
-                                 names: [String: String]) -> some View {
+                                 bars: [TimelineTrack.Bar]?, names: [String: String]) -> some View {
         let links = AppointmentLinks.shared
         if typeSize.isAccessibilitySize { TimelineTimeRow(time: appointment.isAllDay ? time : AppointmentSheet.time(appointment, showsDay: false)) }
         AppointmentRow(
@@ -430,11 +438,11 @@ struct TodayPage: View {
             onOpen: { opened = appointment },
             isOver: isOver, runningUntil: isRunning ? appointment.end : nil
         )
-        .timelineSlot(time: time, isDimmed: isOver, isRunning: isRunning)
-        // What belongs to it, moved in a little.
-        ForEach(linked) { note in
+        .timelineSlot(time: time, isDimmed: isOver, isRunning: isRunning, bar: bars?.first)
+        // What belongs to it, moved in a little, the appointment's bar running on beside it.
+        ForEach(Array(linked.enumerated()), id: \.element.id) { index, note in
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                .entryTimelineSlot(time: nil, isUnderAppointment: true)
+                .entryTimelineSlot(time: nil, isUnderAppointment: true, bar: bars.flatMap { index + 1 < $0.count ? $0[index + 1] : nil })
         }
     }
 

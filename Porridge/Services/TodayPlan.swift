@@ -97,6 +97,8 @@ struct TodayPlan {
     /// All-day appointments first, then appointments and to-dos with a time by their time (an appointment before a
     /// to-do of the same minute).
     var timeline: [Item] = []
+    /// The links between the timeline's rows at a time, by item id (`TimelineTrack`): joined, or the free time between.
+    var track: [String: TimelineTrack.Mark] = [:]
     /// The open to-dos of the day without a time on it, in the order of `Todos.byDue` (on today the late ones too).
     var anyTime: [Note] = []
     /// The appointment a Record button stands at (Mac): today the one running (of several the one begun last), else
@@ -209,6 +211,7 @@ struct TodayPlan {
         timed.sort { ($0.at, $0.rank, $0.order) < ($1.at, $1.rank, $1.order) }
 
         plan.timeline = allDay + timed.map(\.item)
+        plan.track = TimelineTrack.marks(plan.timeline)
 
         if isToday {
             let timedAppointments = shownAppointments.filter { !$0.isAllDay }

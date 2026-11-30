@@ -26,6 +26,9 @@ struct CalendarAppointment: Identifiable, Hashable, Codable {
     var location: String?
     /// One occurrence of a repeating appointment (optional so that appointments remembered before it decode).
     var repeats: Bool?
+    /// Its calendar's color ("#1BADF8", sRGB), for the bar of Today's timeline (`TimelineTrack`); optional so that
+    /// appointments remembered before it decode.
+    var calendarColor: String?
 
     var isRecurring: Bool { repeats == true }
 
@@ -104,6 +107,14 @@ enum CalendarAccess {
             .sorted { ($0.account, $0.title) < ($1.account, $1.title) }
     }
 
+    /// A calendar's color as "#1BADF8" in sRGB (only read; nil when it has none).
+    static func colorHex(_ color: CGColor?) -> String? {
+        guard let color, let srgb = CGColorSpace(name: CGColorSpace.sRGB),
+              let converted = color.converted(to: srgb, intent: .defaultIntent, options: nil),
+              let parts = converted.components, parts.count >= 3 else { return nil }
+        return TimelineTrack.hex(red: Double(parts[0]), green: Double(parts[1]), blue: Double(parts[2]))
+    }
+
     private static func appointment(_ event: EKEvent) -> CalendarAppointment {
         var people = (event.attendees ?? []).filter { !$0.isCurrentUser && $0.participantType != .room && $0.participantType != .resource }
         if let organizer = event.organizer, !organizer.isCurrentUser,
@@ -125,7 +136,8 @@ enum CalendarAccess {
             isDeclined: me?.participantStatus == .declined,
             externalID: event.calendarItemExternalIdentifier ?? event.eventIdentifier ?? "",
             location: event.location.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 },
-            repeats: event.hasRecurrenceRules
+            repeats: event.hasRecurrenceRules,
+            calendarColor: colorHex(event.calendar?.cgColor)
         )
     }
 }
