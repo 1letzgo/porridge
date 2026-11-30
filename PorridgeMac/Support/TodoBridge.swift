@@ -36,13 +36,7 @@ enum TodoBridge {
     static func dueLabel(_ key: String) -> String { Todos.dueLabel(key) }
 
     /// "Overdue, due Fri" / "Due Today", for VoiceOver.
-    static func dueAccessibility(of note: Note) -> String {
-        guard let due = note.todoDue else { return "" }
-        let label = Todos.dueLabel(due)
-        let repeats = note.todoRepeat.map { ", repeats \($0.title)" } ?? ""
-        let reminder = note.todoReminder.map { ", reminder at \($0.timeText())" } ?? ""
-        return (note.isOverdue ? "Overdue, due \(label)" : "Due \(label)") + repeats + reminder
-    }
+    static func dueAccessibility(of note: Note) -> String { EntryRowModel.dueAccessibility(note) }
 
     /// Several at once come with the undo toast (and ⌘Z), one alone as from its chip (`Undoable.due`).
     static func setDue(_ key: String?, _ notes: [Note]) {

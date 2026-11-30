@@ -193,7 +193,7 @@ struct TriageView: View {
     }
 
     private func tint(_ note: Note) -> Color {
-        note.isTodo ? .brandTask : note.isLink ? .brandLink : (note.isRecording || note.isStored ? .brandNavy : .brandSky)
+        Color(note.kindColor)
     }
 
     /// A summary without its Markdown marks, for a few lines of the card.

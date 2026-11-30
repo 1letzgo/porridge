@@ -145,20 +145,7 @@ struct TodoSourcePill: View {
 
 // MARK: - Due day
 
-extension Todos {
-    /// The color of a due day: red when an open to-do is late, green for today, otherwise quiet. A done to-do
-    /// is never marked.
-    static func dueTint(_ note: Note) -> Color {
-        guard let due = note.todoDue, !note.isDone else { return .secondary }
-        switch dueStatus(due) {
-        case .overdue?: return .brandDangerText
-        case .today?: return .brandTaskText
-        default: return .secondary
-        }
-    }
-}
-
-/// The due day in a list row: a calendar symbol and "Today", "Fri", "12 Dec".
+/// The due day in a list row: a calendar symbol and "Today", "Fri", "12 Dec" (`EntryRowModel.dueParts`).
 struct TodoDueLabel: View {
     let note: Note
     /// The calendar symbol and the day; off in the agenda's blocks of a day, whose column says it (repeat and bell
@@ -167,26 +154,40 @@ struct TodoDueLabel: View {
 
     var body: some View {
         // Not for an entry deleted for good (`Note.isGoneForGood`), drawn once more before its row goes.
-        if !note.isGoneForGood, let due = note.todoDue, showsDay || note.todoRepeat != nil || note.todoReminder != nil {
-            let label = Todos.dueLabel(due)
+        if !note.isGoneForGood {
+            DueGroup(parts: EntryRowModel.dueParts(note, showsDay: showsDay, style: .phone), label: EntryRowModel.dueAccessibility(note))
+        }
+    }
+}
+
+/// The parts of a due day (`EntryRowModel.dueParts`) as one group: the day with a calendar symbol, a small repeat
+/// symbol, a small bell with the reminder's time; spoken as one (`label`). Nothing without parts.
+struct DueGroup: View {
+    let parts: [EntryRowModel.Part]
+    let label: String
+
+    var body: some View {
+        if let first = parts.first {
             HStack(spacing: 3) {
-                if showsDay {
-                    Image(systemName: note.isOverdue ? "calendar.badge.exclamationmark" : "calendar")
-                    Text(label)
-                }
-                if note.todoRepeat != nil { Image(systemName: "repeat").imageScale(.small) }
-                // A reminder: a small bell, with its time while it is due today.
-                if note.todoReminder != nil {
-                    Image(systemName: "bell").imageScale(.small)
-                    if let time = TodoReminders.rowTime(note) { Text(time) }
+                ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                    switch part.role {
+                    case .dueDay:
+                        Image(systemName: part.symbol ?? "calendar")
+                        Text(part.text)
+                    case .repeats:
+                        Image(systemName: part.symbol ?? "repeat").imageScale(.small)
+                    default:
+                        // A reminder: a small bell, with its time while it is due today.
+                        Image(systemName: part.symbol ?? "bell").imageScale(.small)
+                        if !part.text.isEmpty { Text(part.text) }
+                    }
                 }
             }
-            .foregroundStyle(Todos.dueTint(note))
-            .fontWeight(note.isOverdue || Todos.dueStatus(due) == .today && !note.isDone ? .semibold : nil)
+            .foregroundStyle(Color(first.tone))
+            .fontWeight(first.isBold ? .semibold : nil)
             .fixedSize()
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel((note.isOverdue ? "Overdue, due \(label)" : "Due \(label)") + (note.todoRepeat.map { ", repeats \($0.title)" } ?? "")
-                + (note.todoReminder.map { ", reminder at \($0.timeText())" } ?? ""))
+            .accessibilityLabel(label)
         }
     }
 }

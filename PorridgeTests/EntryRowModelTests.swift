@@ -1,0 +1,180 @@
+import SwiftData
+import XCTest
+@testable import Porridge
+
+/// The footer of an entry's row in a list (`EntryRowModel`), the one both the iPhone and the Mac draw, and the color
+/// of an entry's kind (`Note.kindColor`).
+@MainActor
+final class EntryRowModelTests: XCTestCase {
+    private typealias F = EntryFixtures
+
+    func testKindColorKeepsTheOneRule() throws {
+        let context = try TestStore.context()
+        XCTAssertEqual(F.note(in: context).kindColor, .sky)
+        XCTAssertEqual(F.todo(in: context).kindColor, .task)
+        XCTAssertEqual(F.link(in: context).kindColor, .link)
+        XCTAssertEqual(F.meeting(in: context).kindColor, .navy)
+        XCTAssertEqual(F.pdf(in: context).kindColor, .navy, "a stored file is navy")
+        XCTAssertEqual(F.image(in: context).kindColor, .navy, "a shared picture is a stored file")
+        // A to-do wins over a link; a link over a recording.
+        let todoLink = F.link(in: context)
+        todoLink.todoState = .open
+        XCTAssertEqual(todoLink.kindColor, .task)
+        let recordedLink = F.meeting(in: context)
+        recordedLink.url = "https://example.com"
+        XCTAssertEqual(recordedLink.kindColor, .link)
+    }
+
+    func testPlainNoteSaysItsDate() throws {
+        let context = try TestStore.context()
+        let note = F.note(in: context)
+        let model = EntryRowModel(note, style: .phone)
+        XCTAssertEqual(model.parts.map(\.role), [.date])
+        XCTAssertEqual(model.parts[0].text, note.updatedAt.formatted(.dateTime.day().month(.abbreviated)) + " " + note.updatedAt.formatted(.dateTime.hour().minute()))
+        XCTAssertNil(model.badge)
+        XCTAssertNil(model.activity)
+    }
+
+    func testTrashCountdownTakesThePlaceOfTheDate() throws {
+        let context = try TestStore.context()
+        let note = F.note(in: context)
+        let now = Date()
+        note.deletedAt = now.addingTimeInterval(-5 * 86_400)
+        let model = EntryRowModel(note, showsInboxAge: true, style: .mac, now: now)
+        XCTAssertEqual(model.parts.map(\.role), [.trashCountdown])
+        XCTAssertEqual(model.parts[0].text, "\(NoteStore.trashDays - 5) days left")
+        XCTAssertEqual(model.parts[0].tone, .danger)
+        note.deletedAt = now.addingTimeInterval(-Double(NoteStore.trashDays) * 86_400)
+        XCTAssertEqual(EntryRowModel(note, style: .phone, now: now).parts[0].text, "Deleted tomorrow")
+    }
+
+    func testInboxAgeOnlyInTheInboxAndGivesWay() throws {
+        let context = try TestStore.context()
+        let note = F.note(in: context)
+        let now = Date()
+        note.createdAt = now.addingTimeInterval(-3 * 86_400)
+        XCTAssertEqual(EntryRowModel(note, style: .phone, now: now).parts.map(\.role), [.date])
+        let inbox = EntryRowModel(note, showsInboxAge: true, style: .phone, now: now)
+        XCTAssertEqual(inbox.parts.map(\.role), [.date, .inboxAge])
+        XCTAssertEqual(inbox.parts[1].text, "3 days")
+        XCTAssertEqual(inbox.parts[1].symbol, "hourglass")
+        XCTAssertTrue(inbox.parts[1].givesWayWhenNarrow)
+        XCTAssertFalse(inbox.parts[0].givesWayWhenNarrow)
+    }
+
+    func testDueDayTonesAndTheDifferencesOfTheTwoInterfaces() throws {
+        let context = try TestStore.context()
+        let late = F.todo(due: F.day(-2), in: context)
+        late.todoRepeat = .daily
+        late.setMark(.remind, TodoReminder(day: F.day(-2), hour: 9, minute: 0).raw)
+        let phone = EntryRowModel(late, style: .phone)
+        XCTAssertEqual(phone.parts.map(\.role), [.date, .dueDay, .repeats, .reminder])
+        XCTAssertEqual(phone.parts[1].symbol, "calendar.badge.exclamationmark")
+        XCTAssertEqual(phone.parts[1].tone, .danger)
+        XCTAssertTrue(phone.parts[1].isBold)
+        XCTAssertTrue(phone.parts[3].isBold, "the iPhone's due group is bold as one")
+        XCTAssertEqual(phone.parts[3].symbol, "bell")
+        // The Mac: no repeat symbol, the bell's time not bold.
+        let mac = EntryRowModel(late, style: .mac)
+        XCTAssertEqual(mac.parts.map(\.role), [.date, .dueDay, .reminder])
+        XCTAssertEqual(mac.parts[2].tone, .danger)
+        XCTAssertFalse(mac.parts[2].isBold)
+
+        let today = F.todo(due: F.day(0), in: context)
+        XCTAssertEqual(EntryRowModel(today, style: .phone).parts[1].tone, .task)
+        let later = F.todo(due: F.day(9), in: context)
+        let laterPart = EntryRowModel(later, style: .phone).parts[1]
+        XCTAssertEqual(laterPart.tone, .secondary)
+        XCTAssertEqual(laterPart.symbol, "calendar")
+        XCTAssertFalse(laterPart.isBold)
+        // A done one is never marked.
+        late.todoState = .done
+        let done = EntryRowModel(late, style: .phone).parts.first { $0.role == .dueDay }
+        XCTAssertEqual(done?.tone, .secondary)
+        XCTAssertEqual(done?.symbol, "calendar")
+    }
+
+    func testAgendaRowLeavesTheDayToItsColumnAndNamesTheInbox() throws {
+        let context = try TestStore.context()
+        let todo = F.todo(due: F.day(0), in: context)
+        todo.todoRepeat = .daily
+        let model = EntryRowModel(todo, agenda: .init(showsDueDay: false, namesInbox: true), style: .phone)
+        XCTAssertEqual(model.parts.map(\.role), [.repeats, .inboxName], "no date, no day; repeat stays")
+        XCTAssertEqual(model.parts[1].text, "Inbox")
+        let overdueBlock = EntryRowModel(todo, agenda: .init(showsDueDay: true, namesInbox: false), style: .mac)
+        XCTAssertEqual(overdueBlock.parts.map(\.role), [.dueDay])
+        // A to-do in a bowl names it, and no "Inbox".
+        let named = EntryRowModel(todo, bucketNames: ["Kitchen"], agenda: .init(showsDueDay: false, namesInbox: true), style: .phone)
+        XCTAssertEqual(named.parts.map(\.role), [.repeats, .bowls])
+        XCTAssertEqual(named.parts[1].tone, .bowl)
+    }
+
+    func testTodoNamingItsBowlsLetsTheDateGo() throws {
+        let context = try TestStore.context()
+        let todo = F.todo(text: "- [x] One\n- [ ] Two", in: context)
+        let model = EntryRowModel(todo, bucketNames: ["Kitchen", "House"], style: .phone)
+        XCTAssertEqual(model.parts.map(\.role), [.progress, .bowls])
+        XCTAssertEqual(model.parts[0].text, "1/2")
+        XCTAssertEqual(model.parts[0].progress, Todos.Progress(done: 1, total: 2))
+        XCTAssertEqual(model.parts[0].tone, .secondary)
+        XCTAssertEqual(model.parts[1].text, "Kitchen, House")
+        // A note naming its bowls keeps its date.
+        let note = F.note(in: context)
+        XCTAssertEqual(EntryRowModel(note, bucketNames: ["Kitchen"], style: .mac).parts.map(\.role), [.date, .bowls])
+        todo.text = "- [x] One\n- [x] Two"
+        XCTAssertEqual(EntryRowModel(todo, style: .phone).parts.first { $0.role == .progress }?.tone, .task)
+    }
+
+    func testSiteSpeakersAndActivityAsEachInterfaceShowsThem() throws {
+        let context = try TestStore.context()
+        let link = F.link(in: context)
+        XCTAssertEqual(EntryRowModel(link, style: .phone).parts.last?.symbol, "link")
+        XCTAssertNil(EntryRowModel(link, style: .mac).parts.last?.symbol)
+        XCTAssertTrue(EntryRowModel(link, style: .mac).parts.last?.givesWayWhenNarrow == true)
+
+        let meeting = F.meeting(speakers: ["Sam", "Anna", "Ben"], in: context)
+        let phone = EntryRowModel(meeting, activity: "Changed by Anna", style: .phone)
+        XCTAssertEqual(phone.parts.map(\.role), [.date, .duration, .speakers])
+        XCTAssertEqual(phone.parts[2].text, "3")
+        XCTAssertEqual(phone.parts[2].symbol, "person.2.fill")
+        XCTAssertEqual(phone.activity, "Changed by Anna", "the iPhone shows it on a line of its own")
+        let mac = EntryRowModel(meeting, activity: "Changed by Anna", style: .mac)
+        XCTAssertEqual(mac.parts.map(\.role), [.date, .duration, .speakers, .activity])
+        XCTAssertEqual(mac.parts[2].text, "3 speakers")
+        XCTAssertEqual(mac.parts[3].tone, .bowl)
+        XCTAssertTrue(mac.parts[3].isBold)
+        XCTAssertNil(mac.activity)
+        // One speaker is not counted.
+        let alone = F.meeting(speakers: ["Sam"], in: context)
+        XCTAssertEqual(EntryRowModel(alone, style: .phone).parts.map(\.role), [.date, .duration])
+    }
+
+    func testBadgeOrder() throws {
+        let context = try TestStore.context()
+        let meeting = F.meeting(in: context)
+        meeting.summary = "## Summary\nDone."
+        meeting.statusRaw = ProcessingStatus.failed.rawValue
+        XCTAssertEqual(EntryRowModel(meeting, stage: "Transcribing…", style: .phone).badge, .init(kind: .processing, text: "Transcribing…"))
+        XCTAssertEqual(EntryRowModel(meeting, stage: "Transcribing…", style: .phone).badge?.isSpinning, true)
+        XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 2, style: .phone).badge?.kind, .failed)
+        meeting.statusRaw = ProcessingStatus.recorded.rawValue
+        XCTAssertEqual(EntryRowModel(meeting, audioIsLocal: true, style: .phone).badge?.text, "Waiting for transcription")
+        XCTAssertEqual(EntryRowModel(meeting, audioIsLocal: false, style: .phone).badge?.text, "Processing on another device")
+        meeting.statusRaw = ProcessingStatus.ready.rawValue
+        XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 1, style: .phone).badge, .init(kind: .suggestedTodos, text: "1 suggested to-do"))
+        XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 3, style: .mac).badge, .init(kind: .suggestedTodos, text: "3 suggested to-dos", symbol: "checklist"))
+        XCTAssertEqual(EntryRowModel(meeting, style: .mac).badge, .init(kind: .summarized, text: "Summarized"))
+        meeting.summary = nil
+        XCTAssertNil(EntryRowModel(meeting, style: .mac).badge)
+    }
+
+    func testDueAccessibility() throws {
+        let context = try TestStore.context()
+        XCTAssertEqual(EntryRowModel.dueAccessibility(F.todo(in: context)), "")
+        let today = F.todo(due: F.day(0), in: context)
+        XCTAssertEqual(EntryRowModel.dueAccessibility(today), "Due Today")
+        let late = F.todo(due: F.day(-1), in: context)
+        late.todoRepeat = .daily
+        XCTAssertEqual(EntryRowModel.dueAccessibility(late), "Overdue, due Yesterday, repeats \(TodoRepeat.daily.title)")
+    }
+}

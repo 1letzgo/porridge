@@ -44,7 +44,9 @@ struct NoteRow: View {
                     .padding(.top, 1)
             }
             // Read once for the row, not in each footer `ViewThatFits` tries (code review, 2026-11-30).
-            let suggestedTodos = note.summary == nil ? 0 : note.pendingTodoSuggestions(made: []).count
+            let model = EntryRowModel.current(note, bucketNames: buckets, showsInboxAge: showsInboxAge,
+                                              agenda: agendaRow.map { .init(showsDueDay: $0.showsDueDay, namesInbox: $0.namesInbox) },
+                                              stage: stage, style: .phone)
             // No picture with the largest text sizes: the text needs the width.
             let thumbnail = note.attachmentsData == nil || typeSize.isAccessibilitySize ? nil : note.attachments.first(where: { $0.kind != .file })
             VStack(alignment: .leading, spacing: 3) {
@@ -77,11 +79,11 @@ struct NoteRow: View {
                 // row wider than the screen (and cut off its start).
                 Group {
                     if typeSize.isAccessibilitySize {
-                        WrapLayout(spacing: 8, lineSpacing: 2) { footer(compact: false, wraps: true, suggestedTodos: suggestedTodos) }
+                        WrapLayout(spacing: 8, lineSpacing: 2) { footer(model, compact: false, wraps: true) }
                     } else {
                         ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 8) { footer(compact: false, suggestedTodos: suggestedTodos) }
-                            HStack(spacing: 8) { footer(compact: true, suggestedTodos: suggestedTodos) }
+                            HStack(spacing: 8) { footer(model, compact: false) }
+                            HStack(spacing: 8) { footer(model, compact: true) }
                         }
                         .lineLimit(1)
                     }
@@ -93,7 +95,7 @@ struct NoteRow: View {
                 // spacing around the spacer), so the status ends where it does in rows without one.
                 .padding(.trailing, thumbnail == nil ? 0 : -76)
                 // Someone else added or changed it in a shared bowl, and it was not opened here since.
-                if let activity = BowlSharing.shared.activityLine(for: note) {
+                if let activity = model.activity {
                     SharedActivityLabel(text: activity)
                 }
             }
@@ -126,77 +128,28 @@ struct NoteRow: View {
         return Text("\(marks) \(note.displayTitle)")
     }
 
-    private var tint: Color {
-        note.isTodo ? .brandTask : note.isLink ? .brandLink : (note.isRecording || note.isStored ? .brandNavy : .brandSky)
-    }
+    private var tint: Color { Color(note.kindColor) }
 
-    /// The parts of the footer. `wraps`: laid out by a `WrapLayout` (largest text sizes), so no part keeps a width
+    /// The parts of the footer (`EntryRowModel`), drawn. `compact`: a narrow row, without the parts that give way
+    /// (`Part.givesWayWhenNarrow`). `wraps`: laid out by a `WrapLayout` (largest text sizes), so no part keeps a width
     /// wider than the row and there is no spacer.
     @ViewBuilder
-    private func footer(compact: Bool, wraps: Bool = false, suggestedTodos: Int) -> some View {
-        if let deletedAt = note.deletedAt {
-            Text(daysLeft(deletedAt))
-                .foregroundStyle(Color.brandDangerText)
-        } else {
-            // "30. Oct 10:52": day and time without the "at" in between, to fit a narrow sidebar. Where a to-do names
-            // its bowls (the to-dos folder) its due day says more, and the date makes room for them.
-            if (buckets.isEmpty || !note.isTodo) && agendaRow == nil {
-                // On a row too narrow even for the compact footer (Today's timeline, with its time column) the date
-                // gives way first, so the row is not wider than the list.
-                Text(note.updatedAt.formatted(.dateTime.day().month(.abbreviated)) + " " + note.updatedAt.formatted(.dateTime.hour().minute()))
-                    .keepsWidth(!wraps && !compact)
-                    .layoutPriority(compact ? -1 : 0)
-            }
-            // In the Inbox, how long it has been waiting there.
-            if showsInboxAge, !compact, note.isInInbox, let waiting = Inbox.waitingLabel(since: note.createdAt) {
-                Label(waiting, systemImage: "hourglass")
-                    .labelStyle(.tight)
-            }
-        }
-        if note.isTodo {
-            TodoDueLabel(note: note, showsDay: agendaRow?.showsDueDay ?? true)
-            TodoProgressLabel(progress: note.todoProgress)
-        }
-        // The agenda with every bowl: a to-do in none says so, where others name their bowl.
-        if let agendaRow, agendaRow.namesInbox, buckets.isEmpty, note.isTodo, note.deletedAt == nil {
-            Text("Inbox")
-                .keepsWidth(!wraps)
-        }
-        // Where a list mixes bowls the row names its own; on a narrow row the names give way first.
-        if !buckets.isEmpty {
-            Label(buckets.joined(separator: ", "), systemImage: "folder")
-                .labelStyle(.tight)
-                .foregroundStyle(Color.brandProject.readable)
-                .truncationMode(.tail)
-                .layoutPriority(compact ? -1 : 0)
-        }
-        if let domain = note.domain, !compact {
-            Label(domain, systemImage: "link")
-                .labelStyle(.tight)
-        }
-        if note.isRecording, note.duration > 0 {
-            Text(note.duration.durationText)
-                .keepsWidth(!wraps)
-            if note.speakers.count > 1, !compact {
-                Label("\(note.speakers.count)", systemImage: "person.2.fill")
-                    .labelStyle(.tight)
-                    .keepsWidth(!wraps)
+    private func footer(_ model: EntryRowModel, compact: Bool, wraps: Bool = false) -> some View {
+        let parts = model.parts.filter { !(compact && $0.givesWayWhenNarrow) }
+        let dueParts = parts.filter(\.isDuePart)
+        ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+            // The due day, its repeat and its bell are one group, spoken as one; it stands where its first part is.
+            if part.isDuePart {
+                if part.role == dueParts.first?.role { DueGroup(parts: dueParts, label: EntryRowModel.dueAccessibility(note)) }
+            } else {
+                FooterPart(part: part, compact: compact, wraps: wraps)
             }
         }
         if !wraps { Spacer(minLength: 8) }
         // The state keeps its width; the domain gives way first.
         Group {
-            if let stage {
-                StatusBadge(text: stage, color: .accentColor, spinning: true)
-            } else if note.status == .failed {
-                StatusBadge(text: "Failed", color: .red)
-            } else if [.recorded, .transcribing].contains(note.status) && note.isRecording {
-                StatusBadge(text: AudioStore.isLocal(note.audioFileName) ? "Waiting for transcription" : "Processing on another device")
-            } else if case let waiting = suggestedTodos, waiting > 0 {
-                // A summary with to-dos waiting to be taken on says so instead of "Summarized".
-                StatusBadge(text: waiting == 1 ? "1 suggested to-do" : "\(waiting) suggested to-dos", color: .brandTaskText)
-            } else if note.summary != nil {
-                StatusBadge(text: "Summarized", color: .accentColor)
+            if let badge = model.badge {
+                StatusBadge(text: badge.text, color: badge.color, spinning: badge.isSpinning)
             }
         }
         .keepsWidth(!wraps)
@@ -206,12 +159,63 @@ struct NoteRow: View {
                 .layoutPriority(1)
         }
     }
+}
 
-    private func daysLeft(_ deletedAt: Date) -> String {
-        let passed = Calendar.current.dateComponents([.day], from: deletedAt, to: Date()).day ?? 0
-        let left = max(0, NoteStore.trashDays - passed)
-        return left <= 1 ? String(localized: "Deleted tomorrow") : String(localized: "\(left) days left")
+private extension EntryRowModel.Badge {
+    /// The iPhone's colors of the state (the Mac's differ: "Summarized" is sky there; `NoteCellView`).
+    var color: Color {
+        switch kind {
+        case .processing, .summarized: .accentColor
+        case .failed: .red
+        case .waiting: .secondary
+        case .suggestedTodos: .brandTaskText
+        }
     }
+}
+
+/// One part of a row's footer other than the due day.
+private struct FooterPart: View {
+    let part: EntryRowModel.Part
+    let compact: Bool
+    let wraps: Bool
+
+    var body: some View {
+        switch part.role {
+        case .trashCountdown:
+            Text(part.text)
+                .foregroundStyle(Color.brandDangerText)
+        case .date:
+            // On a row too narrow even for the compact footer (Today's timeline, with its time column) the date
+            // gives way first, so the row is not wider than the list.
+            Text(part.text)
+                .keepsWidth(!wraps && !compact)
+                .layoutPriority(compact ? -1 : 0)
+        case .progress:
+            if let progress = part.progress { TodoProgressLabel(progress: progress) }
+        case .bowls:
+            // Where a list mixes bowls the row names its own; on a narrow row the names give way first.
+            Label(part.text, systemImage: part.symbol ?? "folder")
+                .labelStyle(.tight)
+                .foregroundStyle(Color(part.tone))
+                .truncationMode(.tail)
+                .layoutPriority(compact ? -1 : 0)
+        case .inboxName, .duration:
+            Text(part.text)
+                .keepsWidth(!wraps)
+        case .speakers:
+            Label(part.text, systemImage: part.symbol ?? "person.2.fill")
+                .labelStyle(.tight)
+                .keepsWidth(!wraps)
+        default:
+            if let symbol = part.symbol {
+                Label(part.text, systemImage: symbol)
+                    .labelStyle(.tight)
+            } else {
+                Text(part.text)
+            }
+        }
+    }
+
 }
 
 extension View {

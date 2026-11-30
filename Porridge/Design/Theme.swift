@@ -29,6 +29,26 @@ extension Color {
     /// Symbols and text on a full fill of navy or the accent color, which turn light in dark mode.
     static let brandOnNavy = Color("BrandOnNavy")
 
+    /// The color of an entry's kind (`Note.kindColor`): its icon, its page's bar, Triage's card.
+    init(_ kind: EntryKindColor) {
+        switch kind {
+        case .task: self = .brandTask
+        case .link: self = .brandLink
+        case .navy: self = .brandNavy
+        case .sky: self = .brandSky
+        }
+    }
+
+    /// The color of a part of a row's footer (`EntryRowModel`).
+    init(_ tone: EntryRowModel.Tone) {
+        switch tone {
+        case .secondary: self = .secondary
+        case .danger: self = .brandDangerText
+        case .task: self = .brandTaskText
+        case .bowl: self = Color.brandProject.readable
+        }
+    }
+
     /// This color as text or a symbol on the page.
     var readable: Color {
         if self == .brandSky { return .brandSkyText }

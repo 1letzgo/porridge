@@ -29,6 +29,26 @@ extension NSColor {
     /// Symbols and text on a full fill of navy, which turns light in dark mode.
     static let brandOnNavy = NSColor(named: "BrandOnNavy") ?? .white
 
+    /// The color of an entry's kind (`Note.kindColor`): its icon in the list, Triage, its page.
+    static func kind(_ kind: EntryKindColor) -> NSColor {
+        switch kind {
+        case .task: .brandTask
+        case .link: .brandLink
+        case .navy: .brandNavy
+        case .sky: .brandSky
+        }
+    }
+
+    /// The color of a part of a row's footer (`EntryRowModel`).
+    static func tone(_ tone: EntryRowModel.Tone) -> NSColor {
+        switch tone {
+        case .secondary: .secondaryLabelColor
+        case .danger: .brandDangerText
+        case .task: .brandTaskText
+        case .bowl: NSColor.brandProject.readable
+        }
+    }
+
     /// This color as text or a symbol on the page.
     var readable: NSColor {
         if self == .brandSky { return .brandSkyText }
@@ -71,10 +91,7 @@ enum NoteKindStyle {
     /// The shared symbol of the note's kind (`Note.kindSymbol`).
     static func symbol(for note: Note) -> String { note.kindSymbol }
 
-    static func tint(for note: Note) -> NSColor {
-        if note.isTodo { return .brandTask }
-        return note.isLink ? .brandLink : (note.isRecording || note.isStored ? .brandNavy : .brandSky)
-    }
+    static func tint(for note: Note) -> NSColor { .kind(note.kindColor) }
 
     static func name(for note: Note) -> String { note.kindName }
 

@@ -586,7 +586,7 @@ struct NoteDetailView: View {
     /// The kind as the head names it ("Meeting", "To-do", "PDF", "Image").
     private var barTitle: String { EntryMeta.kindWord(for: note) }
     private var barIcon: String { note.kindSymbol }
-    private var barTint: Color { note.isTodo ? .brandTask : note.isLink ? .brandLink : note.isRecording || note.isStored ? .brandNavy : .brandSky }
+    private var barTint: Color { Color(note.kindColor) }
 
     // MARK: ✦ AI · Share · ⋯ More (`EntryMenus`)
 

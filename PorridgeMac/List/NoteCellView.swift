@@ -222,20 +222,13 @@ final class NoteCellView: NSTableCellView {
         previewLabel.stringValue = preview
         previewLabel.isHidden = preview.isEmpty
         previewLabel.maximumNumberOfLines = document == nil ? 2 : 1
-        footerLabel.attributedStringValue = footer(note, inInbox: showsSuggestions)
-
-        let stage = processing.stages[note.id]
-        if let stage {
-            badge.show(stage, color: .controlAccentColor, spinning: true)
-        } else if note.status == .failed {
-            badge.show("Failed", color: .brandDangerText)
-        } else if [.recorded, .transcribing].contains(note.status), note.isRecording {
-            badge.show(AudioStore.isLocal(note.audioFileName) ? "Waiting for transcription" : "Processing on another device")
-        } else if case let waiting = note.pendingTodoSuggestions(made: []).count, waiting > 0 {
-            // A summary with to-dos waiting to be taken on says so instead of "Summarized".
-            badge.show(waiting == 1 ? "1 suggested to-do" : "\(waiting) suggested to-dos", color: .brandTaskText, symbol: "checklist")
-        } else if note.summary != nil {
-            badge.show("Summarized", color: .brandSkyText)
+        let names = bucketNames(note)
+        let model = EntryRowModel.current(note, bucketNames: names, showsInboxAge: showsSuggestions,
+                                          agenda: agenda.map { .init(showsDueDay: $0.showsDueDay, namesInbox: $0.namesInbox) },
+                                          stage: processing.stages[note.id], style: .mac)
+        footerLabel.attributedStringValue = footer(model)
+        if let state = model.badge {
+            badge.show(state.text, color: state.color, spinning: state.isSpinning, symbol: state.symbol)
         } else {
             badge.show(nil)
         }
@@ -285,70 +278,23 @@ final class NoteCellView: NSTableCellView {
         setAccessibilityLabel([isTodo ? (done ? "Done To-do" : "To-do") : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), footerLabel.stringValue].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
-    /// Date, progress, due day, site, length: one line, the due day colored by where it stands.
-    private func footer(_ note: Note, inInbox: Bool) -> NSAttributedString {
+    /// The footer's parts (`EntryRowModel`) as one line, " · " between them, each colored by its tone.
+    private func footer(_ model: EntryRowModel) -> NSAttributedString {
         let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
         let result = NSMutableAttributedString()
-        func add(_ text: String, symbol: String? = nil, color: NSColor = .secondaryLabelColor, bold: Bool = false) {
+        for part in model.parts {
             if result.length > 0 { result.append(NSAttributedString(string: " · ", attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor])) }
-            let partFont = bold ? NSFont.systemFont(ofSize: font.pointSize, weight: .semibold) : font
-            if let symbol {
+            let color = NSColor.tone(part.tone)
+            let partFont = part.isBold ? NSFont.systemFont(ofSize: font.pointSize, weight: .semibold) : font
+            if let symbol = part.symbol {
                 let attachment = NSTextAttachment()
-                let image = NSImage.symbol(symbol, size: font.pointSize, weight: bold ? .semibold : .regular).tinted(color)
+                let image = NSImage.symbol(symbol, size: font.pointSize, weight: part.isBold ? .semibold : .regular).tinted(color)
                 attachment.image = image
                 attachment.bounds = NSRect(x: 0, y: -2, width: image.size.width, height: image.size.height)
                 result.append(NSAttributedString(attachment: attachment))
                 result.append(NSAttributedString(string: " ", attributes: [.font: partFont]))
             }
-            result.append(NSAttributedString(string: text, attributes: [.font: partFont, .foregroundColor: color]))
-        }
-        if let deletedAt = note.deletedAt {
-            let passed = Calendar.current.dateComponents([.day], from: deletedAt, to: Date()).day ?? 0
-            let left = max(0, NoteStore.trashDays - passed)
-            add(left <= 1 ? String(localized: "Deleted tomorrow") : String(localized: "\(left) days left"), color: .brandDangerText)
-        } else {
-            // A to-do that names its bowls lets its due day speak for it; the date makes room for the names.
-            if !(bucketNames(note).isEmpty == false && note.isTodo), agenda == nil {
-                add(note.updatedAt.formatted(.dateTime.day().month(.abbreviated)) + " " + note.updatedAt.formatted(.dateTime.hour().minute()))
-            }
-            // In the Inbox, how long it has been waiting there.
-            if inInbox, note.isInInbox, let waiting = Inbox.waitingLabel(since: note.createdAt) {
-                add(waiting, symbol: "hourglass")
-            }
-        }
-        if TodoBridge.isTodo(note) {
-            // The due day: red when late, green today, quiet otherwise; a done to-do is never marked.
-            if let due = TodoBridge.due(of: note) {
-                let status = TodoBridge.dueStatus(of: note)
-                // In the agenda the day column says the day (not in Overdue and Later).
-                if agenda?.showsDueDay != false {
-                    add(TodoBridge.dueLabel(due), symbol: status == .overdue ? "calendar.badge.exclamationmark" : "calendar",
-                        color: status == .overdue ? .brandDangerText : status == .today ? .brandTaskText : .secondaryLabelColor,
-                        bold: status == .overdue || status == .today)
-                }
-                // A reminder: a bell, with its time while it is due today.
-                if note.todoReminder != nil {
-                    add(TodoReminders.rowTime(note) ?? "", symbol: "bell",
-                        color: status == .overdue ? .brandDangerText : status == .today ? .brandTaskText : .secondaryLabelColor)
-                }
-            }
-            let progress = TodoBridge.progress(of: note)
-            if progress.total > 0 {
-                add(progress.label, symbol: "checkmark.circle", color: progress.isComplete ? .brandTaskText : .secondaryLabelColor)
-            }
-        }
-        let names = bucketNames(note)
-        if !names.isEmpty { add(names.joined(separator: ", "), symbol: "folder", color: .brandProject.readable) }
-        // The agenda with every bowl: a to-do in none says so, where others name their bowl.
-        if agenda?.namesInbox == true, names.isEmpty, note.isTodo, note.deletedAt == nil { add(String(localized: "Inbox")) }
-        if let domain = note.domain { add(domain) }
-        if note.isRecording, note.duration > 0 {
-            add(note.duration.durationText)
-            if note.speakers.count > 1 { add(String(localized: "\(note.speakers.count) speakers")) }
-        }
-        // Someone else added or changed it in a shared bowl, and it was not opened here since.
-        if let activity = BowlSharing.shared.activityLine(for: note) {
-            add(activity, symbol: "person.crop.circle.badge.exclamationmark", color: .brandProject.readable, bold: true)
+            result.append(NSAttributedString(string: part.text, attributes: [.font: partFont, .foregroundColor: color]))
         }
         // One line, cut at the end (an attributed text would wrap by default).
         let style = NSMutableParagraphStyle()
@@ -467,5 +413,18 @@ final class TodoCheckboxButton: NSButton {
             context.strokePath()
         }
         context.restoreGState()
+    }
+}
+
+private extension EntryRowModel.Badge {
+    /// The Mac's colors of the state (the iPhone's differ: "Summarized" is the accent color there; `NoteRow`).
+    var color: NSColor {
+        switch kind {
+        case .processing: .controlAccentColor
+        case .failed: .brandDangerText
+        case .waiting: .secondaryLabelColor
+        case .suggestedTodos: .brandTaskText
+        case .summarized: .brandSkyText
+        }
     }
 }
