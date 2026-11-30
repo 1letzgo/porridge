@@ -130,6 +130,7 @@ struct NoteRow: View {
                 .allowsHitTesting(!isChoosing)
                 .accessibilityHidden(isChoosing)
                 .frame(maxHeight: .infinity)
+                .todoBoxColumn()
             }
         }
     }
@@ -215,7 +216,7 @@ private struct LinkedEntryRow: View {
         let lead = ThingsRowIcon.titleLeading(scaledSize: tileSize)
         let column = min(symbolWidth, LinkedEntryLayout.maxSymbolWidth)
         let tint = Color(note.kindColor)
-        HStack(spacing: 0) {
+        HStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: LinkedEntryLayout.symbolGap) {
                 Image(systemName: note.kindSymbol)
                     .font(.subheadline.weight(.semibold))
@@ -266,7 +267,7 @@ private struct LinkedEntryRow: View {
                     .disabled(note.isDeleted || BowlSharing.shared.isReadOnly(note))
                     .allowsHitTesting(!isChoosing)
                     .accessibilityHidden(isChoosing)
-                    .frame(width: AppointmentRow.menuSize)
+                    .todoBoxColumn()
             }
         }
         .frame(minHeight: LinkedEntryLayout.minHeight)
@@ -310,6 +311,17 @@ private struct LinkedEntryRow: View {
                 .foregroundStyle(Color(part.tone))
                 .accessibilityLabel(part.role == .dueDay ? EntryRowModel.dueAccessibility(note) : part.text)
         }
+    }
+}
+
+extension View {
+    /// A to-do's box at the end of a row in the middle of a column as wide as an appointment's ⋯ button
+    /// (`AppointmentRow.menuSize`), so boxes and ⋯ buttons stand in one flucht wherever they stand one above the other
+    /// (Today, a bowl; 2026-11-30, after a look at proposal A). The column reaches into the row's spacing before it, so
+    /// the text keeps most of its width; the box itself and its tap area stay as they were.
+    func todoBoxColumn() -> some View {
+        frame(width: AppointmentRow.menuSize)
+            .padding(.leading, -(AppointmentRow.menuSize - 26) / 2)
     }
 }
 

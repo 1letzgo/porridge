@@ -20,6 +20,8 @@ struct AppointmentRow: View {
     /// Running until then (Today's timeline): the line says "Now · until 13:30" instead of the time.
     var runningUntil: Date?
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The bowl's folder and a few letters of its name ("📁 Jon…"), the least it is shown with.
+    @ScaledMetric(relativeTo: .subheadline) private var minBowlWidth: CGFloat = 56
     /// The menu button's side at the row's trailing edge; an entry under the appointment has its to-do box in the
     /// middle of the same width (`LinkedEntryLayout`).
     static let menuSize: CGFloat = 44
@@ -39,28 +41,25 @@ struct AppointmentRow: View {
                     .lineLimit(2)
                 // The largest text sizes: the time stays whole on its line ("18:00–22:00", never broken at "–"), the
                 // bowl and the links go under it instead of being squeezed beside it.
-                (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))) {
-                    HStack(spacing: 6) {
-                        Text(time)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        if appointment.isRecurring {
-                            Image(systemName: "repeat")
-                                .imageScale(.small)
-                                .accessibilityLabel("Repeats")
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 2) {
+                            timeText(fixed: false)
+                            bowlLabel(shortened: false)
+                            linksLabel
                         }
-                    }
-                    .layoutPriority(1)
-                    if let bowlName {
-                        Label(bowlName, systemImage: "folder.fill")
-                            .labelStyle(.tight)
-                            .foregroundStyle(Color.brandProject)
-                            .lineLimit(1)
-                    }
-                    if linked > 0 {
-                        Label("\(linked)", systemImage: "link")
-                            .labelStyle(.tight)
-                            .accessibilityLabel(linked == 1 ? String(localized: "1 linked entry") : String(localized: "\(linked) linked entries"))
+                    } else {
+                        // The time is never cut; the bowl's name takes the room left and is cut at its end, but keeps a few
+                        // letters; where that does not fit the links' count goes first, then the bowl (its symbol with it),
+                        // never "📁 …" (2026-11-30, after a look at proposal A).
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 6) { timeText(fixed: true); bowlLabel(shortened: false); linksLabel }
+                            HStack(spacing: 6) { timeText(fixed: true); bowlLabel(shortened: true); linksLabel }
+                            HStack(spacing: 6) { timeText(fixed: true); bowlLabel(shortened: false) }
+                            HStack(spacing: 6) { timeText(fixed: true); bowlLabel(shortened: true) }
+                            HStack(spacing: 6) { timeText(fixed: true); linksLabel }
+                            HStack(spacing: 6) { timeText(fixed: false) }
+                        }
                     }
                 }
                 .font(.subheadline)
@@ -86,6 +85,50 @@ struct AppointmentRow: View {
         .accessibilityAction(named: Text("Open"), onOpen)
         .accessibilityIdentifier("AppointmentRow")
         .cardListRow()
+    }
+
+    /// The time ("12:30–13:30", "Now · until 13:30") with the repeat symbol; `fixed`: never cut or made smaller (the
+    /// last choice where nothing else is left: made smaller rather than cut).
+    private func timeText(fixed: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(time)
+                .lineLimit(1)
+                .minimumScaleFactor(fixed ? 1 : 0.6)
+            if appointment.isRecurring {
+                Image(systemName: "repeat")
+                    .imageScale(.small)
+                    .accessibilityLabel("Repeats")
+            }
+        }
+        .fixedSize(horizontal: fixed, vertical: false)
+        .layoutPriority(1)
+    }
+
+    /// The bowl's name with its folder; `shortened`: it takes the room left and is cut at its end, needing room for
+    /// a few letters at least (`minBowlWidth`).
+    @ViewBuilder
+    private func bowlLabel(shortened: Bool) -> some View {
+        if let bowlName {
+            let label = Label(bowlName, systemImage: "folder.fill")
+                .labelStyle(.tight)
+                .foregroundStyle(Color.brandProject)
+                .lineLimit(1)
+            if shortened {
+                label.frame(minWidth: minBowlWidth, idealWidth: minBowlWidth, maxWidth: .infinity, alignment: .leading)
+            } else {
+                label
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var linksLabel: some View {
+        if linked > 0 {
+            Label("\(linked)", systemImage: "link")
+                .labelStyle(.tight)
+                .fixedSize()
+                .accessibilityLabel(linked == 1 ? String(localized: "1 linked entry") : String(localized: "\(linked) linked entries"))
+        }
     }
 
     private var time: String {
