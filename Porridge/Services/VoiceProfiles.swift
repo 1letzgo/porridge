@@ -336,7 +336,7 @@ enum VoiceProfiles {
             }
             if changed { meeting.speakers = speakers }
         }
-        context.delete(profile)
+        context.deleteForGood(profile)
         try? context.save()
     }
 }

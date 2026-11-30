@@ -90,15 +90,19 @@ enum BowlMaking {
             note.suggestedProjectIDs = moved.suggestedProjectIDs
             note.updatedAt = Date()
         }
+        var deletedBowl: String?
         if change.createdBowl {
             let key = change.bowlID.uuidString
             let undone = Set(change.createdNoteIDs).subtracting(kept)
             let stillUsed = notes.contains { !undone.contains($0.id) && $0.projectIDs.contains(key) }
             let bowls = (try? context.fetch(FetchDescriptor<NoteFolder>())) ?? []
             if !stillUsed, let bowl = bowls.first(where: { $0.id == change.bowlID }) {
-                context.delete(bowl)
+                deletedBowl = Projects.key(bowl)
+                Projects.deleteForGood(bowl, in: context)
             }
         }
         try? context.save()
+        // As any deleted bowl: appointments filed into it are no longer (`Projects.delete`).
+        if let deletedBowl { AppointmentLinks.shared.bowlWasDeleted(deletedBowl) }
     }
 }

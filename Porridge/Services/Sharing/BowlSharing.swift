@@ -538,7 +538,7 @@ final class BowlSharing {
             let bowlID = info.bowlID
             for folder in (try? context.fetch(FetchDescriptor<NoteFolder>(predicate: #Predicate { $0.id == bowlID }))) ?? []
             where folder.shareCopyToken != nil {
-                context.delete(folder)
+                Projects.deleteForGood(folder, in: context)
             }
         }
         try? context.save()
@@ -743,7 +743,7 @@ final class BowlSharing {
             let key = SharedBowlNames.bowlKey(bowlID)
             let bowlFolders = folders.filter { $0.id == bowlID }
             for extra in SharedBowlMerge.duplicatesToDelete(bowlFolders, token: \.shareCopyToken) {
-                context.delete(extra)
+                Projects.deleteForGood(extra, in: context)
                 removed.insert(ObjectIdentifier(extra))
                 changed = true
             }

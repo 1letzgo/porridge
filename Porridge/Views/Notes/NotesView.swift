@@ -628,8 +628,9 @@ struct NotesView: View {
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
             await NoteIndex.shared.refresh(notes)
-            // Inbox entries without a suggestion: a bowl guessed from where similar entries went (`BowlGuess`).
-            BowlGuess.run(notes, bowls: projects, in: context)
+            // Inbox entries without a suggestion: a bowl guessed from where similar entries went (`BowlGuess`). Without
+            // what was deleted for good while the index worked.
+            BowlGuess.run(notes.stillStored, bowls: projects.filter { $0.modelContext != nil }, in: context)
             // New entries and those from other devices: what came in gets its summary (`AutoSummary`).
             processing.summarizeIncoming()
         }
@@ -660,7 +661,7 @@ struct NotesView: View {
             Button("Cancel", role: .cancel) {}
             Button("Delete All", role: .destructive) {
                 if let selection, notes.first(where: { $0.id == selection })?.isDeleted == true { self.selection = nil }
-                notes.filter(\.isDeleted).forEach { NoteStore.deletePermanently($0, in: context) }
+                NoteStore.deletePermanently(notes.filter(\.isDeleted), in: context)
             }
         } message: {
             Text("This cannot be undone.")

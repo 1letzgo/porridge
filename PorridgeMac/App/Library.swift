@@ -160,7 +160,7 @@ final class Library {
             guard !Task.isCancelled else { return }
             await NoteIndex.shared.refresh(notes)
             // Inbox entries without a suggestion: a bowl guessed from where similar entries went (`BowlGuess`).
-            BowlGuess.run(self.notes, bowls: self.projects, in: self.context)
+            BowlGuess.run(self.notes.stillStored, bowls: self.projects.filter { $0.modelContext != nil }, in: self.context)
             // New entries and those from other devices: what came in gets its summary (`AutoSummary`).
             self.processing.summarizeIncoming()
         }

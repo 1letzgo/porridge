@@ -42,9 +42,15 @@ enum Projects {
             note.projectIDs.removeAll { $0 == id }
             note.updatedAt = Date()
         }
-        context.delete(project)
+        deleteForGood(project, in: context)
         try? context.save()
         AppointmentLinks.shared.bowlWasDeleted(id)
+    }
+
+    /// Deletes the bowl's record for good (the caller saves and takes care of its entries), every value read first:
+    /// lists that still hold it for one more update (`@Query` bowls, the Mac's `Library.projects`) read what it was.
+    static func deleteForGood(_ bowl: NoteFolder, in context: ModelContext) {
+        context.deleteForGood(bowl)
     }
 
     /// Takes the note out of the bowl when it is in it, otherwise puts it into that bowl instead of the one it is in:

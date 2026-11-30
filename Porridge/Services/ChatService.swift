@@ -219,6 +219,8 @@ final class ChatService {
         let byID = Dictionary(scope.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let earlierNotes = earlierIDs.prefix(8).compactMap { byID[$0] }
         let earlierLines = earlierNotes.map { ChatDocument(note: $0).header(bucketNames: names) }
+        // Read before the model is asked: an entry may be deleted for good while it answers.
+        let earlierNoteIDs = earlierNotes.map(\.id)
 
         // Cloud models get the actions as tools; on-device ones as ACTION lines, and only when the question asks for
         // a change.
@@ -241,10 +243,13 @@ final class ChatService {
                 answer(reply.text, sources: Self.sources(in: reply.text, items: found.items, wordsNotFound: found.wordsNotFound))
                 return
             }
+            // What may have gone while the model answered (deleted for good here or by the sync) is left out.
+            let livingScope = scope.stillStored
+            let livingByID = byID.filter { !$0.value.isGoneForGood }
             let actionScope = ChatActionScope(
-                numbered: numbered.map(\.noteID) + earlierNotes.map(\.id),
-                referenced: shownIDs.union(earlierNotes.map(\.id)),
-                question: question, notes: scope, bowls: projects
+                numbered: numbered.map(\.noteID) + earlierNoteIDs,
+                referenced: shownIDs.union(earlierNoteIDs),
+                question: question, notes: livingScope, bowls: projects.filter { $0.modelContext != nil }
             )
             let resolved = ChatActionResolver.resolve(calls, in: actionScope)
             var text = parsed.text
@@ -253,7 +258,7 @@ final class ChatService {
             // The entries the actions are about are its sources; the answer's own numbers first.
             var sources = Self.sources(in: parsed.text, items: found.items, wordsNotFound: true)
             for action in resolved.actions {
-                guard let id = action.operation.noteID, !sources.contains(where: { $0.noteID == id }), let note = byID[id] else { continue }
+                guard let id = action.operation.noteID, !sources.contains(where: { $0.noteID == id }), let note = livingByID[id] else { continue }
                 sources.append(ChatSource(noteID: id, title: note.displayTitle, date: note.createdAt))
             }
             answer(text, sources: sources, actions: resolved.actions)
@@ -514,8 +519,8 @@ enum ChatDeletion {
             SavedEntry(id: $0.id, role: $0.role, text: $0.text, createdAt: $0.createdAt, isError: $0.isError, sourcesData: $0.sourcesData)
         }
         let (title, createdAt, updatedAt, projectID) = (thread.title, thread.createdAt, thread.updatedAt, thread.projectID)
-        entries.forEach(context.delete)
-        context.delete(thread)
+        entries.forEach { context.deleteForGood($0) }
+        context.deleteForGood(thread)
         try? context.save()
         let name = title.isEmpty ? String(localized: "Chat") : title
         toast.offer(String(localized: "Deleted “\(name)”"), systemImage: "trash") {

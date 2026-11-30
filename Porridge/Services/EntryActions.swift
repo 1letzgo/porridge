@@ -310,7 +310,8 @@ enum EntryActions {
                 let key = Projects.key(bowl)
                 let used = ((try? context.fetch(FetchDescriptor<Note>())) ?? []).contains { $0.projectIDs.contains(key) }
                 if !used {
-                    context.delete(bowl)
+                    Projects.deleteForGood(bowl, in: context)
+                    AppointmentLinks.shared.bowlWasDeleted(key)
                 }
             }
         }

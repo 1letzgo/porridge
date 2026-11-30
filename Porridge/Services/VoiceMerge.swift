@@ -100,7 +100,7 @@ extension VoiceProfiles {
             guard !zip(ordered, ordered.dropFirst()).contains(where: isExactCopy) else { continue }
             for copy in ordered.dropFirst() {
                 fold(copy, into: ordered[0], notes: notes, renaming: false, sharedBowlKeys: [])
-                context.delete(copy)
+                context.deleteForGood(copy)
                 gone.insert(copy.persistentModelID)
                 merged += 1
             }
@@ -118,7 +118,7 @@ extension VoiceProfiles {
             for person in group {
                 if let target = stays.first(where: { isSurelyOne($0, person, origins: origins) }) {
                     fold(person, into: target, notes: notes, renaming: false, sharedBowlKeys: [])
-                    context.delete(person)
+                    context.deleteForGood(person)
                     merged += 1
                 } else {
                     stays.append(person)
@@ -136,7 +136,7 @@ extension VoiceProfiles {
         guard source.persistentModelID != target.persistentModelID else { return }
         let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
         fold(source, into: target, notes: notes, renaming: true, sharedBowlKeys: sharedBowlKeys ?? currentSharedBowlKeys())
-        context.delete(source)
+        context.deleteForGood(source)
         try? context.save()
     }
 

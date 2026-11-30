@@ -243,4 +243,52 @@ final class SyncReviewTests: XCTestCase {
             XCTAssertEqual(Place(root: place.root), place)
         }
     }
+
+    // MARK: - Bowls, chats and voices deleted for good stay readable
+
+    func testEveryStoredValueOfTheOtherModelsIsReadBeforeTheyAreDeleted() throws {
+        func check<Model: ResolvesStoredValues>(_ type: Model.Type, _ name: String) throws {
+            let schema = Schema([Note.self, NoteFolder.self, ChatThread.self, ChatEntry.self, VoiceProfile.self])
+            let attributes = try XCTUnwrap(schema.entities.first { $0.name == name }).attributes.map(\.name)
+            let read = Model.storedValues.map { String(describing: $0).components(separatedBy: ".").last ?? "" }
+            XCTAssertEqual(Set(read), Set(attributes), name)
+        }
+        try check(NoteFolder.self, "NoteFolder")
+        try check(ChatThread.self, "ChatThread")
+        try check(ChatEntry.self, "ChatEntry")
+        try check(VoiceProfile.self, "VoiceProfile")
+    }
+
+    func testBowlDeletedForGoodCanStillBeRead() throws {
+        let context = try TestStore.context()
+        let bowl = NoteFolder(name: "Trip")
+        bowl.archivedAt = Date(timeIntervalSince1970: 5)
+        context.insert(bowl)
+        try context.save()
+        Projects.deleteForGood(bowl, in: context)
+        try context.save()
+        XCTAssertEqual(bowl.name, "Trip")
+        XCTAssertEqual(bowl.archivedAt, Date(timeIntervalSince1970: 5))
+    }
+
+    // MARK: - A file another entry points at stays
+
+    func testDeletingForGoodKeepsFilesOtherEntriesStillUse() throws {
+        let store = try TestStore.context()
+        let context = store.container.mainContext
+        let name = AudioStore.newFileName()
+        let url = AudioStore.localURL(for: name)
+        try Data("x".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let original = Note(), copy = Note()
+        original.audioFileName = name
+        copy.audioFileName = name
+        context.insert(original)
+        context.insert(copy)
+        try context.save()
+        NoteStore.deletePermanently(copy, in: context)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "the original still plays it")
+        NoteStore.deletePermanently(original, in: context)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
 }

@@ -234,7 +234,7 @@ enum NoteOperations {
         ) {
             let ids = Set(notes.map(\.id))
             state.selection.removeAll { ids.contains($0) }
-            notes.forEach { NoteStore.deletePermanently($0, in: context) }
+            NoteStore.deletePermanently(notes, in: context)
         }
     }
 
@@ -243,7 +243,7 @@ enum NoteOperations {
             let deleted = library.notes.filter(\.isDeleted)
             let ids = Set(deleted.map(\.id))
             state.selection.removeAll { ids.contains($0) }
-            deleted.forEach { NoteStore.deletePermanently($0, in: context) }
+            NoteStore.deletePermanently(deleted, in: context)
         }
     }
 }

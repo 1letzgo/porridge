@@ -43,3 +43,47 @@ extension Array where Element == NoteFolder {
         return names.joined(separator: " › ")
     }
 }
+
+/// A model a view may still hold for one more update after it was deleted for good: every stored value is read
+/// before the deletion (`ModelContext.deleteForGood`), so reading one afterwards gives what it was instead of
+/// stopping the app (the class of a085ebb, for bowls, chats and voices as for entries: `NoteStore.deleteForGood`).
+protocol ResolvesStoredValues: PersistentModel {
+    /// Every stored value of the model (a test holds each list against the schema).
+    static var storedValues: [PartialKeyPath<Self>] { get }
+}
+
+extension ResolvesStoredValues {
+    func resolveStoredValues() {
+        for value in Self.storedValues {
+            _ = self[keyPath: value]
+        }
+    }
+}
+
+extension ModelContext {
+    /// Deletes the model for good (the caller saves), every value read first (`ResolvesStoredValues`).
+    func deleteForGood<Model: ResolvesStoredValues>(_ model: Model) {
+        model.resolveStoredValues()
+        delete(model)
+    }
+}
+
+extension NoteFolder: ResolvesStoredValues {
+    static let storedValues: [PartialKeyPath<NoteFolder>] = [
+        \.id, \.name, \.createdAt, \.updatedAt, \.parentID, \.archivedAt, \.isPinned, \.shareCopyToken,
+    ]
+}
+
+extension ChatThread: ResolvesStoredValues {
+    static let storedValues: [PartialKeyPath<ChatThread>] = [\.id, \.title, \.createdAt, \.updatedAt, \.projectID]
+}
+
+extension ChatEntry: ResolvesStoredValues {
+    static let storedValues: [PartialKeyPath<ChatEntry>] = [
+        \.id, \.threadID, \.roleRaw, \.text, \.createdAt, \.isError, \.sourcesData,
+    ]
+}
+
+extension VoiceProfile: ResolvesStoredValues {
+    static let storedValues: [PartialKeyPath<VoiceProfile>] = [\.id, \.name, \.voiceData, \.seconds, \.updatedAt]
+}

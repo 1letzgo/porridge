@@ -306,7 +306,7 @@ enum TestSeed {
         let rest = ((try? context.fetch(FetchDescriptor<Note>())) ?? []).filter { !gone.contains($0.id) }
         for bowl in (try? context.fetch(FetchDescriptor<NoteFolder>())) ?? [] where names.contains(bowl.name) {
             let key = Projects.key(bowl)
-            if !rest.contains(where: { $0.projectIDs.contains(key) }) { context.delete(bowl) }
+            if !rest.contains(where: { $0.projectIDs.contains(key) }) { Projects.deleteForGood(bowl, in: context) }
         }
         try? context.save()
     }
