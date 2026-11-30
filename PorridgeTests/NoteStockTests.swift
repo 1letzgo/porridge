@@ -99,4 +99,16 @@ final class NoteStockTests: XCTestCase {
         stock.remoteChanged()
         XCTAssertEqual(stock.notes.map(\.id), [kept.id], "no entry deleted for good is read again")
     }
+
+    func testAStockMadeByATestGoesAway() async throws {
+        let context = try TestStore.context()
+        weak var gone: NoteStock?
+        do {
+            let stock = NoteStock(context: context)
+            stock.setNeedsReload(after: .seconds(5))
+            gone = stock
+        }
+        await settle(20)
+        XCTAssertNil(gone, "neither its observers nor its waiting fetch keep it")
+    }
 }

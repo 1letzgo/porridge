@@ -58,6 +58,12 @@ final class NoteStock {
         })
     }
 
+    deinit {
+        // A stock made by a test goes; the app's stays for the app's life.
+        reloadTask?.cancel()
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+    }
+
     /// The sync changed the store: what is gone leaves the lists now, the rest is fetched with the burst.
     func remoteChanged() {
         dropGone()
@@ -90,12 +96,13 @@ final class NoteStock {
     /// A fetch is waiting (for its burst or for the strip).
     var isReloadPending: Bool { reloadDeadline != nil }
 
-    /// Fetches everything now.
+    /// Fetches everything now. A fetch that fails keeps what the lists held (an empty list would show every page empty
+    /// until the next change).
     func reload() {
         StripDiagnostics.shared.measure(.stockReload) {
-            notes = (try? context.fetch(FetchDescriptor<Note>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
-            projects = (try? context.fetch(FetchDescriptor<NoteFolder>(sortBy: [SortDescriptor(\.name)]))) ?? []
-            threads = (try? context.fetch(FetchDescriptor<ChatThread>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]))) ?? []
+            if let fetched = try? context.fetch(FetchDescriptor<Note>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])) { notes = fetched }
+            if let fetched = try? context.fetch(FetchDescriptor<NoteFolder>(sortBy: [SortDescriptor(\.name)])) { projects = fetched }
+            if let fetched = try? context.fetch(FetchDescriptor<ChatThread>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])) { threads = fetched }
             derive()
             generation += 1
         }
