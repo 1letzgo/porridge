@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Today's timeline
 
-/// The measures of Today's timeline: the time column, the guide line with its dot, and the gap to the row.
+/// The measures of Today's timeline: the time column, the dot of the kind, and the gap to the row.
 enum TodayTimeline {
     static let timeWidth: CGFloat = 50
     static let dotWidth: CGFloat = 8
@@ -24,21 +24,10 @@ private struct TimelineSlotKey: EnvironmentKey {
     static let defaultValue: TimelineSlotStyle? = nil
 }
 
-private struct TimelineLinesKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
 extension EnvironmentValues {
     var timelineSlot: TimelineSlotStyle? {
         get { self[TimelineSlotKey.self] }
         set { self[TimelineSlotKey.self] = newValue }
-    }
-
-    /// The timeline draws its guide line (`TodayPlan.showsTimelineLines`); without it the column keeps the times and
-    /// the dots.
-    var timelineShowsLines: Bool {
-        get { self[TimelineLinesKey.self] }
-        set { self[TimelineLinesKey.self] = newValue }
     }
 }
 
@@ -61,10 +50,10 @@ extension View {
     }
 
     /// A row of Today's timeline: the time (nil: none, an entry under its appointment) in a column of 50 pt before it,
-    /// a guide line through the column with a dot in the color of the kind (nil: no dot), grey once over; a running
-    /// appointment gets a navy wash. The row itself is set in unchanged (its swipes, menu and taps stay). With the
-    /// largest text sizes there is no column: the time is a line of its own above the row (`TimelineTimeRow`). Once
-    /// nothing at a time is ahead (`timelineShowsLines` false) the guide line is left out.
+    /// a dot in the color of the kind (nil: no dot), grey once over; a running appointment gets a navy wash. No guide
+    /// line (owner, 2026-11-30: "Wir wollen auf den Uhrzeit Strich auf Today komplett verzichten!"). The row itself is
+    /// set in unchanged (its swipes, menu and taps stay). With the largest text sizes there is no column: the time is a
+    /// line of its own above the row (`TimelineTimeRow`).
     func timelineSlot(time: String?, dot: Color?, isDimmed: Bool = false, isRunning: Bool = false) -> some View {
         modifier(TimelineSlot(time: time, dot: dot, isDimmed: isDimmed, isRunning: isRunning))
     }
@@ -76,7 +65,6 @@ private struct TimelineSlot: ViewModifier {
     let isDimmed: Bool
     let isRunning: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.timelineShowsLines) private var showsLines
 
     func body(content: Content) -> some View {
         // One shape of view for every text size (no `if`), so the row keeps its list traits; the largest sizes only
@@ -95,12 +83,6 @@ private struct TimelineSlot: ViewModifier {
                         .frame(width: TodayTimeline.timeWidth, alignment: .leading)
                         .padding(.top, 2)
                     ZStack(alignment: .top) {
-                        // The guide runs through the row's insets, so the rows' lines meet.
-                        Rectangle()
-                            .fill(Look.hairline)
-                            .frame(width: 1)
-                            .padding(.vertical, -11)
-                            .opacity(showsLines ? 1 : 0)
                         if let dot {
                             Circle()
                                 .fill(isDimmed ? Color.secondary.opacity(0.5) : dot)
@@ -143,49 +125,6 @@ struct TimelineTimeRow: View {
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .accessibilityHidden(true)
-    }
-}
-
-/// The line of now in Today's timeline (today only): the time and a dot in sky, then a sky line across the row. Sky,
-/// not red: red means late, deleting and recording in Porridge. The page draws it again every minute.
-struct NowLine: View {
-    let now: Date
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let time = TodayPlan.time(now)
-        Group {
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Now \(time)")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(Color.brandSky.readable)
-                    Rectangle().fill(Color.brandSky).frame(height: 2)
-                }
-            } else {
-                HStack(spacing: 0) {
-                    Text(time)
-                        .font(.caption.weight(.bold).monospacedDigit())
-                        .foregroundStyle(Color.brandSky.readable)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(width: TodayTimeline.timeWidth, alignment: .leading)
-                    Circle()
-                        .fill(Color.brandSky)
-                        .frame(width: TodayTimeline.dotWidth, height: TodayTimeline.dotWidth)
-                    Rectangle()
-                        .fill(Color.brandSky)
-                        .frame(height: 2)
-                }
-            }
-        }
-        .listRowInsets(EdgeInsets(top: 2, leading: 20, bottom: 2, trailing: 20))
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-        .selectionDisabled()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Now, \(time)"))
-        .accessibilityIdentifier("TodayNowLine")
     }
 }
 

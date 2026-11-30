@@ -63,7 +63,7 @@ struct TodaySentence: Equatable {
                 appointments.append((appointment.key, isRunning, isOver, false, appointment.title))
             case .todo(let note, _):
                 timedTodos.append(note.id)
-            case .now, .earlier:
+            case .earlier:
                 break
             }
         }

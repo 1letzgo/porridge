@@ -22,7 +22,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var isSyncingSelection = false
     /// Snapshots still being applied.
     private var isApplying = 0
-    /// Today's timeline: the time column of its rows, the now line's time, the folded appointments (`Built`).
+    /// Today's timeline: the time column of its rows, the folded appointments (`Built`).
     private var slots: [ListItem: TimelineSlot] = [:]
     /// The To-dos agenda: the day column of its rows (`Built.agenda`), and whether the list is too narrow for it.
     private var agendaSlots: [ListItem: AgendaSlot] = [:]
@@ -31,7 +31,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     /// A to-do is dragged: the agenda's empty days of the week stand as places.
     private var showsEmptyDays = false
     private var isNarrow = false
-    private var todayNow: Date?
     private var earlierCount = 0
     /// What of Today is opened ("N Earlier Appointments", the card's "And 4 More", Captured's "Show All"), for the day
     /// it was opened on.
@@ -43,7 +42,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var seenReturns = 0
     /// Today's card as built (its head and buttons).
     private var todayCard: TodayPlan.Card?
-    /// Moves the now line on every minute while Today shows today.
+    /// Turns appointments running or over every minute while Today shows today.
     private var minuteTimer: Timer?
     private var shownMinute = 0
     private var settingsObserver: NSObjectProtocol?
@@ -194,7 +193,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             _ = TodayCalendar.shared.clockVersion
             self.reload()
         })
-        // The now line moves on with the minute (Today showing today only).
+        // Appointments turn running or over with the minute (Today showing today only).
         let timer = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.minutePassed() }
         }
@@ -287,14 +286,13 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         let oldAgenda = agendaSlots
         agendaSlots = built.agenda
         dayTargets = built.dayTargets
-        todayNow = built.now
         earlierCount = built.earlierCount
         todayCard = built.card
         let redrawn = Set(dataSource.snapshot().itemIdentifiers).intersection(snapshot.itemIdentifiers).filter { item in
             switch item {
             case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item] || oldAgenda[item] != agendaSlots[item]
-            // Its line says how many entries are linked to it, which may have changed; the now line its time.
-            case .appointment, .nowLine, .earlierAppointments, .todayCardHead, .todayCardActions: true
+            // Its line says how many entries are linked to it, which may have changed.
+            case .appointment, .earlierAppointments, .todayCardHead, .todayCardActions: true
             // The fixed rows (Open To-dos "5 open · 1 overdue", a smart filter's count) say what is in them: the same item
             // keeps its cell, so it is drawn again.
             case .link: true
@@ -386,10 +384,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .daySlot:
             let cell = table.makeView(withIdentifier: DaySlotCellView.identifier, owner: nil) as? DaySlotCellView ?? DaySlotCellView()
             cell.show(agendaSlots[item])
-            return cell
-        case .nowLine:
-            let cell = table.makeView(withIdentifier: NowLineCellView.identifier, owner: nil) as? NowLineCellView ?? NowLineCellView()
-            cell.show(todayNow ?? TodayClock.now)
             return cell
         case .earlierAppointments:
             let cell = table.makeView(withIdentifier: EarlierAppointmentsCellView.identifier, owner: nil) as? EarlierAppointmentsCellView ?? EarlierAppointmentsCellView()
@@ -561,8 +555,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
 
     private static func minute(_ date: Date) -> Int { Int(date.timeIntervalSince1970 / 60) }
 
-    /// Every few seconds: once the minute changed, Today (showing today) is built again, so the now line moves on
-    /// and appointments turn running or over.
+    /// Every few seconds: once the minute changed, Today (showing today) is built again, so appointments turn
+    /// running or over.
     private func minutePassed() {
         guard state.page == .today, TodayDay.isToday(state.todayShownDay), Self.minute(TodayClock.now) != shownMinute else { return }
         reload()
@@ -608,7 +602,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 // A bowl of the Bowls place or the archive opens.
                 state.page = .project(id)
                 return
-            case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: break
+            case .appointment?, .link?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: break
             }
         }
         // Chosen here: the rail lets go of its rows.
@@ -622,7 +616,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .note?, .project?: true
         // An appointment opens as a popover on a click (`rowClicked`), its menu is at the end of its row; a fixed row
         // acts on a click.
-        case .appointment?, .link?, .nowLine?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: false
+        case .appointment?, .link?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: false
         }
     }
 

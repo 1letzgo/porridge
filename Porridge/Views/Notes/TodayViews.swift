@@ -7,8 +7,8 @@ import SwiftUI
 /// sentence of the day (`TodaySentence`, its chips scroll to their part), the hint of the day, today's card (in the morning "From Yesterday" with Move to Today and Pick a Day, from
 /// two hours before "Day Ends At" "Still Open Today" with Move to Tomorrow and Other Day; Hide puts it away until
 /// tomorrow), then the day as one timeline (`TodayPlan`): all-day appointments, then appointments and the to-dos with a
-/// reminder at a time of the day by their time, each appointment with what is linked to it, the now line among them
-/// (today only, in sky), appointments over for more than an hour folded into "N Earlier Appointments" (from two on);
+/// reminder at a time of the day by their time, each appointment with what is linked to it (no now line, no guide
+/// line), appointments over for more than an hour folded into "N Earlier Appointments" (from two on);
 /// under it "Any Time", the other open to-dos due (on today the late ones too while the morning card is hidden); then
 /// "3 done today", one line to the Logbook, and "Captured Today", what came in that day (five, then Show All). No "Up
 /// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
@@ -58,7 +58,8 @@ struct TodayPage: View {
     var body: some View {
         let calendar = TodayCalendar.shared
         let shown = day ?? calendar.today
-        // Drawn again every minute, so the now line moves on (rows keep their identity: only what moved changes).
+        // Drawn again every minute, so a running appointment, one over and the folding move on (rows keep their
+        // identity: only what moved changes).
         TimelineView(.everyMinute) { _ in
             let _ = calendar.clockVersion
             let now = TodayClock.now
@@ -235,8 +236,6 @@ struct TodayPage: View {
                 Section {
                     ForEach(plan.timeline) { item in
                         timelineRows(item, names: names)
-                            // Once nothing at a time is ahead: no guide line (the now line is not in the plan then).
-                            .environment(\.timelineShowsLines, plan.showsTimelineLines)
                     }
                 }
             }
@@ -367,8 +366,8 @@ struct TodayPage: View {
         withAnimation(.snappy) { Undoable.moveDue(key, card.notes, in: context) }
     }
 
-    /// The rows of one item of the timeline: an appointment with the entries linked to it, a to-do at its time, the
-    /// now line or the folded appointments. With the largest text sizes the time is a line of its own above the row.
+    /// The rows of one item of the timeline: an appointment with the entries linked to it, a to-do at its time, or the
+    /// folded appointments. With the largest text sizes the time is a line of its own above the row.
     @ViewBuilder
     private func timelineRows(_ item: TodayPlan.Item, names: [String: String]) -> some View {
         switch item {
@@ -380,8 +379,6 @@ struct TodayPage: View {
             if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
                 .entryTimelineSlot(time: TodayPlan.time(at), dot: .brandTask)
-        case .now(let now):
-            NowLine(now: now)
         case .earlier(let count):
             EarlierAppointmentsRow(count: count, isExpanded: $showsEarlier)
         }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The clock of Today: the now line, which appointment runs, which are over, and which day is today. In a debug build
+/// The clock of Today: which appointment runs, which are over, and which day is today. In a debug build
 /// it can be fixed, so that a morning, noon or evening can be looked at and tested at any hour: the launch argument
 /// `-todayNow 2026-11-30T20:15` (the device's zone), or the Mac driver's `now <HH:mm>`. A release build always has the
 /// real time.
@@ -28,8 +28,8 @@ enum TodayClock {
 
 /// What the Today page shows of a day, free of views and of the shared calendar, so it can be tested: today a card on
 /// top (in the morning "From Yesterday", in the evening "Still Open Today", never both), one timeline of the day's
-/// appointments and the to-dos with a reminder at a time of that day, mixed by time, with the now line (today only),
-/// under it "Any Time": the other open to-dos of the day, then how many to-dos were done that day (a line to the
+/// appointments and the to-dos with a reminder at a time of that day, mixed by time (no now line and no guide line:
+/// owner, 2026-11-30, "Wir wollen auf den Uhrzeit Strich auf Today komplett verzichten!"), under it "Any Time": the other open to-dos of the day, then how many to-dos were done that day (a line to the
 /// Logbook) and "Captured Today", what came in that day. iPhone, iPad and Mac build their lists from it.
 struct TodayPlan {
     /// The two cards of today.
@@ -85,8 +85,6 @@ struct TodayPlan {
         case appointment(CalendarAppointment, linked: [Note], isRunning: Bool, isOver: Bool)
         /// An open to-do whose reminder rings at this time of the day.
         case todo(Note, at: Date)
-        /// The line of now (today only).
-        case now(Date)
         /// Appointments over for more than an hour, folded into one row (today only, from two on).
         case earlier(count: Int)
 
@@ -94,14 +92,13 @@ struct TodayPlan {
             switch self {
             case .allDay(let appointment, _), .appointment(let appointment, _, _, _): "appointment-" + appointment.key
             case .todo(let note, _): "todo-" + note.id.uuidString
-            case .now: "now"
             case .earlier: "earlier"
             }
         }
     }
 
     /// All-day appointments first, then appointments and to-dos with a time by their time (an appointment before a
-    /// to-do of the same minute), the now line among them.
+    /// to-do of the same minute).
     var timeline: [Item] = []
     /// The open to-dos of the day without a time on it, in the order of `Todos.byDue` (on today the late ones too).
     var anyTime: [Note] = []
@@ -110,12 +107,6 @@ struct TodayPlan {
     var recordKey: String?
     /// How many appointments the row "N Earlier Appointments" holds (0: none folded).
     var earlierCount = 0
-    /// The timeline draws its lines: the guide line through the time column and (today) the now line. Not once nothing
-    /// at a time is ahead any more (owner, 2026-11-29: "Es sollen alle Termine des Tages gezeigt werden wie vorher! Nur
-    /// der Strich sollte weg"): today when the last appointment at a time has ended (one ending exactly now counts as
-    /// ended, a running one keeps them) and no to-do's reminder of the day is still to come, and on every day gone by.
-    /// The rows stay as they are, with their times in the column. Days to come keep their lines.
-    var showsTimelineLines = true
     /// Today's card, if one shows.
     var card: Card?
     /// To-dos done on the day, the rounds of repeating ones included (as the Logbook counts them); never in the future.
@@ -126,10 +117,9 @@ struct TodayPlan {
     /// How many came in on the day (for "Show All 12").
     var capturedTotal = 0
 
-    /// Nothing on the day: no appointment, no to-do, no card, nothing done or captured (the now line alone is nothing).
+    /// Nothing on the day: no appointment, no to-do, no card, nothing done or captured.
     var isEmpty: Bool {
-        anyTime.isEmpty && card == nil && doneCount == 0 && captured.isEmpty
-            && timeline.allSatisfy { if case .now = $0 { true } else { false } }
+        anyTime.isEmpty && card == nil && doneCount == 0 && captured.isEmpty && timeline.isEmpty
     }
 
     /// The entries moved in under appointments.
@@ -172,17 +162,6 @@ struct TodayPlan {
         let open = TodayTodos.open(notes, on: day, now: now, calendar: calendar)
         let openIDs = Set(open.map(\.id))
         var plan = TodayPlan()
-
-        // Nothing at a time ahead any more (today: every appointment at a time ended, no reminder of the day still to
-        // come; a day gone by): no lines in the timeline (`showsTimelineLines`), the rows stay.
-        let isPast = dayStart < calendar.startOfDay(for: now)
-        let reminderAhead = open.contains { note in
-            guard let reminder = note.todoReminder, reminder.day == dayKey, let at = reminder.date(calendar: calendar) else { return false }
-            return at > now
-        }
-        let nothingAhead = isPast
-            || (isToday && !shownAppointments.contains { !$0.isAllDay && $0.end > now } && !reminderAhead)
-        plan.showsTimelineLines = !nothingAhead
 
         // Today, appointments over for more than an hour fold, from two on.
         let foldable = isToday ? shownAppointments.filter { !$0.isAllDay && $0.end.addingTimeInterval(foldAfter) <= now } : []
@@ -246,15 +225,8 @@ struct TodayPlan {
         timed.sort { ($0.at, $0.rank, $0.order) < ($1.at, $1.rank, $1.order) }
 
         plan.timeline = allDay
-        // The now line follows everything that began by now (a running appointment stands above it); without anything
-        // at a time there is no line, nor once nothing at a time is ahead any more.
-        var nowShown = !isToday || timed.isEmpty || nothingAhead
         var earlierShown = false
         for entry in timed {
-            if !nowShown, entry.at > now {
-                plan.timeline.append(.now(now))
-                nowShown = true
-            }
             if entry.isFolded {
                 if !earlierShown {
                     plan.timeline.append(.earlier(count: folded.count))
@@ -264,7 +236,6 @@ struct TodayPlan {
             }
             plan.timeline.append(entry.item)
         }
-        if !nowShown { plan.timeline.append(.now(now)) }
         plan.earlierCount = folded.count
 
         if isToday {
