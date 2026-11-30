@@ -36,7 +36,17 @@ enum SyncMode: String {
     }
 
     /// The mode the app was started with; off on test data (`DataLocation.testFolder`).
-    static let active = DataLocation.testFolder == nil ? chosen : .off
+    static let launched = DataLocation.testFolder == nil ? chosen : .off
+
+    /// The mode the app runs in: the one it was started with, off when the store could not be set up with CloudKit
+    /// and was opened on this device only (`AppContainer.syncFallback`), or is no store on disk at all.
+    static var active: SyncMode {
+        effective(launched: launched, storeIsLocalOnly: AppContainer.isLocalOnly)
+    }
+
+    static func effective(launched: SyncMode, storeIsLocalOnly: Bool) -> SyncMode {
+        storeIsLocalOnly ? .off : launched
+    }
 
     // MARK: - Asking before switching (settings of both apps)
 
@@ -72,6 +82,18 @@ enum SyncMode: String {
 enum AppContainer {
     /// Set when the notes could not be opened and the app runs on an empty store in memory (see `make`).
     nonisolated(unsafe) private(set) static var storeError: String?
+    /// Set when iCloud sync is on but the store could not be set up with CloudKit and was opened on this device only
+    /// (see `make`): nothing syncs in this run, and the settings say so.
+    nonisolated(unsafe) private(set) static var syncFallback: String?
+    /// The store of this run does not sync, whatever was chosen: the fallback, the empty store of a failed launch,
+    /// the store in memory of UI tests (`SyncMode.active` is off then).
+    nonisolated(unsafe) private(set) static var isLocalOnly = false
+
+    /// For the settings of both apps: why iCloud sync is on but nothing syncs in this run; nil when it does.
+    static var syncProblem: String? {
+        guard SyncMode.launched == .iCloud, let syncFallback else { return nil }
+        return "iCloud sync couldn't start, so changes stay on this device for now. Porridge tries again at the next launch. (\(syncFallback))"
+    }
 
     /// SwiftData store, synced through the private CloudKit database (container from the entitlements) when
     /// iCloud sync is on; otherwise local only.
@@ -80,6 +102,7 @@ enum AppContainer {
         #if DEBUG
         // UI tests and screenshots of the empty places (`-emptyStore YES`): a store in memory, gone at the end.
         if UserDefaults.standard.bool(forKey: "emptyStore") {
+            isLocalOnly = true
             return try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
         }
         #endif
@@ -88,13 +111,20 @@ enum AppContainer {
             return try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
         }
         do {
-            let cloud: ModelConfiguration.CloudKitDatabase = SyncMode.active == .iCloud ? .automatic : .none
+            let cloud: ModelConfiguration.CloudKitDatabase = SyncMode.launched == .iCloud ? .automatic : .none
             return try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, cloudKitDatabase: cloud))
         } catch {
-            // Fall back to a local store, e.g. when iCloud is not configured.
+            // Fall back to a local store, e.g. when iCloud is not configured. Nothing syncs then: the files stay
+            // here, sharing is off, and the settings say why (`syncProblem`).
+            let cloudKitError = error
             do {
-                return try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, cloudKitDatabase: .none))
+                let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, cloudKitDatabase: .none))
+                isLocalOnly = true
+                if SyncMode.launched == .iCloud { syncFallback = cloudKitError.localizedDescription }
+                print("[store] opened without iCloud: \(cloudKitError)")
+                return container
             } catch {
+                isLocalOnly = true
                 // The store itself cannot be opened (a migration that failed). Crashing here would do so at every
                 // launch; the app starts on an empty store instead and says so. The notes stay untouched on disk.
                 storeError = error.localizedDescription

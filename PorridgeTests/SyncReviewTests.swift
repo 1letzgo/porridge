@@ -65,4 +65,12 @@ final class SyncReviewTests: XCTestCase {
         XCTAssertTrue(AudioStore.deletesCloudCopies(.iCloud))
         XCTAssertFalse(AudioStore.deletesCloudCopies(.off), "the notes of the other devices are not seen here")
     }
+
+    // MARK: - A store opened without CloudKit does not sync
+
+    func testLocalFallbackTurnsSyncOff() {
+        XCTAssertEqual(SyncMode.effective(launched: .iCloud, storeIsLocalOnly: false), .iCloud)
+        XCTAssertEqual(SyncMode.effective(launched: .iCloud, storeIsLocalOnly: true), .off, "no uploads, no sharing")
+        XCTAssertEqual(SyncMode.effective(launched: .off, storeIsLocalOnly: false), .off)
+    }
 }

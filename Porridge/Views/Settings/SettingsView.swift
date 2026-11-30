@@ -462,6 +462,10 @@ private struct SyncCard: View {
     var body: some View {
         SettingsCard(title: "Sync") {
             SettingsToggle("iCloud Sync", isOn: Binding(get: { mode == .iCloud }, set: { asking = $0 ? .iCloud : .off }))
+            // On, but the store could not be set up with iCloud in this run (`AppContainer.syncProblem`).
+            if let problem = AppContainer.syncProblem {
+                SettingsFootnote(problem, isError: true)
+            }
         }
         .alert(
             asking?.confirmTitle ?? "",

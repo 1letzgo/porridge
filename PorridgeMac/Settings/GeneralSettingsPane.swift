@@ -52,6 +52,10 @@ final class GeneralSettingsPane: SettingsPane {
 
         form.section("Sync")
         form.row("", iCloudSync)
+        // On, but the store could not be set up with iCloud in this run (`AppContainer.syncProblem`).
+        if let problem = AppContainer.syncProblem {
+            form.note(problem, color: .brandDangerText)
+        }
 
         form.section("Reminders")
         form.row("Import from Reminders", importReminders)
