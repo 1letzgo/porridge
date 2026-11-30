@@ -98,8 +98,9 @@ enum TestSeed {
 
     /// `-seedTimeline YES` (with `-emptyStore YES`; the Mac driver's `seed-timeline`): a day for Today's timeline, only
     /// in memory as far as the calendar goes: "Mia's birthday" all day, "Standup" 8:00–8:15, "Design Sync" 9:00–9:30,
-    /// "Lunch with Jonas" 12:30–13:30 and "Dentist" 15:30–16:15 today, and three to-dos due today: "Pick up passport
-    /// photos" with a reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber about the leak"
+    /// "Lunch with Jonas" 12:30–13:30, "Dentist" 15:30–16:15 and "Westerstede: Sitzung des Bauausschusses im
+    /// Rathaus" 17:30–18:30 (a title of two lines) today, and three to-dos due today: "Pick up passport photos" with a
+    /// reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber about the leak"
     /// (due yesterday, for the card "From Yesterday"); for "3 done today" and "Captured Today" also "Book the venue"
     /// (done today), the note "Gift ideas for Lena" and the link "Best induction hobs 2026", made today; for the week
     /// strip "Return library books", due in two days.
@@ -116,6 +117,10 @@ enum TestSeed {
             CalendarAppointment(id: "seeded-sync", title: "Design Sync", start: at(9, 0), end: at(9, 30), isAllDay: false, calendarName: "Test"),
             CalendarAppointment(id: "seeded-lunch", title: "Lunch with Jonas", start: at(12, 30), end: at(13, 30), isAllDay: false, calendarName: "Test", location: "Café Laurin"),
             CalendarAppointment(id: "seeded-dentist", title: "Dentist", start: at(15, 30), end: at(16, 15), isAllDay: false, calendarName: "Test"),
+            CalendarAppointment(
+                id: "seeded-council", title: "Westerstede: Sitzung des Bauausschusses im Rathaus", start: at(17, 30), end: at(18, 30),
+                isAllDay: false, calendarName: "Test"
+            ),
         ]
         for appointment in appointments { TodayCalendar.shared.addForTesting(appointment) }
         let today = Todos.dueKey(day)

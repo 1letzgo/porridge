@@ -59,14 +59,22 @@ final class AppointmentCellView: NSTableCellView {
         record.setAccessibilityIdentifier("TodayRecord")
         record.setContentHuggingPriority(.required, for: .horizontal)
         record.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let row = NSStackView.horizontal([timeLabel, icon, text, actions], spacing: 12, alignment: .centerY)
+        // Time, icon and title start on one line, as in the entries' rows (owner, 2026-11-30: "Das Icon sollte top der
+        // Zeile sein nicht mittig"); the ⋯ button stays in the middle of the row.
+        let row = NSStackView.horizontal([timeLabel, icon, text], spacing: 12, alignment: .top)
         wantsLayer = true
         layer?.cornerRadius = 8
         row.distribution = .fill
         addSubview(row)
+        actions.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(actions)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            row.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -12),
+            actions.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            actions.centerYAnchor.constraint(equalTo: centerYAnchor),
+            actions.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 9),
+            actions.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -9),
             row.topAnchor.constraint(equalTo: topAnchor, constant: 9),
             row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -9),
             // The title is as wide as the text column (as the two-line preview of `NoteCellView`): a wrapping label

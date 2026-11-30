@@ -491,9 +491,12 @@ struct AppointmentRow: View {
 
     var body: some View {
         let isOver = self.isOver ?? (appointment.end < TodayClock.now)
-        // With the largest text sizes the row is tall: the icon stays by the first line.
-        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
+        // The icon stays by the first line of the title, one or two lines, as in the entries' rows and level with the
+        // time of Today's timeline (owner, 2026-11-30: "Das Icon sollte top der Zeile sein nicht mittig"); only the
+        // menu button stays in the middle of the row.
+        HStack(alignment: .top, spacing: 12) {
             ThingsRowIcon(systemImage: "calendar", tint: .brandNavy)
+                .padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {
                 Text(appointment.title)
                     .font(.body.weight(.semibold))
@@ -528,7 +531,11 @@ struct AppointmentRow: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 8)
+            // Room for the menu button: the gap before it, the row's spacing and its 44 pt.
+            Spacer(minLength: 8 + 12 + 44)
+        }
+        .frame(minHeight: 44, alignment: .top)
+        .overlay(alignment: .trailing) {
             Menu { menuItems } label: {
                 Image(systemName: "ellipsis.circle")
                     .font(.title3)
