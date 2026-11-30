@@ -80,7 +80,8 @@ enum Projects {
         let notes = (try? context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.folderID != nil }))) ?? []
         guard !notes.isEmpty else { return }
         for note in notes {
-            if let id = note.folderID?.uuidString, !note.projectIDs.contains(id) { note.projectIDs.append(id) }
+            // An entry is in one bowl at most: the old folder only counts for one in none.
+            if let id = note.folderID?.uuidString, note.projectIDs.isEmpty { note.projectIDs = [id] }
             note.folderID = nil
             note.updatedAt = Date()
         }

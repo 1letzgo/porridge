@@ -218,10 +218,12 @@ extension Todos {
         if reminder != nil { (scheduler ?? .shared).reminderWasSet() }
     }
 
-    /// "Tomorrow" of a notification: due tomorrow, the reminder with it at the same time.
+    /// "Tomorrow" of a notification: due the day after the reminder's day (at least today: a reminder of 23:50 put
+    /// off at 00:10 comes again today, not the day after), the reminder with it at the same time. Without a reminder
+    /// tomorrow.
     static func remindTomorrow(_ note: Note, in context: ModelContext, now: Date = Date(), calendar: Calendar = .current) {
         guard note.isTodo, !note.isDeleted, !BowlSharing.shared.isReadOnly(note) else { return }
-        let key = dueKey(for: .tomorrow, now: now, calendar: calendar)
+        let key = tomorrowKey(after: note.todoReminder?.day, now: now, calendar: calendar)
         let reminder = note.todoReminder
         setDue(key, note, in: context)
         if let reminder, note.todoReminder?.day != key {
@@ -229,6 +231,15 @@ extension Todos {
             note.updatedAt = Date()
             if note.modelContext != nil { try? context.save() }
         }
+    }
+
+    /// The day "Tomorrow" of a reminder of `reminderDay` puts it on: the day after, at least today.
+    nonisolated static func tomorrowKey(after reminderDay: String?, now: Date, calendar: Calendar = .current) -> String {
+        guard let reminderDay, let day = dueDate(reminderDay, calendar: calendar),
+              let next = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day)) else {
+            return dueKey(for: .tomorrow, now: now, calendar: calendar)
+        }
+        return dueKey(max(next, calendar.startOfDay(for: now)), calendar: calendar)
     }
 }
 

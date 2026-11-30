@@ -145,9 +145,18 @@ enum MeetingNotifications {
         _ = try? await center.requestAuthorization(options: [.alert, .sound])
     }
 
-    /// Replaces the planned meeting notifications with those of `meetings`.
+    /// The planning under way: a newer one takes over, so two never remove and add over each other.
+    private static var planning: Task<Void, Never>?
+
+    /// Replaces the planned meeting notifications with those of `meetings`. A planning still under way is cancelled
+    /// and stops before its next notification.
     static func plan(_ meetings: [CalendarAppointment]) {
-        Task {
+        planning?.cancel()
+        let previous = planning
+        planning = Task {
+            // The one before has stopped adding before this one removes.
+            await previous?.value
+            guard !Task.isCancelled else { return }
             let center = UNUserNotificationCenter.current()
             let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
             center.removePendingNotificationRequests(withIdentifiers: old)
@@ -155,6 +164,7 @@ enum MeetingNotifications {
             guard !meetings.isEmpty, await isAllowed() else { return }
             let now = Date()
             for meeting in meetings.prefix(maximum) {
+                guard !Task.isCancelled else { return }
                 let wait = meeting.start.addingTimeInterval(-MeetingAlerts.lead).timeIntervalSince(now)
                 guard wait > 1, let data = try? JSONEncoder().encode(meeting) else { continue }
                 let content = UNMutableNotificationContent()

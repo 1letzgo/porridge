@@ -291,4 +291,41 @@ final class SyncReviewTests: XCTestCase {
         NoteStore.deletePermanently(original, in: context)
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
     }
+
+    // MARK: - Wrong behavior in the services
+
+    func testOldFolderJoinsOnlyAnEntryInNoBowl() throws {
+        let context = try TestStore.context()
+        let filed = Note(), loose = Note()
+        let folder = UUID()
+        filed.folderID = folder
+        filed.projectIDs = ["BOWL"]
+        loose.folderID = folder
+        context.insert(filed)
+        context.insert(loose)
+        try context.save()
+        Projects.migrateFolders(in: context)
+        XCTAssertEqual(filed.projectIDs, ["BOWL"], "one bowl at most")
+        XCTAssertEqual(loose.projectIDs, [folder.uuidString])
+        XCTAssertNil(filed.folderID)
+    }
+
+    func testOnlyARefusalAboutToolsIsAskedAgainWithout() {
+        XCTAssertTrue(CloudLLM.refusesTools(status: 400, message: "This model does not support tools"))
+        XCTAssertTrue(CloudLLM.refusesTools(status: 422, message: "function calling is not enabled"))
+        XCTAssertTrue(CloudLLM.refusesTools(status: 404, message: "Not found"))
+        XCTAssertFalse(CloudLLM.refusesTools(status: 400, message: "Prompt is too long"))
+        XCTAssertFalse(CloudLLM.refusesTools(status: 401, message: "tools"))
+    }
+
+    func testTomorrowCountsFromTheRemindersDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let tenPastMidnight = calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 0, minute: 10))!
+        XCTAssertEqual(Todos.tomorrowKey(after: "2026-12-01", now: tenPastMidnight, calendar: calendar), "2026-12-02",
+                       "rang at 23:50 the day before, put off ten minutes later")
+        XCTAssertEqual(Todos.tomorrowKey(after: "2026-12-02", now: tenPastMidnight, calendar: calendar), "2026-12-03")
+        XCTAssertEqual(Todos.tomorrowKey(after: "2026-11-20", now: tenPastMidnight, calendar: calendar), "2026-12-02", "at least today")
+        XCTAssertEqual(Todos.tomorrowKey(after: nil, now: tenPastMidnight, calendar: calendar), "2026-12-03")
+    }
 }

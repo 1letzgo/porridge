@@ -219,13 +219,26 @@ enum CloudLLM {
         }
     }
 
+    /// Whether a request with tools was refused for its tools (a model or server without tool calling), so it is asked
+    /// again without them. A 400 or 422 only when the service's message is about tools: any other bad request (too
+    /// long, a wrong model name) is said as it is, not hidden by a second request without tools.
+    static func refusesTools(status: Int, message: String) -> Bool {
+        if [404, 405, 501].contains(status) { return true }
+        guard [400, 422].contains(status) else { return false }
+        let text = message.lowercased()
+        return ["tool", "function"].contains { text.contains($0) }
+    }
+
     private static func send(_ request: URLRequest, provider: AIProvider, withTools: Bool = false) async throws -> [String: Any] {
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        // A request with tools that is refused as such (a model or server without tool calling): asked again without.
-        if withTools, [400, 404, 405, 422, 501].contains(status) { throw ToolsUnsupported() }
+        let serviceMessage = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error?.message
+        // A request with tools that is refused as such: asked again without.
+        if withTools, refusesTools(status: status, message: serviceMessage ?? String(decoding: data.prefix(2000), as: UTF8.self)) {
+            throw ToolsUnsupported()
+        }
         guard (200..<300).contains(status) else {
-            let message = (try? JSONDecoder().decode(ErrorEnvelope.self, from: data))?.error?.message ?? "HTTP \(status)"
+            let message = serviceMessage ?? "HTTP \(status)"
             throw CloudLLM.error(status: status, message: message, provider: provider)
         }
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {

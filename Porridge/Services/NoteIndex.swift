@@ -20,6 +20,10 @@ final class NoteIndex {
     @ObservationIgnored private var loaded = false
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var embedTask: Task<Void, Never>?
+    /// Which embedding run `embedTask` is: an older one that ends does not clear a newer one.
+    @ObservationIgnored private var embedRun = 0
+    /// The reading of the file, once: a second refresh at launch waits for the same one.
+    @ObservationIgnored private var loading: Task<Void, Never>?
 
     struct IndexedNote: Codable {
         var hash: String
@@ -120,8 +124,10 @@ final class NoteIndex {
         let missing = flat.filter { $0.embedding == nil }
         pendingEmbeddings = missing.count
         guard !missing.isEmpty, embedTask == nil else { return }
+        embedRun += 1
+        let run = embedRun
         embedTask = Task { [weak self] in
-            defer { Task { @MainActor in self?.embedTask = nil } }
+            defer { Task { @MainActor in if self?.embedRun == run { self?.embedTask = nil } } }
             guard await TextEmbedder.shared.isAvailable else {
                 await MainActor.run { self?.pendingEmbeddings = 0 }
                 return
@@ -200,17 +206,26 @@ final class NoteIndex {
 
     // MARK: - File
 
+    /// Reads the index from its file. `loaded` is set once it is read (the search finds nothing before, it waits for
+    /// the index instead), and a refresh that comes meanwhile waits for the same reading instead of being overwritten
+    /// by it.
     private func load() async {
-        loaded = true
-        let url = Self.fileURL
-        let file: File? = await Task.detached(priority: .userInitiated) {
-            guard let data = try? Data(contentsOf: url) else { return nil }
-            return try? PropertyListDecoder().decode(File.self, from: data)
-        }.value
-        if let file, file.version == Self.fileVersion {
-            entries = file.notes
-            rebuildFlat()
+        if let loading { return await loading.value }
+        let task = Task { @MainActor [weak self] in
+            let url = Self.fileURL
+            let file: File? = await Task.detached(priority: .userInitiated) {
+                guard let data = try? Data(contentsOf: url) else { return nil }
+                return try? PropertyListDecoder().decode(File.self, from: data)
+            }.value
+            guard let self else { return }
+            if let file, file.version == Self.fileVersion {
+                self.entries = file.notes
+                self.rebuildFlat()
+            }
+            self.loaded = true
         }
+        loading = task
+        await task.value
     }
 
     private func scheduleSave() {
