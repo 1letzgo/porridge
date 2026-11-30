@@ -1,8 +1,8 @@
 import SwiftData
 import SwiftUI
 
-// Note templates (iOS): the card in Settings, the list to manage them, the editor, and the picker of
-// "New from Template". Not the summary templates of meetings (`SummaryTemplatesView`).
+// Note templates (iOS): the card in Settings, the list to manage them and the editor. Not the summary templates
+// of meetings (`SummaryTemplatesView`).
 
 /// The card in Settings › General: how many templates there are, and the way to the list.
 struct NoteTemplatesCard: View {
@@ -287,86 +287,5 @@ struct NoteTemplateEditor: View {
         let store = NoteTemplateStore.shared
         if draft.isNew || store.template(saved.id) == nil { store.add(saved) } else { store.update(saved) }
         dismiss()
-    }
-}
-
-// MARK: - New from Template
-
-/// "New from Template": the templates to pick from; one that uses `{{title}}` asks for it first.
-struct NoteTemplatePicker: View {
-    /// The template picked and the title typed for it.
-    var onPick: (NoteTemplate, String) -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
-    @State private var asking: NoteTemplate?
-    @State private var title = ""
-    @State private var showManage = false
-    private var store: NoteTemplateStore { .shared }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(store.templates) { template in
-                        Button { pick(template) } label: {
-                            NoteTemplateRow(template: template, bowlName: bowlName)
-                        }
-                        .buttonStyle(.plain)
-                        .cardListRow()
-                        .lastInSection(template.id == store.templates.last?.id)
-                        .accessibilityIdentifier("PickTemplate-\(template.name)")
-                    }
-                } header: {
-                    ListHeader(title: String(localized: "Templates"), tint: .brandNavy, isFirst: true)
-                }
-            }
-            .cardList()
-            .overlay {
-                if store.templates.isEmpty {
-                    EmptyStateView(title: "No Templates", message: "Make one in Settings › General › Note Templates.")
-                }
-            }
-            .brandNavigationTitle("New from Template")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button { showManage = true } label: { Label("Edit Templates", systemImage: "slider.horizontal.3") }
-                }
-            }
-            .sheet(isPresented: $showManage) { NoteTemplatesView() }
-            .alert(asking?.name ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
-                TextField("Title", text: $title)
-                Button("Cancel", role: .cancel) {}
-                Button("Create") {
-                    if let asking { finish(asking, title: title) }
-                }
-            } message: {
-                Text("What is it about?")
-            }
-        }
-        // A sheet: its empty view centers in the sheet, whatever page opened it.
-        .emptyStateSheet()
-        .presentationDetents([.medium, .large])
-    }
-
-    private func pick(_ template: NoteTemplate) {
-        if template.needsTitle {
-            title = ""
-            asking = template
-        } else {
-            finish(template, title: "")
-        }
-    }
-
-    private func finish(_ template: NoteTemplate, title: String) {
-        dismiss()
-        onPick(template, title)
-    }
-
-    private func bowlName(_ key: String) -> String? {
-        projects.first { Projects.key($0) == key }?.name
     }
 }

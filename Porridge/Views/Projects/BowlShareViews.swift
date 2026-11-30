@@ -289,27 +289,3 @@ struct SharedActivityLabel: View {
             .lineLimit(1)
     }
 }
-
-/// The bar button of a bowl's page: share it, or the people of a shared one.
-struct BowlShareBarButton: View {
-    let project: NoteFolder
-
-    var body: some View {
-        if BowlSharing.isAvailable {
-            let isShared = BowlSharing.shared.isShared(project.id)
-            Group {
-                if isShared {
-                    Button { BowlShareController.shared.manage(project) } label: {
-                        Label("Manage Sharing", systemImage: "person.2.fill")
-                    }
-                } else {
-                    ShareLink(item: BowlShareItem(bowlID: project.id, name: project.name), preview: SharePreview(project.name)) {
-                        Label("Share Bowl", systemImage: "person.crop.circle.badge.plus")
-                    }
-                }
-            }
-            .disabled(BowlSharing.shared.preparing.contains(project.id))
-            .help(isShared ? "Manage Sharing" : "Share Bowl")
-        }
-    }
-}

@@ -822,7 +822,7 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
 
 /// Where a page's bar stands on an iPad of regular width (system bars).
 enum PadPageBar {
-    /// The page draws the bar inside its list itself (`PadListBar`, `PadPinnedHeader`): it is a part of the list, so the
+    /// The page draws the bar inside its list itself (its first rows, or `padPinnedHeader()`): it is a part of the list, so the
     /// navigation bar's large title stays sharp and collapses above it as the list scrolls. A bar laid over the list
     /// (`safeAreaBar`) put the large title under its scroll edge effect: blurred ("Inbox" while choosing several, a
     /// bowl's name above its chips).
@@ -866,25 +866,6 @@ extension View {
     /// The page's bar above its list (`PageTopBar`); on an iPad of regular width where `onPad` says.
     func pageTopBar<Bar: View>(onPad: PadPageBar, @ViewBuilder _ bar: () -> Bar) -> some View {
         modifier(PageTopBar(bar: bar(), onPad: onPad))
-    }
-}
-
-/// iPad (system bars): a page's bar as the first row of its list (`PadPageBar.inList`), scrolling with it; nothing on a
-/// phone, where the bar stands above the list.
-struct PadListBar<Bar: View>: View {
-    @ViewBuilder let bar: Bar
-    @Environment(\.usesSystemBars) private var usesSystemBars
-
-    var body: some View {
-        if usesSystemBars {
-            Section {
-                bar
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            }
-        }
     }
 }
 
