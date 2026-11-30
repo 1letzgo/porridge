@@ -107,10 +107,11 @@ final class AppointmentCellView: NSTableCellView {
         name.textColor = over ? .secondaryLabelColor : .labelColor
         timeLabel.isHidden = slot == nil
         timeLabel.stringValue = slot?.time ?? ""
-        timeLabel.textColor = over ? .tertiaryLabelColor : .secondaryLabelColor
         record.isHidden = slot?.isRecordable != true
-        // Running: a navy wash and "Now · until 13:30" in place of the time.
+        // Running: a navy wash over the whole cell, its time included, the time in navy, and "Now · until 13:30" in
+        // place of the hours (owner, 2026-11-30: "uhrzeit bitte auch in die markierung des aktuellen termins mit reinnehmen").
         let running = slot?.isRunning == true
+        timeLabel.textColor = running ? NSColor.brandNavy.readable : over ? .tertiaryLabelColor : .secondaryLabelColor
         layer?.backgroundColor = running ? NSColor.brandNavy.withAlphaComponent(0.1).cgColor : nil
         let time = running ? String(localized: "Now · until \(TodayPlan.time(appointment.end))") : AppointmentActions.time(appointment, showsDay: showsDay)
         var parts = [time + (appointment.isRecurring ? " ↻" : "")]

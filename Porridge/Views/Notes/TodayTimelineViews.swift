@@ -49,7 +49,7 @@ extension View {
     }
 
     /// A row of Today's timeline: the time (nil: none, an entry under its appointment) in a column of 50 pt before it,
-    /// paler once over; a running appointment gets a navy wash. No guide line (owner, 2026-11-30: "Wir wollen auf den
+    /// paler once over; a running appointment gets a navy wash behind the row and its time, the time in navy. No guide line (owner, 2026-11-30: "Wir wollen auf den
     /// Uhrzeit Strich auf Today komplett verzichten!") and no dots (owner, 2026-11-30: "Verzichte ganz auf die
     /// Punkte"). The row itself is set in unchanged (its swipes, menu and taps stay). With the largest text sizes there
     /// is no column: the time is a line of its own above the row (`TimelineTimeRow`).
@@ -69,12 +69,11 @@ private struct TimelineSlot: ViewModifier {
         // drop the column.
         let column = !typeSize.isAccessibilitySize
         content
-            .background { runningWash }
             .padding(.leading, column ? TodayTimeline.inset : 0)
             .overlay(alignment: .topLeading) {
                 Text(time ?? "")
                     .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(isDimmed ? Color.secondary.opacity(0.6) : Color.secondary)
+                    .foregroundStyle(timeColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(width: TodayTimeline.timeWidth, alignment: .leading)
@@ -82,17 +81,27 @@ private struct TimelineSlot: ViewModifier {
                     .opacity(column ? 1 : 0)
                 .accessibilityHidden(true)
             }
+            // Behind the whole row with its time (owner, 2026-11-30: "uhrzeit bitte auch in die markierung des
+            // aktuellen termins mit reinnehmen"): the time column keeps its place, so every time stays in one column.
+            .background { runningWash }
             // The card list's insets, set again here: those of the row inside did not always reach the list.
             .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
             .listRowSeparator(.hidden)
     }
 
+    /// Navy on the running appointment's wash (readable in light and dark), paler once over, else grey.
+    private var timeColor: Color {
+        if isRunning { return Color.brandNavy.readable }
+        return isDimmed ? Color.secondary.opacity(0.6) : Color.secondary
+    }
+
+    /// From the time to the ⋯ button, 10 pt beyond them on the sides so the time does not touch its edge.
     @ViewBuilder
     private var runningWash: some View {
         if isRunning {
             RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
                 .fill(Color.brandNavy.opacity(0.08))
-                .padding(.horizontal, -8)
+                .padding(.horizontal, -10)
                 .padding(.vertical, -6)
         }
     }
