@@ -568,16 +568,9 @@ struct NoteDetailView: View {
         }
     }
 
-    /// Takes a file off the note and deletes it, here and in iCloud.
+    /// Takes a file off the note (`NoteEditing.removeAttachment`: the file goes after a grace period).
     private func removeAttachment(_ attachment: Attachment) {
-        note.removeAttachment(id: attachment.id)
-        AudioStore.delete(attachment.fileName)
-        note.updatedAt = Date()
-        if note.attachments.isEmpty {
-            if !note.isLink { note.pageText = nil }
-        } else {
-            processing.enqueue(.attachment(note.id))
-        }
+        NoteEditing.removeAttachment(attachment, from: note, processing: processing)
         try? context.save()
     }
 
@@ -980,11 +973,7 @@ struct NoteDetailView: View {
     }
 
     private func reassign(_ segment: TranscriptSegment, to speaker: Speaker) {
-        note.segments = note.segments.map { item in
-            var item = item
-            if item.id == segment.id { item.speakerId = speaker.id }
-            return item
-        }
+        NoteEditing.reassign(segment, to: speaker, in: note)
         try? context.save()
     }
 
@@ -1109,7 +1098,7 @@ struct NoteDetailView: View {
         commitTyping()
         focused = false
         tab = .summary
-        summaryDraft = note.summary ?? ""
+        summaryDraft = NoteEditing.beginSummaryEdit(note, reservesSummary: false)
         let editor = summaryEditor
         Task {
             // Once the editor is in place.
@@ -1125,13 +1114,14 @@ struct NoteDetailView: View {
         summaryEditor.blur()
         let text = summaryDraft ?? ""
         summaryDraft = nil
-        SummaryService.saveEdited(note, text: text)
+        NoteEditing.finishSummaryEdit(note, text: text)
         try? context.save()
     }
 
     /// Cancel: the summary stays as it was.
     private func cancelEditingSummary() {
         summaryDraft = nil
+        NoteEditing.cancelSummaryEdit(note, reservedSummary: false)
         summaryEditor.blur()
     }
 
@@ -1264,14 +1254,8 @@ struct NoteDetailView: View {
     private func finishDictation() async {
         guard let result = await dictation.stop() else { return }
         insertDictated(result.text)
-        if let fileName = result.fileName {
-            if note.text.isEmpty, note.title.isEmpty {
-                // Nothing was recognized: no note, so no recording to keep either.
-                AudioStore.delete(fileName)
-            } else {
-                note.audioFileNames.append(fileName)
-            }
-        }
+        // Nothing was recognized: no note, so no recording to keep either.
+        NoteEditing.keepDictationRecording(result.fileName, in: note)
         liveText = ""
         saveIfFilled()
         try? context.save()
@@ -1319,24 +1303,13 @@ struct NoteDetailView: View {
     }
 
     private func saveIfFilled() {
-        guard note.modelContext == nil, !(note.text.isEmpty && note.title.isEmpty) else { return }
-        context.insert(note)
+        guard NoteEditing.insertIfFilled(note, into: context) else { return }
         try? context.save()
     }
 
     /// Inserts the dictated text where the dictation started.
     private func insertDictated(_ dictated: String) {
-        var text = note.text
-        let index = text.index(text.startIndex, offsetBy: min(dictationStart, text.count))
-        var piece = dictated.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !piece.isEmpty else { return }
-        if index > text.startIndex, let before = text[..<index].last, !before.isWhitespace {
-            piece = " " + piece
-        }
-        if index < text.endIndex, let after = text[index...].first, !after.isWhitespace {
-            piece += " "
-        }
-        text.insert(contentsOf: piece, at: index)
+        guard let text = NoteEditing.inserting(dictated, into: note.text, at: dictationStart) else { return }
         note.text = text
         note.updatedAt = Date()
     }

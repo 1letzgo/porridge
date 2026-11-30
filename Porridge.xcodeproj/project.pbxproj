@@ -15,6 +15,7 @@
 		00CACE66BAAA0D4C4BBCFE60 /* TodayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6E596C2531EF2B03389A36 /* TodayCalendar.swift */; };
 		00DB7E4D3E2A8737C4B5FA78 /* TodayPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C77F68F9B7B8951C3FA014E /* TodayPlan.swift */; };
 		01528762ABBA57FEA7E93C81 /* SummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDB2150AC1E2D50129B73B9 /* SummaryService.swift */; };
+		0286D3E0A561B2FDC6F70133 /* NoteEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1D933043570944407707C9 /* NoteEditing.swift */; };
 		03275632F9D3B7995495AFAE /* DetailsInspectorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFDFECF78017E30CF18B63CF /* DetailsInspectorViewController.swift */; };
 		03555DEB53F6D5A63DE55404 /* SharedBowlRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D8DD54390A4A41AE8B64A6 /* SharedBowlRecords.swift */; };
 		036346A18A9FF93339990E82 /* InboxRailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D487E6385608C06371AEEF /* InboxRailTests.swift */; };
@@ -334,6 +335,7 @@
 		8391833A2A988FD88E024370 /* RecordSyncProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCAD092062808FC8ABCE13EE /* RecordSyncProvider.swift */; };
 		83F0571CA39F7435A5074397 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 7EA54B61F54496C3702CB4ED /* HuggingFace */; };
 		8588151DD6B102FBC9A6951C /* SplitNoteSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CDE32503880C8843DE642D /* SplitNoteSheet.swift */; };
+		858A93E9D572D6271C6D0DB6 /* NoteEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1D933043570944407707C9 /* NoteEditing.swift */; };
 		85BD9605320D0EAC7314A43B /* AppointmentLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDCFBC2E49FA7C52009F1E31 /* AppointmentLinkTests.swift */; };
 		85E6B23E43152A25B309EAA0 /* BrandContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B2A18F9D126F4EDB31CE827 /* BrandContrastTests.swift */; };
 		861B45A7070D11F6513926F4 /* Projects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E639258A983029655F3B803 /* Projects.swift */; };
@@ -511,6 +513,7 @@
 		CB5D95C09FAF214C1E99988C /* AuditFixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AADB916819D9833BFAD3910 /* AuditFixTests.swift */; };
 		CB7E9DDC73376C4B56AFBC74 /* Observing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F013C5650E64D901E946C117 /* Observing.swift */; };
 		CB7FDEB4D3FA8DD0F202AD70 /* UndoToastPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F609E05172519C59985E6F /* UndoToastPanel.swift */; };
+		CBF4D78395B95F6D1EC5AC6B /* NoteEditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1B84E112F724E49635B41F /* NoteEditingTests.swift */; };
 		CD486818607A7E66F031E4AC /* TodayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6E596C2531EF2B03389A36 /* TodayCalendar.swift */; };
 		CF22C4EEDE70859B6297732B /* TodayTimelineViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31877CC9FC1AA601F8B26AF2 /* TodayTimelineViews.swift */; };
 		D00965D8E1D5FF480691CEF9 /* PorridgeShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10833D7F907B9A5F448D31C3 /* PorridgeShortcuts.swift */; };
@@ -938,6 +941,7 @@
 		7C328079F1EFE342F269A7F8 /* ICloudDriveSettingsFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICloudDriveSettingsFile.swift; sourceTree = "<group>"; };
 		7D4A19DBA891AB053C8D0472 /* WidgetDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataTests.swift; sourceTree = "<group>"; };
 		7D6A4C0487D0D0E8668554D5 /* SpeakerAssigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakerAssigner.swift; sourceTree = "<group>"; };
+		7F1D933043570944407707C9 /* NoteEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditing.swift; sourceTree = "<group>"; };
 		7F270B076B4D33FDC2045E8A /* NotesFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesFlowTests.swift; sourceTree = "<group>"; };
 		7FB236E30B9A3C9F0B684CB9 /* DayDropHint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayDropHint.swift; sourceTree = "<group>"; };
 		800A5A3CB6D64E088C615782 /* SummaryTasksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTasksTests.swift; sourceTree = "<group>"; };
@@ -1074,6 +1078,7 @@
 		C9AE753970E77CE313E889FE /* WhatsNew.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNew.swift; sourceTree = "<group>"; };
 		C9EBB8024D359E26CCD8EC41 /* CloudFilesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudFilesTests.swift; sourceTree = "<group>"; };
 		CA10EB1DEAF9F7CAE7D2BED6 /* MailImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailImport.swift; sourceTree = "<group>"; };
+		CA1B84E112F724E49635B41F /* NoteEditingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditingTests.swift; sourceTree = "<group>"; };
 		CA27233B657C5D94A0EAA955 /* ImportDropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportDropView.swift; sourceTree = "<group>"; };
 		CA34303F4D0BAC2C94BD8F69 /* PorridgeShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = PorridgeShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CA7B1022F1798D3138A83B05 /* NoteTemplatesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTemplatesTests.swift; sourceTree = "<group>"; };
@@ -1509,6 +1514,7 @@
 				727E1F644097991DE3D50628 /* MeetingChannelsTests.swift */,
 				CF9B98C438AED2F5E6E75969 /* MeetingExportTests.swift */,
 				C928A8D3C81D267426EFBD42 /* MeetingFlowTests.swift */,
+				CA1B84E112F724E49635B41F /* NoteEditingTests.swift */,
 				27560D4E45994966B3771198 /* NoteFindTests.swift */,
 				52C78A4C0BCA055F861C25B4 /* NoteKindTests.swift */,
 				A2EF8775CF439144C3EC58B2 /* NoteStoreTests.swift */,
@@ -1811,6 +1817,7 @@
 				81E0001424169CACB4764CB4 /* MeetingAlertScheduler.swift */,
 				B5582F9A53CD62754BE769F6 /* MeetingExport.swift */,
 				EE2F58296E3FB7B2AA8C6D2F /* ModelManager.swift */,
+				7F1D933043570944407707C9 /* NoteEditing.swift */,
 				D2FDADE8C1BFCE48C9E9BD19 /* NoteImageAttaching.swift */,
 				BE59B16FB8350F8617863947 /* NoteIndex.swift */,
 				0C2CBC3B5E2F3838724312F3 /* NoteMerger.swift */,
@@ -2349,6 +2356,7 @@
 				9A2727F5DBA182E6AE864E0A /* NoteBlocks.swift in Sources */,
 				03DCEEDB98E0E488018ABD31 /* NoteBodyEditor.swift in Sources */,
 				30CA02417900CF5C9687001E /* NoteDetailView.swift in Sources */,
+				858A93E9D572D6271C6D0DB6 /* NoteEditing.swift in Sources */,
 				5D67CB3B5BE4E15C902FECC8 /* NoteEditorController.swift in Sources */,
 				EFDF0DADF82C40E93387F6A5 /* NoteFind.swift in Sources */,
 				D8538F472A63388E0207249B /* NoteFolder.swift in Sources */,
@@ -2658,6 +2666,7 @@
 				632F2A02C1AB2A2C38F93258 /* NoteCellView.swift in Sources */,
 				A769D65A736EE9B923A548F1 /* NoteCommand.swift in Sources */,
 				54DD26A10B8AF22FA0D9F8ED /* NoteDetailViewController.swift in Sources */,
+				0286D3E0A561B2FDC6F70133 /* NoteEditing.swift in Sources */,
 				51BACD2E7CF486783AE86E11 /* NoteEditorController.swift in Sources */,
 				D0C14BFBE41660A18822A153 /* NoteEditorView.swift in Sources */,
 				9B3EBC4EF7567437FA9B5B8A /* NoteFind.swift in Sources */,
@@ -2868,6 +2877,7 @@
 				F922AB1528D5EE0A6706AFC7 /* MeetingChannelsTests.swift in Sources */,
 				D0C4C0EBF2FB41F1E6F43CF0 /* MeetingExportTests.swift in Sources */,
 				81ECA44EB50D0F74B9538D41 /* MeetingFlowTests.swift in Sources */,
+				CBF4D78395B95F6D1EC5AC6B /* NoteEditingTests.swift in Sources */,
 				984C8BE3F5826E40A3A2C460 /* NoteFindTests.swift in Sources */,
 				5016DBF9F51A8D3F1527C060 /* NoteKindTests.swift in Sources */,
 				ED8E0E578CE44BBB0A5D99C5 /* NoteStoreTests.swift in Sources */,

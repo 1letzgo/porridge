@@ -671,11 +671,7 @@ struct SpeakerMenuItems: View {
     }
 
     private func reassign(_ segment: TranscriptSegment, to speaker: Speaker) {
-        note.segments = note.segments.map { item in
-            var item = item
-            if item.id == segment.id { item.speakerId = speaker.id }
-            return item
-        }
+        NoteEditing.reassign(segment, to: speaker, in: note)
         try? context.save()
     }
 }
