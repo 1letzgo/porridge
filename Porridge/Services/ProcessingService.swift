@@ -87,6 +87,8 @@ final class ProcessingService {
         // The same kind of work for the same note is asked for once; another kind waits its turn.
         guard !queue.contains(where: { $0.id == job.id && $0.kind == job.kind }), running.map({ $0.id == job.id && $0.kind == job.kind }) != true else { return }
         queue.append(job)
+        // A transcription is this device's work from now on: never released at launch by another device's rule.
+        if job.kind == 0 || job.kind == 1 { StuckWork.markStarted(job.id) }
         if stages[job.id] == nil { stages[job.id] = "Waiting…" }
         if case .summary(_, let template, let model) = job {
             summarizing.insert(job.id)
@@ -144,12 +146,14 @@ final class ProcessingService {
         for note in notes where [.recorded, .transcribing].contains(note.status) && AudioStore.isLocal(note.audioFileName) && note.pendingAudioFileName == nil {
             enqueue(.transcript(note.id))
         }
-        // Nothing left to work on (the file is gone): such a note would wait forever and never sync.
+        // Nothing left to work on (the file is gone): such a note would wait forever and never sync. Only what this
+        // device took on, or another device's after a long while (`StuckWork`): that device may still be at it.
         var released = false
+        let startedHere = StuckWork.startedHere()
         for note in notes where !note.isLink && note.attachmentsData == nil {
             let pendingLost = note.pendingAudioFileName != nil && !AudioStore.exists(note.pendingAudioFileName)
             let stuck = [.recorded, .transcribing].contains(note.status) && !AudioStore.isLocal(note.audioFileName) && !AudioStore.exists(note.pendingAudioFileName)
-            guard pendingLost || stuck else { continue }
+            guard pendingLost || stuck, StuckWork.mayRelease(note, startedHere: startedHere.contains(note.id.uuidString)) else { continue }
             if pendingLost { note.pendingAudioFileName = nil }
             if note.segments.isEmpty, note.text.isEmpty, note.audioFileName == nil {
                 note.status = .failed
@@ -184,6 +188,7 @@ final class ProcessingService {
             enqueue(.link(note.id, summarize: true))
         }
         AutoSummary.pruneOrigins(keeping: notes)
+        StuckWork.prune(keeping: notes)
         summarizeIncoming()
     }
 
@@ -784,5 +789,40 @@ final class ProcessingService {
         #else
         await work()
         #endif
+    }
+}
+
+/// Recordings and dictations whose transcription this device took on (`ProcessingService.enqueue`), kept on this
+/// device only (no synced field). At launch a note that waits for a transcription whose file is not here is released
+/// (`resumePending`) only if this device took it on: the file of another device's note stays on that device until its
+/// work is done (`CloudFiles`), so it is never here, and releasing it would end that device's work through the sync
+/// (its part recorded later would be left behind). Another device's note is released only after `foreignGrace`
+/// without a change: that device is gone or wiped, and the note would wait forever.
+enum StuckWork {
+    static let key = "transcriptionsStartedHere"
+    /// A week: long enough for a phone that stayed off over a holiday weekend to come back and finish its own work.
+    static let foreignGrace: TimeInterval = 7 * 86400
+
+    static func startedHere(_ defaults: UserDefaults = .standard) -> Set<String> {
+        Set(defaults.stringArray(forKey: key) ?? [])
+    }
+
+    static func markStarted(_ id: UUID, _ defaults: UserDefaults = .standard) {
+        var all = startedHere(defaults)
+        guard all.insert(id.uuidString).inserted else { return }
+        defaults.set(Array(all), forKey: key)
+    }
+
+    /// Whether a note found stuck at launch may be released here.
+    static func mayRelease(_ note: Note, startedHere: Bool, now: Date = Date()) -> Bool {
+        startedHere || now.timeIntervalSince(note.updatedAt) > foreignGrace
+    }
+
+    /// Marks of notes that are gone or no longer wait for a transcription are dropped.
+    static func prune(keeping notes: [Note], _ defaults: UserDefaults = .standard) {
+        let waiting = Set(notes.filter { [.recorded, .transcribing].contains($0.status) || $0.pendingAudioFileName != nil }.map(\.id.uuidString))
+        let all = startedHere(defaults)
+        let kept = all.intersection(waiting)
+        if kept != all { defaults.set(Array(kept), forKey: key) }
     }
 }
