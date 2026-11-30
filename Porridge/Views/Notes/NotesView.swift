@@ -1926,25 +1926,19 @@ struct NotesView: View {
         return projects.first { $0.id == id }
     }
 
-    private func listTitle(_ shown: ListPage) -> String {
+    /// The head of a page (`PageKind`): its title, the symbol in the colored square before it and the square's color.
+    /// The pages named after what they show get the name here.
+    private func pageHead(_ shown: ListPage) -> PageKind.Head {
         switch shown {
-        case .bowls: "Bowls"
-        case .project: project(on: shown)?.name ?? "Bowl"
-        case .inbox: "Inbox"
-        case .todos: "To-dos"
-        case .logbook: "Logbook"
-        case .today: todayDay.map { TodayDay.title($0) } ?? "Today"
-        case .smartFilter(let id): SmartFilterStore.shared.filter(id)?.name ?? "Smart Filter"
-        case .search: "Search"
-        case .chat: chatPageTitle
-        case .archive: "Archive"
-        case .trash: "Recently Deleted"
-        case .weeklyReview: "Weekly Review"
-        case .settings: "Settings"
-        case .voices: "Known Voices"
-        case .acknowledgements: "Acknowledgements"
+        case .today: shown.kind.head(name: todayDay.map { TodayDay.title($0) })
+        case .project: shown.kind.head(name: project(on: shown)?.name, missingBowlTint: .sky)
+        case .smartFilter(let id): shown.kind.head(name: SmartFilterStore.shared.filter(id)?.name)
+        case .chat: shown.kind.head(name: chatPageTitle)
+        default: shown.kind.head()
         }
     }
+
+    private func listTitle(_ shown: ListPage) -> String { pageHead(shown).title }
 
     /// The head of the chat page: "Chat" at the chat's start and in an open conversation (its question is the first
     /// bubble right below, the chat's title would only repeat it); on a phone All Chats is a page of its own. The iPad's
@@ -1954,19 +1948,7 @@ struct NotesView: View {
     }
 
     /// Color of the square in front of the title.
-    private func listTint(_ shown: ListPage) -> Color {
-        // A place's own page has the place's color (`Place.tint`, as its sidebar row).
-        if let place = Place(root: shown) { return place.tint }
-        return switch shown {
-        case .project: project(on: shown) == nil ? .brandSky : .brandProject
-        case .bowls: .brandProject
-        case .archive, .chat, .search, .smartFilter, .weeklyReview: .brandNavy
-        case .trash: .red
-        case .today: .brandNavy
-        case .todos, .logbook: .brandTask
-        default: .brandSky
-        }
-    }
+    private func listTint(_ shown: ListPage) -> Color { Color(pageHead(shown).tint) }
 
     /// The back pill of the bar: on every page above the place's own, the phone's chat page included.
     /// On the chat page it steps back inside the chat first (to All Chats when the conversation was opened from it,
@@ -1982,25 +1964,7 @@ struct NotesView: View {
     }
 
     /// Symbol in the colored square in front of the title (the list icon of Things).
-    private func listIcon(_ shown: ListPage) -> String {
-        switch shown {
-        case .bowls: Places.bowlsSymbol
-        case .project: "folder.fill"
-        case .inbox: "tray.fill"
-        case .todos: Place.todos.tabSymbol
-        case .logbook: "book.closed.fill"
-        case .today: "calendar"
-        case .smartFilter: "line.3.horizontal.decrease"
-        case .search: "magnifyingglass"
-        case .chat: Places.chatSymbol
-        case .archive: "archivebox.fill"
-        case .trash: "trash.fill"
-        case .weeklyReview: "calendar.badge.checkmark"
-        case .settings: "gearshape.fill"
-        case .voices: "person.2.fill"
-        case .acknowledgements: "heart.text.square.fill"
-        }
-    }
+    private func listIcon(_ shown: ListPage) -> String { shown.kind.symbol }
 
     /// What the search finds among the notes, those in archived bowls included.
     private var foundNotes: [Note] {

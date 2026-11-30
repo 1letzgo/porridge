@@ -26,6 +26,22 @@ enum SidebarPage: Hashable, Codable {
     /// The search through everything (from the toolbar's field).
     case search
 
+    /// What kind of page it is: its title, symbol and color (`PageKind`), as on the iPhone.
+    var kind: PageKind {
+        switch self {
+        case .today: .today
+        case .inbox: .inbox
+        case .bowls: .bowls
+        case .todos: .todos
+        case .chat: .chat
+        case .project: .project
+        case .smartFilter: .smartFilter
+        case .archive: .archive
+        case .trash: .trash
+        case .search: .search
+        }
+    }
+
     /// New things go into the open bowl; in the archive and the trash nothing is created.
     var allowsCreating: Bool { self != .archive && self != .trash }
 

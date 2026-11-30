@@ -39,6 +39,17 @@ extension NSColor {
         }
     }
 
+    /// The color of the square before a page's title and of its sidebar row's symbol (`PageKind`).
+    static func page(_ tint: PageKind.Tint) -> NSColor {
+        switch tint {
+        case .navy: .brandNavy
+        case .sky: .brandSky
+        case .task: .brandTask
+        case .bowl: .brandProject
+        case .danger: .systemRed
+        }
+    }
+
     /// The color of a part of a row's footer (`EntryRowModel`).
     static func tone(_ tone: EntryRowModel.Tone) -> NSColor {
         switch tone {

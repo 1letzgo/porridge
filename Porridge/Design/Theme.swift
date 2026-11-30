@@ -39,6 +39,17 @@ extension Color {
         }
     }
 
+    /// The color of the square before a page's title (`PageKind`).
+    init(_ tint: PageKind.Tint) {
+        switch tint {
+        case .navy: self = .brandNavy
+        case .sky: self = .brandSky
+        case .task: self = .brandTask
+        case .bowl: self = .brandProject
+        case .danger: self = .red
+        }
+    }
+
     /// The color of a part of a row's footer (`EntryRowModel`).
     init(_ tone: EntryRowModel.Tone) {
         switch tone {

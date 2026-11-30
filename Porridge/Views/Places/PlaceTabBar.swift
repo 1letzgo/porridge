@@ -192,16 +192,7 @@ struct PlaceTabBar: View {
 
 extension Place {
     /// The place's name: the tab's in the bar, the iPad's sidebar row and the menu.
-    var tabTitle: String {
-        switch self {
-        case .today: String(localized: "Today")
-        case .inbox: String(localized: "Inbox")
-        case .todos: String(localized: "To-dos")
-        case .bowls: String(localized: "Bowls")
-        case .search: String(localized: "Search")
-        case .chat: String(localized: "Chat")
-        }
-    }
+    var tabTitle: String { root.kind.title }
 
     /// The tab's symbol: an SF Symbol, for Bowls a bowl of the app's own (`BowlPlace`, `BowlPlaceFill` when chosen:
     /// SF Symbols has no bowl), drawn as large as the folder it replaces.
@@ -219,15 +210,5 @@ extension Place {
         }
     }
 
-    var tabSymbol: String {
-        switch self {
-        case .today: "calendar"
-        case .inbox: "tray.fill"
-        // The to-do's own symbol (`Note.kindSymbol`).
-        case .todos: "checklist"
-        case .bowls: Places.bowlsSymbol
-        case .search: "magnifyingglass"
-        case .chat: Places.chatSymbol
-        }
-    }
+    var tabSymbol: String { root.kind.symbol }
 }

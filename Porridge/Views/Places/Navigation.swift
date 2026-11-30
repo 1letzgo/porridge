@@ -39,14 +39,7 @@ enum Place: String, CaseIterable {
 
     /// The page at the start of the place's stack.
     /// The place's color: its sidebar row's symbol, its page's head and its list (`listTint`).
-    var tint: Color {
-        switch self {
-        case .today, .search, .chat: .brandNavy
-        case .inbox: .brandSky
-        case .todos: .brandTask
-        case .bowls: .brandProject
-        }
-    }
+    var tint: Color { Color(root.kind.tint) }
 
     var root: ListPage {
         switch self {
@@ -123,6 +116,27 @@ enum ListPage: Hashable {
         case .search, .settings, .voices, .acknowledgements: .search
         case .chat: .chat
         case .bowls, .project, .smartFilter, .archive, .trash: .bowls
+        }
+    }
+
+    /// What kind of page it is: its title, symbol and color (`PageKind`).
+    var kind: PageKind {
+        switch self {
+        case .today: .today
+        case .inbox: .inbox
+        case .todos: .todos
+        case .logbook: .logbook
+        case .bowls: .bowls
+        case .search: .search
+        case .project: .project
+        case .smartFilter: .smartFilter
+        case .chat: .chat
+        case .archive: .archive
+        case .trash: .trash
+        case .weeklyReview: .weeklyReview
+        case .settings: .settings
+        case .voices: .voices
+        case .acknowledgements: .acknowledgements
         }
     }
 

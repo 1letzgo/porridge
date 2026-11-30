@@ -312,41 +312,45 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         return cell
     }
 
+    /// A row with the page's head (`PageKind`): its title, symbol and color.
+    private func configure(_ cell: SidebarCell, head: PageKind.Head, badge: Int) {
+        cell.configure(title: head.title, symbol: head.symbol, tint: .page(head.tint), badge: badge)
+    }
+
     private func configure(_ cell: SidebarCell, for page: SidebarPage) {
         let notes = library.notes
         switch page {
         case .today:
             // The to-dos due today or before, as on the iPhone's tab (`Places`).
-            cell.configure(title: "Today", symbol: "calendar", tint: .brandNavy, badge: cellBadge(for: page) ?? 0)
+            configure(cell, head: page.kind.head(), badge: cellBadge(for: page) ?? 0)
         case .inbox:
-            cell.configure(title: "Inbox", symbol: "tray.fill", tint: .brandSky, badge: cellBadge(for: .inbox) ?? 0)
+            configure(cell, head: page.kind.head(), badge: cellBadge(for: .inbox) ?? 0)
         case .todos:
             // The to-do's symbol in its green, the open ones counted.
-            cell.configure(title: "To-dos", symbol: "checklist", tint: .brandTask, badge: cellBadge(for: .todos) ?? 0)
+            configure(cell, head: page.kind.head(), badge: cellBadge(for: .todos) ?? 0)
         case .bowls:
             // A bowl of the app's own (SF Symbols has none); single bowls keep the folder.
-            cell.configure(title: "Bowls", symbol: Places.bowlsSymbol, tint: .brandProject, badge: 0)
+            configure(cell, head: page.kind.head(), badge: 0)
         case .chat:
-            cell.configure(title: "Chat", symbol: "bubble.left.and.bubble.right.fill", tint: .brandNavy, badge: 0)
+            configure(cell, head: page.kind.head(), badge: 0)
         case .project(let id):
             let project = library.project(id)
             // What is in the bowl and not deleted, as the bowl's page lists it.
             let key = project.map(Projects.key)
             let count = key.map { key in notes.lazy.filter { !$0.isDeleted && $0.projectIDs.contains(key) }.count } ?? 0
+            let head = page.kind.head(name: project?.name)
             cell.configure(
-                title: project?.name ?? "Bowl", symbol: "folder.fill", tint: .brandProject, badge: count, pinned: project?.isPinned == true,
+                title: head.title, symbol: head.symbol, tint: .page(head.tint), badge: count, pinned: project?.isPinned == true,
                 shared: BowlSharing.shared.info(for: id)
             )
         case .smartFilter(let id):
             let filter = SmartFilterStore.shared.filter(id)
             let count = filter.map { SmartFilters.count($0.criteria, in: notes) } ?? 0
-            cell.configure(title: filter?.name ?? String(localized: "Smart Filter"), symbol: "line.3.horizontal.decrease", tint: .brandNavy, badge: count)
-        case .archive:
-            cell.configure(title: "Archive", symbol: "archivebox.fill", tint: .brandNavy, badge: cellBadge(for: page) ?? 0)
-        case .trash:
-            cell.configure(title: "Recently Deleted", symbol: "trash.fill", tint: .systemRed, badge: cellBadge(for: page) ?? 0)
+            configure(cell, head: page.kind.head(name: filter?.name), badge: count)
+        case .archive, .trash:
+            configure(cell, head: page.kind.head(), badge: cellBadge(for: page) ?? 0)
         case .search:
-            cell.configure(title: "Search", symbol: "magnifyingglass", tint: .brandNavy, badge: 0)
+            configure(cell, head: page.kind.head(), badge: 0)
         }
         cell.textField?.delegate = self
         cell.textField?.isEditable = false

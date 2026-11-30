@@ -173,19 +173,16 @@ final class ListHeaderView: NSView {
     /// `sentence`: Today's sentence of the day (`TodaySentence`), nil for none.
     func show(page: SidebarPage, library: Library, state: WindowState, kindCounts: [KindFilter: Int], appointmentCount: Int = 0,
               hidesOverdueHint: Bool = false, sentence: TodaySentence? = nil) {
-        let (name, symbol, tint): (String, String, NSColor) = switch page {
-        case .today: (TodayDay.title(state.todayShownDay), "calendar", .brandNavy)
-        case .inbox: ("Inbox", "tray.fill", .brandSky)
-        case .bowls: ("Bowls", Places.bowlsSymbol, .brandProject)
-        // A place of its own (owner revision 13), the to-do's symbol in its green; its Logbook in the same place.
-        case .todos: state.showsLogbook ? ("Logbook", "book.closed.fill", .brandTask) : ("To-dos", "checklist", .brandTask)
-        case .chat: ("Chat", "bubble.left.and.bubble.right.fill", .brandNavy)
-        case .project(let id): (library.project(id)?.name ?? "Bowl", "folder.fill", .brandProject)
-        case .smartFilter(let id): (SmartFilterStore.shared.filter(id)?.name ?? String(localized: "Smart Filter"), "line.3.horizontal.decrease", .brandNavy)
-        case .archive: ("Archive", "archivebox.fill", .brandNavy)
-        case .trash: ("Recently Deleted", "trash.fill", .systemRed)
-        case .search: ("Search", "magnifyingglass", .brandNavy)
+        // The head of the page (`PageKind`), named after what it shows where it is. To-dos is a place of its own (owner
+        // revision 13); its Logbook in the same place.
+        let head: PageKind.Head = switch page {
+        case .today: page.kind.head(name: TodayDay.title(state.todayShownDay))
+        case .todos where state.showsLogbook: PageKind.logbook.head()
+        case .project(let id): page.kind.head(name: library.project(id)?.name)
+        case .smartFilter(let id): page.kind.head(name: SmartFilterStore.shared.filter(id)?.name)
+        default: page.kind.head()
         }
+        let (name, symbol, tint) = (head.title, head.symbol, NSColor.page(head.tint))
         title.stringValue = name
         // To-dos and Logbook are short and always read whole, at the narrowest list too (its buttons are symbols only,
         // its search a row of its own); a bowl's or a filter's long name still gives way to the buttons.
