@@ -260,7 +260,6 @@ enum DebugDriver {
                     case .project(let id): rows.append("bowl " + (library.project(id)?.name ?? "?"))
                     case .appointment(let key): rows.append("appointment " + key)
                     case .link(let link): rows.append("link \(link)")
-                    case .earlierAppointments: rows.append("earlier appointments")
                     case .daySlot: rows.append("empty day " + [built.agenda[item]?.title, built.agenda[item]?.detail].compactMap { $0 }.joined(separator: " "))
                     case .todayCardHead: rows.append("card head")
                     case .todayCardActions: rows.append("card actions")
@@ -334,7 +333,6 @@ enum DebugDriver {
                     rows.append("\(TodayPlan.time(a.start)) appointment \(a.title)" + (running ? " [running]" : "") + (over ? " [over]" : "") + (plan.recordKey == a.key ? " [record]" : ""))
                     rows += linked.map { "  linked \($0.displayTitle)" }
                 case .todo(let note, let at): rows.append("\(TodayPlan.time(at)) todo \(note.displayTitle)")
-                case .earlier(let count): rows.append("\(count) earlier appointments")
                 }
             }
             rows += plan.anyTime.map { "any time: \($0.displayTitle)" }

@@ -8,8 +8,6 @@ enum ListItem: Hashable {
     case appointment(String)
     /// A fixed row that leads somewhere (the Bowls place's smart filters, Archive and Recently Deleted).
     case link(ListLink)
-    /// Today's "N Earlier Appointments": a click folds them out or in again.
-    case earlierAppointments
     /// An empty day of the agenda while a to-do is dragged (woday stage 5): a dashed place to drop on, by its
     /// section's id.
     case daySlot(String)
@@ -105,8 +103,6 @@ enum NoteListContent {
         var indented: Set<UUID> = []
         /// Today's timeline: the time column of its rows.
         var slots: [ListItem: TimelineSlot] = [:]
-        /// Today: how many appointments "Earlier Appointments" holds.
-        var earlierCount = 0
         /// Today's card, for its head and buttons.
         var card: TodayPlan.Card?
         /// The hint about late to-dos gives way while "From Yesterday" shows them.
@@ -119,9 +115,8 @@ enum NoteListContent {
         var dayTargets: [String: DayDrop.Target] = [:]
     }
 
-    /// What Today shows opened: the folded appointments, the whole card, all of Captured Today.
+    /// What Today shows opened: the whole card, all of Captured Today.
     struct TodayOpened: Equatable {
-        var earlier = false
         var wholeCard = false
         var allCaptured = false
     }
@@ -302,15 +297,15 @@ enum NoteListContent {
         let links = AppointmentLinks.shared
         return TodayPlan.build(
             notes: notes, appointments: calendar.appointments(on: day), status: calendar.status, day: day, now: TodayClock.now,
-            linked: links.linker(among: notes), showsEarlier: opened.earlier,
+            linked: links.linker(among: notes),
             cards: TodaySettings.current, showsAllCaptured: opened.allCaptured
         )
     }
 
     /// Today (or the day paged to) as on the iPhone (`TodayPlan`): today's card on top ("From Yesterday" in the
     /// morning, "Still Open Today" in the evening), one timeline of the appointments, each with the entries linked to
-    /// it, and the to-dos with a reminder at a time of the day, by their time, with a time column (no now line) and the
-    /// folded "N Earlier Appointments"; then "Any Time", the other open to-dos due (on today those due before
+    /// it, and the to-dos with a reminder at a time of the day, by their time, with a time column (no now line), every
+    /// appointment a row of its own; then "Any Time", the other open to-dos due (on today those due before
     /// too while the morning card is hidden), "3 done today" (to the Logbook) and "Captured Today". Done to-dos never
     /// show in Today, and there is no "Up Next" (owner decision of 2026-11-27): later to-dos are under To-dos and on
     /// their day.
@@ -361,9 +356,6 @@ enum NoteListContent {
             case .todo(let note, let at):
                 items.append(.note(note.id))
                 built.slots[.note(note.id)] = TimelineSlot(time: TodayPlan.time(at))
-            case .earlier(let count):
-                items.append(.earlierAppointments)
-                built.earlierCount = count
             }
         }
         if !items.isEmpty {

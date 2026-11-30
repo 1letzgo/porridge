@@ -8,8 +8,8 @@ import SwiftUI
 /// two hours before "Day Ends At" "Still Open Today" with Move to Tomorrow and Other Day; Hide puts it away until
 /// tomorrow), then the day as one timeline (`TodayPlan`): all-day appointments, then appointments and the to-dos with a
 /// reminder at a time of the day by their time, each appointment with what is linked to it (no now line, no guide
-/// line), appointments over for more than an hour folded into "N Earlier Appointments" (from two on);
-/// under it "Any Time", the other open to-dos due (on today the late ones too while the morning card is hidden); then
+/// line), every appointment a row of its own, also long after it ended (owner, 2026-11-30: "wir blenden jetzt earlyer
+/// appointments aus, das war nie angefordert. wollen alle sehen"); under it "Any Time", the other open to-dos due (on today the late ones too while the morning card is hidden); then
 /// "3 done today", one line to the Logbook, and "Captured Today", what came in that day (five, then Show All). No "Up
 /// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
 /// forward. Paged a day at a time (`TodayDay`). Only what is open: done to-dos never show, one ticked here leaves with
@@ -68,8 +68,6 @@ struct TodayPage: View {
     @AppStorage(AppSettings.onboardingDoneKey) private var onboardingDone = false
     /// The appointment opened with a tap on its row.
     @State private var opened: CalendarAppointment?
-    /// "N Earlier Appointments" opened; closed again on another day.
-    @State private var showsEarlier = false
     /// The card's "And 4 More" and "Captured Today"'s "Show All" opened; closed again on another day.
     @State private var showsWholeCard = false
     @State private var showsAllCaptured = false
@@ -123,7 +121,6 @@ struct TodayPage: View {
         // A new day (also one that began while the app was away) starts on it again.
         .onChange(of: calendar.today) { day = nil }
         .onChange(of: day) {
-            showsEarlier = false
             showsWholeCard = false
             showsAllCaptured = false
         }
@@ -191,7 +188,7 @@ struct TodayPage: View {
         return StripDiagnostics.shared.measure(.todayPlan) {
             TodayPlan.build(
                 notes: notes, appointments: calendar.appointments(on: shown), status: calendar.status, day: shown, now: now,
-                linked: links.linker(among: notes), showsEarlier: showsEarlier,
+                linked: links.linker(among: notes),
                 cards: cardSettings, showsAllCaptured: showsAllCaptured
             )
         }
@@ -416,8 +413,6 @@ struct TodayPage: View {
             if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
                 .entryTimelineSlot(time: TodayPlan.time(at))
-        case .earlier(let count):
-            EarlierAppointmentsRow(count: count, isExpanded: $showsEarlier)
         }
     }
 

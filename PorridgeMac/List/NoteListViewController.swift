@@ -31,8 +31,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     /// A to-do is dragged: the agenda's empty days of the week stand as places.
     private var showsEmptyDays = false
     private var isNarrow = false
-    private var earlierCount = 0
-    /// What of Today is opened ("N Earlier Appointments", the card's "And 4 More", Captured's "Show All"), for the day
+    /// What of Today is opened (the card's "And 4 More", Captured's "Show All"), for the day
     /// it was opened on.
     private var todayOpened = NoteListContent.TodayOpened()
     private var openedDay: Date?
@@ -267,7 +266,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 Task { @MainActor [library] in AppointmentLinks.shared.linkRecentMeetings(library.notes, in: library.context) }
             }
         }
-        // Folded appointments fold again on another day, the card and Captured close again.
+        // The card and Captured close again on another day.
         if openedDay != state.todayShownDay {
             openedDay = state.todayShownDay
             todayOpened = NoteListContent.TodayOpened()
@@ -296,13 +295,12 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         let oldAgenda = agendaSlots
         agendaSlots = built.agenda
         dayTargets = built.dayTargets
-        earlierCount = built.earlierCount
         todayCard = built.card
         let redrawn = Set(dataSource.snapshot().itemIdentifiers).intersection(snapshot.itemIdentifiers).filter { item in
             switch item {
             case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item] || oldAgenda[item] != agendaSlots[item]
             // Its line says how many entries are linked to it, which may have changed.
-            case .appointment, .earlierAppointments, .todayCardHead, .todayCardActions: true
+            case .appointment, .todayCardHead, .todayCardActions: true
             // The fixed rows (Open To-dos "5 open · 1 overdue", a smart filter's count) say what is in them: the same item
             // keeps its cell, so it is drawn again.
             case .link: true
@@ -394,10 +392,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .daySlot:
             let cell = table.makeView(withIdentifier: DaySlotCellView.identifier, owner: nil) as? DaySlotCellView ?? DaySlotCellView()
             cell.show(agendaSlots[item])
-            return cell
-        case .earlierAppointments:
-            let cell = table.makeView(withIdentifier: EarlierAppointmentsCellView.identifier, owner: nil) as? EarlierAppointmentsCellView ?? EarlierAppointmentsCellView()
-            cell.show(count: earlierCount, isExpanded: todayOpened.earlier)
             return cell
         case .todayCardHead:
             let cell = table.makeView(withIdentifier: TodayCardHeadCellView.identifier, owner: nil) as? TodayCardHeadCellView ?? TodayCardHeadCellView()
@@ -572,12 +566,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         reload()
     }
 
-    /// "N Earlier Appointments": shows the folded appointments, or folds them again.
-    func toggleEarlierAppointments() {
-        todayOpened.earlier.toggle()
-        reload()
-    }
-
     /// How many entries are moved in under the appointment's row (a bowl's rows: those right after it).
     private func indentedUnder(_ item: ListItem) -> Int {
         let items = dataSource.snapshot().itemIdentifiers
@@ -612,7 +600,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 // A bowl of the Bowls place or the archive opens.
                 state.page = .project(id)
                 return
-            case .appointment?, .link?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: break
+            case .appointment?, .link?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: break
             }
         }
         // Chosen here: the rail lets go of its rows.
@@ -626,7 +614,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .note?, .project?: true
         // An appointment opens as a popover on a click (`rowClicked`), its menu is at the end of its row; a fixed row
         // acts on a click.
-        case .appointment?, .link?, .earlierAppointments?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: false
+        case .appointment?, .link?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: false
         }
     }
 
@@ -843,8 +831,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         switch dataSource.itemIdentifier(forRow: row) {
         case .link(let link)?:
             open(link)
-        case .earlierAppointments?:
-            toggleEarlierAppointments()
         case .appointment(let key)?:
             // An appointment opens as a popover by its row (read only).
             guard let appointment = TodayCalendar.shared.appointment(key: key, on: state.todayShownDay) else { return }

@@ -63,8 +63,6 @@ struct TodaySentence: Equatable {
                 appointments.append((appointment.key, isRunning, isOver, false, appointment.title))
             case .todo(let note, _):
                 timedTodos.append(note.id)
-            case .earlier:
-                break
             }
         }
         // The to-dos of the day: at a time, under Any Time, and those the evening card took; the first one leads.

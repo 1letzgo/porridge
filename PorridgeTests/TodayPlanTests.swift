@@ -1,8 +1,8 @@
 import XCTest
 @testable import Porridge
 
-/// Today's timeline (`TodayPlan`): appointments and to-dos with a time mixed by time (no now line), folding what is
-/// long over, Any Time, and the days without anything or without the calendars.
+/// Today's timeline (`TodayPlan`): appointments and to-dos with a time mixed by time (no now line), every
+/// appointment a row of its own, Any Time, and the days without anything or without the calendars.
 @MainActor
 final class TodayPlanTests: XCTestCase {
     private var berlin: Calendar {
@@ -36,12 +36,12 @@ final class TodayPlanTests: XCTestCase {
     }
 
     private func plan(_ notes: [Note], _ appointments: [CalendarAppointment], day: Date? = nil, now: Date,
-                      status: CalendarAccess.Status = .granted, linked: [String: [Note]] = [:], showsEarlier: Bool = false) -> TodayPlan {
+                      status: CalendarAccess.Status = .granted, linked: [String: [Note]] = [:]) -> TodayPlan {
         TodayPlan.build(notes: notes, appointments: appointments, status: status, day: berlin.startOfDay(for: day ?? now), now: now,
-                        calendar: berlin, linked: { linked[$0.title] ?? [] }, showsEarlier: showsEarlier)
+                        calendar: berlin, linked: { linked[$0.title] ?? [] })
     }
 
-    /// The timeline as short words: "allDay:Title", "10:00 Title" (appointment), "todo 17:00 Title", "earlier 3".
+    /// The timeline as short words: "allDay:Title", "10:00 Title" (appointment), "todo 17:00 Title".
     private func words(_ plan: TodayPlan) -> [String] {
         func hhmm(_ date: Date) -> String {
             let c = berlin.dateComponents([.hour, .minute], from: date)
@@ -52,7 +52,6 @@ final class TodayPlanTests: XCTestCase {
             case .allDay(let a, _): "allDay:\(a.title)"
             case .appointment(let a, _, let running, let over): "\(hhmm(a.start)) \(a.title)" + (running ? " running" : "") + (over ? " over" : "")
             case .todo(let note, let at): "todo \(hhmm(at)) \(note.title)"
-            case .earlier(let count): "earlier \(count)"
             }
         }
     }
@@ -111,10 +110,9 @@ final class TodayPlanTests: XCTestCase {
         let future = plan([todo("Thing", due: "2026-12-03", remind: "2026-12-03T11:00")], appointments, day: date(2026, 12, 3, 0), now: monday(12))
         XCTAssertEqual(words(future), ["10:00 Sync", "todo 11:00 Thing", "16:00 Call"])
         XCTAssertNil(future.recordKey)
-        // A past day: all over, nothing folded.
+        // A past day: all over, each a row.
         let past = plan([], [appointment("Sync", date(2026, 11, 23, 9)), appointment("Call", date(2026, 11, 23, 10))], day: date(2026, 11, 23, 0), now: monday(12))
         XCTAssertEqual(words(past), ["09:00 Sync over", "10:00 Call over"])
-        XCTAssertEqual(past.earlierCount, 0)
     }
 
     func testOnlyAllDayWithoutAnythingAtATime() {
@@ -123,9 +121,9 @@ final class TodayPlanTests: XCTestCase {
         XCTAssertEqual(result.anyTime.count, 1)
     }
 
-    // MARK: Folding
+    // MARK: Every appointment a row (owner, 2026-11-30: "wir blenden jetzt earlyer appointments aus, das war nie angefordert. wollen alle sehen")
 
-    func testAppointmentsOverMoreThanAnHourFoldFromTwoOn() {
+    func testEveryAppointmentStaysARowLongAfterItEnded() {
         let appointments = [
             appointment("Standup", monday(8), minutes: 15),
             appointment("Sync", monday(9)),
@@ -133,35 +131,23 @@ final class TodayPlanTests: XCTestCase {
             appointment("Dentist", monday(15, 30), minutes: 45),
         ]
         let call = todo("Call", remind: "2026-11-30T08:30")
-        // 10:31: Standup (ended 8:15) and Sync (ended 9:30) are over by more than 60 minutes.
-        let evening = plan([call], appointments, now: monday(10, 31))
-        XCTAssertEqual(words(evening), ["earlier 2", "todo 08:30 Call", "12:30 Lunch", "15:30 Dentist"])
-        XCTAssertEqual(evening.earlierCount, 2)
-        // Shown again after their row, in their order.
-        XCTAssertEqual(words(plan([call], appointments, now: monday(10, 31), showsEarlier: true)),
-                       ["earlier 2", "08:00 Standup over", "todo 08:30 Call", "09:00 Sync over", "12:30 Lunch", "15:30 Dentist"])
-        // Exactly an hour after Sync's end it folds; one minute before, only Standup is long over: one alone never folds.
-        XCTAssertEqual(words(plan([], appointments, now: monday(10, 30))).first, "earlier 2")
-        XCTAssertEqual(words(plan([], appointments, now: monday(10, 29))), ["08:00 Standup over", "09:00 Sync over", "12:30 Lunch", "15:30 Dentist"])
-        // Late in the evening all four fold.
-        XCTAssertEqual(words(plan([], appointments, now: monday(20, 15))), ["earlier 4"])
+        XCTAssertEqual(words(plan([call], appointments, now: monday(10, 31))),
+                       ["08:00 Standup over", "todo 08:30 Call", "09:00 Sync over", "12:30 Lunch", "15:30 Dentist"])
+        // Late in the evening all four, in their order.
+        XCTAssertEqual(words(plan([], appointments, now: monday(23))),
+                       ["08:00 Standup over", "09:00 Sync over", "12:30 Lunch over", "15:30 Dentist over"])
     }
 
-    func testAnOpenTodoUnderAFoldedAppointmentStaysInSight() {
+    func testAnEntryLinkedToALongPastAppointmentStaysUnderIt() {
         let appointments = [appointment("Standup", monday(8), minutes: 15), appointment("Sync", monday(9))]
         let followUp = todo("Follow up")
         let minutes = Note()
         minutes.title = "Minutes"
         let result = plan([followUp], appointments, now: monday(20), linked: ["Sync": [minutes, followUp]])
-        XCTAssertEqual(words(result), ["earlier 2"])
-        XCTAssertEqual(result.anyTime.map(\.title), ["Follow up"])
-        // Unfolded, the note is under Sync, the to-do still not twice.
-        let open = plan([followUp], appointments, now: monday(20), linked: ["Sync": [minutes, followUp]], showsEarlier: true)
-        guard case .appointment(_, let linked, _, _)? = open.timeline.first(where: { $0.id == "appointment-" + appointments[1].key }) else {
-            return XCTFail("Sync is missing")
-        }
-        XCTAssertEqual(linked.map(\.title), ["Minutes"])
-        XCTAssertEqual(open.anyTime.map(\.title), ["Follow up"])
+        XCTAssertEqual(words(result), ["08:00 Standup over", "09:00 Sync over"])
+        guard case .appointment(_, let linked, _, _)? = result.timeline.last else { return XCTFail("Sync is missing") }
+        XCTAssertEqual(linked.map(\.title), ["Minutes", "Follow up"])
+        XCTAssertTrue(result.anyTime.isEmpty, "the to-do is under its appointment, not twice")
     }
 
     // MARK: Rows stay once everything is over (owner, 2026-11-29)
@@ -169,10 +155,9 @@ final class TodayPlanTests: XCTestCase {
     func testTheLastAppointmentEndingNowStaysARow() {
         let appointments = [appointment("Sync", monday(10)), appointment("Dentist", monday(15, 30), minutes: 45)]
         XCTAssertEqual(words(plan([], appointments, now: monday(16, 14))), ["10:00 Sync over", "15:30 Dentist running"])
-        // It ends exactly now: the appointments stay rows at their time, nothing folds.
+        // It ends exactly now: the appointments stay rows at their time.
         let ended = plan([], appointments, now: monday(16, 15))
         XCTAssertEqual(words(ended), ["10:00 Sync over", "15:30 Dentist over"])
-        XCTAssertEqual(ended.earlierCount, 0)
     }
 
     func testOnlyPassedThingsKeepTheirRows() {
@@ -227,10 +212,10 @@ final class TodayPlanTests: XCTestCase {
         let night = todo("Night", due: "2026-03-29", remind: "2026-03-29T02:30")
         let spring = plan([night], [appointment("Early", date(2026, 3, 29, 3))], now: date(2026, 3, 29, 3, 10))
         XCTAssertEqual(words(spring), ["03:00 Early running", "todo 03:30 Night"])
-        // 25 October 2026 has 25 hours: a late appointment is still that day's, and folding goes by real time.
+        // 25 October 2026 has 25 hours: a late appointment is still that day's, and what is over goes by real time.
         let autumn = plan([], [appointment("A", date(2026, 10, 25, 1)), appointment("B", date(2026, 10, 25, 20)), appointment("C", date(2026, 10, 25, 23))],
                           now: date(2026, 10, 25, 23, 10))
-        XCTAssertEqual(words(autumn), ["earlier 2", "23:00 C running"])
+        XCTAssertEqual(words(autumn), ["01:00 A over", "20:00 B over", "23:00 C running"])
     }
 }
 

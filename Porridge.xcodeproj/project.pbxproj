@@ -223,7 +223,6 @@
 		52268855BAF3164CCD6E2C46 /* EditorMarkdownCompletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12185505991B9291E275137 /* EditorMarkdownCompletionTests.swift */; };
 		526EB1091C0A54941A396CB7 /* EntryLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732021E208DD2E806C19A57B /* EntryLinkRouter.swift */; };
 		533051A52DC685E109BC4977 /* EditorLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68AF6F2AE095B189A5BF9780 /* EditorLinkTests.swift */; };
-		535052651CB5511325864038 /* TodayTimelineCells.swift in Sources */ = {isa = PBXBuildFile; fileRef = 059BFE98903972FCB137DF8B /* TodayTimelineCells.swift */; };
 		5392F513E3F2EB6F4A27B314 /* EmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCE549BF0C76E0653AD4877C /* EmptyState.swift */; };
 		53D0B8DFE2A1C3541DA950F3 /* SystemAudioMix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8938AD30A62950BFB2E15048 /* SystemAudioMix.swift */; };
 		54DD26A10B8AF22FA0D9F8ED /* NoteDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95ECCF408E170696A24132B0 /* NoteDetailViewController.swift */; };
@@ -734,7 +733,6 @@
 		028A50E6D145806F859298E0 /* EntryDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryDetails.swift; sourceTree = "<group>"; };
 		02AE4C8E6250AEF8C389CED0 /* RecordMeetingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordMeetingViewController.swift; sourceTree = "<group>"; };
 		03F0655D379B26F4C8568BD9 /* RailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailViewController.swift; sourceTree = "<group>"; };
-		059BFE98903972FCB137DF8B /* TodayTimelineCells.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayTimelineCells.swift; sourceTree = "<group>"; };
 		05F68F49429875E63DC4CCB6 /* CloudLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLLM.swift; sourceTree = "<group>"; };
 		06028589EDB796CC385D9E4E /* EntryRowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryRowModel.swift; sourceTree = "<group>"; };
 		060D4608E7335F781D010754 /* UXFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXFeaturesTests.swift; sourceTree = "<group>"; };
@@ -1435,7 +1433,6 @@
 				974C6207413D0D797EC57268 /* NoteListViewController.swift */,
 				FB20A373F8D861C227396C69 /* TodayCardCells.swift */,
 				189992ED1E9AE45272E50549 /* TodayStripViews.swift */,
-				059BFE98903972FCB137DF8B /* TodayTimelineCells.swift */,
 			);
 			path = List;
 			sourceTree = "<group>";
@@ -2787,7 +2784,6 @@
 				D640BBEBF1AAAA6680401D78 /* TodaySentence.swift in Sources */,
 				6D33CB189067A41FF37F3F8B /* TodaySettings.swift in Sources */,
 				6747E96851FBAE192CBE030C /* TodayStripViews.swift in Sources */,
-				535052651CB5511325864038 /* TodayTimelineCells.swift in Sources */,
 				4FE91243B5DA8C297E12B0A5 /* TodoAgenda.swift in Sources */,
 				BA87EC45A39E4DD919A65664 /* TodoBridge.swift in Sources */,
 				621A8873D1B2D8780F14A78D /* TodoDateParser.swift in Sources */,

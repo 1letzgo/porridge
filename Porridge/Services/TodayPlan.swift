@@ -85,14 +85,11 @@ struct TodayPlan {
         case appointment(CalendarAppointment, linked: [Note], isRunning: Bool, isOver: Bool)
         /// An open to-do whose reminder rings at this time of the day.
         case todo(Note, at: Date)
-        /// Appointments over for more than an hour, folded into one row (today only, from two on).
-        case earlier(count: Int)
 
         var id: String {
             switch self {
             case .allDay(let appointment, _), .appointment(let appointment, _, _, _): "appointment-" + appointment.key
             case .todo(let note, _): "todo-" + note.id.uuidString
-            case .earlier: "earlier"
             }
         }
     }
@@ -105,8 +102,6 @@ struct TodayPlan {
     /// The appointment a Record button stands at (Mac): today the one running (of several the one begun last), else
     /// the next one.
     var recordKey: String?
-    /// How many appointments the row "N Earlier Appointments" holds (0: none folded).
-    var earlierCount = 0
     /// Today's card, if one shows.
     var card: Card?
     /// To-dos done on the day, the rounds of repeating ones included (as the Logbook counts them); never in the future.
@@ -132,22 +127,19 @@ struct TodayPlan {
         }
     }
 
-    /// How long after its end an appointment folds into "Earlier Appointments".
-    static let foldAfter: TimeInterval = 3600
-    /// From how many such appointments on they fold.
-    static let foldFrom = 2
     /// A card shows this many to-dos, then "And 4 More".
     static let cardRows = 3
     /// "Captured Today" shows this many, then "Show All 12".
     static let capturedLimit = 5
 
     /// The plan of `day` at `now`. `appointments` are the day's (declined ones already left out), used only when
-    /// `status` is granted; `linked` gives the entries linked to an appointment. `showsEarlier`: the folded appointments
-    /// are shown again after their row. `cards`: the settings of today's cards (nil: no cards, as on a device without
+    /// `status` is granted; `linked` gives the entries linked to an appointment. Every appointment of the
+    /// day is a row of its own at its time, also long after it ended (owner, 2026-11-30: "wir blenden jetzt earlyer
+    /// appointments aus, das war nie angefordert. wollen alle sehen"). `cards`: the settings of today's cards (nil: no cards, as on a device without
     /// them). `showsAllCaptured`: "Captured Today" without its limit.
     static func build(
         notes: [Note], appointments: [CalendarAppointment], status: CalendarAccess.Status, day: Date, now: Date,
-        calendar: Calendar = .current, linked: (CalendarAppointment) -> [Note] = { _ in [] }, showsEarlier: Bool = false,
+        calendar: Calendar = .current, linked: (CalendarAppointment) -> [Note] = { _ in [] },
         cards: TodaySettings? = nil, showsAllCaptured: Bool = false
     ) -> TodayPlan {
         let isToday = TodayDay.isToday(day, now: now, calendar: calendar)
@@ -160,26 +152,19 @@ struct TodayPlan {
         let eveningCard = inEvening && cards.map { $0.eveningReview && !$0.isHidden(.evening, on: dayKey) } ?? false
         let shownAppointments = status == .granted ? appointments : []
         let open = TodayTodos.open(notes, on: day, now: now, calendar: calendar)
-        let openIDs = Set(open.map(\.id))
         var plan = TodayPlan()
 
-        // Today, appointments over for more than an hour fold, from two on.
-        let foldable = isToday ? shownAppointments.filter { !$0.isAllDay && $0.end.addingTimeInterval(foldAfter) <= now } : []
-        let folded = foldable.count >= foldFrom ? Set(foldable.map(\.key)) : []
-
-        // The entries under each appointment, each only once. Under a folded appointment an open to-do of the day is
-        // not hidden with it: it stays in the timeline or under Any Time.
+        // The entries under each appointment, each only once.
         var underAppointments = Set<UUID>()
         var linkedByKey: [String: [Note]] = [:]
         for appointment in shownAppointments {
-            var list = TodayTodos.shown(linked(appointment)).filter { !underAppointments.contains($0.id) }
-            if folded.contains(appointment.key) { list = list.filter { !openIDs.contains($0.id) } }
+            let list = TodayTodos.shown(linked(appointment)).filter { !underAppointments.contains($0.id) }
             linkedByKey[appointment.key] = list
             underAppointments.formUnion(list.map(\.id))
         }
 
-        // Things at a time: (when, appointment before to-do, order as given, item, folded).
-        var timed: [(at: Date, rank: Int, order: Int, item: Item, isFolded: Bool)] = []
+        // Things at a time: (when, appointment before to-do, order as given, item).
+        var timed: [(at: Date, rank: Int, order: Int, item: Item)] = []
         var allDay: [Item] = []
         for (index, appointment) in shownAppointments.enumerated() {
             let notes = linkedByKey[appointment.key] ?? []
@@ -189,8 +174,7 @@ struct TodayPlan {
             }
             let isRunning = isToday && appointment.start <= now && now < appointment.end
             timed.append((appointment.start, 0, index,
-                          .appointment(appointment, linked: notes, isRunning: isRunning, isOver: appointment.end <= now),
-                          folded.contains(appointment.key)))
+                          .appointment(appointment, linked: notes, isRunning: isRunning, isOver: appointment.end <= now)))
         }
         var passed: [(at: Date, note: Note)] = []
         for (index, note) in open.enumerated() where !underAppointments.contains(note.id) {
@@ -199,7 +183,7 @@ struct TodayPlan {
                 if eveningCard, at <= now {
                     passed.append((at, note))
                 } else {
-                    timed.append((at, 1, index, .todo(note, at: at), false))
+                    timed.append((at, 1, index, .todo(note, at: at)))
                 }
             } else {
                 plan.anyTime.append(note)
@@ -224,19 +208,7 @@ struct TodayPlan {
         }
         timed.sort { ($0.at, $0.rank, $0.order) < ($1.at, $1.rank, $1.order) }
 
-        plan.timeline = allDay
-        var earlierShown = false
-        for entry in timed {
-            if entry.isFolded {
-                if !earlierShown {
-                    plan.timeline.append(.earlier(count: folded.count))
-                    earlierShown = true
-                }
-                if !showsEarlier { continue }
-            }
-            plan.timeline.append(entry.item)
-        }
-        plan.earlierCount = folded.count
+        plan.timeline = allDay + timed.map(\.item)
 
         if isToday {
             let timedAppointments = shownAppointments.filter { !$0.isAllDay }
@@ -255,8 +227,6 @@ struct TodayPlan {
             for item in plan.timeline { if case .todo(let note, _) = item { shown.insert(note.id) } }
             shown.formUnion(plan.anyTime.map(\.id))
             shown.formUnion(plan.card?.notes.map(\.id) ?? [])
-            // Under folded appointments too: they are in the timeline, only folded.
-            shown.formUnion(underAppointments)
             let came = notes.filter { note in
                 !note.isDeleted && onDay(note.createdAt) && !(note.isTodo && note.isDone) && !shown.contains(note.id)
             }.sorted { $0.createdAt != $1.createdAt ? $0.createdAt > $1.createdAt : $0.id.uuidString < $1.id.uuidString }

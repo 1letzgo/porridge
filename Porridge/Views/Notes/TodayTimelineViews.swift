@@ -113,34 +113,3 @@ struct TimelineTimeRow: View {
             .accessibilityHidden(true)
     }
 }
-
-/// Appointments over for more than an hour, folded into one row ("3 Earlier Appointments"); a tap shows them again
-/// after it, another folds them.
-struct EarlierAppointmentsRow: View {
-    let count: Int
-    @Binding var isExpanded: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Button {
-            withAnimation(reduceMotion ? nil : .snappy) { isExpanded.toggle() }
-        } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                Text("\(count) Earlier Appointments")
-                    .font(.subheadline.weight(.semibold))
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(.secondary)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(isExpanded ? String(localized: "Shown") : String(localized: "Folded"))
-        .accessibilityIdentifier("EarlierAppointments")
-        .timelineSlot(time: nil, isDimmed: true)
-        .cardListRow()
-        .selectionDisabled()
-    }
-}

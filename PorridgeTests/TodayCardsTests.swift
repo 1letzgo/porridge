@@ -172,10 +172,10 @@ final class TodayCardsTests: XCTestCase {
         let result = plan(notes, [sync], now: monday(15), linked: ["Sync": [minutes]])
         XCTAssertEqual(result.captured.map(\.title), ["Link", "Idea"], "newest first, nothing twice, no done to-do")
         XCTAssertEqual(result.capturedTotal, 2)
-        // Under a folded appointment it is still not captured.
-        let folded = plan(notes, [sync, CalendarAppointment(id: "Early", title: "Early", start: monday(8), end: monday(8, 15), isAllDay: false, calendarName: "Test")],
-                          now: monday(20), linked: ["Sync": [minutes]])
-        XCTAssertFalse(folded.captured.contains { $0.title == "Minutes" })
+        // Under an appointment long over it is still not captured.
+        let evening = plan(notes, [sync, CalendarAppointment(id: "Early", title: "Early", start: monday(8), end: monday(8, 15), isAllDay: false, calendarName: "Test")],
+                           now: monday(20), linked: ["Sync": [minutes]])
+        XCTAssertFalse(evening.captured.contains { $0.title == "Minutes" })
         // Five, then all.
         let many = (0..<7).map { note("N\($0)", at: monday(9, $0)) }
         let limited = plan(many, now: monday(15))
