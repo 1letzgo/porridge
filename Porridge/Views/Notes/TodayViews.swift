@@ -409,7 +409,7 @@ struct TodayPage: View {
         case .todo(let note, let at):
             if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                .entryTimelineSlot(time: TodayPlan.time(at), dot: .brandTask)
+                .entryTimelineSlot(time: TodayPlan.time(at))
         case .earlier(let count):
             EarlierAppointmentsRow(count: count, isExpanded: $showsEarlier)
         }
@@ -429,11 +429,11 @@ struct TodayPage: View {
             onOpen: { opened = appointment },
             isOver: isOver, runningUntil: isRunning ? appointment.end : nil
         )
-        .timelineSlot(time: time, dot: .brandNavy, isDimmed: isOver, isRunning: isRunning)
+        .timelineSlot(time: time, isDimmed: isOver, isRunning: isRunning)
         // What belongs to it, moved in a little.
         ForEach(linked) { note in
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                .entryTimelineSlot(time: nil, dot: nil, isUnderAppointment: true)
+                .entryTimelineSlot(time: nil, isUnderAppointment: true)
         }
     }
 

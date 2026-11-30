@@ -2,20 +2,19 @@ import SwiftUI
 
 // MARK: - Today's timeline
 
-/// The measures of Today's timeline: the time column, the dot of the kind, and the gap to the row.
+/// The measures of Today's timeline: the time column and the gap to the row. No dots beside the time (owner,
+/// 2026-11-30: "Verzichte ganz auf die Punkte"): the icon tile tells the kind, the time's grey tells what is over.
 enum TodayTimeline {
     static let timeWidth: CGFloat = 50
-    static let dotWidth: CGFloat = 8
     static let gap: CGFloat = 10
     /// How far a row of the timeline is moved in for the column.
-    static var inset: CGFloat { timeWidth + dotWidth + gap }
+    static var inset: CGFloat { timeWidth + gap }
 }
 
 /// A row of Today's timeline as an entry's row takes it (`ListRowLink` sets the column inside its row, before the
 /// card list's insets: set from outside around the entry's row, the list gave that row narrower insets).
 struct TimelineSlotStyle: Equatable {
     var time: String?
-    var dot: Color?
     /// Moved in further, under its appointment (`underAppointment`).
     var isUnderAppointment = false
 }
@@ -33,8 +32,8 @@ extension EnvironmentValues {
 
 extension View {
     /// An entry's row in Today's timeline (`NoteListRow`): the column is drawn inside its `ListRowLink`.
-    func entryTimelineSlot(time: String?, dot: Color?, isUnderAppointment: Bool = false) -> some View {
-        environment(\.timelineSlot, TimelineSlotStyle(time: time, dot: dot, isUnderAppointment: isUnderAppointment))
+    func entryTimelineSlot(time: String?, isUnderAppointment: Bool = false) -> some View {
+        environment(\.timelineSlot, TimelineSlotStyle(time: time, isUnderAppointment: isUnderAppointment))
             .listRowSeparator(.hidden)
     }
 
@@ -43,25 +42,24 @@ extension View {
     func timelineSlotIfAny(_ style: TimelineSlotStyle?) -> some View {
         if let style {
             (style.isUnderAppointment ? AnyView(underAppointment()) : AnyView(self))
-                .timelineSlot(time: style.time, dot: style.dot)
+                .timelineSlot(time: style.time)
         } else {
             self
         }
     }
 
     /// A row of Today's timeline: the time (nil: none, an entry under its appointment) in a column of 50 pt before it,
-    /// a dot in the color of the kind (nil: no dot), grey once over; a running appointment gets a navy wash. No guide
-    /// line (owner, 2026-11-30: "Wir wollen auf den Uhrzeit Strich auf Today komplett verzichten!"). The row itself is
-    /// set in unchanged (its swipes, menu and taps stay). With the largest text sizes there is no column: the time is a
-    /// line of its own above the row (`TimelineTimeRow`).
-    func timelineSlot(time: String?, dot: Color?, isDimmed: Bool = false, isRunning: Bool = false) -> some View {
-        modifier(TimelineSlot(time: time, dot: dot, isDimmed: isDimmed, isRunning: isRunning))
+    /// paler once over; a running appointment gets a navy wash. No guide line (owner, 2026-11-30: "Wir wollen auf den
+    /// Uhrzeit Strich auf Today komplett verzichten!") and no dots (owner, 2026-11-30: "Verzichte ganz auf die
+    /// Punkte"). The row itself is set in unchanged (its swipes, menu and taps stay). With the largest text sizes there
+    /// is no column: the time is a line of its own above the row (`TimelineTimeRow`).
+    func timelineSlot(time: String?, isDimmed: Bool = false, isRunning: Bool = false) -> some View {
+        modifier(TimelineSlot(time: time, isDimmed: isDimmed, isRunning: isRunning))
     }
 }
 
 private struct TimelineSlot: ViewModifier {
     let time: String?
-    let dot: Color?
     let isDimmed: Bool
     let isRunning: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -74,26 +72,14 @@ private struct TimelineSlot: ViewModifier {
             .background { runningWash }
             .padding(.leading, column ? TodayTimeline.inset : 0)
             .overlay(alignment: .topLeading) {
-                HStack(alignment: .top, spacing: 0) {
-                    Text(time ?? "")
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(isDimmed ? Color.secondary.opacity(0.6) : Color.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(width: TodayTimeline.timeWidth, alignment: .leading)
-                        .padding(.top, 2)
-                    ZStack(alignment: .top) {
-                        if let dot {
-                            Circle()
-                                .fill(isDimmed ? Color.secondary.opacity(0.5) : dot)
-                                .frame(width: TodayTimeline.dotWidth, height: TodayTimeline.dotWidth)
-                                .padding(.top, 6)
-                        }
-                    }
-                    .frame(width: TodayTimeline.dotWidth)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                }
-                .opacity(column ? 1 : 0)
+                Text(time ?? "")
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(isDimmed ? Color.secondary.opacity(0.6) : Color.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(width: TodayTimeline.timeWidth, alignment: .leading)
+                    .padding(.top, 2)
+                    .opacity(column ? 1 : 0)
                 .accessibilityHidden(true)
             }
             // The card list's insets, set again here: those of the row inside did not always reach the list.
@@ -153,7 +139,7 @@ struct EarlierAppointmentsRow: View {
         .buttonStyle(.plain)
         .accessibilityValue(isExpanded ? String(localized: "Shown") : String(localized: "Folded"))
         .accessibilityIdentifier("EarlierAppointments")
-        .timelineSlot(time: nil, dot: .secondary, isDimmed: true)
+        .timelineSlot(time: nil, isDimmed: true)
         .cardListRow()
         .selectionDisabled()
     }
