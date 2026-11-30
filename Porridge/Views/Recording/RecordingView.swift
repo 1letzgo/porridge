@@ -73,7 +73,6 @@ struct RecordingView: View {
         .onChange(of: models.asr) { live.observeDownload(models.asr) }
         .onChange(of: notes) { journal?.setNotes(notes) }
         .onChange(of: speakerNames) { if recorder.isSplitStereo { journal?.setSpeakerNames(storedSpeakerNames) } }
-        .onReceive(NotificationCenter.default.publisher(for: .porridgeStopRecording)) { _ in finish() }
         .alert("Discard Recording?", isPresented: $confirmDiscard) {
             Button("Cancel", role: .cancel) {}
             Button("Discard", role: .destructive) {

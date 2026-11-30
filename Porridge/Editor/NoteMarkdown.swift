@@ -1049,10 +1049,6 @@ enum NoteMarkdown {
 
     // MARK: - Struck through, highlighted, code
 
-    /// The keys of the marks a run was read with or given (`markdown(from:)` reads them back).
-    static let markKeys: [NSAttributedString.Key] = [.noteStrongMark, .noteEmphasisMark, .noteEmphasisOutside, .noteStrike, .noteHighlight, .noteCode, .noteMarkOrder,
-                                                     .noteStrikeTag, .noteHighlightTag, .noteUnderline, .noteSubscript, .noteSuperscript, .noteKeyboard]
-
     /// The look of a run from its marks: a monospaced font for code and math (bold and italic kept), a line through
     /// struck text, the code tint or the highlight behind; a footnote reference raised and smaller, a footnote's
     /// definition smaller. Other runs lose these (an older code run's background included).
@@ -1121,15 +1117,6 @@ enum NoteMarkdown {
             changes.append((run, new))
         }
         for (run, attributes) in changes { text.setAttributes(attributes, range: run) }
-    }
-
-    /// Attributes without the marks of bold, italic, struck through, highlighted and code: plain text of `kind`.
-    static func withoutMarks(_ attributes: [NSAttributedString.Key: Any], kind: NoteBlock.Kind) -> [NSAttributedString.Key: Any] {
-        var result = attributes
-        for key in markKeys { result[key] = nil }
-        result[.font] = font(kind: kind, bold: false, italic: false)
-        decorate(&result, kind: kind)
-        return result
     }
 
     /// The tint behind highlighted text: yellow, light enough to read the text on it in light and dark.

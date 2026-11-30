@@ -235,7 +235,7 @@ enum TestSeed {
 
     /// `-seedReminderTodos <prefix>` (with `-emptyStore YES`): "<prefix> tap" with a reminder `-seedReminderMinutes`
     /// (default 2) minutes ahead and "<prefix> repeating" (daily) one minute later, for the real notifications of
-    /// `TodoReminderFlowTests` (with `-liveTodoReminders YES`).
+    /// `ProofFlowTests.testTodoReminderNotificationAndItsActions` (with `-liveTodoReminders YES`).
     @MainActor
     private static func seedReminderTodos(_ context: ModelContext) {
         guard let prefix = UserDefaults.standard.string(forKey: "seedReminderTodos"), !prefix.isEmpty,

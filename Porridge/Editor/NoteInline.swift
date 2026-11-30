@@ -860,7 +860,6 @@ enum NoteInline {
         /// `<u>`, `<sub>`, `<sup>`, `<kbd>` with their opening tag as written.
         case tag(Trait, String)
 
-        var isEmphasis: Bool { if case .emphasis = self { true } else { false } }
         var isCode: Bool { if case .code = self { true } else { false } }
         var isLink: Bool { if case .link = self { true } else { false } }
         /// Written as HTML tags: no flanking rules, whitespace inside is fine.
@@ -1098,22 +1097,6 @@ enum NoteInline {
     }
 
     // MARK: - Entities
-
-    /// The named entities the editor shows as their character: every name of HTML5 (`HTMLEntities`); an unknown name
-    /// stays as typed.
-    static var namedEntities: [String: String] { HTMLEntities.table }
-
-    /// The common ones (kept for reading pasted HTML elsewhere; the editor reads `HTMLEntities`).
-    static let commonEntities: [String: String] = [
-        "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": "\u{00A0}", "copy": "©", "reg": "®",
-        "trade": "™", "hellip": "…", "mdash": "—", "ndash": "–", "lsquo": "‘", "rsquo": "’", "ldquo": "“", "rdquo": "”",
-        "laquo": "«", "raquo": "»", "bdquo": "„", "sbquo": "‚", "euro": "€", "pound": "£", "yen": "¥", "cent": "¢",
-        "deg": "°", "times": "×", "divide": "÷", "plusmn": "±", "middot": "·", "bull": "•", "para": "¶", "sect": "§",
-        "frac12": "½", "frac14": "¼", "frac34": "¾", "larr": "←", "rarr": "→", "uarr": "↑", "darr": "↓", "harr": "↔",
-        "auml": "ä", "ouml": "ö", "uuml": "ü", "Auml": "Ä", "Ouml": "Ö", "Uuml": "Ü", "szlig": "ß", "eacute": "é",
-        "egrave": "è", "agrave": "à", "ccedil": "ç", "check": "✓", "hearts": "♥", "star": "☆", "infin": "∞",
-        "ne": "≠", "le": "≤", "ge": "≥", "asymp": "≈", "micro": "µ", "minus": "−", "prime": "′", "Prime": "″",
-    ]
 
     /// The character of an entity as written (`&amp;`) or of its name (`amp`, `#39`, `#x1F600`), by CommonMark: every
     /// name of HTML5, a decimal number of up to 7 digits, a hexadecimal one of up to 6; `&#0;`, a surrogate or a number

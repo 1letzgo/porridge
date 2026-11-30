@@ -268,10 +268,13 @@ private struct TodoRow: View {
         }
     }
 
-    /// The title, with "!!!", "!!" or "!" before it in navy when it has a priority.
+    /// The title, with "!!!", "!!" or "!" before it in navy when it has a priority; VoiceOver says the priority's
+    /// name instead of the marks.
     private var titleText: Text {
         guard let marks = todo.priorityMarks else { return Text(todo.title) }
-        return Text("\(Text(marks).foregroundStyle(Palette.navy).fontWeight(.bold)) \(todo.title)")
+        let text = Text("\(Text(marks).foregroundStyle(Palette.navy).fontWeight(.bold)) \(todo.title)")
+        guard let spoken = todo.priorityLabel else { return text }
+        return text.accessibilityLabel(Text(verbatim: "\(spoken), \(todo.title)"))
     }
 
     private func label(overdue: Bool) -> some View {

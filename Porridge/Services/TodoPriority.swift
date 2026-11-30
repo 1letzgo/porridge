@@ -68,9 +68,6 @@ extension Note {
 }
 
 extension Todos {
-    /// "Priority" ▸ High, Medium, Low, None in every menu.
-    static var priorityMenuTitle: String { String(localized: "Priority") }
-
     /// 0 without a priority.
     static func priorityRank(_ note: Note) -> Int { note.todoPriority?.rank ?? 0 }
 

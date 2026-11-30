@@ -23,11 +23,6 @@ struct RecordingActivityAttributes: ActivityAttributes {
 }
 #endif
 
-extension Notification.Name {
-    /// Posted when the user taps "Stop" in the Live Activity.
-    static let porridgeStopRecording = Notification.Name("de.letzgo.porridge.stopRecording")
-}
-
 /// Registered by the app while a recording runs, so the Live Activity's buttons do not depend on any view still being on screen.
 @MainActor
 enum RecordingCenter {

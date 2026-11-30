@@ -276,9 +276,6 @@ struct NoteDetailView: View {
             saveIfFilled()
             try? context.save()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .porridgeStopRecording)) { _ in
-            if dictation.phase == .recording { Task { await finishDictation() } }
-        }
         .onChange(of: note.text) { old, _ in
             note.updatedAt = Date()
             // A box ticked in the editor, a subtask added: the to-do follows.

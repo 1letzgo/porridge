@@ -375,7 +375,6 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
             timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.tick() }
             }
-            NotificationCenter.default.addObserver(self, selector: #selector(stop), name: .porridgeStopRecording, object: nil)
             await live.start(language: AppSettings.language, layout: liveLayout, knownVoices: LiveSpeakers.knownVoices(in: Library.shared.context))
             #if DEBUG
             if let replayFile, let replayFeed { replay(replayFile, into: replayFeed) }

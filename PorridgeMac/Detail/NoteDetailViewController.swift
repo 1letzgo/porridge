@@ -490,7 +490,6 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             self.fetchAudioError = nil
             self.fetchRecordingIfNeeded()
         })
-        NotificationCenter.default.addObserver(self, selector: #selector(stopRecordingRequested), name: .porridgeStopRecording, object: nil)
         // The undo toast (or ⌘Z) takes an enhance back: typing still on its way would otherwise be written over the
         // original text afterwards. With it handed over the text is no longer the enhanced one, and the undo rightly
         // does nothing.
@@ -1077,10 +1076,6 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             view.window?.makeFirstResponder(nil)
         }
         if rendering { render() }
-    }
-
-    @objc private func stopRecordingRequested() {
-        if dictation.phase == .recording { Task { await finishDictation() } }
     }
 
     // MARK: Recording

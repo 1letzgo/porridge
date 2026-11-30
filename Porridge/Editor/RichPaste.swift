@@ -15,7 +15,6 @@ import UniformTypeIdentifiers
 enum RichPaste {
     /// Porridge's own copies carry their Markdown under this type too: pasted into a note it is taken as it is.
     static let markdownType = "de.letzgo.porridge.markdown"
-    static let plainType = "public.utf8-plain-text"
     static let htmlType = "public.html"
     static let rtfType = "public.rtf"
     static let rtfdType = "com.apple.flat-rtfd"
