@@ -58,4 +58,11 @@ final class SyncReviewTests: XCTestCase {
         ProcessingService(container: context.container).resumePending()
         XCTAssertNotNil(note.pendingAudioFileName)
     }
+
+    // MARK: - With sync off iCloud copies are only read
+
+    func testICloudCopiesAreDeletedOnlyWithSyncOn() {
+        XCTAssertTrue(AudioStore.deletesCloudCopies(.iCloud))
+        XCTAssertFalse(AudioStore.deletesCloudCopies(.off), "the notes of the other devices are not seen here")
+    }
 }

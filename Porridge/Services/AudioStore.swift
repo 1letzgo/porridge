@@ -127,11 +127,20 @@ enum AudioStore {
         return false
     }
 
-    /// Deletes the file here and in iCloud, so it is gone on every device. The iCloud part runs in the background
-    /// (coordinated), after the container was found.
+    /// Whether a deletion here reaches the copies in iCloud. Only with iCloud sync on: with sync off the container
+    /// is still read (files that went there before stay readable), but this device no longer sees the notes of the
+    /// others, so it cannot know whether one of them still points at a file there.
+    static func deletesCloudCopies(_ mode: SyncMode = SyncMode.active) -> Bool {
+        mode == .iCloud
+    }
+
+    /// Deletes the file here and, with iCloud sync on, in iCloud, so it is gone on every device. The iCloud part runs
+    /// in the background (coordinated), after the container was found. With sync off iCloud copies are only read,
+    /// never deleted (`deletesCloudCopies`).
     static func delete(_ fileName: String?) {
         guard let fileName, isPlainName(fileName) else { return }
         try? FileManager.default.removeItem(at: localURL(for: fileName))
+        guard deletesCloudCopies() else { return }
         let local = directory
         Task.detached(priority: .utility) {
             guard let cloud = await AudioStore.cloudContainer() else { return }
@@ -141,7 +150,7 @@ enum AudioStore {
 
     /// What "Delete Recording" does, for its confirmation.
     static var deleteRecordingMessage: String {
-        cloudRoot != nil
+        cloudRoot != nil && deletesCloudCopies()
             ? "The audio file is removed from all your devices. Transcript, speakers and summary stay."
             : "The audio file is removed from this device. Transcript, speakers and summary stay."
     }
