@@ -32,7 +32,7 @@ final class Library {
         self.container = container
         processing = ProcessingService(container: container)
         // Finds the iCloud container off the main thread and moves the files of notes into it.
-        CloudFiles.start(container)
+        CloudFiles.start(container, processing: processing)
         // Shared bowls: follows the zones of the bowls this person shares and of those shared with them.
         BowlSharing.shared.start(container)
         // "Import from Reminders" in Settings › General makes its to-dos in this store.

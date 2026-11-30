@@ -8,6 +8,8 @@ import SwiftData
 @MainActor
 enum CloudFiles {
     private static var container: ModelContainer?
+    /// Asked right before files move: a note with work waiting or running keeps its files here.
+    private static weak var processing: ProcessingService?
     private static var observer: NSObjectProtocol?
     private static var pending: Task<Void, Never>?
     private static var isUploading = false
@@ -17,10 +19,11 @@ enum CloudFiles {
 
     /// At launch (both apps): looks for the iCloud container off the main thread and, with iCloud sync, starts moving
     /// files into it. Not on the empty store of a failed launch: it has no notes to tell which files are whose.
-    static func start(_ container: ModelContainer) {
+    static func start(_ container: ModelContainer, processing: ProcessingService) {
         AudioStore.resolveCloudContainer()
         guard self.container == nil, SyncMode.active == .iCloud, AppContainer.storeError == nil else { return }
         self.container = container
+        self.processing = processing
         observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { uploadSoon(after: .seconds(3)) }
         }
@@ -63,7 +66,10 @@ enum CloudFiles {
             return ownedFilesToUpload(in: ModelContext(container), present: present)
         }.value
         guard !found.isEmpty else { return }
-        let wanted = found.mapValues(\.kind)
+        // Right before the move: a note whose work waits or runs (a re-read of its files, speakers detected again)
+        // keeps them here; it is done with them once its stage is gone, and the next save moves them.
+        let busy = processing.map { service in Set(found.values.map(\.note).filter { service.stages[$0] != nil }) } ?? []
+        let wanted = found.filter { !busy.contains($0.value.note) }.mapValues(\.kind)
         guard !wanted.isEmpty else { return }
         let locations = FileLocations(local: local, cloud: cloud)
         let report = await Task.detached(priority: .utility) {

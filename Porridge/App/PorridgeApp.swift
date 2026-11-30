@@ -59,7 +59,7 @@ struct PorridgeApp: App {
         let processing = ProcessingService(container: container)
         _processing = State(initialValue: processing)
         // Finds the iCloud container off the main thread and moves the files of notes into it.
-        MainActor.assumeIsolated { CloudFiles.start(container) }
+        MainActor.assumeIsolated { CloudFiles.start(container, processing: processing) }
         // Shared bowls: follows the zones of the bowls this person shares and of those shared with them.
         MainActor.assumeIsolated { BowlSharing.shared.start(container) }
         // "Import from Reminders" in Settings › General makes its to-dos in this store.
