@@ -12,7 +12,7 @@ enum NoteOperations {
     static func addItems(for notes: [Note], to menu: NSMenu, state: WindowState, window: NSWindow?) {
         let deleted = notes.allSatisfy(\.isDeleted)
         if deleted {
-            menu.add("Recover", symbol: "arrow.uturn.backward") { recover(notes, state: state) }
+            menu.add(EntryAction.recover.title(), symbol: EntryAction.recover.symbol) { recover(notes, state: state) }
             menu.addSeparator()
             menu.add("Delete Now…", symbol: "trash", isDestructive: true) { deleteNow(notes, state: state, in: window) }
             return
@@ -24,7 +24,7 @@ enum NoteOperations {
         // In a bowl shared with me to view only: the pin (my own), copying and sharing, nothing that changes them.
         if notes.contains(where: { BowlSharing.shared.isReadOnly($0) }) {
             let pinned = notes.allSatisfy(\.isPinned)
-            menu.add(pinned ? "Unpin" : "Pin", symbol: pinned ? "pin.slash" : "pin") { setPinned(!pinned, notes) }
+            menu.add(EntryAction.pin(isPinned: pinned).title(), symbol: EntryAction.pin(isPinned: pinned).symbol) { setPinned(!pinned, notes) }
             menu.addSeparator()
             menu.add("Copy", symbol: "doc.on.doc") { copy(notes) }
             let share = NSMenuItem(title: "Share", action: nil, keyEquivalent: "")
@@ -40,7 +40,7 @@ enum NoteOperations {
             let done = todos.allSatisfy(\.isDone)
             // In the Logbook the to-dos opened again leave the list: with the undo toast and ⌘Z.
             let inLogbook = state.page == .todos && state.showsLogbook
-            menu.add(done ? "Mark as Not Done" : "Mark as Done", symbol: done ? "square" : "checkmark.square") {
+            menu.add(EntryAction.markDone(isDone: done).title(), symbol: EntryAction.markDone(isDone: done).symbol) {
                 if done, inLogbook {
                     Undoable.notDone(todos, in: context)
                 } else {
@@ -62,19 +62,17 @@ enum NoteOperations {
                 state.reveal(note)
             }
         }
-        if notes.count == 1, let note = notes.first, note.canBeTodo {
-            menu.add(note.isTodo ? "Convert to Note" : "Convert to To-do", symbol: note.isTodo ? "text.alignleft" : "checklist") {
-                TodoBridge.setTodo(!note.isTodo, note)
-            }
+        if notes.count == 1, let note = notes.first, EntryAction.canConvert(note) {
+            let convert = EntryAction.convert(isTodo: note.isTodo)
+            menu.add(convert.title(), symbol: convert.symbol) { EntryAction.convert(note, in: context) }
         }
         let pinned = notes.allSatisfy(\.isPinned)
-        menu.add(pinned ? "Unpin" : "Pin", symbol: pinned ? "pin.slash" : "pin") { setPinned(!pinned, notes) }
+        menu.add(EntryAction.pin(isPinned: pinned).title(), symbol: EntryAction.pin(isPinned: pinned).symbol) { setPinned(!pinned, notes) }
         // The suggested bowl of an Inbox entry ("✦ Bowl" in its row): file there, or drop the suggestion.
         if notes.count == 1, let note = notes.first, let bowl = EntryMeta.suggestion(for: note, bowls: library.activeProjects) {
-            menu.add("File into “\(bowl.name)”", symbol: "sparkles") {
-                Undoable.move([note], toBowl: Projects.key(bowl), named: bowl.name, in: context)
-            }
-            menu.add("Drop Suggestion", symbol: "xmark") { Inbox.dismissSuggestions(note, in: context) }
+            let file = EntryAction.fileIntoSuggestion(bowl: bowl.name)
+            menu.add(file.title(quoting: .quoted), symbol: file.symbol) { EntryAction.file([note], into: bowl, in: context) }
+            menu.add(EntryAction.dropSuggestion.title(), symbol: EntryAction.dropSuggestion.symbol) { EntryAction.dropSuggestion(note, in: context) }
         }
         // Into one bowl (in place of the one they are in) or back to the inbox, all selected at once.
         let buckets = NSMenuItem(title: notes.count == 1 ? "Bowl" : "Bowl of \(notes.count)", action: nil, keyEquivalent: "")
@@ -90,7 +88,7 @@ enum NoteOperations {
         menu.addItem(share)
         addSaveAsTemplate(for: notes, to: menu, window: window)
         menu.addSeparator()
-        menu.add(notes.count == 1 ? "Delete" : "Delete \(notes.count) Notes", symbol: "trash", isDestructive: true) {
+        menu.add(notes.count == 1 ? EntryAction.delete.title() : "Delete \(notes.count) Notes", symbol: EntryAction.delete.symbol, isDestructive: true) {
             trash(notes, state: state)
         }
     }
@@ -203,7 +201,7 @@ enum NoteOperations {
     }
 
     static func setPinned(_ pinned: Bool, _ notes: [Note]) {
-        NoteStore.setPinned(pinned, notes, in: library.context)
+        EntryAction.setPinned(pinned, notes, in: library.context)
     }
 
     static func copy(_ notes: [Note]) {

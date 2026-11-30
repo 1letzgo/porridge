@@ -65,20 +65,21 @@ private struct NoteListRowBody: View {
             if files {
                 // Into the suggested bowl (a full swipe files), or the bowl list.
                 if let suggestion {
-                    Button(action: fileIntoSuggestion) { Label(suggestion.name, systemImage: "sparkles") }
+                    let file = EntryAction.fileIntoSuggestion(bowl: suggestion.name)
+                    Button(action: fileIntoSuggestion) { Label(suggestion.name, systemImage: file.symbol) }
                         .tint(.brandProject)
-                        .accessibilityLabel("File into \(suggestion.name)")
+                        .accessibilityLabel(file.title())
                 }
                 Button { requestSheet?(.chooseBowl(note)) } label: { Label("Bowl…", systemImage: "folder") }
                     .tint(.brandNavy)
             } else if note.isDeleted {
-                Button { NoteStore.restore(note, in: context) } label: { Label("Recover", systemImage: "arrow.uturn.backward") }
+                Button { NoteStore.restore(note, in: context) } label: { Label(EntryAction.recover.title(), systemImage: EntryAction.recover.symbol) }
                     .tint(.brandSky)
             } else {
                 if note.isTodo, !readOnly {
                     // Ticked once the swipe has closed (`tickAfterSwipe`).
                     Button(action: tickAfterSwipe) {
-                        Label(note.isDone ? "Mark as Not Done" : "Mark as Done", systemImage: note.isDone ? "square" : "checkmark.square")
+                        Label(EntryAction.markDone(isDone: note.isDone).title(), systemImage: EntryAction.markDone(isDone: note.isDone).symbol)
                     }
                     .tint(.brandTask)
                     Button {
@@ -88,7 +89,7 @@ private struct NoteListRowBody: View {
                     }
                     .tint(.brandSky)
                 }
-                Button { togglePin() } label: { Label(note.isPinned ? "Unpin" : "Pin", systemImage: note.isPinned ? "pin.slash" : "pin") }
+                Button { togglePin() } label: { pinLabel }
                     .tint(.brandNavy)
             }
         }
@@ -102,10 +103,10 @@ private struct NoteListRowBody: View {
         .accessibilityActions {
             if files {
                 if let suggestion {
-                    Button("File into \(suggestion.name)", action: fileIntoSuggestion)
+                    Button(EntryAction.fileIntoSuggestion(bowl: suggestion.name).title(), action: fileIntoSuggestion)
                 }
                 Button("Bowl…") { requestSheet?(.chooseBowl(note)) }
-                Button("Delete", action: onRemove)
+                Button(EntryAction.delete.title(), action: onRemove)
             }
             // What dragging onto a day does (woday stage 5), without dragging: the due days.
             if movesToADay(readOnly: readOnly) {
@@ -114,10 +115,10 @@ private struct NoteListRowBody: View {
         }
         .contextMenu {
             if note.isDeleted {
-                Button { NoteStore.restore(note, in: context) } label: { Label("Recover", systemImage: "arrow.uturn.backward") }
+                Button { NoteStore.restore(note, in: context) } label: { Label(EntryAction.recover.title(), systemImage: EntryAction.recover.symbol) }
                 Button(role: .destructive, action: onRemove) { Label("Delete Now", systemImage: "trash") }
             } else if readOnly {
-                Button { togglePin() } label: { Label(note.isPinned ? "Unpin" : "Pin", systemImage: note.isPinned ? "pin.slash" : "pin") }
+                Button { togglePin() } label: { pinLabel }
                 ShareLink(item: note.exportText) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
@@ -131,24 +132,26 @@ private struct NoteListRowBody: View {
                     }
                     PriorityMenu(note: note)
                 }
-                Button { togglePin() } label: { Label(note.isPinned ? "Unpin" : "Pin", systemImage: note.isPinned ? "pin.slash" : "pin") }
+                Button { togglePin() } label: { pinLabel }
                 if files, let suggestion {
-                    Button(action: fileIntoSuggestion) { Label("File into \(suggestion.name)", systemImage: "sparkles") }
-                    Button { withAnimation(.snappy) { Inbox.dismissSuggestions(note, in: context) } } label: {
-                        Label("Drop Suggestion", systemImage: "xmark")
+                    let file = EntryAction.fileIntoSuggestion(bowl: suggestion.name)
+                    Button(action: fileIntoSuggestion) { Label(file.title(), systemImage: file.symbol) }
+                    Button { withAnimation(.snappy) { EntryAction.dropSuggestion(note, in: context) } } label: {
+                        Label(EntryAction.dropSuggestion.title(), systemImage: EntryAction.dropSuggestion.symbol)
                     }
                 }
                 ProjectMenu(assigned: note.projectIDs, projects: bowls ?? []) { Undoable.toggle($0, on: note, in: context) }
-                if note.canBeTodo {
-                    Button { withAnimation(.snappy) { Todos.setTodo(!note.isTodo, note, in: context) } } label: {
-                        Label(note.isTodo ? "Convert to Note" : "Convert to To-do", systemImage: note.isTodo ? "text.alignleft" : "checklist")
+                if EntryAction.canConvert(note) {
+                    let convert = EntryAction.convert(isTodo: note.isTodo)
+                    Button { withAnimation(.snappy) { EntryAction.convert(note, in: context) } } label: {
+                        Label(convert.title(), systemImage: convert.symbol)
                     }
                 }
                 ShareLink(item: note.exportText) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
                 Divider()
-                Button(role: .destructive, action: onRemove) { Label("Delete", systemImage: "trash") }
+                Button(role: .destructive, action: onRemove) { Label(EntryAction.delete.title(), systemImage: EntryAction.delete.symbol) }
             }
         }
         // An open to-do drags onto a day (Today's strip, the agenda's blocks, the iPad sidebar's Today; woday stage
@@ -159,24 +162,27 @@ private struct NoteListRowBody: View {
     /// "✦ Bowl", the swipe "File": into the suggested bowl, with the one undo toast.
     private func fileIntoSuggestion() {
         guard let suggestion else { return }
-        withAnimation(.snappy) { Undoable.move([note], toBowl: Projects.key(suggestion), named: suggestion.name, in: context) }
+        withAnimation(.snappy) { EntryAction.file([note], into: suggestion, in: context) }
     }
 
     /// An open to-do that may change: it can be dragged onto a day.
     private func movesToADay(readOnly: Bool) -> Bool {
-        note.isTodo && !note.isDone && !note.isDeleted && !readOnly
+        EntryAction.movesToADay(note, readOnly: readOnly)
     }
 
     /// Filing from the row is for entries of the Inbox that can be changed.
-    private var canFile: Bool {
-        note.isInInbox && !note.isDeleted && !BowlSharing.shared.isReadOnly(note)
+    private var canFile: Bool { EntryAction.canFile(note) }
+
+    private var pinLabel: some View {
+        let pin = EntryAction.pin(isPinned: note.isPinned)
+        return Label(pin.title(), systemImage: pin.symbol)
     }
 
     private var doneButton: some View {
         Button {
             withAnimation(Todos.tickAnimation(reduceMotion: reduceMotion)) { Todos.tick(note, leavesList: ticksLeaveList, in: context) }
         } label: {
-            Label(note.isDone ? "Mark as Not Done" : "Mark as Done", systemImage: note.isDone ? "square" : "checkmark.square")
+            Label(EntryAction.markDone(isDone: note.isDone).title(), systemImage: EntryAction.markDone(isDone: note.isDone).symbol)
         }
     }
 
@@ -193,6 +199,6 @@ private struct NoteListRowBody: View {
     }
 
     private func togglePin() {
-        NoteStore.setPinned(!note.isPinned, [note], in: context)
+        EntryAction.setPinned(!note.isPinned, [note], in: context)
     }
 }
