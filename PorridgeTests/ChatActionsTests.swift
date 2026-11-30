@@ -231,7 +231,7 @@ final class ChatActionsTests: XCTestCase {
         let paper = document("Scan", in: context)
         paper.documentInfo = DocumentInfo(kind: .letter, correspondent: "Bank")
         try context.save()
-        let before = EntryActions.Snapshot(task)
+        let before = EntrySnapshot(task)
 
         let actions = [
             ChatAction(operation: .todo(note: task.id, done: true, due: "2026-11-30"), title: "", symbol: ""),

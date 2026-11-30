@@ -286,7 +286,7 @@ extension NoteSplitter {
             context.insert(new)
             made.append(new.id)
         }
-        var moved: [BowlChange.Moved] = []
+        var moved: [EntrySnapshot] = []
         if moveSource, note.modelContext != nil { moved.append(BowlMaking.move(note, into: bowl, in: context)) }
         try? context.save()
         return BowlChange(bowlID: bowl.id, bowlName: bowl.name, createdBowl: created, createdNoteIDs: made, moved: moved)

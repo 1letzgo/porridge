@@ -379,6 +379,7 @@
 		95F5875400FE14916172B013 /* BowlSharingDeletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0762B11392FADC43B22F532 /* BowlSharingDeletionTests.swift */; };
 		960F80116CCB3F30A0084E05 /* WidgetSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A8EB36415B274BB114A672 /* WidgetSync.swift */; };
 		969EB5FC13B05D5C4C2E7400 /* AppointmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A15AF950BAA1312379247AC /* AppointmentViews.swift */; };
+		96C09862A72DBA2FFAD9C724 /* EntrySnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0658A7C04C9307918DC0152B /* EntrySnapshotTests.swift */; };
 		96EE3621CBC49AA8BFF6B318 /* Paragraphs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 247726A150A883574F9E6CC5 /* Paragraphs.swift */; };
 		96F82061A3D4E63BDE5440CA /* WindowExtras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11016B83B499B5F56D547D82 /* WindowExtras.swift */; };
 		974BEFE8F25F59CF57835416 /* MeetingAlertsCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 358506EA71C01A91EB123C70 /* MeetingAlertsCard.swift */; };
@@ -463,6 +464,7 @@
 		B5216DBDD400B1907ECD408B /* StoreMaintenance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86EAFCCE64A87B96087698E7 /* StoreMaintenance.swift */; };
 		B533DE459185C004F5495ACD /* DayStripMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E0B08F61C7F59C841E8F7B /* DayStripMotion.swift */; };
 		B6BF9C86E5D8FF367FE1E934 /* EditorMarkdownExtrasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0947DE9D783CF39FB84958E /* EditorMarkdownExtrasTests.swift */; };
+		B711BDAE6702598AA96FA11B /* EntrySnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 693FB266D4C6DF339C08BC09 /* EntrySnapshot.swift */; };
 		B71E8800AD97A65414523659 /* KeyValueSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC43C2AD91989DE7A560EF13 /* KeyValueSync.swift */; };
 		B853384F1F895B498A9B94FF /* LinkImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB005D8452E913C0CB4DEE1D /* LinkImport.swift */; };
 		B878847EE850C704B43A71B1 /* TodoSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E508B0B8E0AF9A491D60DBCF /* TodoSuggestions.swift */; };
@@ -560,6 +562,7 @@
 		DB6938B9AC92BCEB6746DB92 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = 2427A3FCC5ED0DDDB863785E /* MLXLLM */; };
 		DB88C7715DA0C7277F0E2D83 /* SmartFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3197A9B7198182A33C9D730 /* SmartFilters.swift */; };
 		DBCA064696CE66063F093599 /* TodosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB032AAA624975E24BC692DD /* TodosTests.swift */; };
+		DC9139CB51953427E676D011 /* EntrySnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 693FB266D4C6DF339C08BC09 /* EntrySnapshot.swift */; };
 		DD1FD67DA0B41FB5814D3EA0 /* TodosPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B1412EFD4CAD54113DC25F2 /* TodosPageTests.swift */; };
 		DDDF6D76592C5D8DCC13E277 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F735F14B0C0668CAD2411D9 /* SettingsWindowController.swift */; };
 		DE3F69E86587FE94B028F914 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E56BE573144212F81BA70AC /* AppSettings.swift */; };
@@ -729,6 +732,7 @@
 		06028589EDB796CC385D9E4E /* EntryRowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryRowModel.swift; sourceTree = "<group>"; };
 		060D4608E7335F781D010754 /* UXFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXFeaturesTests.swift; sourceTree = "<group>"; };
 		06256EB296D7E31830725EB4 /* ChatViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewController.swift; sourceTree = "<group>"; };
+		0658A7C04C9307918DC0152B /* EntrySnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntrySnapshotTests.swift; sourceTree = "<group>"; };
 		0761F9B0499DCE47CEF53E66 /* Inbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Inbox.swift; sourceTree = "<group>"; };
 		07AAE9F8DA020CCDB79635EF /* SummaryTemplateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTemplateTests.swift; sourceTree = "<group>"; };
 		07FDF58B6FB80F0BA8223760 /* LiveRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRecording.swift; sourceTree = "<group>"; };
@@ -907,6 +911,7 @@
 		6871CFCA72E66E31C0374260 /* TodoMarksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoMarksTests.swift; sourceTree = "<group>"; };
 		68AF6F2AE095B189A5BF9780 /* EditorLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorLinkTests.swift; sourceTree = "<group>"; };
 		68EF01C03B0461780F09F557 /* DebugDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugDriver.swift; sourceTree = "<group>"; };
+		693FB266D4C6DF339C08BC09 /* EntrySnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntrySnapshot.swift; sourceTree = "<group>"; };
 		6B247FB69D1F33A4625C5E77 /* KeyboardSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardSettingsPane.swift; sourceTree = "<group>"; };
 		6B2572B8D2D94B28605C5CAB /* NoteStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStore.swift; sourceTree = "<group>"; };
 		6C7FAA9C850963F5D3FD344E /* ChatListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatListViewController.swift; sourceTree = "<group>"; };
@@ -1503,6 +1508,7 @@
 				E182874C1D986C3770337E86 /* EntryMetaTests.swift */,
 				9526EE583AF44FAF03AD2773 /* EntryModelFixtures.swift */,
 				56F89F8950E61AF55A64E5DE /* EntryRowModelTests.swift */,
+				0658A7C04C9307918DC0152B /* EntrySnapshotTests.swift */,
 				E4630AFD814D752C9D249676 /* FullExportTests.swift */,
 				29D487E6385608C06371AEEF /* InboxRailTests.swift */,
 				C85FCD600A36406718B4076B /* InboxSnoozeTests.swift */,
@@ -1791,6 +1797,7 @@
 				98DD8614D9945ABB837A368C /* EntryMenus.swift */,
 				E403F181F4199294C555AEDB /* EntryMeta.swift */,
 				06028589EDB796CC385D9E4E /* EntryRowModel.swift */,
+				693FB266D4C6DF339C08BC09 /* EntrySnapshot.swift */,
 				F3D577DEB7B1277E876735AA /* FileLocations.swift */,
 				24B02B4E249462F80C900BEF /* ForegroundWork.swift */,
 				E66149D70DA1A3E5575EB587 /* FullExport.swift */,
@@ -2306,6 +2313,7 @@
 				0CA20347BEFE331D62AC8C80 /* EntryMenus.swift in Sources */,
 				36A6BBA6784C154062770176 /* EntryMeta.swift in Sources */,
 				B165486E20259730D34DA318 /* EntryRowModel.swift in Sources */,
+				B711BDAE6702598AA96FA11B /* EntrySnapshot.swift in Sources */,
 				A52BD2491C496AB884C02DC7 /* ExportViews.swift in Sources */,
 				81F90C6E3A0E75323FC92D4A /* FileLocations.swift in Sources */,
 				50F502E27C42D05AC7450258 /* ForegroundWork.swift in Sources */,
@@ -2603,6 +2611,7 @@
 				EBFF986EF48E445E580CB94E /* EntryMenus.swift in Sources */,
 				8B953F80AA6F9A236BB19D43 /* EntryMeta.swift in Sources */,
 				4AA63A3DBEC91A0C68E115A6 /* EntryRowModel.swift in Sources */,
+				DC9139CB51953427E676D011 /* EntrySnapshot.swift in Sources */,
 				29FD8B8BEEFC2CBA5AA5A592 /* EntryToolbarMenu.swift in Sources */,
 				E8505945E262BB1620D55A7F /* ExportSheetController.swift in Sources */,
 				C9A4F55E1D83CA58D649AC1C /* FileLocations.swift in Sources */,
@@ -2866,6 +2875,7 @@
 				4231FEBEAC3FA8C45ABCB989 /* EntryMetaTests.swift in Sources */,
 				D33A0D714AF0864A32698394 /* EntryModelFixtures.swift in Sources */,
 				F1B22A61FDC3B44B55DB1306 /* EntryRowModelTests.swift in Sources */,
+				96C09862A72DBA2FFAD9C724 /* EntrySnapshotTests.swift in Sources */,
 				3E9E4BA08E10B1D571EC8223 /* FullExportTests.swift in Sources */,
 				036346A18A9FF93339990E82 /* InboxRailTests.swift in Sources */,
 				C7D25663412A03B1523BE592 /* InboxSnoozeTests.swift in Sources */,

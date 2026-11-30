@@ -4,21 +4,14 @@ import SwiftData
 /// What a "new bowl" action did (splitting a note into a bowl, bundling inbox entries), so it can be taken back:
 /// the bowl it made (or found), the entries it made, and where the entries it moved were before.
 struct BowlChange {
-    struct Moved {
-        var noteID: UUID
-        var projectIDs: [String]
-        var filedAt: Date?
-        var suggestedProjectIDs: [String]
-    }
-
     var bowlID: UUID
     var bowlName: String
     /// The bowl is new: undo deletes it (when nothing else went into it meanwhile).
     var createdBowl: Bool
     /// Entries made by the action: undo deletes them.
     var createdNoteIDs: [UUID]
-    /// Entries put into the bowl: undo puts them back where they were.
-    var moved: [Moved]
+    /// Entries put into the bowl, as they were: undo puts them back where they were (`EntrySnapshot.restorePlace`).
+    var moved: [EntrySnapshot]
     /// When it was done: entries it made and that were changed after it go to Recently Deleted on undo, not for good.
     var madeAt = Date()
 }
@@ -54,8 +47,8 @@ enum BowlMaking {
     }
 
     /// Puts the note into the bowl (in place of the one it was in) and remembers where it was.
-    static func move(_ note: Note, into bowl: NoteFolder, in context: ModelContext) -> BowlChange.Moved {
-        let before = BowlChange.Moved(noteID: note.id, projectIDs: note.projectIDs, filedAt: note.filedAt, suggestedProjectIDs: note.suggestedProjectIDs)
+    static func move(_ note: Note, into bowl: NoteFolder, in context: ModelContext) -> EntrySnapshot {
+        let before = EntrySnapshot(note)
         Inbox.file(note, into: Projects.key(bowl), in: context)
         return before
     }
@@ -85,10 +78,7 @@ enum BowlMaking {
         }
         for moved in change.moved {
             guard let note = byID[moved.noteID] else { continue }
-            note.projectIDs = moved.projectIDs
-            note.filedAt = moved.filedAt
-            note.suggestedProjectIDs = moved.suggestedProjectIDs
-            note.updatedAt = Date()
+            moved.restorePlace(on: note)
         }
         var deletedBowl: String?
         if change.createdBowl {

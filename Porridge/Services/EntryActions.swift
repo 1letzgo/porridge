@@ -31,80 +31,10 @@ enum EntryActions {
         }
     }
 
-    /// The fields of an entry these changes touch, as they were before.
-    struct Snapshot: Equatable {
-        let noteID: UUID
-        let projectIDs: [String]
-        let filedAt: Date?
-        let suggestedProjectIDs: [String]
-        let todoStateRaw: String?
-        let todoDoneAt: Date?
-        let todoDueDay: String?
-        /// Holds the repeat rule of a to-do (`Note.todoRepeat`).
-        let todoSuggestionsRaw: String?
-        let text: String
-        let labels: [String]
-        let attachmentsData: Data?
-        let updatedAt: Date
-
-        init(_ note: Note) {
-            noteID = note.id
-            projectIDs = note.projectIDs
-            filedAt = note.filedAt
-            suggestedProjectIDs = note.suggestedProjectIDs
-            todoStateRaw = note.todoStateRaw
-            todoDoneAt = note.todoDoneAt
-            todoDueDay = note.todoDueDay
-            todoSuggestionsRaw = note.todoSuggestionsRaw
-            text = note.text
-            labels = note.labels
-            attachmentsData = note.attachmentsData
-            updatedAt = note.updatedAt
-        }
-
-        /// The entry is as it was (the time of the change aside).
-        func matches(_ note: Note) -> Bool {
-            let now = Snapshot(note)
-            return now.projectIDs == projectIDs && now.filedAt == filedAt && now.suggestedProjectIDs == suggestedProjectIDs
-                && now.todoStateRaw == todoStateRaw && now.todoDoneAt == todoDoneAt && now.todoDueDay == todoDueDay
-                && now.todoSuggestionsRaw == todoSuggestionsRaw && now.text == text && now.labels == labels && now.attachmentsData == attachmentsData
-        }
-
-        /// Puts back what the change changed (`after`: the entry right after it). A field changed again since then,
-        /// here or on another device, keeps that later change. Without `after` everything is put back.
-        func restore(on note: Note, after: Snapshot? = nil) {
-            var restored = false
-            var keptLater = false
-            func put<T: Equatable>(_ key: ReferenceWritableKeyPath<Note, T>, _ before: T, _ later: T?) {
-                let current = note[keyPath: key]
-                if let later {
-                    guard before != later else { return }
-                    guard current == later else { keptLater = true; return }
-                }
-                guard current != before else { return }
-                note[keyPath: key] = before
-                restored = true
-            }
-            put(\.projectIDs, projectIDs, after?.projectIDs)
-            put(\.filedAt, filedAt, after.map(\.filedAt))
-            put(\.suggestedProjectIDs, suggestedProjectIDs, after?.suggestedProjectIDs)
-            put(\.todoStateRaw, todoStateRaw, after.map(\.todoStateRaw))
-            put(\.todoDoneAt, todoDoneAt, after.map(\.todoDoneAt))
-            put(\.todoDueDay, todoDueDay, after.map(\.todoDueDay))
-            put(\.todoSuggestionsRaw, todoSuggestionsRaw, after.map(\.todoSuggestionsRaw))
-            put(\.text, text, after?.text)
-            put(\.labels, labels, after?.labels)
-            put(\.attachmentsData, attachmentsData, after.map(\.attachmentsData))
-            guard restored else { return }
-            // As it was when nothing else happened to it; otherwise it was just changed.
-            note.updatedAt = keptLater ? Date() : updatedAt
-        }
-    }
-
     /// The way back from one or several changes; taken back newest first.
     struct Undo {
         enum Step {
-            case restore(Snapshot, after: Snapshot?)
+            case restore(EntrySnapshot, after: EntrySnapshot?)
             /// An entry the change wrote: it goes again.
             case removeNote(UUID)
             /// A bowl the change made: it goes again while nothing is in it.
@@ -169,7 +99,7 @@ enum EntryActions {
         let target = key.map(Projects.assigned) ?? []
         guard note.projectIDs != target else { throw Failure.nothingToChange }
         if let key, let id = UUID(uuidString: key), folder(id, in: context) == nil { throw Failure.bowlGone }
-        let before = Snapshot(note)
+        let before = EntrySnapshot(note)
         note.projectIDs = target
         if key != nil {
             note.filedAt = note.filedAt ?? now
@@ -177,7 +107,7 @@ enum EntryActions {
         }
         note.updatedAt = now
         try? context.save()
-        return Undo(steps: [.restore(before, after: Snapshot(note))])
+        return Undo(steps: [.restore(before, after: EntrySnapshot(note))])
     }
 
     /// A new bowl with this name. A bowl of the same name that is there already is not made twice.
@@ -202,7 +132,7 @@ enum EntryActions {
         guard !note.isDeleted else { throw Failure.entryGone }
         try writable(note)
         guard note.isTodo || note.canBeTodo else { throw Failure.cannotBeTodo }
-        let before = Snapshot(note)
+        let before = EntrySnapshot(note)
         if !note.isTodo { Todos.setTodo(true, note, in: context) }
         if done != note.isDone { Todos.setDone(done, note, in: context) }
         switch due {
@@ -212,7 +142,7 @@ enum EntryActions {
         }
         guard !before.matches(note) else { throw Failure.nothingToChange }
         try? context.save()
-        return Undo(steps: [.restore(before, after: Snapshot(note))])
+        return Undo(steps: [.restore(before, after: EntrySnapshot(note))])
     }
 
     /// Adds and removes tags (the tag field; `#words` written in the text stay where they are).
@@ -220,7 +150,7 @@ enum EntryActions {
     static func setTags(_ note: Note, add: [String], remove: [String], in context: ModelContext, now: Date = Date()) throws -> Undo {
         guard !note.isDeleted else { throw Failure.entryGone }
         try writable(note)
-        let before = Snapshot(note)
+        let before = EntrySnapshot(note)
         let removing = Set(remove.map(Note.cleanTag).filter { !$0.isEmpty }.map { $0.lowercased() })
         var labels = note.labels.filter { !removing.contains($0.lowercased()) }
         for tag in add.map(Note.cleanTag) where !tag.isEmpty {
@@ -233,7 +163,7 @@ enum EntryActions {
         note.labels = labels
         note.updatedAt = now
         try? context.save()
-        return Undo(steps: [.restore(before, after: Snapshot(note))])
+        return Undo(steps: [.restore(before, after: EntrySnapshot(note))])
     }
 
     /// Corrects what a document is, the way an edit by hand does (`Documents.set`): reading it again never replaces it.
@@ -250,9 +180,9 @@ enum EntryActions {
         if let amount = change.amount { info.amount = amount }
         info.isEdited = current.isEdited
         guard info != current else { throw Failure.nothingToChange }
-        let before = Snapshot(note)
+        let before = EntrySnapshot(note)
         Documents.set(info, on: note, in: context)
-        return Undo(steps: [.restore(before, after: Snapshot(note))])
+        return Undo(steps: [.restore(before, after: EntrySnapshot(note))])
     }
 
     /// A new note (or to-do) with this title and text, in a bowl or the Inbox.

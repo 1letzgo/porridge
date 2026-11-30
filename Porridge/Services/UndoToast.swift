@@ -141,69 +141,6 @@ final class UndoToast {
     }
 }
 
-/// What of a note an undoable action may change, taken before and after it. Undo puts back only the fields the
-/// action changed, so an edit made in between (on this device or another) is kept.
-struct NoteSnapshot: Equatable {
-    var projectIDs: [String]
-    var filedAt: Date?
-    var suggestedProjectIDs: [String]
-    var deletedAt: Date?
-    var isPinned: Bool
-    var labels: [String]
-    var attachmentsData: Data?
-    var todoStateRaw: String?
-    var todoDoneAt: Date?
-    var todoDueDay: String?
-    /// Holds the repeat rule of a to-do (`Note.todoRepeat`).
-    var todoSuggestionsRaw: String?
-    /// The text: ticking a to-do done ticks its subtasks too.
-    var text: String
-
-    init(_ note: Note) {
-        projectIDs = note.projectIDs
-        filedAt = note.filedAt
-        suggestedProjectIDs = note.suggestedProjectIDs
-        deletedAt = note.deletedAt
-        isPinned = note.isPinned
-        labels = note.labels
-        attachmentsData = note.attachmentsData
-        todoStateRaw = note.todoStateRaw
-        todoDoneAt = note.todoDoneAt
-        todoDueDay = note.todoDueDay
-        todoSuggestionsRaw = note.todoSuggestionsRaw
-        text = note.text
-    }
-
-    /// Writes back the fields that differ between `before` (self) and `after` onto the note. Returns whether
-    /// anything changed.
-    @discardableResult
-    func restore(onto note: Note, changedFrom after: NoteSnapshot) -> Bool {
-        var changed = false
-        func put<T: Equatable>(_ key: ReferenceWritableKeyPath<Note, T>, _ before: T, _ later: T) {
-            guard before != later, note[keyPath: key] != before else { return }
-            note[keyPath: key] = before
-            changed = true
-        }
-        put(\.projectIDs, projectIDs, after.projectIDs)
-        put(\.filedAt, filedAt, after.filedAt)
-        put(\.suggestedProjectIDs, suggestedProjectIDs, after.suggestedProjectIDs)
-        put(\.deletedAt, deletedAt, after.deletedAt)
-        put(\.isPinned, isPinned, after.isPinned)
-        put(\.labels, labels, after.labels)
-        put(\.attachmentsData, attachmentsData, after.attachmentsData)
-        put(\.todoStateRaw, todoStateRaw, after.todoStateRaw)
-        put(\.todoDoneAt, todoDoneAt, after.todoDoneAt)
-        put(\.todoDueDay, todoDueDay, after.todoDueDay)
-        put(\.todoSuggestionsRaw, todoSuggestionsRaw, after.todoSuggestionsRaw)
-        // The text only while nobody wrote in it since: typing is never taken back.
-        if text != after.text, note.text == after.text {
-            note.text = text
-            changed = true
-        }
-        return changed
-    }
-}
-
 @MainActor
 extension Todos {
     /// The box of a list row: ticks or unticks the to-do. Where the list shows only open to-dos (Today, To-dos) a to-do ticked
@@ -228,11 +165,11 @@ enum Undoable {
     /// Runs `change` on `notes` and offers to undo it when it changed anything.
     static func run(_ message: String, systemImage: String = "arrow.uturn.backward", notes: [Note], in context: ModelContext,
                     toast: UndoToast = .shared, _ change: () -> Void) {
-        let before = notes.map { ($0, NoteSnapshot($0)) }
+        let before = notes.map { ($0, EntrySnapshot($0)) }
         change()
-        let changes = before.compactMap { note, old -> (Note, NoteSnapshot, NoteSnapshot)? in
-            let new = NoteSnapshot(note)
-            return new == old ? nil : (note, old, new)
+        let changes = before.compactMap { note, old -> (Note, EntrySnapshot, EntrySnapshot)? in
+            let new = EntrySnapshot(note)
+            return new.hasSameFields(as: old) ? nil : (note, old, new)
         }
         guard !changes.isEmpty else { return }
         toast.offer(message, systemImage: systemImage) {
