@@ -146,9 +146,9 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(today.isSelected, "today did not come back")
     }
 
-    /// The strip pages a week at a time (owner, 2026-11-29: "optimiere scroll Verhalten"): a slow drag over a third of
-    /// its width pages, in both directions; a shorter one stays; a quick swipe pages one week, not several. The day
-    /// shown stays. Monday, 30 November 2026 by Today's clock (its week ends by 13 December in every locale).
+    /// The strip pages a week at a time (owner, 2026-11-29: "optimiere scroll Verhalten"; since 2026-11-30 the system's
+    /// paging of a `UICollectionView`): a slow drag over half its width pages, in both directions; a shorter one stays;
+    /// a quick swipe pages one week, not several. The day shown stays. Monday, 30 November 2026 by Today's clock (its week ends by 13 December in every locale).
     func testTheStripPagesOneWeekForASlowOrAQuickDrag() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
@@ -180,10 +180,12 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(shows("2026-11-30"), "a slow drag back did not page back")
         drag(0.6, 0.45)
         XCTAssertTrue(shows("2026-11-30"), "a short drag paged")
-        drag(0.75, 0.35)
-        XCTAssertTrue(shows(nextWeek), "a slow drag over a third of the strip did not page")
-        drag(0.35, 0.75)
-        XCTAssertTrue(shows("2026-11-30"), "a slow drag back over a third of the strip did not page")
+        drag(0.75, 0.4)
+        XCTAssertTrue(shows("2026-11-30"), "a slow drag over a third of the strip paged (the system's half)")
+        drag(0.85, 0.25)
+        XCTAssertTrue(shows(nextWeek), "a slow drag over more than half of the strip did not page")
+        drag(0.25, 0.85)
+        XCTAssertTrue(shows("2026-11-30"), "a slow drag back over more than half of the strip did not page")
         drag(0.9, 0.1, quick: true)
         XCTAssertTrue(shows(nextWeek), "a quick swipe did not page a week")
         let after = app.buttons["TodayStripDay-" + weekAfter]
@@ -262,6 +264,19 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(shows("2026-12-07"), "the strip did not page on after coming back")
         app.openTab("Today")
         XCTAssertTrue(shows("2026-11-30"), "a second tap on Today left the strip on another week")
+        // The title "Today" brings it back too (on today, where it was no button before).
+        pageOn()
+        XCTAssertTrue(shows("2026-12-07"))
+        let title = app.descendants(matching: .any)["PageTitle"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 2), "no title")
+        title.tap()
+        XCTAssertTrue(shows("2026-11-30"), "a tap on the title Today left the strip on another week")
+        // A tap on Today while the strip still glides after a quick swipe.
+        origin.withOffset(CGVector(dx: width * 0.9, dy: y))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: width * 0.1, dy: y)), withVelocity: .fast, thenHoldForDuration: 0)
+        title.tap()
+        usleep(900_000)
+        XCTAssertTrue(shows("2026-11-30"), "a tap on the title during the glide left the strip on another week")
         // From another tab: another day and week, the Inbox, then Today.
         pageOn()
         let monday = app.buttons["TodayStripDay-2026-12-07"]

@@ -169,29 +169,8 @@ enum DayStrip {
 
     // MARK: Paging (iPhone, iPad)
 
-    /// The part of the strip's width a slow drag must carry a week before it lets go for the strip to page (both ways).
-    static let pagingDistance = 1.0 / 3
-    /// A flick faster than this (strip widths a second) pages whatever the distance.
-    static let pagingFlick = 0.5
     /// Another day shown up to this many weeks away: the strip slides there; further, it is there at once.
     static let slidingWeeks = 2
-
-    /// The page the strip settles on after a drag that began on `start`: `travelled` is where the drag would come to
-    /// rest, in strip widths from `start` (negative: back), `velocity` the flick in strip widths a second. One page at
-    /// most either way, so a quick swipe never skips a week; within `pages`.
-    static func settledPage(from start: Int, travelled: Double, velocity: Double) -> Int {
-        let step: Int
-        if abs(velocity) >= pagingFlick {
-            step = velocity > 0 ? 1 : -1
-        } else if travelled >= pagingDistance {
-            step = 1
-        } else if travelled <= -pagingDistance {
-            step = -1
-        } else {
-            step = 0
-        }
-        return clampedPage(start + step)
-    }
 
     /// The page in sight (within `pages`) when the strip is scrolled to `offset` (pt from the first page's start), each
     /// page `width` wide: the one most of the width shows.

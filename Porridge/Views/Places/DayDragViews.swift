@@ -17,8 +17,8 @@ extension UTType {
 ///
 /// A list (`List`) hands a drop to none of its rows, nor to a drop target on the list itself: while a to-do is dragged
 /// a clear layer lies over such a list and takes the drop (`dayDropCatcher`), finding the place under the finger by the
-/// frames its rows report (`dayDropPlace`). Outside a list (the iPhone's week strip) a place takes drops itself
-/// (`dayDropTarget`).
+/// frames its rows report (`dayDropPlace`) or a view of UIKit works out when asked (`placeProviders`: the iPad's week
+/// strip). Outside a list (the iPhone's week strip) the strip takes drops itself (`DayStripView`).
 @MainActor
 @Observable
 final class DayDragState {
@@ -43,6 +43,9 @@ final class DayDragState {
     var targeted: String?
     /// Where the places are, by their row. Not observed: it changes with every scroll.
     @ObservationIgnored var places: [String: Place] = [:]
+    /// Places worked out only when a drop asks for them (the week strip, a view of UIKit, `DayStripUIView`): nothing is
+    /// measured while it scrolls. By the view that provides them.
+    @ObservationIgnored var placeProviders: [String: @MainActor () -> [Place]] = [:]
     @ObservationIgnored private var session = 0
 
     /// A drag is going on (or a long press that may become one).
@@ -77,7 +80,11 @@ final class DayDragState {
     func place(at point: CGPoint, in space: String) -> Place? {
         let origin = catcherOrigins[space] ?? .zero
         let onScreen = CGPoint(x: point.x + origin.x, y: point.y + origin.y)
-        return places.values.first { $0.space == space && $0.frame.contains(onScreen) }
+        if let place = places.values.first(where: { $0.space == space && $0.frame.contains(onScreen) }) { return place }
+        for provide in placeProviders.values {
+            if let place = provide().first(where: { $0.space == space && $0.frame.contains(onScreen) }) { return place }
+        }
+        return nil
     }
 
     /// The drag is over a list that takes drops: the agenda's empty days come.
@@ -135,34 +142,6 @@ final class DayDragProvider: NSItemProvider {
     }
 }
 
-/// A place outside a list that takes a dragged to-do itself (the iPhone's week strip).
-struct DayDropDelegate: DropDelegate {
-    let target: DayDrop.Target?
-    /// The place's name in `DayDragState.targeted`.
-    let id: String
-    let context: ModelContext
-
-    func validateDrop(info: DropInfo) -> Bool {
-        info.hasItemsConforming(to: [.porridgeNoteIDs]) && DayDragState.shared.accepts(target)
-    }
-
-    func dropEntered(info: DropInfo) {
-        DayDragState.shared.targeted = id
-    }
-
-    func dropExited(info: DropInfo) {
-        if DayDragState.shared.targeted == id { DayDragState.shared.targeted = nil }
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        DropProposal(operation: .move)
-    }
-
-    func performDrop(info: DropInfo) -> Bool {
-        DayDragState.shared.drop(on: target, info: info, in: context)
-    }
-}
-
 /// The clear layer over a list while a to-do is dragged (`dayDropCatcher`): the place under the finger lights up and
 /// takes the drop.
 private struct DayDropCatcherDelegate: DropDelegate {
@@ -206,13 +185,7 @@ extension View {
         modifier(DayDragSource(note: note, enabled: enabled))
     }
 
-    /// A place outside a list that takes a dragged to-do itself.
-    func dayDropTarget(_ target: DayDrop.Target?, id: String, context: ModelContext) -> some View {
-        onDrop(of: [.porridgeNoteIDs], delegate: DayDropDelegate(target: target, id: id, context: context))
-    }
-
     /// A place inside a list (`dayDropCatcher` of the same `space`): it reports where it is on the screen.
-    /// `enabled` false: it is not inside that list (the iPhone's strip stands above Today's list).
     ///
     /// Measured by a clear background of the same frame, not on the row itself: `onGeometryChange` and `onDisappear`
     /// straight on a list row hid its list traits from the list, which then gave the row its own insets (16 pt

@@ -1,27 +1,27 @@
+import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - The day strip
 
 /// The week under Today's bar (`DayStrip`): seven days of the week of the day shown, today in a filled sky circle with
 /// its navy number, the day shown (when not today) in a sky ring, up to three dots under each (navy appointments, green
 /// to-dos due, red late ones today), and a green ring around today for what is done of it. A tap shows the day. The
-/// strip scrolls sideways a week at a time and snaps to each week, the finger taking it along (owner, 2026-11-29: "Die
-/// wochenweise auf Today sollte schiebbar sein"); the day shown stays. Below 300 pt of width five days, from the day
-/// before the one shown. Left out with the largest text sizes (the bar's day picker stays).
+/// strip pages sideways a week at a time, the finger taking it along (owner, 2026-11-29: "Die wochenweise auf Today
+/// sollte schiebbar sein"); the day shown stays. Below 300 pt of width five days, from the day before the one shown.
+/// Left out with the largest text sizes (the bar's day picker stays).
 ///
-/// Smooth while it moves (owner, 2026-11-30: "Ganzer Bereich des datumsverschieben ist aktuell noch sehr ruckelig"):
-/// a drag changes no state the strip is drawn from (where it is scrolled to is kept in an object that is not observed,
-/// the page in sight is only taken when it comes to rest), the dots come from an index worked out once per change of
-/// the entries (`DayStrip.Index`), and the strip, its week pages and its days are only drawn again when what they show
-/// changed (`Equatable`). The list under it learns nothing of the paging.
+/// The strip itself is UIKit (`DayStripUIView`, a paging `UICollectionView`; owner, 2026-11-30, from the iPhone: "Springt
+/// nicht zurück. Das Scrollen ist immer noch ruckelig"): nothing in SwiftUI is evaluated or written while it moves, and
+/// a press on Today (`returns`) is a command it carries out every time.
 struct DayStripView: View, Equatable {
     /// The dots and rings of every day (`DayStrip.index`).
     let index: DayStrip.Index
     /// The day Today shows.
     let shown: Date
     let now: Date
-    /// Counts the presses on Today (its tab, its row of the sidebar): each brings the week of the day shown (then today)
-    /// back into sight, also when only the strip was paged away (owner, 2026-11-30).
+    /// Counts the presses on Today (its tab, its title, its row of the sidebar, ⌘1, Choose Day's Today): each change
+    /// brings the week of the day shown (then today) back into sight, whatever the strip is doing (owner, 2026-11-30).
     var returns = 0
     var onPick: (Date) -> Void
 
@@ -30,197 +30,91 @@ struct DayStripView: View, Equatable {
             && Calendar.current.isDate(a.now, inSameDayAs: b.now)
     }
 
-    /// The day the pages count from (`DayStrip.pages`, weeks from its week): the day shown when the strip came, and
-    /// again when a day shown lies beyond the pages (or the strip has five days, which stand around the day shown).
-    /// Another day shown within them keeps it, so the strip only moves to that day's week, never draws its week on a
-    /// page that showed another one a moment before.
-    @State private var anchor: Date?
-    /// Where the strip is sent (a day shown, a press on Today, VoiceOver's Previous / Next Week).
-    @State private var position = ScrollPosition(id: 0)
-    /// The page the strip rests on, as weeks from `anchor`: taken when it comes to rest (not with every point of a drag).
-    @State private var settled = 0
-    /// Counts the drags that ended on another week: a light tick each time.
-    @State private var snaps = 0
-    @State private var width: CGFloat = 375
-    /// Where the strip is scrolled to, for the paging (not drawn: it changes with every point of a drag).
-    @State private var scroll = WeekPaging.Scroll()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.modelContext) private var context
+    /// iPad: the strip is a row of Today's list, which takes the drop for it (`dayDropCatcher`).
+    @Environment(\.usesSystemBars) private var usesSystemBars
+    /// The UIKit strip, for the drop (the day under the finger).
+    @State private var handle = DayStripHandle()
 
     var body: some View {
-        let narrow = width < DayStrip.fiveDayWidth
-        let base = anchor ?? shown
-        let shownKey = Todos.dueKey(shown)
-        ScrollView(.horizontal) {
-            LazyHStack(spacing: 0) {
-                ForEach(DayStrip.pages, id: \.self) { weeks in
-                    DayStripWeek(
-                        days: DayStrip.marks(for: DayStrip.days(around: base, weeks: weeks, narrow: narrow), index: index),
-                        shownKey: shownKey, now: now, onPick: onPick
-                    )
-                    .equatable()
-                    .containerRelativeFrame(.horizontal)
-                    // Only the week in sight is read by VoiceOver (the strip's actions page it).
-                    .accessibilityHidden(weeks != settled)
-                    .id(weeks)
-                }
-            }
-            .scrollTargetLayout()
-        }
-        // As high as a week, not as high as the room offered (a scroll view takes all it gets).
-        .fixedSize(horizontal: false, vertical: true)
-        // A week at a time, from a third of the width on or with a flick, the same both ways; never two at once.
-        .scrollTargetBehavior(WeekPaging(scroll: scroll))
-        .onScrollGeometryChange(for: WeekPaging.Place.self) {
-            WeekPaging.Place(x: $0.contentOffset.x, width: $0.containerSize.width)
-        } action: { _, place in
-            if scroll.isMoving { scroll.place = place }
-        }
-        .scrollPosition($position)
-        .scrollIndicators(.hidden)
-        .onScrollPhaseChange { old, new, context in
-            // Read from the strip itself at each change of phase: the offset reported before the first drag is not
-            // where the strip was put (its page 0), so it is only trusted while the strip moves. The first call (idle
-            // to idle, as the strip comes) has that offset too and is left out.
-            guard old != new else { return }
-            let geometry = context.geometry
-            let place = WeekPaging.Place(x: geometry.contentOffset.x, width: geometry.containerSize.width)
-            let page = place.width > 0 ? DayStrip.page(atOffset: place.x, width: place.width) : settled
-            scroll.place = place
-            scroll.isMoving = new != .idle
-            if new == .interacting, old != .interacting { scroll.startPage = page }
-            scroll.isDragging = new == .interacting
-            guard new == .idle else { return }
-            if page != settled, old != .animating { snaps += 1 }
-            if page != settled { settled = page }
-        }
-        // When the strip comes to rest on another week, not while it moves.
-        .sensoryFeedback(.selection, trigger: snaps)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onAppear { if anchor == nil { anchor = shown } }
-        // Another day shown (a tap, the picker, Today, a new day): its week comes into sight.
-        .onChange(of: Calendar.current.startOfDay(for: shown)) { show(shown, narrow: narrow) }
-        .onChange(of: narrow) { rebase(on: shown) }
-        // A press on Today: the week of the day shown, wherever the strip was paged to.
-        .onChange(of: returns) { show(shown, narrow: narrow) }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Week")
-        .accessibilityAction(named: Text("Previous Week")) { step(-1) }
-        .accessibilityAction(named: Text("Next Week")) { step(1) }
-        .accessibilityIdentifier("TodayDayStrip")
-    }
-
-    /// The page in sight: while the strip moves, from where it is; at rest the page it came to rest on (read from the
-    /// strip when it stopped, or the page it was sent to at once).
-    private var pageInSight: Int {
-        guard scroll.isMoving, let place = scroll.place, place.width > 0 else { return settled }
-        return DayStrip.page(atOffset: place.x, width: place.width)
-    }
-
-    /// The week of the day shown: a week or two away the strip slides there, further it is there at once (no ride
-    /// through many weeks); without motion when Reduce Motion is on. Five days stand around the day shown: they start
-    /// again from it. Measured from the page in sight, and sent there however the strip got away from it.
-    private func show(_ day: Date, narrow: Bool) {
-        let target = DayStrip.weeks(from: anchor ?? day, to: day)
-        guard !narrow, DayStrip.clampedPage(target) == target else { return rebase(on: day) }
-        var move = DayStrip.move(from: pageInSight, to: target, reduceMotion: reduceMotion)
-        // Still gliding (a press on Today right after a swipe): sent on, or it would glide on to where the swipe went.
-        if move == .stay, scroll.isMoving { move = .slide }
-        switch move {
-        case .stay:
-            if settled != target { settled = target }
-        case .slide:
-            withAnimation(.snappy) { position.scrollTo(id: target) }
-        case .jump:
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) {
-                position.scrollTo(id: target)
-                settled = target
-            }
-        }
-    }
-
-    /// The pages count from `day` again, its week in sight.
-    private func rebase(on day: Date) {
-        var transaction = Transaction()
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
-            anchor = day
-            position.scrollTo(id: 0)
-            settled = 0
-        }
-    }
-
-    private func step(_ weeks: Int) {
-        let next = DayStrip.clampedPage(pageInSight + weeks)
-        withAnimation(reduceMotion ? nil : .snappy) { position.scrollTo(id: next) }
-        if reduceMotion { settled = next }
+        // Read here so a to-do dragged over a day lights it up (only changes while a to-do is dragged).
+        let targeted = DayDragState.shared.targeted
+        let model = DayStripModel(
+            index: index, shown: Calendar.current.startOfDay(for: shown), now: now, returns: returns,
+            targetedKey: targeted.flatMap { $0.hasPrefix("strip-") ? String($0.dropFirst(6)) : nil },
+            reportsDropPlaces: usesSystemBars
+        )
+        DayStripRepresentable(model: model, handle: handle, onPick: onPick)
+            .frame(height: DayStripUIView.height)
+            // A to-do dragged onto a day gets it as its due day (woday stage 5). iPhone: the strip above the list takes
+            // it; iPad: the list's catcher lies over it and asks the strip where its days are.
+            .onDrop(of: [.porridgeNoteIDs], delegate: DayStripDropDelegate(handle: handle, context: context))
     }
 }
 
-/// A week page of the strip: drawn again only when one of its days shows something else.
-private struct DayStripWeek: View, Equatable {
-    let days: [DayStrip.Day]
-    let shownKey: String
-    let now: Date
+/// The UIKit strip of a `DayStripView`, kept across its updates (not observed).
+@MainActor
+final class DayStripHandle {
+    weak var view: DayStripUIView?
+}
+
+private struct DayStripRepresentable: UIViewRepresentable {
+    let model: DayStripModel
+    let handle: DayStripHandle
     var onPick: (Date) -> Void
 
-    nonisolated static func == (a: DayStripWeek, b: DayStripWeek) -> Bool {
-        a.days == b.days && a.shownKey == b.shownKey && Calendar.current.isDate(a.now, inSameDayAs: b.now)
+    func makeUIView(context: Context) -> DayStripUIView {
+        let view = DayStripUIView()
+        handle.view = view
+        return view
     }
 
-    var body: some View {
-        let weekend = DayStrip.weekendShapes(days)
-        HStack(spacing: 0) {
-            ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
-                DayStripCell(day: day, isToday: TodayDay.isToday(day.date, now: now),
-                             isShown: Todos.dueKey(day.date) == shownKey, weekend: weekend[index], now: now) {
-                    onPick(day.date)
-                }
-                .equatable()
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .padding(.horizontal, 10)
-        // The cells' own 2 pt above and below (the weekend's wash) and these keep the strip as high as before.
-        .padding(.bottom, 6)
+    func updateUIView(_ view: DayStripUIView, context: Context) {
+        handle.view = view
+        view.onPick = onPick
+        view.apply(model)
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: DayStripUIView, context: Context) -> CGSize? {
+        let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 375
+        return CGSize(width: width, height: DayStripUIView.height)
     }
 }
 
-/// The strip's paging: from the page a drag began on (`Scroll.startPage`) it pages one week when it comes to rest a
-/// third of the width away or ends in a flick, either way, and never more than one (`DayStrip.settledPage`). `.paging`
-/// before needed about half the width: a slow drag of 40 % sprang back to the old week. The target is set once, when the
-/// finger lets go, and the strip glides there: nothing corrects it afterwards.
-private struct WeekPaging: ScrollTargetBehavior {
-    /// Where the strip is scrolled to and how wide a page is.
-    struct Place: Equatable {
-        var x: CGFloat
-        var width: CGFloat
+/// A to-do dropped on a day of the strip: the day under the finger lights up and takes it.
+private struct DayStripDropDelegate: DropDelegate {
+    let handle: DayStripHandle
+    let context: ModelContext
+
+    private func key(_ info: DropInfo) -> String? {
+        guard let key = handle.view?.dayKey(at: info.location), DayDragState.shared.accepts(.day(key)) else { return nil }
+        return key
     }
 
-    /// Where the strip is while a finger moves it: not observed (it changes with every point of a drag).
-    final class Scroll {
-        /// Where the strip is while it moves: the context's own target is the page the drag began on when the finger
-        /// rests before it lifts, so the distance is measured from here. Nil until it first moved.
-        var place: Place?
-        /// The page in sight when the drag began.
-        var startPage = 0
-        /// The strip moves (a finger, its gliding, an animation): `place` is followed.
-        var isMoving = false
-        /// A finger moves the strip: the target asked for is where its drag ends. Otherwise the strip is sent somewhere
-        /// (another day shown, VoiceOver's Next Week, a new width) and goes there.
-        var isDragging = false
+    func validateDrop(info: DropInfo) -> Bool {
+        info.hasItemsConforming(to: [.porridgeNoteIDs])
     }
 
-    let scroll: Scroll
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        let state = DayDragState.shared
+        guard let key = key(info) else {
+            if state.targeted?.hasPrefix("strip-") == true { state.targeted = nil }
+            return DropProposal(operation: .cancel)
+        }
+        if state.targeted != "strip-" + key { state.targeted = "strip-" + key }
+        return DropProposal(operation: .move)
+    }
 
-    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
-        let width = context.containerSize.width
-        guard width > 0, scroll.isDragging, let place = scroll.place else { return }
-        let first = DayStrip.pages.first ?? 0
-        let travelled = (place.x - CGFloat(scroll.startPage - first) * width) / width
-        let page = DayStrip.settledPage(from: scroll.startPage, travelled: travelled, velocity: context.velocity.dx / width)
-        target.rect.origin.x = CGFloat(page - first) * width
+    func dropExited(info: DropInfo) {
+        if DayDragState.shared.targeted?.hasPrefix("strip-") == true { DayDragState.shared.targeted = nil }
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        guard let key = key(info) else {
+            DayDragState.shared.end()
+            return false
+        }
+        return DayDragState.shared.drop(on: .day(key), info: info, in: context)
     }
 }
 
@@ -258,104 +152,6 @@ struct TodayDayPicker: View {
         .padding(16)
         .frame(minWidth: 320)
         .onChange(of: selection) { _, new in onPick(Calendar.current.startOfDay(for: new)) }
-    }
-}
-
-/// One day of the strip: "MON", the number in its circle, the dots. Drawn again only when it shows something else (or a
-/// to-do is dragged over it).
-private struct DayStripCell: View, Equatable {
-    let day: DayStrip.Day
-    let isToday: Bool
-    let isShown: Bool
-    /// A day of the weekend: its number quieter, on a light wash shared with the other weekend day beside it.
-    var weekend: DayStrip.WeekendShape?
-    let now: Date
-    var onTap: () -> Void
-    @Environment(\.modelContext) private var context
-    /// iPad: the strip is a row of Today's list, which takes the drop for it (`dayDropCatcher`).
-    @Environment(\.usesSystemBars) private var usesSystemBars
-
-    nonisolated static func == (a: DayStripCell, b: DayStripCell) -> Bool {
-        a.day == b.day && a.isToday == b.isToday && a.isShown == b.isShown && a.weekend == b.weekend
-            && Calendar.current.isDate(a.now, inSameDayAs: b.now)
-    }
-
-    var body: some View {
-        // A to-do dragged onto the day gets it as its due day (woday stage 5): the day's circle lights up in sky.
-        let key = Todos.dueKey(day.date)
-        let place = "strip-" + key
-        let isTargeted = DayDragState.shared.targeted == place
-        Button(action: onTap) {
-            VStack(spacing: 3) {
-                Text(DayStrip.weekday(day.date))
-                    .font(.system(size: 11, weight: .bold))
-                    .tracking(0.2)
-                    .foregroundStyle(isToday ? Color.brandSkyText : Color.secondary)
-                ZStack {
-                    if isTargeted {
-                        Circle()
-                            .strokeBorder(Color.brandSky, lineWidth: 2)
-                            .background(Circle().fill(Color.brandSky.opacity(isToday ? 1 : 0.16)))
-                            .padding(-5)
-                            .overlay(Circle().stroke(Color.brandSky.opacity(0.25), lineWidth: 5).padding(-7))
-                    }
-                    if isToday {
-                        Circle().fill(Color.brandSky)
-                    } else if isShown {
-                        Circle().strokeBorder(Color.brandSky, lineWidth: 2)
-                    }
-                    if let progress = day.progress {
-                        // Today's ring: what is done of it, in green, around the circle.
-                        Circle()
-                            .stroke(Color.brandTask.opacity(0.2), lineWidth: 2.5)
-                            .padding(-4)
-                        Circle()
-                            .trim(from: 0, to: progress.fraction)
-                            .stroke(Color.brandTask, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                            .padding(-4)
-                    }
-                    Text(DayStrip.number(day.date))
-                        .font(.system(size: 17, weight: .bold))
-                        .monospacedDigit()
-                        // The weekend's numbers in the secondary color (large bold text, 3:1 and more on the wash); the
-                        // day shown keeps the primary one in its ring.
-                        .foregroundStyle(isToday ? Color.brandSky.onFill : weekend != nil && !isShown ? Color.secondary : Color.primary)
-                }
-                .frame(width: 36, height: 36)
-                .padding(4)
-                HStack(spacing: 3) {
-                    if day.hasAppointments { Circle().fill(Color.brandNavy.opacity(0.7)).frame(width: 5, height: 5) }
-                    if day.hasDue { Circle().fill(Color.brandTask).frame(width: 5, height: 5) }
-                    if day.hasOverdue { Circle().fill(Color.red).frame(width: 5, height: 5) }
-                }
-                .frame(height: 5)
-            }
-            .padding(.vertical, 2)
-            .frame(maxWidth: .infinity)
-            .background {
-                if let weekend {
-                    // One wash for Saturday and Sunday side by side, rounded at its outer ends.
-                    UnevenRoundedRectangle(
-                        topLeadingRadius: weekend.joinsPrevious ? 0 : 12, bottomLeadingRadius: weekend.joinsPrevious ? 0 : 12,
-                        bottomTrailingRadius: weekend.joinsNext ? 0 : 12, topTrailingRadius: weekend.joinsNext ? 0 : 12,
-                        style: .continuous
-                    )
-                    .fill(Color.primary.opacity(0.05))
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(DayStrip.accessibilityLabel(day, now: now))
-        .accessibilityAddTraits(isShown ? [.isButton, .isSelected] : .isButton)
-        .accessibilityIdentifier("TodayStripDay-" + key)
-        .dayDropTarget(.day(key), id: place, context: context)
-        // iPad: where it is, for the list's catcher, only while a to-do is dragged (not with every point of a scroll);
-        // the iPhone's strip stands above the list and takes drops itself.
-        .dayDropPlace("strip-" + key, space: DayDropSpace.today, id: place, target: .day(key),
-                      enabled: usesSystemBars && DayDragState.shared.hasDrag)
     }
 }
 

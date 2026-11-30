@@ -370,7 +370,7 @@ struct NotesView: View {
         } else {
             place = tab
         }
-        if tab == .today { returnToToday() }
+        if tab == .today { returnToToday(via: "tab") }
     }
 
     /// A row of the iPad's sidebar: its place comes to the front; the one in front goes back to its start.
@@ -380,16 +380,19 @@ struct NotesView: View {
         } else {
             place = chosen
         }
-        if chosen == .today { returnToToday() }
+        if chosen == .today { returnToToday(via: "sidebar") }
     }
 
     /// A press on Today (owner, 2026-11-30: "Druck auf Today soll auch die Anzeige des Datums zurück springen lassen"):
     /// it shows today again, the week strip goes back to today's week (also when only the strip was paged away) and the
     /// list to its top.
-    private func returnToToday() {
+    /// A command, not a wish: the strip carries out every change of `todayReturns`, whatever it thinks it shows (owner,
+    /// 2026-11-30: "Springt nicht zurück"). `way` names the way in the Debug log (`StripLog`).
+    private func returnToToday(via way: String) {
         // Without an animation of the whole list: the strip slides back and the list scrolls to its top themselves.
         todayDay = nil
         todayReturns += 1
+        StripLog.todayPressed(way, returns: todayReturns)
     }
 
     private var inboxCount: Int { Places.inboxCount(notes) }
@@ -448,7 +451,7 @@ struct NotesView: View {
         if let root = Place(root: target) {
             place = root
             paths[stackKey(root)] = []
-            if root == .today { returnToToday() }
+            if root == .today { returnToToday(via: "go") }
             return
         }
         // iPad: Settings is a sheet over the window (its subpages are pushed inside it).
@@ -815,7 +818,8 @@ struct NotesView: View {
             VStack(spacing: 0) {
                 ChromeBar(
                     title: listTitle(shown), systemImage: listIcon(shown), tint: listTint(shown), onBack: barBack(shown),
-                    onTitleTap: shown == .today && todayDay != nil ? { withAnimation(.snappy) { todayDay = nil } } : nil,
+                    // Also on today itself, where the title reads "Today": it brings the strip back to today's week.
+                    onTitleTap: shown == .today ? { returnToToday(via: "title") } : nil,
                     titleHint: String(localized: "Back to today")
                 ) {
                     listActions(shown)
@@ -967,7 +971,7 @@ struct NotesView: View {
 
     /// iPad: "Today", back from another day (the phone taps the title for it).
     private var backToTodayButton: some View {
-        Button { withAnimation(.snappy) { todayDay = nil } } label: {
+        Button { returnToToday(via: "bar") } label: {
             if todayButtonIsSymbol {
                 Label("Today", systemImage: "arrow.uturn.backward.circle")
             } else {
@@ -1566,11 +1570,10 @@ struct NotesView: View {
                 if shown == .chat, !usesSystemBars {
                     // Phone: Chat is the page on Search's stack, no tab of its own.
                     go(.chat)
-                } else if place != shown {
-                    place = shown
-                } else if shown == .today, todayDay != nil {
-                    // ⌘1 on another day: back to today (in a narrow window "Today" is not in the bar).
-                    withAnimation(.snappy) { todayDay = nil }
+                } else {
+                    if place != shown { place = shown }
+                    // ⌘1: back to today and its week, as a press on the tab or the sidebar's row.
+                    if shown == .today { returnToToday(via: "command") }
                 }
             },
             weeklyReview: { go(.weeklyReview) },
@@ -1904,8 +1907,15 @@ struct NotesView: View {
         .popover(isPresented: $choosingDay) {
             TodayDayPicker(day: shownDay) { day in
                 choosingDay = false
-                // Without an animation of the whole list (the strip slides to the day's week itself).
-                todayDay = day.flatMap { TodayDay.isToday($0) ? nil : $0 }
+                // Without an animation of the whole list (the strip slides to the day's week itself). "Today" is a
+                // press on Today like the tab's.
+                if let day, !TodayDay.isToday(day) {
+                    todayDay = day
+                } else if day == nil {
+                    returnToToday(via: "picker")
+                } else {
+                    todayDay = nil
+                }
             }
             .presentationCompactAdaptation(.sheet)
             .presentationDetents([.medium, .large])

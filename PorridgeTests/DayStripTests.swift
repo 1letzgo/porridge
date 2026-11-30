@@ -116,21 +116,6 @@ final class DayStripTests: XCTestCase {
         XCTAssertEqual(DayStrip.weekendShapes(narrow).last, DayStrip.WeekendShape())
     }
 
-    /// A drag pages one week from a third of the width on or with a flick, the same both ways; never two weeks; at the
-    /// ends of the pages it stays.
-    func testPagingFromAThirdOfTheWidthOrAFlickOneWeekAtMost() {
-        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 0.2, velocity: 0), 0, "a short slow drag")
-        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 0.4, velocity: 0), 1, "40 % forward (`.paging` stayed)")
-        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: -0.4, velocity: 0), -1, "40 % back")
-        XCTAssertEqual(DayStrip.settledPage(from: 5, travelled: 0.34, velocity: 0.1), 6)
-        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 0.1, velocity: 2), 1, "a flick pages")
-        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: -0.1, velocity: -2), -1)
-        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 3.5, velocity: 9), 1, "a strong flick pages one week")
-        XCTAssertEqual(DayStrip.settledPage(from: 0, travelled: 0.5, velocity: -1), -1, "the flick's direction wins")
-        XCTAssertEqual(DayStrip.settledPage(from: 104, travelled: 0.6, velocity: 0), 104, "the last page")
-        XCTAssertEqual(DayStrip.settledPage(from: -104, travelled: -0.6, velocity: -3), -104)
-    }
-
     /// The page in sight from where the strip is scrolled to, and how it goes back to the week of the day shown (a press
     /// on Today): from where it really is, a week or two sliding, further or with Reduce Motion at once (owner,
     /// 2026-11-30).

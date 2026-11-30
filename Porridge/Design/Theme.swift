@@ -397,7 +397,7 @@ struct ChromeBar<Actions: View>: View {
     var tint: Color = .brandSky
     /// Shows a back pill in front of the title.
     var onBack: (() -> Void)?
-    /// Makes the title a button (Today: back to today from another day), with the hint VoiceOver reads for it.
+    /// Makes the title a button (Today: back to today and today's week), with the hint VoiceOver reads for it.
     var onTitleTap: (() -> Void)?
     var titleHint = ""
     /// The title is a short fixed word that says what the page is (an entry's kind: "Note", "Meeting", "PDF"): it is
@@ -508,6 +508,7 @@ struct ChromeBar<Actions: View>: View {
         .chromeTitleLabel(wordless ? title : nil)
         .accessibilityAddTraits(onTitleTap == nil ? .isHeader : [.isHeader, .isButton])
         .accessibilityHint(onTitleTap == nil ? "" : titleHint)
+        .accessibilityIdentifier("PageTitle")
         .contentShape(Rectangle())
         .onTapGesture { onTitleTap?() }
     }
