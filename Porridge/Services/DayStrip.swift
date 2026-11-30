@@ -101,6 +101,28 @@ enum DayStrip {
     /// whole strip, `TodayCalendar.windowAppointments`); declined ones must be left out already, and without access to
     /// the calendars it is empty (only green dots).
     static func index(notes: [Note], appointments: [CalendarAppointment], now: Date, calendar: Calendar = .current) -> Index {
+        index(notes: notes, appointmentsByDay: appointmentCounts(appointments, calendar: calendar), now: now, calendar: calendar)
+    }
+
+    /// How many appointments each day has, by its key: each counts on the day it begins and on every later day it still
+    /// runs into (an appointment of no length still belongs to the day it is on). Free of the main thread: the iPhone
+    /// works it out with the calendar's reading, in the background (`TodayCalendar.windowAppointmentsByDay`).
+    nonisolated static func appointmentCounts(_ appointments: [CalendarAppointment], calendar: Calendar = .current) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for appointment in appointments {
+            var day = calendar.startOfDay(for: appointment.start)
+            var count = 0
+            repeat {
+                counts[Todos.dueKey(day, calendar: calendar), default: 0] += 1
+                day = TodayDay.step(day, by: 1, calendar: calendar)
+                count += 1
+            } while day < appointment.end && count < longestAppointmentDays
+        }
+        return counts
+    }
+
+    /// The index of the strip from the appointments counted per day already (`appointmentCounts`).
+    static func index(notes: [Note], appointmentsByDay: [String: Int], now: Date, calendar: Calendar = .current) -> Index {
         var index = Index()
         index.todayKey = Todos.dueKey(now, calendar: calendar)
         // One pass over the to-dos: how many open ones are due on each day.
@@ -109,17 +131,7 @@ enum DayStrip {
             index.dueByDay[due, default: 0] += 1
             if due < index.todayKey { index.overdue += 1 }
         }
-        // One pass over the appointments: each counts on the day it begins and on every later day it still runs into (an
-        // appointment of no length still belongs to the day it is on).
-        for appointment in appointments {
-            var day = calendar.startOfDay(for: appointment.start)
-            var count = 0
-            repeat {
-                index.appointmentsByDay[Todos.dueKey(day, calendar: calendar), default: 0] += 1
-                day = TodayDay.step(day, by: 1, calendar: calendar)
-                count += 1
-            } while day < appointment.end && count < longestAppointmentDays
-        }
+        index.appointmentsByDay = appointmentsByDay
         let todayStart = calendar.startOfDay(for: now)
         let todayEnd = TodayDay.step(todayStart, by: 1, calendar: calendar)
         let done = TodayPlan.doneCount(notes) { $0 >= todayStart && $0 < todayEnd }

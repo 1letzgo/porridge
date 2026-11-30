@@ -41,7 +41,8 @@ final class MeetingAlertScheduler {
         NotificationCenter.default.addObserver(forName: CalendarAccess.changedNotification, object: CalendarAccess.eventStore, queue: .main) { _ in
             MainActor.assumeIsolated {
                 MeetingLinks.forgetLookups()
-                MeetingAlertScheduler.shared.refresh()
+                // Not while Today's week strip moves (`DayStripMotion`).
+                DayStripMotion.shared.afterMotion("meeting-alerts") { MeetingAlertScheduler.shared.refresh() }
             }
         }
         #if os(iOS)

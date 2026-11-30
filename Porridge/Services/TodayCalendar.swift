@@ -23,16 +23,28 @@ final class TodayCalendar {
 
     private init() {
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: CalendarAccess.changedNotification, object: CalendarAccess.eventStore, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
+        // Read again at once, or once Today's week strip came to rest (EventKit reports its sync right after a start,
+        // often several times, while the strip may be dragged; `DayStripMotion`).
+        observers.append(center.addObserver(forName: CalendarAccess.changedNotification, object: CalendarAccess.eventStore, queue: .main) { _ in
+            MainActor.assumeIsolated {
+                DayStripMotion.shared.afterMotion("calendar-refresh") { TodayCalendar.shared.refresh() }
+            }
         })
         observers.append(center.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         })
         refresh()
+        #if os(iOS)
+        // The strip's dots need the bowls' window: read in the background from the start.
+        if status == .granted { loadWindow() }
+        #endif
     }
 
     func refresh() {
+        StripDiagnostics.shared.measure(.calendarRefresh) { read() }
+    }
+
+    private func read() {
         lastRefresh = (ProcessInfo.processInfo.systemUptime, CalendarAccess.status)
         status = CalendarAccess.status
         let day = Calendar.current.startOfDay(for: TodayClock.now)
@@ -47,7 +59,11 @@ final class TodayCalendar {
         #endif
         if read != appointments { appointments = read }
         otherDays = [:]
+        #if os(iOS)
+        // The window read before stays until the new reading is in (`loadWindow`).
+        #else
         window = nil
+        #endif
         version += 1
     }
 
@@ -77,31 +93,117 @@ final class TodayCalendar {
     }
 
     /// The appointments from `windowDaysBack` days back to `windowDaysAhead` days ahead, for the bowls' Appointments
-    /// (`BowlAppointments`): read once per change of the calendar and per day, declined ones left out.
+    /// (`BowlAppointments`) and the dots of Today's week strip: read once per change of the calendar and per day,
+    /// declined ones left out. On the iPhone and iPad the reading (a year and a half of the calendar, every event made an
+    /// appointment) runs in the background, not on the main thread right after a start (owner, 2026-11-30, from the
+    /// iPhone 17 Pro Max: "Das erste Scrollen der wochenliste direkt nach appstart ist immer noch langsam"): until it is
+    /// in, the reading before stands (empty at the start), and the views that asked are drawn again when it came, once
+    /// the week strip rests. The Mac reads it at once, as before.
     func windowAppointments() -> [CalendarAppointment] {
         _ = version
+        #if os(iOS)
+        _ = windowStamp
+        if let window, window.day == today, window.version == version { return window.items }
+        guard CalendarAccess.status == .granted else {
+            // Without the calendars there is nothing to read (a debug build's test appointments only).
+            return testingAppointments
+        }
+        loadWindow()
+        return window?.items ?? []
+        #else
         if let window, window.day == today { return window.items }
-        let calendar = Calendar.current
-        let start = calendar.date(byAdding: .day, value: -Self.windowDaysBack, to: today) ?? today
-        let end = calendar.date(byAdding: .day, value: Self.windowDaysAhead, to: today) ?? today
-        var read = CalendarAccess.appointments(from: start, to: end).filter { !$0.isDeclined }
-        #if DEBUG
-        read += testing
-        #endif
-        window = (today, read)
+        let read = readWindowNow(day: today)
+        window = (today, version, read, nil)
         return read
+        #endif
     }
 
-    /// Changes whenever the calendar is read again (`windowAppointments` too).
-    var windowToken: Int { version }
+    /// The appointments of each day in the window, by its key (`DayStrip.appointmentCounts`): on the iPhone and iPad
+    /// counted with the reading, in the background.
+    func windowAppointmentsByDay() -> [String: Int] {
+        let items = windowAppointments()
+        #if os(iOS)
+        if CalendarAccess.status == .granted, let counts = window?.counts { return counts }
+        #endif
+        return DayStrip.appointmentCounts(items)
+    }
 
-    static let windowDaysBack = 180
-    static let windowDaysAhead = 365
-    @ObservationIgnored private var window: (day: Date, items: [CalendarAppointment])?
+    /// Changes whenever the window was read again.
+    var windowToken: Int { version << 24 | windowStamp & 0xFFFFFF }
+
+    nonisolated static let windowDaysBack = 180
+    nonisolated static let windowDaysAhead = 365
+    @ObservationIgnored private var window: (day: Date, version: Int, items: [CalendarAppointment], counts: [String: Int]?)?
+    /// Changes when a reading of the window came in (iPhone, iPad), so the views that asked for it are drawn again.
+    private(set) var windowStamp = 0
+    /// The calendar's version a reading in the background is under way for.
+    @ObservationIgnored private var loadingVersion: Int?
+
+    private var testingAppointments: [CalendarAppointment] {
+        #if DEBUG
+        testing
+        #else
+        []
+        #endif
+    }
+
+    /// The window from the calendar, on the thread it is called on.
+    private nonisolated static func readWindow(day: Date) -> [CalendarAppointment] {
+        let calendar = Calendar.current
+        let start = calendar.date(byAdding: .day, value: -windowDaysBack, to: day) ?? day
+        let end = calendar.date(byAdding: .day, value: windowDaysAhead, to: day) ?? day
+        return CalendarAccess.appointments(from: start, to: end).filter { !$0.isDeclined }
+    }
+
+    private func readWindowNow(day: Date) -> [CalendarAppointment] {
+        Self.readWindow(day: day) + testingAppointments
+    }
+
+    #if os(iOS)
+    /// Reads the window in the background, once per version of the calendar; what was read is taken in once the week
+    /// strip rests (`DayStripMotion`).
+    private func loadWindow() {
+        guard loadingVersion != version else { return }
+        let version = version
+        let day = today
+        loadingVersion = version
+        Task.detached(priority: .userInitiated) {
+            let began = ProcessInfo.processInfo.systemUptime
+            let read = TodayCalendar.readWindow(day: day)
+            let counts = DayStrip.appointmentCounts(read)
+            let took = ProcessInfo.processInfo.systemUptime - began
+            await MainActor.run {
+                StripDiagnostics.shared.event(.calendarWindowRead, length: took)
+                DayStripMotion.shared.afterMotion("calendar-window") {
+                    TodayCalendar.shared.windowRead(read, counts: counts, day: day, version: version)
+                }
+            }
+        }
+    }
+
+    private func windowRead(_ read: [CalendarAppointment], counts: [String: Int], day: Date, version: Int) {
+        if loadingVersion == version { loadingVersion = nil }
+        // A newer reading is asked for (the calendar changed again, or the day turned): this one is not taken.
+        guard version == self.version, day == today else { return }
+        StripDiagnostics.shared.measure(.calendarWindowApply) {
+            let testing = testingAppointments
+            window = (day, version, read + testing, testing.isEmpty ? counts : nil)
+            StripDiagnostics.shared.count("window_appointments", read.count)
+            windowStamp &+= 1
+        }
+    }
+    #endif
 
     /// An appointment by its occurrence (`CalendarAppointment.key`): of the day shown, else of the bowls' window.
     func appointment(key: String, on day: Date) -> CalendarAppointment? {
-        appointments(on: day).first { $0.key == key } ?? windowAppointments().first { $0.key == key }
+        if let found = appointments(on: day).first(where: { $0.key == key }) ?? windowAppointments().first(where: { $0.key == key }) {
+            return found
+        }
+        #if os(iOS)
+        // The window is still being read: this one asks the calendar itself.
+        if window?.version != version { return readWindowNow(day: today).first { $0.key == key } }
+        #endif
+        return nil
     }
 
     #if DEBUG

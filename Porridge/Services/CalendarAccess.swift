@@ -81,6 +81,14 @@ enum CalendarAccess {
     /// The appointments between two moments, not cancelled ones; empty without access.
     static func appointments(from start: Date, to end: Date) -> [CalendarAppointment] {
         guard status == .granted else { return [] }
+        // Timed for the strip's diagnostics when read on the main thread (`StripDiagnostics`).
+        if Thread.isMainThread {
+            return MainActor.assumeIsolated { StripDiagnostics.shared.measure(.calendarRead) { read(from: start, to: end) } }
+        }
+        return read(from: start, to: end)
+    }
+
+    private static func read(from start: Date, to end: Date) -> [CalendarAppointment] {
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
         return store.events(matching: predicate)
             .filter { $0.status != .canceled }

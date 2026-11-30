@@ -51,6 +51,8 @@ struct PorridgeApp: App {
 
     init() {
         setvbuf(stdout, nil, _IONBF, 0)
+        // The first seconds and the first drags of Today's week strip, to a small file in Caches (every build).
+        MainActor.assumeIsolated { StripDiagnostics.shared.begin() }
         AppSettings.registerDefaults()
         let container = AppContainer.make()
         self.container = container

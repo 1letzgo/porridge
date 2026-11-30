@@ -1,6 +1,7 @@
 import os
 import QuartzCore
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 // MARK: - The week strip in UIKit (iPhone, iPad)
 
@@ -71,6 +72,11 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.register(DayStripWeekCell.self, forCellWithReuseIdentifier: DayStripWeekCell.reuseID)
+        let stamp = DayStripTouchStamp()
+        stamp.cancelsTouchesInView = false
+        stamp.delaysTouchesBegan = false
+        stamp.delaysTouchesEnded = false
+        collectionView.addGestureRecognizer(stamp)
         collectionView.accessibilityIdentifier = "TodayDayStrip"
         collectionView.accessibilityLabel = String(localized: "Week")
         addSubview(collectionView)
@@ -151,6 +157,8 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
             #if DEBUG
             finishFrameCount()
             #endif
+            StripDiagnostics.shared.dragRested()
+            DayStripMotion.shared.ended()
         }
         let current = currentPage
         let move = DayStrip.move(from: current, to: target, reduceMotion: UIAccessibility.isReduceMotionEnabled)
@@ -199,6 +207,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         // Put on its week before the cells are made: only that week is built (not the first page's as well).
         collectionView.contentOffset = offset(for: page)
         collectionView.layoutIfNeeded()
+        StripDiagnostics.shared.mark("strip_first_layout")
         warmUp()
     }
 
@@ -246,6 +255,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         case .haptics:
             haptics.prepare()
         }
+        if steps.isEmpty { StripDiagnostics.shared.mark("strip_warmup_done") }
         scheduleWarmUp()
     }
 
@@ -322,11 +332,21 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     // MARK: Coming to rest
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        // Nothing else on the main thread until it rests (`DayStripMotion`).
+        DayStripMotion.shared.began { [weak self] in
+            guard let self, self.window != nil else { return false }
+            return self.collectionView.isTracking || self.collectionView.isDragging || self.collectionView.isDecelerating
+        }
+        StripDiagnostics.shared.dragBegan()
         haptics.prepare()
         #if DEBUG
         frames?.stop()
         frames = DayStripFrameCounter()
         #endif
+    }
+
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        if scrollView.isDragging { StripDiagnostics.shared.dragMoved() }
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
@@ -350,6 +370,8 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         #if DEBUG
         finishFrameCount()
         #endif
+        StripDiagnostics.shared.dragRested()
+        DayStripMotion.shared.ended()
         scheduleWarmUp()
     }
 
@@ -376,6 +398,8 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        // Taken away in the middle of a drag: what waited for it runs now.
+        if window == nil { DayStripMotion.shared.ended() }
         updateDropPlaces()
         warmUp()
     }
@@ -413,6 +437,15 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
 /// The strip's scroll view: a touch on a day (a control) may still become a drag of the strip.
 private final class DayStripCollectionView: UICollectionView {
     override func touchesShouldCancel(in view: UIView) -> Bool { true }
+}
+
+/// Notes the moment a finger touches the strip (on a day too, whose control gets the touch itself), for the strip's
+/// diagnostics: how long until the drag began and the strip moved. It never recognizes, takes nothing from the strip.
+private final class DayStripTouchStamp: UIGestureRecognizer {
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let touch = touches.first { StripDiagnostics.shared.touched(at: touch.timestamp) }
+        state = .failed
+    }
 }
 
 // MARK: - A week
@@ -714,39 +747,3 @@ enum StripLog {
     }
     #endif
 }
-
-#if DEBUG
-/// Counts the frames of a drag of the strip and those that came late (a `CADisplayLink`, Debug only).
-final class DayStripFrameCounter: NSObject {
-    private(set) var frames = 0
-    private(set) var dropped = 0
-    /// The longest time between two frames, in seconds.
-    private(set) var worst: CFTimeInterval = 0
-    private var link: CADisplayLink?
-    private var last: CFTimeInterval = 0
-
-    override init() {
-        super.init()
-        let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
-        link.add(to: .main, forMode: .common)
-        self.link = link
-    }
-
-    @objc private func tick(_ link: CADisplayLink) {
-        let expected = link.targetTimestamp - link.timestamp
-        if last > 0, expected > 0 {
-            let gap = link.timestamp - last
-            worst = max(worst, gap)
-            dropped += max(0, Int((gap / expected).rounded()) - 1)
-        }
-        last = link.timestamp
-        frames += 1
-    }
-
-    func stop() {
-        link?.invalidate()
-        link = nil
-    }
-}
-#endif

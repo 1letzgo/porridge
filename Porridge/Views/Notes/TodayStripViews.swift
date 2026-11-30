@@ -72,7 +72,7 @@ private struct DayStripRepresentable: UIViewRepresentable {
     func updateUIView(_ view: DayStripUIView, context: Context) {
         handle.view = view
         view.onPick = onPick
-        view.apply(model)
+        StripDiagnostics.shared.measure(.stripUpdate) { view.apply(model) }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: DayStripUIView, context: Context) -> CGSize? {

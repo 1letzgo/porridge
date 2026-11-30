@@ -718,6 +718,8 @@ final class BowlSharing {
         scanTask?.cancel()
         scanTask = Task {
             try? await Task.sleep(for: delay)
+            // Not while Today's week strip moves (`DayStripMotion`): the scan goes through the store on the main thread.
+            await DayStripMotion.shared.waitForRest()
             guard !Task.isCancelled else { return }
             scan()
         }

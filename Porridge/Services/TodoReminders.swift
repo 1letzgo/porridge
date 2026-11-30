@@ -403,6 +403,8 @@ final class TodoReminderScheduler {
         scheduled = true
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
+            // Not while Today's week strip moves (`DayStripMotion`): the pass goes through the store on the main thread.
+            await DayStripMotion.shared.waitForRest()
             scheduled = false
             await refresh()
         }

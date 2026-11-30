@@ -1034,13 +1034,13 @@ struct NotesView: View {
                 onRemove: { remove($0) }
             )
         case .today:
-            TodayPage(
+            TodayPageHost(page: TodayPage(
                 notes: notes, day: $todayDay, returns: todayReturns, selection: $selection, onRemove: { remove($0) },
                 onRecord: { startRecording(for: $0) },
                 onNewNote: { addNote(for: $0) },
                 onHint: { openHint($0) },
                 onLogbook: { go(.logbook) }
-            )
+            ))
         case .smartFilter(let id):
             if let filter = SmartFilterStore.shared.filter(id) {
                 SmartFilterPage(filter: filter, notes: notes, selection: $selection) { remove($0) }

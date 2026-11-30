@@ -14,6 +14,31 @@ import SwiftUI
 /// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
 /// forward. Paged a day at a time (`TodayDay`). Only what is open: done to-dos never show, one ticked here leaves with
 /// the undo toast.
+/// Today as the places show it: `TodayPage`, not drawn again while the week strip is dragged or glides
+/// (`DayStripMotion`), and drawn with what came in meanwhile once it rests (owner, 2026-11-30, from the iPhone 17 Pro
+/// Max: "Das erste Scrollen der wochenliste direkt nach appstart ist immer noch langsam": the first rounds of Today after
+/// a start, the sync's and the calendar's, ran in the frames of the first drag). A press on Today, another day and the
+/// entry chosen are never held.
+struct TodayPageHost: View {
+    let page: TodayPage
+
+    var body: some View {
+        let _ = DayStripMotion.shared.settled
+        page.equatable()
+    }
+}
+
+extension TodayPage: Equatable {
+    /// Equal (not drawn again) only while the strip moves and nothing was pressed or chosen; otherwise always drawn
+    /// again, as before (its closures never compared equal).
+    nonisolated static func == (a: TodayPage, b: TodayPage) -> Bool {
+        MainActor.assumeIsolated {
+            guard a.returns == b.returns, a.day == b.day, a.selection == b.selection else { return false }
+            return DayStripMotion.shared.holdsView()
+        }
+    }
+}
+
 struct TodayPage: View {
     let notes: [Note]
     /// The day shown; nil is today.
@@ -125,7 +150,10 @@ struct TodayPage: View {
         if !typeSize.isAccessibilitySize {
             let calendar = TodayCalendar.shared
             let now = TodayClock.now
-            let index = DayStrip.index(notes: notes, appointments: calendar.status == .granted ? calendar.windowAppointments() : [], now: now)
+            // The appointments counted per day come with the calendar's reading (in the background on the iPhone).
+            let index = StripDiagnostics.shared.measure(.todayStripIndex) {
+                DayStrip.index(notes: notes, appointmentsByDay: calendar.status == .granted ? calendar.windowAppointmentsByDay() : [:], now: now)
+            }
             DayStripView(index: index, shown: shown, now: now, returns: returns) { picked in
                 day = TodayDay.isToday(picked) ? nil : picked
             }
@@ -152,11 +180,14 @@ struct TodayPage: View {
     private func plan(_ shown: Date, now: Date) -> TodayPlan {
         let calendar = TodayCalendar.shared
         let links = AppointmentLinks.shared
-        return TodayPlan.build(
-            notes: notes, appointments: calendar.appointments(on: shown), status: calendar.status, day: shown, now: now,
-            linked: { links.notes(for: $0, among: notes) }, showsEarlier: showsEarlier,
-            cards: cardSettings, showsAllCaptured: showsAllCaptured
-        )
+        StripDiagnostics.shared.count("today_notes", notes.count)
+        return StripDiagnostics.shared.measure(.todayPlan) {
+            TodayPlan.build(
+                notes: notes, appointments: calendar.appointments(on: shown), status: calendar.status, day: shown, now: now,
+                linked: { links.notes(for: $0, among: notes) }, showsEarlier: showsEarlier,
+                cards: cardSettings, showsAllCaptured: showsAllCaptured
+            )
+        }
     }
 
     /// The hint of the day as Today shows it (`TodayPlan.shows`): the plan is only built for the hint about late to-dos.

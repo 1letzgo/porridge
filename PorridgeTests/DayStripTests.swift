@@ -161,6 +161,23 @@ final class DayStripTests: XCTestCase {
                        [0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0])
     }
 
+    /// The appointments counted per day in the background (`appointmentCounts`, with the calendar's reading on the
+    /// iPhone) give the same index as counting them with the to-dos.
+    func testAppointmentsCountedApartGiveTheSameIndex() {
+        let calendar = berlin()
+        let now = date(2026, 11, 30, 9)
+        let appointments = [
+            appointment("Overnight", date(2026, 12, 1, 22), minutes: 4 * 60),
+            appointment("Trip", date(2026, 12, 5, 8), minutes: 3 * 24 * 60),
+        ]
+        let notes = [todo("Due", due: "2026-12-02"), todo("Late", due: "2026-11-20")]
+        let counts = DayStrip.appointmentCounts(appointments, calendar: calendar)
+        XCTAssertEqual(DayStrip.index(notes: notes, appointmentsByDay: counts, now: now, calendar: calendar),
+                       DayStrip.index(notes: notes, appointments: appointments, now: now, calendar: calendar))
+        XCTAssertEqual(counts["2026-12-02"], 1)
+        XCTAssertEqual(counts.values.reduce(0, +), 6)
+    }
+
     // MARK: Dots and ring
 
     func testDotsOfEachDayAndLateOnesOnlyToday() {
