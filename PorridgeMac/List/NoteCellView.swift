@@ -10,6 +10,8 @@ final class NoteCellView: NSTableCellView {
 
     private let icon = KindIconView()
     /// Today's timeline: the time (a to-do's reminder) in a column before the icon; empty under an appointment.
+    /// Today's timeline: the bar between the time and the icon, its place fixed whether the row is moved in or not.
+    private let barView = TimelineBarView()
     private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
     /// The To-dos agenda: the day column ("Today" / "Mon 30") in place of the icon; its words on a block's first row.
     private let agendaTitle = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .heavy))
@@ -95,6 +97,8 @@ final class NoteCellView: NSTableCellView {
         agendaDetail.setAccessibilityElement(false)
         let row = NSStackView.horizontal([timeLabel, agendaColumn, icon, text, thumbnail, todoBox], spacing: 12, alignment: .top)
         row.setCustomSpacing(10, after: thumbnail)
+        // Today's timeline: room for the bar after the time (`TimelineTrack`).
+        row.setCustomSpacing(TimelineBarView.columnGap, after: timeLabel)
         row.distribution = .fill
         addSubview(row)
         leading = row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10)
@@ -144,6 +148,8 @@ final class NoteCellView: NSTableCellView {
         didSet {
             timeLabel.isHidden = slot == nil
             timeLabel.stringValue = slot?.time ?? ""
+            if slot?.bar != nil, barView.superview == nil { barView.place(in: self) }
+            barView.bar = slot?.bar
         }
     }
 

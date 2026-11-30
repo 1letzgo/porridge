@@ -13,6 +13,8 @@ final class AppointmentCellView: NSTableCellView {
     private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
     /// Today: "Record" at the appointment running or next (Record Meeting, as in its popover).
     private let record = NSButton()
+    /// Today's timeline: the bar between the time and the icon (`TimelineTrack`).
+    private let barView = TimelineBarView()
     private var appointment: CalendarAppointment?
     /// Builds the menu of the appointment (`AppointmentActions.menu`).
     var menuProvider: ((CalendarAppointment) -> NSMenu)?
@@ -62,12 +64,15 @@ final class AppointmentCellView: NSTableCellView {
         // Time, icon and title start on one line, as in the entries' rows (owner, 2026-11-30: "Das Icon sollte top der
         // Zeile sein nicht mittig"); the ⋯ button stays in the middle of the row.
         let row = NSStackView.horizontal([timeLabel, icon, text], spacing: 12, alignment: .top)
+        // Room for the bar after the time.
+        row.setCustomSpacing(TimelineBarView.columnGap, after: timeLabel)
         wantsLayer = true
         layer?.cornerRadius = 8
         row.distribution = .fill
         addSubview(row)
         actions.translatesAutoresizingMaskIntoConstraints = false
         addSubview(actions)
+        barView.place(in: self)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             row.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -12),
@@ -108,6 +113,7 @@ final class AppointmentCellView: NSTableCellView {
         timeLabel.isHidden = slot == nil
         timeLabel.stringValue = slot?.time ?? ""
         record.isHidden = slot?.isRecordable != true
+        barView.bar = slot?.bar
         // Running: a navy wash over the whole cell, its time included, the time in navy, and "Now · until 13:30" in
         // place of the hours (owner, 2026-11-30: "uhrzeit bitte auch in die markierung des aktuellen termins mit reinnehmen").
         let running = slot?.isRunning == true

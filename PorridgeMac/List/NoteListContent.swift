@@ -15,6 +15,8 @@ enum ListItem: Hashable {
     case todayCardHead
     /// The buttons of today's card: Move to Today / Move to Tomorrow, Pick a Day / Other Day.
     case todayCardActions
+    /// The free time after a row of Today's timeline (`TimelineTrack`): by the id of the item before it, in minutes.
+    case timelineGap(String, minutes: Int)
 }
 
 /// The time column of a row of Today's timeline.
@@ -25,6 +27,8 @@ struct TimelineSlot: Hashable {
     var isRunning = false
     /// The Record button at the appointment running or next (`TodayPlan.recordKey`).
     var isRecordable = false
+    /// The bar beside the time and its lines to the bars above and below (`TimelineTrack`); nil for an all-day one.
+    var bar: TimelineTrack.Bar?
 
     /// The width of the time column ("10:00", "All Day").
     static let columnWidth: CGFloat = 52
@@ -335,28 +339,36 @@ enum NoteListContent {
             sections.append((ListSection(id: "today-card-" + card.kind.rawValue, title: "", tint: .navy), items))
         }
         var items: [ListItem] = []
-        func appointment(_ appointment: CalendarAppointment, linked: [Note], slot: TimelineSlot) {
+        let now = TodayClock.now
+        func appointment(_ appointment: CalendarAppointment, linked: [Note], slot: TimelineSlot, bars: [TimelineTrack.Bar]?) {
             let item = ListItem.appointment(appointment.key)
             items.append(item)
             var slot = slot
             slot.isRecordable = appointment.key == plan.recordKey
+            slot.bar = bars?.first
             built.slots[item] = slot
-            for note in linked {
+            for (index, note) in linked.enumerated() {
                 items.append(.note(note.id))
                 built.indented.insert(note.id)
-                built.slots[.note(note.id)] = TimelineSlot(time: "")
+                built.slots[.note(note.id)] = TimelineSlot(time: "", bar: bars.flatMap { index + 1 < $0.count ? $0[index + 1] : nil })
             }
         }
         for item in plan.timeline {
+            let mark = plan.track[item.id]
             switch item {
             case .allDay(let entry, let linked):
-                appointment(entry, linked: linked, slot: TimelineSlot(time: String(localized: "All Day")))
+                appointment(entry, linked: linked, slot: TimelineSlot(time: String(localized: "All Day")), bars: nil)
             case .appointment(let entry, let linked, let isRunning, let isOver):
-                appointment(entry, linked: linked, slot: TimelineSlot(time: TodayPlan.time(entry.start), isOver: isOver, isRunning: isRunning))
+                let tint = TimelineTrack.tint(calendarColor: entry.calendarColor, hasBowl: AppointmentLinks.shared.bowl(for: entry) != nil)
+                appointment(entry, linked: linked, slot: TimelineSlot(time: TodayPlan.time(entry.start), isOver: isOver, isRunning: isRunning),
+                            bars: TimelineTrack.bars(for: item, mark: mark, tint: tint, now: now))
             case .todo(let note, let at):
                 items.append(.note(note.id))
-                built.slots[.note(note.id)] = TimelineSlot(time: TodayPlan.time(at))
+                let bar = TimelineTrack.bars(for: item, mark: mark, tint: .kind(note.kindColor), now: now)?.first
+                built.slots[.note(note.id)] = TimelineSlot(time: TodayPlan.time(at), isOver: bar?.isOver == true, bar: bar)
             }
+            // The free time before the next row: a quiet row of its own with the dashed line and "30m".
+            if case .free(let minutes)? = mark?.below { items.append(.timelineGap(item.id, minutes: minutes)) }
         }
         if !items.isEmpty {
             sections.append((ListSection(id: "today-timeline", title: "", tint: .navy), items))

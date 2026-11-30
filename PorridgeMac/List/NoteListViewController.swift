@@ -389,6 +389,10 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 }
             }
             return cell
+        case .timelineGap(_, let minutes):
+            let cell = table.makeView(withIdentifier: TimelineGapCellView.identifier, owner: nil) as? TimelineGapCellView ?? TimelineGapCellView()
+            cell.show(minutes: minutes)
+            return cell
         case .daySlot:
             let cell = table.makeView(withIdentifier: DaySlotCellView.identifier, owner: nil) as? DaySlotCellView ?? DaySlotCellView()
             cell.show(agendaSlots[item])
@@ -600,7 +604,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 // A bowl of the Bowls place or the archive opens.
                 state.page = .project(id)
                 return
-            case .appointment?, .link?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: break
+            case .appointment?, .link?, .todayCardHead?, .todayCardActions?, .daySlot?, .timelineGap?, nil: break
             }
         }
         // Chosen here: the rail lets go of its rows.
@@ -614,7 +618,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .note?, .project?: true
         // An appointment opens as a popover on a click (`rowClicked`), its menu is at the end of its row; a fixed row
         // acts on a click.
-        case .appointment?, .link?, .todayCardHead?, .todayCardActions?, .daySlot?, nil: false
+        case .appointment?, .link?, .todayCardHead?, .todayCardActions?, .daySlot?, .timelineGap?, nil: false
         }
     }
 
