@@ -105,6 +105,23 @@ final class TodayPlanTests: XCTestCase {
         XCTAssertNil(plan([], appointments, now: monday(18)).recordKey)
     }
 
+    /// Record Meeting (owner, 2026-11-30: "Today: warum kann ich nicht direkt ein Meeting aufnehmen aus einem Termin?"):
+    /// the row's mic stands at the running appointment, else the next one (`recordKey`); the menu and the sheet offer it
+    /// at every appointment of today, also one that is over, and at those to come, never at one of an earlier day.
+    func testRecordMeetingRunningNextPastTodayAndOtherDays() {
+        let sync = appointment("Sync", monday(10)), lunch = appointment("Lunch", monday(12, 30), minutes: 60), call = appointment("Call", monday(15, 30))
+        XCTAssertEqual(plan([], [sync, lunch, call], now: monday(12, 47)).recordKey, lunch.key, "running")
+        XCTAssertEqual(plan([], [sync, lunch, call], now: monday(13, 45)).recordKey, call.key, "next")
+        let now = monday(12, 47)
+        XCTAssertTrue(TodayPlan.offersRecording(lunch, now: now, calendar: berlin), "running")
+        XCTAssertTrue(TodayPlan.offersRecording(call, now: now, calendar: berlin), "later today")
+        XCTAssertTrue(TodayPlan.offersRecording(sync, now: now, calendar: berlin), "over, but today")
+        XCTAssertTrue(TodayPlan.offersRecording(appointment("Late", monday(23, 50)), now: monday(23, 59), calendar: berlin), "into the night")
+        XCTAssertTrue(TodayPlan.offersRecording(appointment("Next Week", date(2026, 12, 7, 9)), now: now, calendar: berlin), "another day to come")
+        XCTAssertFalse(TodayPlan.offersRecording(appointment("Last Week", date(2026, 11, 23, 9)), now: now, calendar: berlin), "an earlier day")
+        XCTAssertFalse(TodayPlan.offersRecording(appointment("Yesterday", date(2026, 11, 29, 18)), now: now, calendar: berlin), "yesterday")
+    }
+
     func testOtherDaysHaveNothingRunning() {
         let appointments = [appointment("Sync", date(2026, 12, 3, 10)), appointment("Call", date(2026, 12, 3, 16))]
         let future = plan([todo("Thing", due: "2026-12-03", remind: "2026-12-03T11:00")], appointments, day: date(2026, 12, 3, 0), now: monday(12))

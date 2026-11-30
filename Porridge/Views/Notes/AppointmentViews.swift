@@ -19,6 +19,9 @@ struct AppointmentRow: View {
     var isOver: Bool?
     /// Running until then (Today's timeline): the line says "Now · until 13:30" instead of the time.
     var runningUntil: Date?
+    /// Today's appointment running or next (`TodayPlan.recordKey`, the Mac's Record button): a mic in the row, left of
+    /// the ⋯ button, records a meeting for it (owner, 2026-11-30). Not with the largest text sizes: the menu has it.
+    var showsRecord = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The bowl's folder and a few letters of its name ("📁 Jon…"), the least it is shown with.
     @ScaledMetric(relativeTo: .subheadline) private var minBowlWidth: CGFloat = 56
@@ -28,6 +31,7 @@ struct AppointmentRow: View {
 
     var body: some View {
         let isOver = self.isOver ?? (appointment.end < TodayClock.now)
+        let recordButton = showsRecord && !typeSize.isAccessibilitySize
         // The icon stays by the first line of the title, one or two lines, as in the entries' rows and level with the
         // time of Today's timeline (owner, 2026-11-30: "Das Icon sollte top der Zeile sein nicht mittig"); only the
         // menu button stays in the middle of the row.
@@ -65,25 +69,45 @@ struct AppointmentRow: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
-            // Room for the menu button: the gap before it, the row's spacing and its 44 pt.
-            Spacer(minLength: 8 + 12 + Self.menuSize)
+            // Room for the buttons: the gap before them, the row's spacing and 44 pt each (the mic's and the menu's).
+            Spacer(minLength: 8 + 12 + Self.menuSize * (recordButton ? 2 : 1))
         }
         .frame(minHeight: 44, alignment: .top)
-        .overlay(alignment: .trailing) {
-            Menu { menuItems } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.title3)
-                    .foregroundStyle(Color.brandNavy.readable)
-                    .frame(width: Self.menuSize, height: Self.menuSize)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Appointment Actions")
-        }
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
         .contextMenu { menuItems }
         .accessibilityAction(named: Text("Open"), onOpen)
         .accessibilityIdentifier("AppointmentRow")
+        // The buttons lie over the row, outside its tap and long press, each an element of its own.
+        .overlay(alignment: .trailing) {
+            HStack(spacing: 0) {
+                if recordButton {
+                    // Its own 44 pt left of the ⋯ column, so the to-dos' boxes and the ⋯ buttons stay one column; a
+                    // navy mic on the sky of the tab bar's round button, clear on the running appointment's wash in
+                    // light and dark.
+                    Button(action: onRecord) {
+                        Image(systemName: "mic.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.brandSky.onFill)
+                            .frame(width: 30, height: 30)
+                            .background(TabBarAddButton.fill, in: Circle())
+                            .frame(width: Self.menuSize, height: Self.menuSize)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Record Meeting")
+                    .accessibilityIdentifier("AppointmentRecord")
+                }
+                Menu { menuItems } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .font(.title3)
+                        .foregroundStyle(Color.brandNavy.readable)
+                        .frame(width: Self.menuSize, height: Self.menuSize)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Appointment Actions")
+            }
+        }
         .cardListRow()
     }
 
@@ -138,7 +162,7 @@ struct AppointmentRow: View {
 
     @ViewBuilder
     private var menuItems: some View {
-        if appointment.end > Date() {
+        if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
             Button { onRecord() } label: { Label("Record Meeting", systemImage: "mic") }
         }
         Button { onNewNote() } label: { Label("New Note", systemImage: "square.and.pencil") }
@@ -147,7 +171,8 @@ struct AppointmentRow: View {
 }
 
 /// An appointment opened from Today or from its bowl, read only (the calendar is never changed): title, when, where,
-/// the calendar, its bowl (to change), the entries linked to it, and Record Meeting (while it is not over) and New Note.
+/// the calendar, its bowl (to change), the entries linked to it, and Record Meeting (today's and those to come:
+/// `TodayPlan.offersRecording`) and New Note.
 struct AppointmentSheet: View {
     let appointment: CalendarAppointment
     let notes: [Note]
@@ -218,7 +243,7 @@ struct AppointmentSheet: View {
                     }
                 }
                 Section {
-                    if appointment.end > Date() {
+                    if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
                         Button {
                             dismiss()
                             onRecord(appointment)

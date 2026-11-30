@@ -101,9 +101,16 @@ struct TodayPlan {
     var track: [String: TimelineTrack.Mark] = [:]
     /// The open to-dos of the day without a time on it, in the order of `Todos.byDue` (on today the late ones too).
     var anyTime: [Note] = []
-    /// The appointment a Record button stands at (Mac): today the one running (of several the one begun last), else
-    /// the next one.
+    /// The appointment a Record button stands at (the Mac's row, the iPhone's and iPad's mic in the row): today the one
+    /// running (of several the one begun last), else the next one.
     var recordKey: String?
+
+    /// Whether an appointment's menu and sheet offer Record Meeting (owner, 2026-11-30: "Today: warum kann ich nicht
+    /// direkt ein Meeting aufnehmen aus einem Termin?"): every appointment of today, also one whose end has passed (a
+    /// meeting that runs over or is recorded afterwards), and every one still to come; not one of an earlier day.
+    static func offersRecording(_ appointment: CalendarAppointment, now: Date, calendar: Calendar = .current) -> Bool {
+        appointment.end > now || calendar.isDate(appointment.start, inSameDayAs: now) || calendar.isDate(appointment.end, inSameDayAs: now)
+    }
     /// Today's card, if one shows.
     var card: Card?
     /// To-dos done on the day, the rounds of repeating ones included (as the Logbook counts them); never in the future.

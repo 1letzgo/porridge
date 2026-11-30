@@ -186,7 +186,7 @@ enum AppointmentActions {
             }
         }
         var buttons: [NSView] = []
-        if appointment.end > Date() {
+        if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
             buttons.append(ActionButton(title: String(localized: "Record Meeting"), symbol: "mic") { [weak popover, weak controller] in
                 popover?.close()
                 guard let controller else { return }
@@ -208,10 +208,11 @@ enum AppointmentActions {
         return popover
     }
 
-    /// Record Meeting (while it is not over), New Note, and Bowl with the active bowls.
+    /// Record Meeting (today's appointments, also once over, and those to come: `TodayPlan.offersRecording`), New Note,
+    /// and Bowl with the active bowls.
     static func menu(for appointment: CalendarAppointment, in controller: MainWindowController?) -> NSMenu {
         let menu = NSMenu()
-        if appointment.end > Date() {
+        if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
             menu.addItem(ActionMenuItem(String(localized: "Record Meeting"), symbol: "mic") { [weak controller] in
                 guard let controller else { return }
                 Capture.startRecording(for: appointment, state: controller.state, in: controller)

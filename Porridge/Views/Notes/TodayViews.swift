@@ -412,11 +412,12 @@ struct TodayPage: View {
         let mark = plan.track[item.id]
         switch item {
         case .allDay(let appointment, let linked):
-            appointmentRows(appointment, linked: linked, time: String(localized: "All Day"), isRunning: false, isOver: false, bars: nil, names: names)
+            appointmentRows(appointment, linked: linked, time: String(localized: "All Day"), isRunning: false, isOver: false, bars: nil, names: names,
+                            recordKey: plan.recordKey)
         case .appointment(let appointment, let linked, let isRunning, let isOver):
             let tint = TimelineTrack.tint(calendarColor: appointment.calendarColor, hasBowl: AppointmentLinks.shared.bowl(for: appointment) != nil)
             appointmentRows(appointment, linked: linked, time: TodayPlan.time(appointment.start), isRunning: isRunning, isOver: isOver,
-                            bars: TimelineTrack.bars(for: item, mark: mark, tint: tint, now: now), names: names)
+                            bars: TimelineTrack.bars(for: item, mark: mark, tint: tint, now: now), names: names, recordKey: plan.recordKey)
         case .todo(let note, let at):
             if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
@@ -430,7 +431,7 @@ struct TodayPage: View {
 
     @ViewBuilder
     private func appointmentRows(_ appointment: CalendarAppointment, linked: [Note], time: String, isRunning: Bool, isOver: Bool,
-                                 bars: [TimelineTrack.Bar]?, names: [String: String]) -> some View {
+                                 bars: [TimelineTrack.Bar]?, names: [String: String], recordKey: String?) -> some View {
         let links = AppointmentLinks.shared
         if typeSize.isAccessibilitySize { TimelineTimeRow(time: appointment.isAllDay ? time : AppointmentSheet.time(appointment, showsDay: false)) }
         AppointmentRow(
@@ -440,7 +441,8 @@ struct TodayPage: View {
             onRecord: { onRecord(appointment) },
             onNewNote: { onNewNote(appointment) },
             onOpen: { opened = appointment },
-            isOver: isOver, runningUntil: isRunning ? appointment.end : nil
+            isOver: isOver, runningUntil: isRunning ? appointment.end : nil,
+            showsRecord: appointment.key == recordKey
         )
         .timelineSlot(time: time, isDimmed: isOver, isRunning: isRunning, bar: bars?.first)
         // What belongs to it, one line each with its symbol where the appointment's title starts, the appointment's bar

@@ -50,6 +50,63 @@ final class TodayFlowTests: XCTestCase {
         app.buttons["Cancel"].tap()
     }
 
+    /// Record Meeting from the appointment's row (owner, 2026-11-30: "Today: warum kann ich nicht direkt ein Meeting
+    /// aufnehmen aus einem Termin?"): at 10:30 "Sprint Planning" (10:00–11:00) runs and has the mic left of its ⋯ button,
+    /// no other row has one; a tap opens the recorder for it. An appointment of today that is over still offers Record
+    /// Meeting in its menu. Pictures in light or dark (`SHOTS_DIR`, `SHOTS_SUFFIX`), no microphone needed: the recorder
+    /// is only opened and discarded.
+    func testTheRunningAppointmentRecordsFromItsRow() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-seedTimeline", "YES", "-todayNow", "2026-11-30T10:30"]
+        app.launch()
+        app.openTab("Today")
+        let record = app.buttons["AppointmentRecord"]
+        XCTAssertTrue(record.waitForExistence(timeout: 15), "the running appointment has no Record button")
+        XCTAssertEqual(app.buttons.matching(identifier: "AppointmentRecord").count, 1, "more than one row has a Record button")
+        XCTAssertEqual(record.label, "Record Meeting")
+        // In the running appointment's row: between its title and its line "Now · until 11:00".
+        let title = app.staticTexts.matching(NSPredicate(format: "label == 'Sprint Planning'")).allElementsBoundByIndex.last { $0.isHittable }
+        let line = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Now'")).firstMatch
+        if let title, line.exists {
+            XCTAssertTrue(record.frame.midY >= title.frame.minY && record.frame.midY <= line.frame.maxY, "the button is not in the running appointment's row")
+            XCTAssertGreaterThan(record.frame.minX, title.frame.maxX, "the button covers the title")
+        }
+        let folder = shotsFolder(default: "/tmp/porridge-record-shots")
+        if FileManager.default.fileExists(atPath: folder.path) {
+            sleep(1)
+            let suffix = ProcessInfo.processInfo.environment["SHOTS_SUFFIX"] ?? "light"
+            try? XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: folder.appendingPathComponent("record-from-appointment-\(suffix).png"))
+        }
+        // The row's button opens the recorder.
+        record.tap()
+        let discard = app.buttons["Discard"]
+        let cannot = app.alerts["Can't Record"]
+        XCTAssertTrue(discard.waitForExistence(timeout: 10) || cannot.exists, "the recorder did not open")
+        // A simulator without a microphone follows with "Can't Record"; else the recording is discarded.
+        sleep(2)
+        if cannot.exists {
+            cannot.buttons["OK"].tap()
+        } else if discard.exists {
+            discard.tap()
+            let confirm = app.alerts.buttons["Discard"]
+            if confirm.waitForExistence(timeout: 5) { confirm.tap() }
+        }
+        XCTAssertTrue(record.waitForExistence(timeout: 10), "Today did not come back after the recorder")
+        // An appointment of today that is over ("Design Sync", 9:00–9:30) still offers Record Meeting in its menu.
+        let over = app.descendants(matching: .any).matching(identifier: "AppointmentRow")
+            .matching(NSPredicate(format: "label CONTAINS 'Design Sync'")).firstMatch
+        if over.waitForExistence(timeout: 5) {
+            over.press(forDuration: 1.0)
+            // The menu's item, not the running appointment's mic of the same name.
+            let item = app.buttons.matching(NSPredicate(format: "label == 'Record Meeting' AND identifier != 'AppointmentRecord'")).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "an appointment over today offers no Record Meeting")
+            // Leave the menu.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        }
+    }
+
     /// Today has no "Up Next" (owner decision of 2026-11-27): a to-do due in five days is not due on today's page (made
     /// today, Captured Today may list it) but on the To-dos tab, and on its own day when Today is paged forward.
     func testTodayHasNoUpNext() throws {
