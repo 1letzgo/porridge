@@ -1,6 +1,6 @@
 import XCTest
 
-/// Pictures of the owner revision of 2026-11-27 to look at: the five tabs (Today · Bowls · To-dos · Inbox · Search)
+/// Pictures of the owner revision of 2026-11-27 to look at: the five tabs (Today · Inbox · Bowls · To-dos · Search)
 /// with "+" right of them and a three-digit badge on the Inbox, each tab chosen once; Search's bar with Chat and the
 /// gear; the chat page pushed onto Search's stack with its back pill, at its start and with an asked question. They go
 /// to /tmp/porridge-tabs5-shots (or `SHOTS_DIR`, `TEST_RUNNER_SHOTS_DIR` for xcodebuild) when that folder exists;

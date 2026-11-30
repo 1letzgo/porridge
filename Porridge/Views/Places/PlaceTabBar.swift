@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Where the parts of the phone's tab bar go (owner revision 6: the app draws its own bar, the system's gave a big
 /// "+" no room; owner revision of 2026-11-27: five tabs and "+" beside the bar). A capsule of glass holds the five
-/// tabs Today · Bowls · To-dos · Inbox · Search (`Place.tabs`) in even slots; the round "+" stands on its own right of it, as tall as
+/// tabs Today · Inbox · Bowls · To-dos · Search (`Place.tabs`) in even slots; the round "+" stands on its own right of it, as tall as
 /// the bar and level with it.
 struct TabBarLayout: Equatable {
     /// The screen's width.
@@ -64,7 +64,7 @@ struct TabBarLayout: Equatable {
         tabCenter(Self.inboxIndex) + Self.badgeLead + badge
     }
 
-    /// Where the symbol of the tab right of the Inbox (Search, no badge) starts, from the bar's leading edge.
+    /// Where the symbol of the tab right of the Inbox (Bowls, no badge) starts, from the bar's leading edge.
     var inboxNeighbourSymbolStart: CGFloat { tabCenter(Self.inboxIndex + 1) - Self.symbolWidth / 2 }
 
     /// Where the name of the tab right of the Inbox starts, for a name `width` wide (centered in its slot).
@@ -77,7 +77,7 @@ struct TabBarLayout: Equatable {
     static let threeDigitBadge: CGFloat = 36
 }
 
-/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Bowls · To-dos · Inbox · Search on a
+/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Inbox · Bowls · To-dos · Search on a
 /// floating capsule of glass, and the round "+" (`TabBarAddButton`) on its own right of it. Every tab has one page:
 /// its name and symbol never change. The selected tab sits in a soft capsule; Today and the Inbox carry badges,
 /// To-dos none (owner). Its symbols and words keep their size at every text size (a long press shows them in the

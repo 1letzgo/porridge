@@ -3,7 +3,7 @@ import SwiftUI
 import UserNotifications
 
 /// The app's root on iPhone and iPad: the places Today · Inbox · To-dos · Bowls · Search · Chat (`Place`). On a phone
-/// (and an iPad window of compact width) five tabs, Today · Bowls · To-dos · Inbox · Search, with a stack each (an entry opens on top of it), one page per tab;
+/// (and an iPad window of compact width) five tabs, Today · Inbox · Bowls · To-dos · Search, with a stack each (an entry opens on top of it), one page per tab;
 /// Chat is a page pushed onto Search's stack from the round button right of the tab bar on Search (`TabBarAction.openChat`). On an
 /// iPad of regular width a split view: the sidebar lists the six places
 /// (`PadSidebar`); right of it the place's own stack with
@@ -284,7 +284,7 @@ struct NotesView: View {
     private var usesSystemBars: Bool { sizeClass != .compact }
 
 
-    /// The five places as tabs, "+" right of them: Today · Bowls · To-dos · Inbox · Search (+). Each place has its own
+    /// The five places as tabs, "+" right of them: Today · Inbox · Bowls · To-dos · Search (+). Each place has its own
     /// stack, so it keeps where it was. "+" is no tab: it opens the Add sheet and the tab in front stays.
     private var tabs: some View {
         // The system's tab bar is hidden: it gave a big "+" no room (owner revision 6). The app's own bar
@@ -2465,7 +2465,7 @@ enum ListRoute: Hashable {
 /// The places (owner revision 13: places per platform), the one state both layouts are drawn from. An iPad of regular
 /// width lists all six in its sidebar, each with a stack of its own: Today · Inbox · To-dos · Bowls · Search · Chat. A
 /// phone (and an iPad window of compact width) has five tabs, one page each (owner revision of 2026-11-27: no
-/// switches; their order the owner's of 2026-11-27): Today · Bowls · To-dos · Inbox · Search, and "+" right of them,
+/// switches; their order the owner's of 2026-11-30, "Platziere inbox hinter Today in Tabbar"): Today · Inbox · Bowls · To-dos · Search, and "+" right of them,
 /// which is no tab. The sidebar and its ⌘1–⌘6 keep the order of `allCases`, also with a keyboard on a phone: a key
 /// opens its place, never "the n-th tab". Chat is a page pushed
 /// onto Search's stack from the round button on Search (`tab`). So a window made narrow on Chat shows Search with
@@ -2474,7 +2474,7 @@ enum Place: String, CaseIterable {
     case today, inbox, todos, bowls, search, chat
 
     /// The phone's tabs, from left to right ("+" right of them is no tab).
-    static let tabs: [Place] = [.today, .bowls, .todos, .inbox, .search]
+    static let tabs: [Place] = [.today, .inbox, .bowls, .todos, .search]
 
     /// The phone's tab that shows the place: Chat is a page of Search's stack, every other place its own tab.
     var tab: Place {

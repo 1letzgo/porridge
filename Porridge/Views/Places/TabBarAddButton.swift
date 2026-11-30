@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The round button right of the phone's tab bar (Today · Bowls · To-dos · Inbox · Search, then the button,
+/// The round button right of the phone's tab bar (Today · Inbox · Bowls · To-dos · Search, then the button,
 /// `PlaceTabBar`; owner revision of 2026-11-27, before it was the bar's raised middle): a round button of its own,
 /// exactly as tall as the bar and level with it (same top and bottom edge), in a deeper sky (New To-do: the to-dos'
 /// green) with a navy symbol as large as the tabs' symbols. What it does depends on where one is (`TabBarAction`, owner

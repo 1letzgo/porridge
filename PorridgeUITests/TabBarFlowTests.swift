@@ -4,7 +4,7 @@ import XCTest
 /// the end of the Inbox, the gear (now in Search), the app always starting on Today, and a chat keyboard that goes away.
 /// Owner revision 6: "+" raised and bigger, in a middle slot of its own (`PlaceTabBar`). Owner revision 13: the open
 /// to-dos are the Inbox tab's To-dos side. Owner revision of 2026-11-27: five tabs without switches (their order the
-/// owner's of 2026-11-27: Today · Bowls · To-dos · Inbox · Search), "+" a round button of its own right of the bar, Chat
+/// owner's of 2026-11-27: Today · Inbox · Bowls · To-dos · Search), "+" a round button of its own right of the bar, Chat
 /// a button in Search's bar.
 final class TabBarFlowTests: XCTestCase {
     override func setUp() {
@@ -25,17 +25,17 @@ final class TabBarFlowTests: XCTestCase {
         add(attachment)
     }
 
-    /// Five tabs, Today · Bowls · To-dos · Inbox · Search, and the big "+" on its own right of them, its middle level
+    /// Five tabs, Today · Inbox · Bowls · To-dos · Search, and the big "+" on its own right of them, its middle level
     /// with the bar's (owner revision of 2026-11-27); every tab keeps its name and symbol.
     func testPlusStandsRightOfFiveTabs() {
         let app = launch()
         let plus = app.addButton
         XCTAssertTrue(plus.waitForExistence(timeout: 30) && plus.isHittable, "+ is not on screen")
-        let names = ["Today", "Bowls", "To-dos", "Inbox", "Search"]
+        let names = ["Today", "Inbox", "Bowls", "To-dos", "Search"]
         let tabs = names.map { app.tab($0) }
         XCTAssertTrue(tabs.allSatisfy(\.exists), "a tab is missing")
         let order = tabs.map(\.frame.midX)
-        XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Bowls · To-dos · Inbox · Search")
+        XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Inbox · Bowls · To-dos · Search")
         XCTAssertEqual(tabs.map(\.label), names, "a tab is not named after its place")
         let search = app.tab("Search").frame
         XCTAssertGreaterThanOrEqual(plus.frame.minX, search.maxX + 4, "+ is not right of the bar")

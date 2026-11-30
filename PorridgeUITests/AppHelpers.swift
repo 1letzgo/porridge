@@ -93,7 +93,7 @@ extension XCUIApplication {
         gear.tap()
     }
 
-    /// One of the places' tabs: Today, Bowls, To-dos, Inbox, Search. "Chat" is the chat page on Search's stack, from the
+    /// One of the places' tabs: Today, Inbox, Bowls, To-dos, Search. "Chat" is the chat page on Search's stack, from the
     /// round button right of the tab bar on Search (`PlaceOpenChat`; no Search | Chat switch, no Chat pill).
     func openTab(_ name: String) {
         if name == "Chat" {
@@ -110,7 +110,7 @@ extension XCUIApplication {
         descendants(matching: .any).matching(identifier: "PlaceTabBar").firstMatch
     }
 
-    /// A tab of the app's tab bar by its place: Today, Bowls, To-dos, Inbox, Search ("Add" is "+" right of the bar).
+    /// A tab of the app's tab bar by its place: Today, Inbox, Bowls, To-dos, Search ("Add" is "+" right of the bar).
     /// Found by its identifier ("TabTo-dos"); there is no "TabChat".
     /// Today shows the day `offset` days from the day it shows now (`shownOffset` days from today), as a user gets
     /// there without ‹ › (owner, 2026-11-29): a tap on the day in the week strip, the strip swiped a week on or back
