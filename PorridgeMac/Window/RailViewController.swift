@@ -278,7 +278,7 @@ final class RailViewController: NSViewController, NSTableViewDelegate, NSMenuDel
         let cell = table.makeView(withIdentifier: NoteCellView.identifier, owner: nil) as? NoteCellView ?? NoteCellView()
         cell.agenda = nil
         cell.slot = nil
-        cell.isIndented = false
+        cell.isUnderAppointment = false
         if let note = library.note(id) {
             let scope = scope
             let mixesBowls: Bool = switch scope {

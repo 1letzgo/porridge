@@ -4,6 +4,12 @@ import AppKit
 /// The design's token (stage 7): 26 pt, corner 7, a 15 % wash of the kind's color without a border, the symbol in the
 /// readable value. A pinned entry wears a small navy pin badge on its top right corner.
 final class KindIconView: NSView {
+    /// The tile's side in a list row, and the gap from it to the row's title (entries and appointments).
+    static let rowSide: CGFloat = 26
+    static let titleGap: CGFloat = 12
+    /// Where a row's title starts after its tile: the flucht an entry under an appointment puts its symbol in.
+    static var titleLeading: CGFloat { rowSide + titleGap }
+
     var symbol = "text.alignleft" { didSet { update() } }
     var tint: NSColor = .brandSky { didSet { update() } }
     var isPinned = false { didSet { pin.isHidden = !isPinned } }
@@ -12,7 +18,7 @@ final class KindIconView: NSView {
     private let pinImage = NSImageView()
     private let side: CGFloat
 
-    init(side: CGFloat = 26) {
+    init(side: CGFloat = KindIconView.rowSide) {
         self.side = side
         super.init(frame: NSRect(x: 0, y: 0, width: side, height: side))
         wantsLayer = true

@@ -347,6 +347,9 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         switch item {
         case .note(let id):
             let cell = table.makeView(withIdentifier: NoteCellView.identifier, owner: nil) as? NoteCellView ?? NoteCellView()
+            // Under the appointment it is linked to (Today, a bowl): one line, its symbol in the flucht of the
+            // appointment's title; set before `show`, which draws it.
+            cell.isUnderAppointment = indented.contains(id)
             if let note = library.note(id) {
                 // The agenda's day column (To-dos by Due Date, a bowl's To-dos); set before `show`, which draws the footer.
                 cell.agenda = agendaSlots[item]
@@ -357,8 +360,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 let leaves = state.page == .today || state.page == .todos
                 cell.onToggleDone = { [library] note in Todos.tick(note, leavesList: leaves, in: library.context) }
             }
-            // Under the appointment it is linked to (Today, a bowl): moved in a little.
-            cell.isIndented = indented.contains(id)
+
             cell.slot = state.page == .today ? slots[item] : nil
             return cell
         case .project(let id):

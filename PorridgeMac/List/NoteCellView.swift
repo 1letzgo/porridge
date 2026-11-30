@@ -27,6 +27,15 @@ final class NoteCellView: NSTableCellView {
     private let thumbnail = NSImageView()
     /// "✦ Bowl": the suggested bowl of an Inbox entry, a click files it (with the one undo toast and ⌘Z).
     private let suggestion = NSButton()
+    /// Under an appointment (`isUnderAppointment`): the kind's symbol without a tile, in the flucht of the appointment's
+    /// title, and at the end of the line the time made, the due day or the state (`EntryRowModel.linkedDetail`).
+    private let symbolView = NSImageView()
+    private let detailLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular), color: .secondaryLabelColor)
+    private var row: NSStackView!
+    private var footer: NSStackView!
+    private var textStack: NSStackView!
+    /// The detail is not the state: it gives way where the whole title does not fit beside it (`layout`).
+    private var detailGivesWay = false
     private var suggestionKey: String?
     private var observing: Observing?
     private(set) var noteID: UUID?
@@ -71,8 +80,10 @@ final class NoteCellView: NSTableCellView {
         suggestion.setContentCompressionResistancePriority(.init(260), for: .horizontal)
         suggestion.widthAnchor.constraint(lessThanOrEqualToConstant: 150).isActive = true
         let footer = NSStackView.horizontal([footerLabel, NSView(), badge, suggestion], spacing: 6)
+        self.footer = footer
         footer.setHuggingPriority(.defaultLow, for: .horizontal)
         let text = NSStackView.vertical([titleLabel, documentLabel, previewLabel, footer], spacing: 3)
+        textStack = text
         // The text takes the width of the row; the box and the picture keep theirs at the end.
         text.setHuggingPriority(.init(1), for: .horizontal)
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -95,16 +106,26 @@ final class NoteCellView: NSTableCellView {
         agendaColumn.setAccessibilityElement(false)
         agendaTitle.setAccessibilityElement(false)
         agendaDetail.setAccessibilityElement(false)
-        let row = NSStackView.horizontal([timeLabel, agendaColumn, icon, text, thumbnail, todoBox], spacing: 12, alignment: .top)
+        symbolView.translatesAutoresizingMaskIntoConstraints = false
+        symbolView.isHidden = true
+        symbolView.setAccessibilityElement(false)
+        detailLabel.isHidden = true
+        detailLabel.setContentHuggingPriority(.required, for: .horizontal)
+        detailLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        detailLabel.setAccessibilityElement(false)
+        let row = NSStackView.horizontal([timeLabel, agendaColumn, icon, symbolView, text, detailLabel, thumbnail, todoBox], spacing: KindIconView.titleGap, alignment: .top)
+        self.row = row
         row.setCustomSpacing(10, after: thumbnail)
+        row.setCustomSpacing(Self.linkedSymbolGap, after: symbolView)
         // Today's timeline: room for the bar after the time (`TimelineTrack`).
         row.setCustomSpacing(TimelineBarView.columnGap, after: timeLabel)
         row.distribution = .fill
         addSubview(row)
         leading = row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10)
         NSLayoutConstraint.activate([
-            todoBox.widthAnchor.constraint(equalToConstant: 34),
-            todoBox.heightAnchor.constraint(equalToConstant: 34),
+            todoBox.widthAnchor.constraint(equalToConstant: Self.boxSide),
+            todoBox.heightAnchor.constraint(equalToConstant: Self.boxSide),
+            symbolView.widthAnchor.constraint(equalToConstant: Self.linkedSymbolWidth),
             leading,
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             row.topAnchor.constraint(equalTo: topAnchor, constant: 9),
@@ -134,13 +155,39 @@ final class NoteCellView: NSTableCellView {
         super.layout()
         // The preview's two lines: measured at the width the row really has.
         fitWrappingLabels([previewLabel])
+        // Under an appointment the time or the due day stands only where the whole title fits beside it.
+        if isUnderAppointment, detailGivesWay, !detailLabel.stringValue.isEmpty {
+            let room = textStack.frame.width + (detailLabel.isHidden ? 0 : detailLabel.frame.width + row.spacing)
+            let fits = titleLabel.intrinsicContentSize.width + detailLabel.intrinsicContentSize.width + row.spacing <= room
+            if detailLabel.isHidden == fits {
+                detailLabel.isHidden = !fits
+                needsLayout = true
+            }
+        }
     }
 
     /// Shows the note and follows it until another one is shown.
     /// `namesBuckets`: the row names its bowls in place of the date (a list that mixes bowls, the to-dos folder).
-    /// Under an appointment (Today): moved in a little, as belonging to it.
-    var isIndented = false {
-        didSet { leading.constant = isIndented ? 34 : 10 }
+    /// The to-do's box at the end of the row, as wide as the appointment's ⋯ button so the boxes of the entries under
+    /// it stand in the middle of that button (`AppointmentCellView`).
+    static let boxSide: CGFloat = 34
+    /// Under an appointment: the symbol's column and the gap to the title (the iPhone's `LinkedEntryLayout`, for the
+    /// Mac's smaller text).
+    static let linkedSymbolWidth: CGFloat = 16
+    static let linkedSymbolGap: CGFloat = 7
+
+    /// Under the appointment it is linked to (Today, a bowl; owner, 2026-11-30: chose proposal A): one line, the kind's
+    /// symbol where the appointment's title starts (the row moved in by the tile and its gap, `KindIconView.titleLeading`),
+    /// no preview or footer, the detail at the end. Set before `show`.
+    var isUnderAppointment = false {
+        didSet {
+            leading.constant = 10 + (isUnderAppointment ? KindIconView.titleLeading : 0)
+            row.alignment = isUnderAppointment ? .centerY : .top
+            symbolView.isHidden = !isUnderAppointment
+            detailLabel.isHidden = !isUnderAppointment
+            footer.isHidden = isUnderAppointment
+            if isUnderAppointment { icon.isHidden = true } else { icon.isHidden = agenda != nil }
+        }
     }
 
     /// A row of Today's timeline: the time column (nil: none, every other list).
@@ -158,7 +205,7 @@ final class NoteCellView: NSTableCellView {
     var agenda: AgendaSlot? {
         didSet {
             agendaColumn.isHidden = agenda?.showsColumn != true
-            icon.isHidden = agenda != nil
+            icon.isHidden = agenda != nil || isUnderAppointment
             agendaTitle.stringValue = agenda?.title ?? ""
             agendaDetail.stringValue = agenda?.detail ?? ""
             agendaTitle.textColor = switch agenda?.tone {
@@ -224,9 +271,10 @@ final class NoteCellView: NSTableCellView {
         let document = note.isDocument ? note.documentInfo.flatMap { $0.isEmpty ? nil : $0.line } : nil
         documentLabel.stringValue = document ?? ""
         documentLabel.isHidden = document == nil
-        let preview = note.preview
+        let preview = isUnderAppointment ? "" : note.preview
         previewLabel.stringValue = preview
         previewLabel.isHidden = preview.isEmpty
+        if isUnderAppointment { documentLabel.isHidden = true }
         previewLabel.maximumNumberOfLines = document == nil ? 2 : 1
         let names = bucketNames(note)
         let model = EntryRowModel.current(note, bucketNames: names, showsInboxAge: showsSuggestions,
@@ -239,8 +287,27 @@ final class NoteCellView: NSTableCellView {
             badge.show(nil)
         }
 
-        // The first picture or PDF of the note, small.
-        let attachment = note.attachmentsData == nil ? nil : note.attachments.first { $0.kind != .file }
+        // Under an appointment: the state when there is one (it keeps its place), else the time made or the due day.
+        var detail = ""
+        detailGivesWay = model.badge == nil
+        if isUnderAppointment {
+            symbolView.image = .symbol(NoteKindStyle.symbol(for: note), size: 13, weight: .semibold)
+            symbolView.contentTintColor = NoteKindStyle.tint(for: note).readable
+            if let state = model.badge {
+                detail = state.text
+                detailLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+                detailLabel.textColor = state.color
+            } else if let part = EntryRowModel.linkedDetail(note) {
+                detail = part.text
+                detailLabel.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: part.isBold ? .semibold : .regular)
+                detailLabel.textColor = part.tone == .task ? .brandTaskStrongText : .tone(part.tone)
+            }
+        }
+        detailLabel.stringValue = detail
+        detailLabel.isHidden = !isUnderAppointment || detail.isEmpty
+
+        // The first picture or PDF of the note, small (not under an appointment).
+        let attachment = note.attachmentsData == nil || isUnderAppointment ? nil : note.attachments.first { $0.kind != .file }
         thumbnail.isHidden = attachment == nil
         if attachment == nil {
             NSLayoutConstraint.deactivate(footerUnderPicture)
@@ -281,7 +348,8 @@ final class NoteCellView: NSTableCellView {
             suggestion.setAccessibilityLabel(String(localized: "File into \(suggested.name)"))
         }
 
-        setAccessibilityLabel([isTodo ? (done ? "Done To-do" : "To-do") : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), footerLabel.stringValue].filter { !$0.isEmpty }.joined(separator: ", "))
+        let said = isUnderAppointment ? (isTodo ? "" : detail) : footerLabel.stringValue
+        setAccessibilityLabel([isTodo ? (done ? "Done To-do" : "To-do") : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), said].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
     /// The footer's parts (`EntryRowModel`) as one line, " · " between them, each colored by its tone.

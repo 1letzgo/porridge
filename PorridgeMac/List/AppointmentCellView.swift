@@ -63,7 +63,7 @@ final class AppointmentCellView: NSTableCellView {
         record.setContentCompressionResistancePriority(.required, for: .horizontal)
         // Time, icon and title start on one line, as in the entries' rows (owner, 2026-11-30: "Das Icon sollte top der
         // Zeile sein nicht mittig"); the ⋯ button stays in the middle of the row.
-        let row = NSStackView.horizontal([timeLabel, icon, text], spacing: 12, alignment: .top)
+        let row = NSStackView.horizontal([timeLabel, icon, text], spacing: KindIconView.titleGap, alignment: .top)
         // Room for the bar after the time.
         row.setCustomSpacing(TimelineBarView.columnGap, after: timeLabel)
         wantsLayer = true
@@ -77,6 +77,8 @@ final class AppointmentCellView: NSTableCellView {
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             row.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -12),
             actions.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+            // As wide as an entry's to-do box, so the boxes of the entries under it stand in its middle.
+            actions.widthAnchor.constraint(equalToConstant: NoteCellView.boxSide),
             actions.centerYAnchor.constraint(equalTo: centerYAnchor),
             actions.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 9),
             actions.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -9),
