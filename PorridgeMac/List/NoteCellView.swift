@@ -170,7 +170,7 @@ final class NoteCellView: NSTableCellView {
         noteID = note.id
         observing?.cancel()
         observing = Observing { [weak self, weak note] in
-            guard let self, let note, note.modelContext != nil || note.isEmptyLeftover == false else { return }
+            guard let self, let note, !note.isGoneForGood else { return }
             self.render(note, buckets: buckets, showsSuggestions: showsSuggestions)
         }
     }

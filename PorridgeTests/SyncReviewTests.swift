@@ -205,4 +205,17 @@ final class SyncReviewTests: XCTestCase {
         criteria.tags = ["work"]
         XCTAssertEqual(SmartFilters.count(criteria, in: [a, b], index: nil), SmartFilters.results(criteria, in: [a, b], index: nil).count)
     }
+
+    // MARK: - One guard for lists that hold entries
+
+    func testListsLeaveOutEntriesDeletedForGood() throws {
+        let context = try TestStore.context()
+        let kept = Note(), gone = Note(), draft = Note()
+        context.insert(kept)
+        context.insert(gone)
+        try context.save()
+        NoteStore.deleteForGood(gone, in: context)
+        try context.save()
+        XCTAssertEqual([kept, gone, draft].stillStored.map(\.id), [kept.id, draft.id], "a draft never stored stays")
+    }
 }

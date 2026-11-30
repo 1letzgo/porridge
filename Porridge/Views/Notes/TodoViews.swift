@@ -732,7 +732,7 @@ struct MadeTodosList: View {
             }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(Color.brandTaskText)
-            ForEach(Todos.byDue(todos)) { todo in
+            ForEach(Todos.byDue(todos.stillStored)) { todo in
                 HStack(spacing: 10) {
                     TodoCheckbox(isDone: todo.isDone, size: 22) {
                         withAnimation(.snappy) { Todos.setDone(!todo.isDone, todo, in: context) }

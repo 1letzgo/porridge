@@ -399,3 +399,9 @@ enum TranscriptCache {
         return value
     }
 }
+
+extension Sequence where Element == Note {
+    /// The entries not deleted for good (`Note.isGoneForGood`): the one guard of every list a view keeps of entries
+    /// (similar entries, to-dos made from a meeting, a drag, entries under an appointment) for one more update.
+    var stillStored: [Note] { filter { !$0.isGoneForGood } }
+}

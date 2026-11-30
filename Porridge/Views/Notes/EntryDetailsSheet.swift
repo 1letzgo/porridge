@@ -406,11 +406,11 @@ struct EntryDetailsSheet: View {
             }
         case .similar:
             DetailsRow(label: label, width: labelWidth) {
-                if similar.isEmpty {
+                if similar.stillStored.isEmpty {
                     Text("None").foregroundStyle(.secondary)
                 } else {
                     NavigationLink(value: Page.similar) {
-                        Text(similar.count == 1 ? String(localized: "1 entry") : String(localized: "\(similar.count) entries"))
+                        Text(similar.stillStored.count == 1 ? String(localized: "1 entry") : String(localized: "\(similar.stillStored.count) entries"))
                     }
                 }
             }

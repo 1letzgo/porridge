@@ -35,8 +35,9 @@ final class DayDragState {
         let frame: CGRect
     }
 
-    /// The entries dragged.
-    private(set) var notes: [Note] = []
+    /// The entries dragged, without one deleted for good meanwhile (`stillStored`).
+    var notes: [Note] { dragged.stillStored }
+    private var dragged: [Note] = []
     /// The drag has moved over a list that takes drops (not only a long press that opened the menu).
     private(set) var isActive = false
     /// The place under the finger.
@@ -49,18 +50,18 @@ final class DayDragState {
     @ObservationIgnored private var session = 0
 
     /// A drag is going on (or a long press that may become one).
-    var hasDrag: Bool { !notes.isEmpty }
+    var hasDrag: Bool { !dragged.isEmpty }
 
     /// A drag begins with these entries: the provider of its item ends it again when it goes.
     func begin(_ notes: [Note]) -> NSItemProvider {
         // A list may ask another row for a drag item while one is dragged over it: the drag stays the first one's.
-        if isActive, !self.notes.isEmpty {
+        if isActive, !self.dragged.isEmpty {
             let provider = NSItemProvider()
             return provider
         }
         session += 1
         let current = session
-        self.notes = notes
+        dragged = notes
         isActive = false
         targeted = nil
         let provider = DayDragProvider { [weak self] in self?.end(current) }
@@ -89,14 +90,14 @@ final class DayDragState {
 
     /// The drag is over a list that takes drops: the agenda's empty days come.
     func confirm() {
-        guard !notes.isEmpty, !isActive else { return }
+        guard !dragged.isEmpty, !isActive else { return }
         isActive = true
     }
 
     /// The drag is over (dropped, cancelled, or the menu opened instead).
     func end(_ ending: Int? = nil) {
         guard ending == nil || ending == session else { return }
-        notes = []
+        dragged = []
         isActive = false
         targeted = nil
     }

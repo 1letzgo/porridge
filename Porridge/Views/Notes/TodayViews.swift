@@ -778,7 +778,7 @@ struct RelatedEntryRows: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(notes) { other in
+            ForEach(notes.stillStored) { other in
                 Button { openNote(other.id) } label: {
                     HStack(spacing: 10) {
                         Image(systemName: other.kindSymbol)
