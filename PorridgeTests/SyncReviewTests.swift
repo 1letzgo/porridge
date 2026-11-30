@@ -154,4 +154,35 @@ final class SyncReviewTests: XCTestCase {
         XCTAssertTrue(empty.isGoneForGood)
         XCTAssertFalse(kept.isGoneForGood)
     }
+
+    // MARK: - Nextcloud leftovers
+
+    func testNextcloudLeftoversAreRemovedOnce() throws {
+        let suite = "SyncReviewTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("NextcloudSync-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defaults.set("https://cloud.example", forKey: "nextcloudServer")
+        defaults.set(true, forKey: "recordingsWiFiOnly")
+        defaults.set("nextcloud", forKey: SyncMode.key)
+        var deleted: [String] = []
+        StoreMaintenance.removeNextcloudLeftovers(defaults: defaults, stateFolder: folder, deletePassword: { deleted.append($0) }, isTestData: false)
+        XCTAssertNil(defaults.object(forKey: "nextcloudServer"))
+        XCTAssertNil(defaults.object(forKey: "recordingsWiFiOnly"))
+        XCTAssertEqual(defaults.string(forKey: SyncMode.key), "nextcloud", "still read as iCloud")
+        XCTAssertEqual(deleted, ["nextcloudAppPassword"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        StoreMaintenance.removeNextcloudLeftovers(defaults: defaults, stateFolder: folder, deletePassword: { deleted.append($0) }, isTestData: false)
+        XCTAssertEqual(deleted.count, 1, "once")
+    }
+
+    func testNextcloudLeftoversStayOnTestData() throws {
+        let suite = "SyncReviewTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set("https://cloud.example", forKey: "nextcloudServer")
+        StoreMaintenance.removeNextcloudLeftovers(defaults: defaults, deletePassword: { _ in XCTFail("never on test data") }, isTestData: true)
+        XCTAssertNotNil(defaults.object(forKey: "nextcloudServer"))
+    }
 }

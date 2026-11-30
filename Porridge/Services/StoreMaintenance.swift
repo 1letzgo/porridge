@@ -21,6 +21,30 @@ enum StoreMaintenance {
         let center = UNUserNotificationCenter.current()
         let planned = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("remind-") }
         if !planned.isEmpty { center.removePendingNotificationRequests(withIdentifiers: planned) }
+        removeNextcloudLeftovers()
+    }
+
+    // MARK: - The Nextcloud sync of earlier versions
+
+    static let nextcloudDefaults = ["nextcloudServer", "nextcloudLogin", "nextcloudUserID", "nextcloudLastSync", "recordingsWiFiOnly"]
+    static let nextcloudPasswordAccount = "nextcloudAppPassword"
+    static let nextcloudCleanedKey = "nextcloudLeftoversRemoved"
+
+    /// Once: what the Nextcloud sync of earlier versions left on the device (its settings, its app password in the
+    /// keychain, its state folder) is removed. A `syncMode` of "nextcloud" stays and reads as iCloud (`SyncMode.chosen`).
+    /// Never on test data. The password is never read or logged, only deleted.
+    static func removeNextcloudLeftovers(
+        defaults: UserDefaults = .standard,
+        stateFolder: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("NextcloudSync", isDirectory: true),
+        deletePassword: (String) -> Void = { Keychain.set(nil, for: $0) },
+        isTestData: Bool = CloudKeyValue.isTestData
+    ) {
+        guard !isTestData, !defaults.bool(forKey: nextcloudCleanedKey) else { return }
+        for key in nextcloudDefaults { defaults.removeObject(forKey: key) }
+        deletePassword(nextcloudPasswordAccount)
+        try? FileManager.default.removeItem(at: stateFolder)
+        defaults.set(true, forKey: nextcloudCleanedKey)
     }
 
     /// Notes left empty by earlier versions (no title, text or recording) are not worth keeping. One with work
