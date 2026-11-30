@@ -105,10 +105,8 @@ final class DayStripView: NSView {
             cell.action = #selector(dayClicked(_:))
             row.addArrangedSubview(cell)
         }
-        let weekend = DayStrip.weekendShapes(marks)
-        for (index, (cell, day)) in zip(row.arrangedSubviews.compactMap { $0 as? DayStripCell }, marks).enumerated() {
-            cell.show(day, isToday: TodayDay.isToday(day.date, now: now), isShown: Calendar.current.isDate(day.date, inSameDayAs: shown),
-                      weekend: weekend[index], now: now)
+        for (cell, day) in zip(row.arrangedSubviews.compactMap { $0 as? DayStripCell }, marks) {
+            cell.show(day, isToday: TodayDay.isToday(day.date, now: now), isShown: Calendar.current.isDate(day.date, inSameDayAs: shown), now: now)
         }
     }
 
@@ -215,8 +213,6 @@ final class DayStripCell: NSButton {
     private(set) var day: DayStrip.Day?
     private var isToday = false
     private var isShown = false
-    /// A day of the weekend: its number quieter, on a light wash shared with the other weekend day beside it.
-    private var weekend: DayStrip.WeekendShape?
     /// A to-do is dragged over the day: a sky outline with a halo.
     var isDropTarget = false {
         didSet { if isDropTarget != oldValue { needsDisplay = true } }
@@ -237,9 +233,8 @@ final class DayStripCell: NSButton {
     override var isFlipped: Bool { true }
     override var intrinsicContentSize: NSSize { NSSize(width: 36, height: 68) }
 
-    func show(_ day: DayStrip.Day, isToday: Bool, isShown: Bool, weekend: DayStrip.WeekendShape? = nil, now: Date) {
+    func show(_ day: DayStrip.Day, isToday: Bool, isShown: Bool, now: Date) {
         self.day = day
-        self.weekend = weekend
         self.isToday = isToday
         self.isShown = isShown
         setAccessibilityLabel(DayStrip.accessibilityLabel(day, now: now))
@@ -252,21 +247,6 @@ final class DayStripCell: NSButton {
     override func draw(_ dirtyRect: NSRect) {
         guard let day else { return }
         let center = bounds.midX
-        if let weekend {
-            // One wash for Saturday and Sunday side by side, rounded at its outer ends: a rounded rectangle reaching
-            // past the sides that join a neighbour, cut at the cell's edge.
-            var wash = bounds
-            if weekend.joinsPrevious { wash.origin.x -= 12; wash.size.width += 12 }
-            if weekend.joinsNext { wash.size.width += 12 }
-            NSGraphicsContext.saveGraphicsState()
-            // A view draws past its bounds unless told (`clipsToBounds` is off): the neighbour's wash would lie twice.
-            NSBezierPath.clip(bounds)
-            NSColor.labelColor.withAlphaComponent(0.05).setFill()
-            // 6 pt above the weekday and below the dots (owner, 2026-11-30: "Markierung Wochenende oben und unten minimal
-            // mehr Padding um Werte"; before 2 pt and none).
-            NSBezierPath(roundedRect: wash, xRadius: 11, yRadius: 11).fill()
-            NSGraphicsContext.restoreGraphicsState()
-        }
         // The day shown: a filled sky rectangle with rounded corners around weekday and number together, both navy on
         // it (owner, 2026-11-30, from a screenshot: "Die Markierung des aktiven Tages"; before a filled circle for today
         // and a ring for the day shown, around the number alone); today when not shown a sky outline of the same shape,
@@ -330,8 +310,9 @@ final class DayStripCell: NSButton {
         weekday.draw(at: NSPoint(x: center - weekdaySize.width / 2, y: mark.minY + 6))
         let number = NSAttributedString(string: DayStrip.number(day.date), attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: small ? 13 : 15, weight: .bold),
-            // The weekend's numbers in the secondary color, unless marked.
-            .foregroundColor: markText ?? (weekend != nil ? NSColor.secondaryLabelColor : NSColor.labelColor),
+            // The weekend's numbers in the secondary color, unless marked; no wash behind them (owner, 2026-11-30:
+            // "Wochenenden ohne Extra Kasten um die tage, nur Beschriftung etwas ausgrauen im vergleich zum schwarz").
+            .foregroundColor: markText ?? (day.isWeekend ? NSColor.secondaryLabelColor : NSColor.labelColor),
         ])
         let numberSize = number.size()
         number.draw(at: NSPoint(x: center - numberSize.width / 2, y: mark.minY + 6 + weekdaySize.height + 1 + (small ? 2 : 0)))

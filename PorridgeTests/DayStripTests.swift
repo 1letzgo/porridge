@@ -96,24 +96,18 @@ final class DayStripTests: XCTestCase {
 
     // MARK: Weekend and paging (owner, 2026-11-29: "Markiere Wochenende und optimiere scroll Verhalten")
 
-    /// The weekend is the calendar's (`isDateInWeekend`), not fixed weekdays; Saturday and Sunday side by side share one
-    /// wash, each alone at an end of a week that begins on Sunday.
-    func testTheWeekendAsTheCalendarHasItAndItsWash() {
+    /// The weekend is the calendar's (`isDateInWeekend`), not fixed weekdays: Saturday and Sunday in Germany, at both ends
+    /// of a week that begins on Sunday. The strip draws no wash for it, only its numbers grey (owner, 2026-11-30:
+    /// "Wochenenden ohne Extra Kasten um die tage").
+    func testTheWeekendAsTheCalendarHasIt() {
         let monday = berlin(firstWeekday: 2)
         let week = DayStrip.marks(for: DayStrip.week(containing: date(2026, 12, 2), calendar: monday), notes: [], appointments: [],
                                   now: date(2026, 12, 2, 9), calendar: monday)
         XCTAssertEqual(week.map(\.isWeekend), [false, false, false, false, false, true, true])
-        XCTAssertEqual(DayStrip.weekendShapes(week), [nil, nil, nil, nil, nil,
-                                                      DayStrip.WeekendShape(joinsPrevious: false, joinsNext: true),
-                                                      DayStrip.WeekendShape(joinsPrevious: true, joinsNext: false)])
         let sunday = berlin(firstWeekday: 1)
         let us = DayStrip.marks(for: DayStrip.week(containing: date(2026, 12, 2), calendar: sunday), notes: [], appointments: [],
                                 now: date(2026, 12, 2, 9), calendar: sunday)
-        XCTAssertEqual(DayStrip.weekendShapes(us), [DayStrip.WeekendShape(), nil, nil, nil, nil, nil, DayStrip.WeekendShape()])
-        // Five days ending on Saturday: its wash is its own.
-        let narrow = DayStrip.marks(for: DayStrip.days(around: date(2026, 12, 2), narrow: true, calendar: monday), notes: [],
-                                    appointments: [], now: date(2026, 12, 2, 9), calendar: monday)
-        XCTAssertEqual(DayStrip.weekendShapes(narrow).last, DayStrip.WeekendShape())
+        XCTAssertEqual(us.map(\.isWeekend), [true, false, false, false, false, false, true])
     }
 
     /// The page in sight from where the strip is scrolled to, and how it goes back to the week of the day shown (a press
@@ -260,11 +254,11 @@ final class DayStripTests: XCTestCase {
 
     /// The mark around weekday and number (owner, 2026-11-30, from a screenshot: "Die Markierung des aktiven Tages"):
     /// within the day with its ring of what is done on the narrowest phone (iPhone SE, 375 pt: seven days of about 51 pt)
-    /// and on a wide iPad column, the dots under it inside the day, the strip as high as before.
+    /// and on a wide iPad column, the dots under it inside the day.
     func testTheMarkFitsTheDayWithItsRingAndTheDots() {
         let height = DayStripUIView.height - 6
-        XCTAssertEqual(DayStripUIView.height, 6 + DayStripDayView.weekdayFont.lineHeight + 3 + 44 + 3 + 5 + 6 + 6, accuracy: 0.01,
-                       "the strip kept its height")
+        XCTAssertEqual(DayStripUIView.height, 2 + DayStripDayView.weekdayFont.lineHeight + 3 + 44 + 3 + 5 + 2 + 6, accuracy: 0.01,
+                       "8 pt lower without the weekend's wash")
         for width in [(375.0 - 20) / 7, (440.0 - 20) / 7, 120] {
             let day = CGRect(x: 0, y: 0, width: width, height: height)
             let mark = DayStripDayView.markRect(in: day)
@@ -274,7 +268,7 @@ final class DayStripTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(mark.height, DayStripDayView.weekdayFont.lineHeight + DayStripDayView.numberFont.lineHeight + 12,
                                         "weekday and number both inside")
             let dotsBottom = mark.maxY + DayStripDayView.ringOutset + 3 + 5
-            XCTAssertLessThanOrEqual(dotsBottom, day.maxY - 4, "the dots stay inside the weekend's wash")
+            XCTAssertLessThanOrEqual(dotsBottom, day.maxY - 4, "the dots stay inside the day")
             XCTAssertEqual(mark.minY - DayStripDayView.ringOutset, day.maxY - dotsBottom, accuracy: 1.5, "in the middle of the day")
         }
     }

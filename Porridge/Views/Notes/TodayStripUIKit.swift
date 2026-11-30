@@ -107,12 +107,12 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// As high as a week (the same as with the circle before the day's mark became a rounded rectangle): the weekday,
-    /// a 44 pt box, the dots, 6 pt above and below (the weekend's wash reaches that far), 6 pt under it. The mark with
-    /// its ring of what is done sits in the middle of it (`DayStripDayView.layoutSubviews`).
+    /// As high as a week: the weekday, a 44 pt box, the dots, 2 pt above and below, 6 pt under it (8 pt lower since the
+    /// weekend has no wash, owner, 2026-11-30: "Wochenenden ohne Extra Kasten um die tage"). The mark with its ring of
+    /// what is done sits in the middle of it (`DayStripDayView.layoutSubviews`).
     static var height: CGFloat {
-        DayStripDayView.washMargin + DayStripDayView.weekdayFont.lineHeight + 3 + DayStripDayView.circleBox + 3 + 5
-            + DayStripDayView.washMargin + 6
+        DayStripDayView.edgeRoom + DayStripDayView.weekdayFont.lineHeight + 3 + DayStripDayView.circleBox + 3 + 5
+            + DayStripDayView.edgeRoom + 6
     }
 
     // MARK: What it shows
@@ -217,7 +217,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     /// "Direkt zum starten ist das Scrollen in der Wochenmitte noch Hackelig"; measured in the simulator).
     private enum WarmUpStep {
         /// The week before the one in sight, in the second cell: the first reuse of a week cell and the first week
-        /// configured again (other days, labels, wash, dots) cost 5 to 43 ms in the first drag back.
+        /// configured again (other days, labels, dots) cost 5 to 43 ms in the first drag back.
         case previousWeek
         /// The next week back in the second cell: the first drag forward finds it ready, and the first drag back
         /// configures a week already seen once.
@@ -471,7 +471,6 @@ final class DayStripWeekCell: UICollectionViewCell {
 
     func configure(days: [DayStrip.Day], shownKey: String, now: Date, targetedKey: String?, strip: DayStripUIView) {
         count = days.count
-        let weekend = DayStrip.weekendShapes(days)
         for (index, view) in dayViews.enumerated() {
             guard index < days.count else {
                 view.isHidden = true
@@ -481,7 +480,7 @@ final class DayStripWeekCell: UICollectionViewCell {
             let day = days[index]
             let key = Todos.dueKey(day.date)
             view.show(day, key: key, weekday: strip.weekdayText(day.date), isToday: TodayDay.isToday(day.date, now: now), isShown: key == shownKey,
-                      weekend: weekend[index], isTargeted: key == targetedKey, now: now)
+                      isTargeted: key == targetedKey, now: now)
             view.onTap = { [weak strip] in strip?.onPick(day.date) }
             view.onStep = { [weak strip] weeks in strip?.step(weeks) }
         }
@@ -506,8 +505,9 @@ final class DayStripWeekCell: UICollectionViewCell {
 
 // MARK: - A day
 
-/// One day of the strip: "MON" over its number, the dots under them, on the weekend a light wash shared with the weekend
-/// day beside it. The day shown is a filled sky rectangle with rounded corners around weekday and number together, both
+/// One day of the strip: "MON" over its number, the dots under them; on the weekend no wash, its number grey as its
+/// weekday (owner, 2026-11-30: "Wochenenden ohne Extra Kasten um die tage, nur Beschriftung etwas ausgrauen im
+/// vergleich zum schwarz"). The day shown is a filled sky rectangle with rounded corners around weekday and number together, both
 /// in navy on it (owner, 2026-11-30, from a screenshot: "Die Markierung des aktiven Tages"; before a filled circle for
 /// today and a ring for the day shown, around the number alone); today when not shown a sky outline of the same shape,
 /// its weekday and number in sky; today's green ring of what is done follows the same shape 3.5 pt outside it; a to-do
@@ -519,9 +519,8 @@ final class DayStripDayView: UIControl {
     static let numberFont = UIFont.monospacedDigitSystemFont(ofSize: 17, weight: .bold)
     /// The box the strip's height counts with (the 36 pt circle and 4 pt around it before; `DayStripUIView.height`).
     static let circleBox: CGFloat = 44
-    /// The weekend's wash above the weekday and below the dots (owner, 2026-11-30: "Markierung Wochenende oben und
-    /// unten minimal mehr Padding um Werte"; before 2 pt).
-    static let washMargin: CGFloat = 6
+    /// Room above the weekday and below the dots.
+    static let edgeRoom: CGFloat = 2
     /// The mark around weekday and number: at most this wide, 6 pt of room above the weekday and below the number.
     static let markWidth: CGFloat = 44
     static let markPadding: CGFloat = 6
@@ -533,7 +532,6 @@ final class DayStripDayView: UIControl {
     var onStep: (Int) -> Void = { _ in }
     private(set) var key: String?
 
-    private let wash = UIView()
     private let content = UIView()
     private let weekdayLabel = UILabel()
     private let numberLabel = UILabel()
@@ -552,7 +550,6 @@ final class DayStripDayView: UIControl {
     private var isToday = false
     private var isShown = false
     private var isTargeted = false
-    private var weekend: DayStrip.WeekendShape?
 
     private static let sky = UIColor(named: "BrandSky") ?? .systemTeal
     private static let skyText = UIColor(named: "BrandSkyText") ?? .systemTeal
@@ -562,10 +559,6 @@ final class DayStripDayView: UIControl {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        wash.isUserInteractionEnabled = false
-        wash.layer.cornerCurve = .continuous
-        wash.layer.cornerRadius = 14
-        addSubview(wash)
         content.isUserInteractionEnabled = false
         addSubview(content)
         for layer in [haloLayer, targetLayer, shownLayer, todayLayer, trackLayer, progressLayer] + dots {
@@ -617,9 +610,8 @@ final class DayStripDayView: UIControl {
         didSet { content.alpha = isHighlighted ? 0.55 : 1 }
     }
 
-    func show(_ day: DayStrip.Day, key: String, weekday: String, isToday: Bool, isShown: Bool, weekend: DayStrip.WeekendShape?,
-              isTargeted: Bool, now: Date) {
-        let changed = self.day != day || weekdayLabel.attributedText?.string != weekday || self.isToday != isToday || self.isShown != isShown || self.weekend != weekend
+    func show(_ day: DayStrip.Day, key: String, weekday: String, isToday: Bool, isShown: Bool, isTargeted: Bool, now: Date) {
+        let changed = self.day != day || weekdayLabel.attributedText?.string != weekday || self.isToday != isToday || self.isShown != isShown
             || self.isTargeted != isTargeted || self.key != key
         self.key = key
         accessibilityIdentifier = "TodayStripDay-" + key
@@ -629,19 +621,11 @@ final class DayStripDayView: UIControl {
         self.day = day
         self.isToday = isToday
         self.isShown = isShown
-        self.weekend = weekend
         self.isTargeted = isTargeted
         weekdayLabel.attributedText = NSAttributedString(string: weekday, attributes: [
             .font: Self.weekdayFont, .kern: 0.2,
         ])
         numberLabel.text = DayStrip.number(day.date)
-        wash.isHidden = weekend == nil
-        if let weekend {
-            var corners: CACornerMask = []
-            if !weekend.joinsPrevious { corners.formUnion([.layerMinXMinYCorner, .layerMinXMaxYCorner]) }
-            if !weekend.joinsNext { corners.formUnion([.layerMaxXMinYCorner, .layerMaxXMaxYCorner]) }
-            wash.layer.maskedCorners = corners
-        }
         applyColors()
         setNeedsLayout()
     }
@@ -673,7 +657,6 @@ final class DayStripDayView: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        wash.frame = bounds
         content.frame = bounds
         let mark = Self.markRect(in: bounds)
         let weekdayHeight = Self.weekdayFont.lineHeight
@@ -715,12 +698,11 @@ final class DayStripDayView: UIControl {
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        wash.backgroundColor = UIColor.label.resolvedColor(with: traits).withAlphaComponent(0.05)
         // Navy on the filled mark (the sky's own text color, as on every sky fill: about 6:1, where white reached 2.3:1),
-        // sky for today, else grey over black (the weekend's number grey too).
+        // sky for today, else grey over black; a weekend day's number grey too, on nothing (no wash).
         let markText: UIColor? = isShown ? Self.onFill : isToday ? Self.skyText : nil
         weekdayLabel.textColor = markText ?? .secondaryLabel
-        numberLabel.textColor = markText ?? (weekend != nil ? .secondaryLabel : .label)
+        numberLabel.textColor = markText ?? (day.isWeekend ? .secondaryLabel : .label)
 
         haloLayer.isHidden = !isTargeted
         haloLayer.strokeColor = cg(Self.sky, 0.25)

@@ -163,22 +163,6 @@ enum DayStrip {
         marks(for: days, index: index(notes: notes, appointments: appointments, now: now, calendar: calendar), calendar: calendar)
     }
 
-    /// How a weekend day's wash joins its neighbours: Saturday and Sunday side by side share one wash (rounded at its
-    /// outer ends); a weekend day alone at an end of the strip (Sunday first in the US) has its own.
-    struct WeekendShape: Equatable {
-        var joinsPrevious = false
-        var joinsNext = false
-    }
-
-    /// The wash of each day of the strip, nil for a weekday.
-    static func weekendShapes(_ days: [Day]) -> [WeekendShape?] {
-        days.indices.map { index in
-            guard days[index].isWeekend else { return nil }
-            return WeekendShape(joinsPrevious: index > 0 && days[index - 1].isWeekend,
-                                joinsNext: index < days.count - 1 && days[index + 1].isWeekend)
-        }
-    }
-
     // MARK: Paging (iPhone, iPad)
 
     /// Another day shown up to this many weeks away: the strip slides there; further, it is there at once.
