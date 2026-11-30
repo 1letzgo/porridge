@@ -255,4 +255,35 @@ final class DayStripTests: XCTestCase {
         XCTAssertFalse(TodayDay.isNewDay(date(2026, 11, 30, 23, 59), after: monday, calendar: calendar))
         XCTAssertTrue(TodayDay.isNewDay(date(2026, 12, 1, 0), after: monday, calendar: calendar), "midnight")
     }
+
+    // MARK: The mark of the day shown
+
+    /// The mark around weekday and number (owner, 2026-11-30, from a screenshot: "Die Markierung des aktiven Tages"):
+    /// within the day with its ring of what is done on the narrowest phone (iPhone SE, 375 pt: seven days of about 51 pt)
+    /// and on a wide iPad column, the dots under it inside the day, the strip as high as before.
+    func testTheMarkFitsTheDayWithItsRingAndTheDots() {
+        let height = DayStripUIView.height - 6
+        XCTAssertEqual(DayStripUIView.height, 6 + DayStripDayView.weekdayFont.lineHeight + 3 + 44 + 3 + 5 + 6 + 6, accuracy: 0.01,
+                       "the strip kept its height")
+        for width in [(375.0 - 20) / 7, (440.0 - 20) / 7, 120] {
+            let day = CGRect(x: 0, y: 0, width: width, height: height)
+            let mark = DayStripDayView.markRect(in: day)
+            let ring = mark.insetBy(dx: -DayStripDayView.ringOutset - 1.25, dy: -DayStripDayView.ringOutset - 1.25)
+            XCTAssertTrue(day.contains(ring), "the ring leaves a day of \(width) pt")
+            XCTAssertLessThanOrEqual(mark.width, DayStripDayView.markWidth)
+            XCTAssertGreaterThanOrEqual(mark.height, DayStripDayView.weekdayFont.lineHeight + DayStripDayView.numberFont.lineHeight + 12,
+                                        "weekday and number both inside")
+            let dotsBottom = mark.maxY + DayStripDayView.ringOutset + 3 + 5
+            XCTAssertLessThanOrEqual(dotsBottom, day.maxY - 4, "the dots stay inside the weekend's wash")
+            XCTAssertEqual(mark.minY - DayStripDayView.ringOutset, day.maxY - dotsBottom, accuracy: 1.5, "in the middle of the day")
+        }
+    }
+
+    /// The ring of what is done starts in the middle of the mark's top edge, as the circle's did at its top.
+    func testTheMarkPathStartsAtTheTopMiddle() {
+        let rect = CGRect(x: 10, y: 20, width: 40, height: 48)
+        let path = DayStripDayView.markPath(rect, radius: 12)
+        XCTAssertEqual(path.currentPoint.x, rect.midX, accuracy: 0.01)
+        XCTAssertEqual(path.boundingBoxOfPath.integral, rect)
+    }
 }

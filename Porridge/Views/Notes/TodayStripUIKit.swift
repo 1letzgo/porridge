@@ -107,8 +107,9 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// As high as a week: the weekday, the circle with its 4 pt around, the dots, 6 pt above and below (the weekend's
-    /// wash reaches that far), 6 pt under it.
+    /// As high as a week (the same as with the circle before the day's mark became a rounded rectangle): the weekday,
+    /// a 44 pt box, the dots, 6 pt above and below (the weekend's wash reaches that far), 6 pt under it. The mark with
+    /// its ring of what is done sits in the middle of it (`DayStripDayView.layoutSubviews`).
     static var height: CGFloat {
         DayStripDayView.washMargin + DayStripDayView.weekdayFont.lineHeight + 3 + DayStripDayView.circleBox + 3 + 5
             + DayStripDayView.washMargin + 6
@@ -505,18 +506,28 @@ final class DayStripWeekCell: UICollectionViewCell {
 
 // MARK: - A day
 
-/// One day of the strip: "MON", the number in its circle (today filled sky, the day shown a sky ring, today's green
-/// ring of what is done, a sky ring with a halo while a to-do is dragged over it), the dots, on the weekend a light wash
-/// shared with the weekend day beside it. As the SwiftUI cell before: fixed sizes (the strip is left out with the
-/// largest text sizes), colors from the asset catalog in light and dark.
+/// One day of the strip: "MON" over its number, the dots under them, on the weekend a light wash shared with the weekend
+/// day beside it. The day shown is a filled sky rectangle with rounded corners around weekday and number together, both
+/// in navy on it (owner, 2026-11-30, from a screenshot: "Die Markierung des aktiven Tages"; before a filled circle for
+/// today and a ring for the day shown, around the number alone); today when not shown a sky outline of the same shape,
+/// its weekday and number in sky; today's green ring of what is done follows the same shape 3.5 pt outside it; a to-do
+/// dragged over a day gives it a sky outline with a halo. Fixed sizes (the strip is left out with the largest text
+/// sizes), colors from the asset catalog in light and dark; shape layers only, set when a day is configured (nothing
+/// that costs while the strip moves).
 final class DayStripDayView: UIControl {
     static let weekdayFont = UIFont.systemFont(ofSize: 11, weight: .bold)
     static let numberFont = UIFont.monospacedDigitSystemFont(ofSize: 17, weight: .bold)
-    /// The 36 pt circle and 4 pt around it.
+    /// The box the strip's height counts with (the 36 pt circle and 4 pt around it before; `DayStripUIView.height`).
     static let circleBox: CGFloat = 44
     /// The weekend's wash above the weekday and below the dots (owner, 2026-11-30: "Markierung Wochenende oben und
     /// unten minimal mehr Padding um Werte"; before 2 pt).
     static let washMargin: CGFloat = 6
+    /// The mark around weekday and number: at most this wide, 6 pt of room above the weekday and below the number.
+    static let markWidth: CGFloat = 44
+    static let markPadding: CGFloat = 6
+    static let markRadius: CGFloat = 12
+    /// Today's ring of what is done (and the drop's outline) this far outside the mark.
+    static let ringOutset: CGFloat = 3.5
 
     var onTap: () -> Void = {}
     var onStep: (Int) -> Void = { _ in }
@@ -528,8 +539,10 @@ final class DayStripDayView: UIControl {
     private let numberLabel = UILabel()
     private let haloLayer = CAShapeLayer()
     private let targetLayer = CAShapeLayer()
-    private let todayLayer = CAShapeLayer()
+    /// The day shown: the filled mark.
     private let shownLayer = CAShapeLayer()
+    /// Today when not shown: the mark's outline.
+    private let todayLayer = CAShapeLayer()
     private let trackLayer = CAShapeLayer()
     private let progressLayer = CAShapeLayer()
     private let dots = [CAShapeLayer(), CAShapeLayer(), CAShapeLayer()]
@@ -555,7 +568,7 @@ final class DayStripDayView: UIControl {
         addSubview(wash)
         content.isUserInteractionEnabled = false
         addSubview(content)
-        for layer in [haloLayer, targetLayer, todayLayer, shownLayer, trackLayer, progressLayer] + dots {
+        for layer in [haloLayer, targetLayer, shownLayer, todayLayer, trackLayer, progressLayer] + dots {
             layer.fillColor = UIColor.clear.cgColor
             content.layer.addSublayer(layer)
         }
@@ -633,38 +646,60 @@ final class DayStripDayView: UIControl {
         setNeedsLayout()
     }
 
+    /// The mark's rectangle in a day of `bounds`: as high as weekday and number with their room, at most `markWidth`
+    /// wide and 12 pt narrower than the day (its ring keeps clear of the neighbours), the mark, its ring and the dots in
+    /// the middle of the day.
+    static func markRect(in bounds: CGRect) -> CGRect {
+        let height = markPadding + weekdayFont.lineHeight + 2 + numberFont.lineHeight + markPadding
+        let width = min(markWidth, max(bounds.width - 12, 30))
+        let used = ringOutset + height + ringOutset + 3 + 5
+        let top = max(0, (bounds.height - used) / 2) + ringOutset
+        return CGRect(x: (bounds.width - width) / 2, y: top, width: width, height: height).integral
+    }
+
+    /// A rectangle with rounded corners as one path from the middle of its top edge, clockwise on screen: the ring of
+    /// what is done fills from the top as the circle's did.
+    static func markPath(_ rect: CGRect, radius: CGFloat) -> CGPath {
+        let radius = min(radius, rect.width / 2, rect.height / 2)
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+        path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY), tangent2End: CGPoint(x: rect.maxX, y: rect.maxY), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.maxY), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.maxY), tangent2End: CGPoint(x: rect.minX, y: rect.minY), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY), tangent2End: CGPoint(x: rect.midX, y: rect.minY), radius: radius)
+        path.closeSubpath()
+        return path
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         wash.frame = bounds
         content.frame = bounds
+        let mark = Self.markRect(in: bounds)
         let weekdayHeight = Self.weekdayFont.lineHeight
-        let used = weekdayHeight + 3 + Self.circleBox + 3 + 5
-        let top = max(Self.washMargin, (bounds.height - used) / 2)
-        weekdayLabel.frame = CGRect(x: 0, y: top, width: bounds.width, height: weekdayHeight)
-        let box = CGRect(x: (bounds.width - Self.circleBox) / 2, y: top + weekdayHeight + 3, width: Self.circleBox, height: Self.circleBox)
-        numberLabel.frame = box
-        let center = CGPoint(x: box.midX, y: box.midY)
-        func circle(_ radius: CGFloat) -> CGPath {
-            UIBezierPath(arcCenter: center, radius: radius, startAngle: -.pi / 2, endAngle: 1.5 * .pi, clockwise: true).cgPath
+        weekdayLabel.frame = CGRect(x: 0, y: mark.minY + Self.markPadding, width: bounds.width, height: weekdayHeight)
+        numberLabel.frame = CGRect(x: 0, y: weekdayLabel.frame.maxY + 2, width: bounds.width, height: Self.numberFont.lineHeight)
+        func outline(_ outset: CGFloat) -> CGPath {
+            Self.markPath(mark.insetBy(dx: -outset, dy: -outset), radius: Self.markRadius + outset)
         }
-        // The SwiftUI cell's circles: 36 pt filled or ring (2 pt inside), the done ring 4 pt outside (2.5 pt), the
-        // drop's ring 5 pt outside (2 pt inside) with a 5 pt halo around it.
-        haloLayer.path = circle(25)
-        haloLayer.lineWidth = 5
-        targetLayer.path = circle(22)
+        // Filled, the outline 1.5 pt inside its edge, the done ring and the drop's outline 3.5 pt outside (2.5 and 2 pt
+        // wide), the drop's halo 5 pt wide around that.
+        shownLayer.path = outline(0)
+        todayLayer.path = outline(-0.75)
+        todayLayer.lineWidth = 1.5
+        targetLayer.path = outline(Self.ringOutset)
         targetLayer.lineWidth = 2
-        todayLayer.path = circle(18)
-        shownLayer.path = circle(17)
-        shownLayer.lineWidth = 2
-        trackLayer.path = circle(22)
+        haloLayer.path = outline(Self.ringOutset + 3)
+        haloLayer.lineWidth = 5
+        trackLayer.path = outline(Self.ringOutset)
         trackLayer.lineWidth = 2.5
-        progressLayer.path = circle(22)
+        progressLayer.path = outline(Self.ringOutset)
         progressLayer.lineWidth = 2.5
-        // The dots side by side, 3 pt apart, centered under the circle.
+        // The dots side by side, 3 pt apart, centered under the mark and its ring.
         let shownDots = dots.filter { !$0.isHidden }
         let rowWidth = CGFloat(shownDots.count) * 5 + CGFloat(max(shownDots.count - 1, 0)) * 3
         var x = (bounds.width - rowWidth) / 2
-        let y = box.maxY + 3
+        let y = mark.maxY + Self.ringOutset + 3
         for dot in shownDots {
             dot.path = UIBezierPath(ovalIn: CGRect(x: x, y: y, width: 5, height: 5)).cgPath
             x += 8
@@ -681,22 +716,25 @@ final class DayStripDayView: UIControl {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         wash.backgroundColor = UIColor.label.resolvedColor(with: traits).withAlphaComponent(0.05)
-        weekdayLabel.textColor = isToday ? Self.skyText : .secondaryLabel
-        numberLabel.textColor = isToday ? Self.onFill : weekend != nil && !isShown ? .secondaryLabel : .label
+        // Navy on the filled mark (the sky's own text color, as on every sky fill: about 6:1, where white reached 2.3:1),
+        // sky for today, else grey over black (the weekend's number grey too).
+        let markText: UIColor? = isShown ? Self.onFill : isToday ? Self.skyText : nil
+        weekdayLabel.textColor = markText ?? .secondaryLabel
+        numberLabel.textColor = markText ?? (weekend != nil ? .secondaryLabel : .label)
 
         haloLayer.isHidden = !isTargeted
         haloLayer.strokeColor = cg(Self.sky, 0.25)
         targetLayer.isHidden = !isTargeted
         targetLayer.strokeColor = cg(Self.sky)
-        targetLayer.fillColor = cg(Self.sky, isToday ? 1 : 0.16)
-        todayLayer.isHidden = !isToday
-        todayLayer.fillColor = cg(Self.sky)
-        shownLayer.isHidden = isToday || !isShown
-        shownLayer.strokeColor = cg(Self.sky)
+        targetLayer.fillColor = cg(Self.sky, isShown ? 1 : 0.16)
+        shownLayer.isHidden = !isShown
+        shownLayer.fillColor = cg(Self.sky)
+        todayLayer.isHidden = !isToday || isShown || isTargeted
+        todayLayer.strokeColor = cg(Self.sky)
         let progress = day.progress
-        trackLayer.isHidden = progress == nil
+        trackLayer.isHidden = progress == nil || isTargeted
         trackLayer.strokeColor = cg(Self.task, 0.2)
-        progressLayer.isHidden = progress == nil
+        progressLayer.isHidden = progress == nil || isTargeted
         progressLayer.strokeColor = cg(Self.task)
         progressLayer.strokeEnd = CGFloat(progress?.fraction ?? 0)
 

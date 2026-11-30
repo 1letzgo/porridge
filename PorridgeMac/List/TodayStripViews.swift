@@ -2,9 +2,10 @@ import AppKit
 
 // MARK: - The day strip
 
-/// The week in Today's head (`DayStrip`), under the date line: seven days of the week of the day shown, today in a
-/// filled sky circle with its navy number, the day shown (when not today) in a sky ring, up to three dots under each
-/// (navy appointments, green to-dos due, red late ones today) and a green ring around today for what is done of it. A
+/// The week in Today's head (`DayStrip`), under the date line: seven days of the week of the day shown, the day shown in
+/// a filled sky rectangle with rounded corners around weekday and number, today (when not shown) in a sky outline of it,
+/// up to three dots under each (navy appointments, green to-dos due, red late ones today) and a green ring around today
+/// for what is done of it. A
 /// click shows the day; a sideways swipe on the trackpad over the strip pages a week (the day shown stays; ⌥← and ⌥→
 /// page the day shown by a week). Below 300 pt of list column five days, from the day before the one shown. A to-do
 /// dragged onto a day gets it as its due day (woday stage 5, `DayDrop`); a note or a link is refused with "Only to-dos
@@ -26,7 +27,7 @@ final class DayStripView: NSView {
     private var decided = false
     private let row = NSStackView()
 
-    /// The strip's own width below which it has five days: seven days need 32 pt each (a smaller circle below 40 pt,
+    /// The strip's own width below which it has five days: seven days need 32 pt each (a narrower mark below 40 pt,
     /// `DayStripCell`), so the list column's narrowest width (260 pt, a strip of about 229) still has the whole week.
     static let narrowWidth: CGFloat = 7 * 32
     /// Below this width the sentence's chips are colored words without their wash (a list column under 300 pt).
@@ -208,7 +209,7 @@ final class DayStripView: NSView {
     }
 }
 
-/// One day of the strip: "MON", the number in its circle, the dots; a button VoiceOver reads as "Monday, 30 November,
+/// One day of the strip: "MON" over its number (in the mark of the day shown or of today), the dots; a button VoiceOver reads as "Monday, 30 November,
 /// today, 3 appointments, 3 to-dos due, 2 of 5 done".
 final class DayStripCell: NSButton {
     private(set) var day: DayStrip.Day?
@@ -216,7 +217,7 @@ final class DayStripCell: NSButton {
     private var isShown = false
     /// A day of the weekend: its number quieter, on a light wash shared with the other weekend day beside it.
     private var weekend: DayStrip.WeekendShape?
-    /// A to-do is dragged over the day: a sky ring with a halo.
+    /// A to-do is dragged over the day: a sky outline with a halo.
     var isDropTarget = false {
         didSet { if isDropTarget != oldValue { needsDisplay = true } }
     }
@@ -266,60 +267,74 @@ final class DayStripCell: NSButton {
             NSBezierPath(roundedRect: wash, xRadius: 11, yRadius: 11).fill()
             NSGraphicsContext.restoreGraphicsState()
         }
-        // The weekday.
-        let weekday = NSAttributedString(string: DayStrip.weekday(day.date), attributes: [
-            .font: NSFont.systemFont(ofSize: 10, weight: .bold),
-            .foregroundColor: isToday ? NSColor.brandSkyText : NSColor.secondaryLabelColor,
-            .kern: 0.2,
-        ])
-        let weekdaySize = weekday.size()
-        weekday.draw(at: NSPoint(x: center - weekdaySize.width / 2, y: 6))
-        // The circle: filled sky today, a sky ring around the day shown; smaller where the day has less than 40 pt, so
-        // today's ring keeps clear of its neighbours.
-        let size = min(32, max(24, bounds.width - 12))
-        let circle = NSRect(x: center - size / 2, y: 39 - size / 2, width: size, height: size)
+        // The day shown: a filled sky rectangle with rounded corners around weekday and number together, both navy on
+        // it (owner, 2026-11-30, from a screenshot: "Die Markierung des aktiven Tages"; before a filled circle for today
+        // and a ring for the day shown, around the number alone); today when not shown a sky outline of the same shape,
+        // weekday and number in sky; narrower where the day has less than 40 pt (the weekday a point smaller there).
+        let small = bounds.width < 40
+        let markWidth = min(40, max(24, bounds.width - (small ? 4 : 8)))
+        let mark = NSRect(x: (center - markWidth / 2).rounded(), y: 6, width: markWidth, height: 44)
+        let radius: CGFloat = 11
+        func outline(_ outset: CGFloat) -> NSBezierPath {
+            NSBezierPath(roundedRect: mark.insetBy(dx: -outset, dy: -outset), xRadius: radius + outset, yRadius: radius + outset)
+        }
         if isDropTarget {
             NSColor.brandSky.withAlphaComponent(0.25).setFill()
-            NSBezierPath(ovalIn: circle.insetBy(dx: -6, dy: -6)).fill()
+            outline(6).fill()
         }
-        if isToday {
+        if isShown {
             NSColor.brandSky.setFill()
-            NSBezierPath(ovalIn: circle).fill()
-        } else if isShown || isDropTarget {
-            NSColor.brandSky.setStroke()
-            let ring = NSBezierPath(ovalIn: circle.insetBy(dx: 1, dy: 1))
-            ring.lineWidth = 2
-            ring.stroke()
+            outline(0).fill()
+        } else if isDropTarget {
+            NSColor.brandSky.withAlphaComponent(0.16).setFill()
+            outline(0).fill()
         } else if isHighlighted {
             NSColor.quaternaryLabelColor.setFill()
-            NSBezierPath(ovalIn: circle).fill()
+            outline(0).fill()
         }
-        // Today's ring of what is done, from the top, clockwise.
-        if let progress = day.progress {
-            let radius: CGFloat = size / 2 + 3.5
-            let middle = NSPoint(x: circle.midX, y: circle.midY)
-            let track = NSBezierPath()
-            track.appendArc(withCenter: middle, radius: radius, startAngle: 0, endAngle: 360)
+        if isDropTarget {
+            NSColor.brandSky.setStroke()
+            let ring = outline(3.5)
+            ring.lineWidth = 2
+            ring.stroke()
+        } else if isToday, !isShown {
+            NSColor.brandSky.setStroke()
+            let ring = outline(-0.75)
+            ring.lineWidth = 1.5
+            ring.stroke()
+        }
+        // Today's ring of what is done, 3.5 pt outside the mark, from the middle of its top edge, clockwise.
+        if let progress = day.progress, !isDropTarget {
+            let track = outline(3.5)
             track.lineWidth = 2.5
             NSColor.brandTask.withAlphaComponent(0.2).setStroke()
             track.stroke()
             if progress.fraction > 0 {
-                let arc = NSBezierPath()
-                // Flipped: -90° is the top, and growing angles go clockwise on screen.
-                arc.appendArc(withCenter: middle, radius: radius, startAngle: -90, endAngle: -90 + 360 * progress.fraction, clockwise: false)
+                let arc = Self.markPath(mark.insetBy(dx: -3.5, dy: -3.5), radius: radius + 3.5)
                 arc.lineWidth = 2.5
                 arc.lineCapStyle = .round
+                // Flipped: drawn from the top edge's middle towards the right, as far as what is done.
+                let total = Self.length(of: arc)
+                arc.setLineDash([total * CGFloat(progress.fraction), total * 2], count: 2, phase: 0)
                 NSColor.brandTask.setStroke()
                 arc.stroke()
             }
         }
+        let markText: NSColor? = isShown ? NSColor.brandSky.onFill : isToday ? .brandSkyText : nil
+        let weekday = NSAttributedString(string: DayStrip.weekday(day.date), attributes: [
+            .font: NSFont.systemFont(ofSize: small ? 9 : 10, weight: .bold),
+            .foregroundColor: markText ?? NSColor.secondaryLabelColor,
+            .kern: 0.2,
+        ])
+        let weekdaySize = weekday.size()
+        weekday.draw(at: NSPoint(x: center - weekdaySize.width / 2, y: mark.minY + 6))
         let number = NSAttributedString(string: DayStrip.number(day.date), attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: size < 30 ? 13 : 15, weight: .bold),
-            // The weekend's numbers in the secondary color; the day shown keeps the label color in its ring.
-            .foregroundColor: isToday ? NSColor.brandSky.onFill : weekend != nil && !isShown ? NSColor.secondaryLabelColor : NSColor.labelColor,
+            .font: NSFont.monospacedDigitSystemFont(ofSize: small ? 13 : 15, weight: .bold),
+            // The weekend's numbers in the secondary color, unless marked.
+            .foregroundColor: markText ?? (weekend != nil ? NSColor.secondaryLabelColor : NSColor.labelColor),
         ])
         let numberSize = number.size()
-        number.draw(at: NSPoint(x: circle.midX - numberSize.width / 2, y: circle.midY - numberSize.height / 2))
+        number.draw(at: NSPoint(x: center - numberSize.width / 2, y: mark.minY + 6 + weekdaySize.height + 1 + (small ? 2 : 0)))
         // The dots.
         var colors: [NSColor] = []
         if day.hasAppointments { colors.append(NSColor.brandNavy.withAlphaComponent(0.7)) }
@@ -332,6 +347,45 @@ final class DayStripCell: NSButton {
             NSBezierPath(ovalIn: NSRect(x: x, y: 59, width: 5, height: 5)).fill()
             x += 8
         }
+    }
+
+    /// A rectangle with rounded corners as one path from the middle of its top edge, clockwise on screen (the view is
+    /// flipped), for the ring of what is done.
+    static func markPath(_ rect: NSRect, radius: CGFloat) -> NSBezierPath {
+        let radius = min(radius, rect.width / 2, rect.height / 2)
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: rect.midX, y: rect.minY))
+        path.appendArc(from: NSPoint(x: rect.maxX, y: rect.minY), to: NSPoint(x: rect.maxX, y: rect.maxY), radius: radius)
+        path.appendArc(from: NSPoint(x: rect.maxX, y: rect.maxY), to: NSPoint(x: rect.minX, y: rect.maxY), radius: radius)
+        path.appendArc(from: NSPoint(x: rect.minX, y: rect.maxY), to: NSPoint(x: rect.minX, y: rect.minY), radius: radius)
+        path.appendArc(from: NSPoint(x: rect.minX, y: rect.minY), to: NSPoint(x: rect.midX, y: rect.minY), radius: radius)
+        path.close()
+        return path
+    }
+
+    /// The length of a path, its curves flattened.
+    static func length(of path: NSBezierPath) -> CGFloat {
+        let flat = path.flattened
+        var total: CGFloat = 0
+        var last = NSPoint.zero
+        var first = NSPoint.zero
+        var points = [NSPoint](repeating: .zero, count: 3)
+        for index in 0..<flat.elementCount {
+            switch flat.element(at: index, associatedPoints: &points) {
+            case .moveTo:
+                last = points[0]
+                first = points[0]
+            case .lineTo, .curveTo, .cubicCurveTo, .quadraticCurveTo:
+                total += hypot(points[0].x - last.x, points[0].y - last.y)
+                last = points[0]
+            case .closePath:
+                total += hypot(first.x - last.x, first.y - last.y)
+                last = first
+            @unknown default:
+                break
+            }
+        }
+        return total
     }
 }
 
