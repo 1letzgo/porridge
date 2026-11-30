@@ -34,11 +34,6 @@ enum EntryLinks {
         }
     }
 
-    /// The entries `text` links to.
-    static func linkedIDs(in text: String) -> Set<UUID> {
-        Set(links(in: text).map(\.id))
-    }
-
     /// Whether `text` links to `id` (a quick look at the text first).
     static func text(_ text: String, linksTo id: UUID) -> Bool {
         guard text.range(of: id.uuidString, options: [.caseInsensitive, .literal]) != nil else { return false }
@@ -144,14 +139,6 @@ enum EntryLinks {
         let query = query.trimmingCharacters(in: .whitespaces)
         let ranked = query.isEmpty ? living : FuzzyMatch.rank(living, query: query) { $0.displayTitle }
         return ranked.prefix(limit).map { Candidate(id: $0.id, title: $0.displayTitle, symbol: $0.kindSymbol) }
-    }
-
-    /// The entries whose text links to `id` ("Linked From"), most recently changed first. Entries in the trash
-    /// are left out.
-    @MainActor
-    static func backlinks(to id: UUID, among notes: [Note]) -> [Note] {
-        notes.filter { !$0.isDeleted && $0.id != id && text($0.text, linksTo: id) }
-            .sorted { $0.updatedAt > $1.updatedAt }
     }
 
     // MARK: - Linked From and Mentions, off the main thread

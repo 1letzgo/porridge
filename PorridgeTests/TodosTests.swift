@@ -40,17 +40,6 @@ final class TodosTests: XCTestCase {
 
     // MARK: Editing
 
-    func testToggleChangesOnlyThatLine() {
-        let toggled = Todos.toggleLine(1, in: text)
-        XCTAssertTrue(toggled.contains("- [x] Passport"))
-        XCTAssertEqual(toggled.components(separatedBy: "\n").count, text.components(separatedBy: "\n").count)
-        XCTAssertEqual(Todos.toggleLine(3, in: text).components(separatedBy: "\n")[3], "  - [x] Seat **window**")
-        // Not a subtask: nothing changes.
-        XCTAssertEqual(Todos.toggleLine(0, in: text), text)
-        XCTAssertEqual(Todos.toggleLine(7, in: text), text)
-        XCTAssertEqual(Todos.toggleLine(99, in: text), text)
-    }
-
     func testSetAllTicksEverySubtask() {
         XCTAssertTrue(Todos.progress(Todos.setAll(true, in: text)).isComplete)
         XCTAssertEqual(Todos.progress(Todos.setAll(false, in: text)).done, 0)
@@ -58,7 +47,7 @@ final class TodosTests: XCTestCase {
         XCTAssertTrue(Todos.setAll(true, in: text).contains("- [ ] in code"))
     }
 
-    func testAddMoveRemove() {
+    func testAddAndMove() {
         XCTAssertEqual(Todos.appendingSubtask("Milk", to: ""), "- [ ] Milk")
         XCTAssertEqual(Todos.appendingSubtask("Milk", to: "Shop\n\n"), "Shop\n- [ ] Milk")
         // An empty checklist line at the end is reused, not doubled.
@@ -67,7 +56,6 @@ final class TodosTests: XCTestCase {
         XCTAssertEqual(Todos.moveLine(2, by: -1, in: list), "- [ ] a\n- [ ] c\n- [ ] b")
         XCTAssertEqual(Todos.moveLine(0, by: 1, in: list), "- [ ] b\n- [ ] a\n- [ ] c")
         XCTAssertEqual(Todos.moveLine(0, by: -1, in: list), list)
-        XCTAssertEqual(Todos.removeLine(1, in: list), "- [ ] a\n- [ ] c")
     }
 
     // MARK: Done rules
@@ -102,13 +90,19 @@ final class TodosTests: XCTestCase {
         XCTAssertEqual(note.todoState, .open)
         XCTAssertTrue(note.isTodo)
 
-        Todos.toggleSubtask(line: 0, of: note, in: context)
+        // A box ticked in the editor: the to-do follows (`Todos.follow`).
+        func tick(_ line: Int, _ done: Bool) {
+            let old = note.text
+            note.text = Todos.setLine(line, done: done, in: old)
+            Todos.follow(note, from: old)
+        }
+        tick(0, true)
         XCTAssertFalse(note.isDone)
-        Todos.toggleSubtask(line: 1, of: note, in: context)
+        tick(1, true)
         XCTAssertTrue(note.isDone)
         XCTAssertNotNil(note.todoDoneAt)
 
-        Todos.toggleSubtask(line: 1, of: note, in: context)
+        tick(1, false)
         XCTAssertFalse(note.isDone)
         XCTAssertNil(note.todoDoneAt)
 

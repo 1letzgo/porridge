@@ -27,9 +27,6 @@ final class Revision6FlowTests: XCTestCase {
         let app = launch()
         app.openTab("Bowls")
         XCTAssertTrue(app.buttons["BowlSort"].waitForExistence(timeout: 10), "no Sort in Bowls")
-        XCTAssertFalse(app.segmentedControls["BowlsSide"].exists, "Bowls still has a switch")
-        XCTAssertFalse(app.segmentedControls["InboxSide"].exists, "the Inbox's switch shows in Bowls")
-        XCTAssertFalse(app.buttons["TodosAdd"].exists, "New To-do shows in Bowls")
         XCTAssertTrue(app.buttons["BowlsTrash"].exists, "no trash pill in Bowls")
         XCTAssertTrue(app.reveal(app.buttons["NewSmartFilter"]), "Smart Filters missing in Bowls")
         XCTAssertTrue(app.reveal(app.buttons["BowlsArchive"]), "no Archive row after the smart filters")
@@ -39,7 +36,6 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertTrue(app.tab("To-dos").isSelected, "To-dos is not chosen")
         XCTAssertFalse(app.buttons["BowlSort"].exists, "Sort shows in To-dos")
         XCTAssertFalse(app.buttons["BowlsTrash"].exists, "the trash pill shows in To-dos")
-        XCTAssertFalse(app.buttons["TodosAdd"].exists, "To-dos still has its own New To-do")
         app.openTab("Bowls")
 
         // The Archive, a page with a back pill.

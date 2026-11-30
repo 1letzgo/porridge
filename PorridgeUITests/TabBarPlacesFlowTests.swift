@@ -121,7 +121,6 @@ final class TabBarPlacesFlowTests: XCTestCase {
         XCTAssertTrue(waitHittable(openChat), "the round button is not Chat on Search")
         XCTAssertEqual(openChat.label, "Chat")
         XCTAssertFalse(plus.exists, "+ still stands on Search")
-        XCTAssertFalse(app.buttons["PlaceChat"].exists, "Search's bar still has the Chat pill")
         XCTAssertEqual(openChat.frame.midX, plusFrame.midX, accuracy: 1, "Chat is not where + was")
         openChat.tap()
         XCTAssertTrue(app.chatPageShown(), "the round button did not open the chat page")

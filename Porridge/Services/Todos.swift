@@ -75,11 +75,6 @@ enum Todos {
         return lines.joined(separator: "\n")
     }
 
-    static func toggleLine(_ line: Int, in text: String) -> String {
-        guard let item = subtasks(in: text).first(where: { $0.line == line }) else { return text }
-        return setLine(line, done: !item.done, in: text)
-    }
-
     /// Every subtask ticked (or unticked).
     static func setAll(_ done: Bool, in text: String) -> String {
         subtasks(in: text).reduce(text) { setLine($1.line, done: done, in: $0) }
@@ -102,13 +97,6 @@ enum Todos {
         let target = line + offset
         guard lines.indices.contains(line), lines.indices.contains(target) else { return text }
         lines.swapAt(line, target)
-        return lines.joined(separator: "\n")
-    }
-
-    static func removeLine(_ line: Int, in text: String) -> String {
-        var lines = text.components(separatedBy: "\n")
-        guard lines.indices.contains(line) else { return text }
-        lines.remove(at: line)
         return lines.joined(separator: "\n")
     }
 
@@ -524,17 +512,6 @@ extension Todos {
         note.todoState = done ? .done : .open
         note.todoDoneAt = done ? Date() : nil
         if done { note.text = setAll(true, in: note.text) }
-        note.updatedAt = Date()
-        save(note, in: context)
-    }
-
-    /// Ticks or unticks one subtask; the to-do follows (see `stateAfterEdit`).
-    static func toggleSubtask(line: Int, of note: Note, in context: ModelContext) {
-        // Entries in a bowl shared with me to view only stay as they are.
-        guard !BowlSharing.shared.isReadOnly(note) else { return }
-        let old = note.text
-        note.text = toggleLine(line, in: old)
-        follow(note, from: old)
         note.updatedAt = Date()
         save(note, in: context)
     }

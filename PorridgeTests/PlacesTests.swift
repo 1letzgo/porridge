@@ -60,17 +60,6 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(TodayTodos.open(notes, on: inTwo, now: now).map(\.title), ["in two"])
     }
 
-    func testNewThisWeekCountsEntriesOfTheWeek() {
-        let fresh = Note()
-        fresh.createdAt = now
-        let old = Note()
-        old.createdAt = now.addingTimeInterval(-30 * 86_400)
-        let gone = Note()
-        gone.createdAt = now
-        gone.deletedAt = now
-        XCTAssertEqual(Places.newThisWeek([fresh, old, gone], now: now), 1)
-    }
-
     /// `porridge://today`, `porridge://bowls`, `porridge://todos` and `porridge://inbox` open their place.
     func testPlaceLinks() {
         XCTAssertEqual(QuickAction(url: URL(string: "porridge://today")!), .openToday)

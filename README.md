@@ -74,7 +74,7 @@ Use the `Porridge` scheme for iPhone and iPad and `PorridgeMac` for the Mac. You
 | `Porridge/Views`, `Porridge/Design` | SwiftUI views and the shared look |
 | `PorridgeMac` | Mac app: dictation shortcut, menu bar |
 | `PorridgeWidgets`, `PorridgeShare` | Widgets, Live Activity and the share extension |
-| `scripts` | Mac TestFlight build script and the acknowledgements generator |
+| `scripts` | Mac TestFlight build script, the acknowledgements generator and `make-meeting-fixture.sh` (stereo test recordings of a call for the Mac) |
 
 The look and its rules are written down in [DESIGN.md](DESIGN.md).
 

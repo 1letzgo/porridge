@@ -1216,8 +1216,4 @@ enum NoteInline {
         return out + rest
     }
 
-    /// `[text](url)` for a link put in.
-    static func linkMarkdown(text: String, url: String) -> String {
-        "[" + escapeLinkText(text) + "](" + linkDestination(url) + ")"
-    }
 }

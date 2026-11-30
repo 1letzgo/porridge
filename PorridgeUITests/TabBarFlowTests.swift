@@ -34,7 +34,6 @@ final class TabBarFlowTests: XCTestCase {
         let names = ["Today", "Bowls", "To-dos", "Inbox", "Search"]
         let tabs = names.map { app.tab($0) }
         XCTAssertTrue(tabs.allSatisfy(\.exists), "a tab is missing")
-        XCTAssertFalse(app.buttons["TabChat"].exists, "Chat is a tab")
         let order = tabs.map(\.frame.midX)
         XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Bowls · To-dos · Inbox · Search")
         XCTAssertEqual(tabs.map(\.label), names, "a tab is not named after its place")
@@ -96,8 +95,6 @@ final class TabBarFlowTests: XCTestCase {
     func testTheInboxEntriesAreOnTopAndTheLastRowClearsThePlus() {
         let app = launch(["-emptyStore", "YES", "-seedInboxCount", "30"])
         app.openTab("Inbox")
-        XCTAssertFalse(app.buttons["InboxWeeklyReview"].exists, "the card is still in the Inbox")
-        XCTAssertFalse(app.segmentedControls["InboxSide"].exists, "the Inbox still has its switch")
         XCTAssertEqual(app.tab("Inbox").label, "Inbox")
         let first = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Inbox note '")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 5), "no entries")
@@ -180,7 +177,6 @@ final class TabBarFlowTests: XCTestCase {
         XCTAssertTrue(app.tab("To-dos").isSelected, "To-dos is not chosen")
         // Owner: no count on the tab; the list's section heads keep theirs.
         XCTAssertEqual(app.tab("To-dos").value as? String ?? "", "", "the To-dos tab has a badge")
-        XCTAssertFalse(app.buttons["TodosAdd"].exists, "To-dos still has its own New To-do")
         XCTAssertTrue(app.headTitled("To-dos"), "the head is not named To-dos")
         screenshot("todos-tab", app)
         app.openTab("Inbox")

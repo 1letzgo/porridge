@@ -267,7 +267,7 @@ final class AIRewriteTests: XCTestCase {
         // The model moved and kept the tokens: every link comes back, the URL unchanged.
         let answer = RewriteLinks.restore("Then [[L2]]; see [[L1]] and [[L3]].", links: links)
         XCTAssertEqual(answer, "Then \(second); see \(first) and \(first).")
-        XCTAssertEqual(EntryLinks.linkedIDs(in: answer), [a, b])
+        XCTAssertEqual(Set(EntryLinks.links(in: answer).map(\.id)), [a, b])
         XCTAssertEqual(RewriteLinks.removedCount(original: passage, rewritten: answer), 0)
         // A token left out: that link is not added back, and it is counted.
         let shorter = RewriteLinks.restore("See [[L1]] and [[L2]].", links: links)

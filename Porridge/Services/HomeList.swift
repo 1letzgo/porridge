@@ -99,12 +99,6 @@ enum Places {
     static func countedTitle(_ title: String, _ count: Int, gap: String = " ") -> String {
         count > 0 ? title + gap + "\(count)" : title
     }
-
-    /// Entries that came in during the week of `now` (Weekly Review's row in Today).
-    static func newThisWeek(_ notes: [Note], now: Date = Date(), calendar: Calendar = .current) -> Int {
-        let week = WeeklyReview.week(containing: now, calendar: calendar)
-        return notes.lazy.filter { !$0.isDeleted && week.contains($0.createdAt) }.count
-    }
 }
 
 /// Archiving keeps a bowl out of the lists without deleting it; its elements stay in it and in the search.

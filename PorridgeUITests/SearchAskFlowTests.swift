@@ -39,13 +39,11 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertEqual(order, order.sorted(), "the tabs are not in the order Today · Bowls · To-dos · Inbox · Search · +")
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
         app.openTab("Search")
-        XCTAssertFalse(app.segmentedControls["SearchSide"].exists, "Search still has its switch")
         XCTAssertTrue(app.headTitled("Search"), "the Search page's head is not titled Search")
         let chat = app.buttons["PlaceOpenChat"]
         let gear = app.buttons["PlaceSettings"]
         XCTAssertTrue(chat.waitForExistence(timeout: 5), "Search has no Chat button")
         XCTAssertTrue(gear.exists, "Search has no gear")
-        XCTAssertFalse(app.buttons["PlaceChat"].exists, "Search's bar still has the Chat pill")
         XCTAssertFalse(app.buttons["PlaceAdd"].exists, "+ still stands on Search")
         XCTAssertEqual(chat.frame.midY, app.tab("Search").frame.midY, accuracy: 4, "Chat is not right of the tab bar")
         screenshot("search-bar-chat-gear", app)
@@ -79,7 +77,6 @@ final class SearchAskFlowTests: XCTestCase {
         app.launch()
         app.openTab("Search")
         XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 10), "Search does not open on Search")
-        XCTAssertFalse(app.buttons["SearchChat"].exists, "the search still has the old Chat row")
     }
 
     func testSearchOffersAskThenGoToThenEntries() throws {

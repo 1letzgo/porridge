@@ -480,7 +480,6 @@ final class EditorRoundTripTests: XCTestCase {
         XCTAssertEqual(NoteInline.linkDestination("https://x.y/a b"), "<https://x.y/a b>")
         XCTAssertEqual(NoteInline.linkDestination("https://x.y/a)"), "<https://x.y/a)>")
         XCTAssertEqual(NoteInline.unescapeDestination("https://x.y/a\\)b\\q"), "https://x.y/a)b\\q")
-        XCTAssertEqual(NoteInline.linkMarkdown(text: "a [b]", url: "https://x.y"), "[a \\[b\\]](https://x.y)")
     }
 
     func testPreviewLinesShowTheTextOfLinks() {

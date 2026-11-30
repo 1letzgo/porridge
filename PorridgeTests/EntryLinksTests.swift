@@ -23,7 +23,6 @@ final class EntryLinksTests: XCTestCase {
         XCTAssertEqual(links.map(\.id), [a, b])
         XCTAssertEqual(links.map(\.label), ["Plan", "low"])
         XCTAssertEqual((text as NSString).substring(with: links[0].range), link(a, "Plan"))
-        XCTAssertEqual(EntryLinks.linkedIDs(in: text), [a, b])
         XCTAssertTrue(EntryLinks.links(in: "[x](porridge://entry/not-a-uuid)").isEmpty)
     }
 
@@ -111,9 +110,7 @@ final class EntryLinksTests: XCTestCase {
     func testBacklinksAndMentions() throws {
         let (_, target, linking, mentioning, trashed) = try store()
         let all = [target, linking, mentioning, trashed]
-        XCTAssertEqual(EntryLinks.backlinks(to: target.id, among: all).map(\.id), [linking.id], "trash left out")
         XCTAssertEqual(EntryLinks.mentions(of: target, among: all).map(\.id), [mentioning.id], "a linking entry is no mention")
-        XCTAssertTrue(EntryLinks.backlinks(to: linking.id, among: all).isEmpty)
     }
 
     func testLinkingAMentionMakesItABacklink() throws {
@@ -121,7 +118,7 @@ final class EntryLinksTests: XCTestCase {
         XCTAssertTrue(EntryLinks.linkMention(in: mentioning, to: target))
         XCTAssertEqual(mentioning.text, "We talked about the \(link(target.id, "budget review")) today.\n```\nBudget Review in code\n```",
                        "the first mention outside code, keeping its words")
-        XCTAssertEqual(EntryLinks.backlinks(to: target.id, among: [target, linking, mentioning]).count, 2)
+        XCTAssertTrue(EntryLinks.text(mentioning.text, linksTo: target.id))
         XCTAssertTrue(EntryLinks.mentions(of: target, among: [target, linking, mentioning]).isEmpty)
         UndoToast.shared.undo()
         XCTAssertFalse(mentioning.text.contains("porridge://"), "undo puts the text back")
