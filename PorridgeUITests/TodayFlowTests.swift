@@ -250,6 +250,18 @@ final class TodayFlowTests: XCTestCase {
         app.openTab("Today")
         XCTAssertTrue(shows("2026-11-30"), "a tap on Today left the strip on another week")
         XCTAssertTrue(app.buttons["TodayStripDay-2026-11-30"].isSelected)
+        // The same after a quick swipe, the tab tapped right after it, and once more after a slow drag (owner, 2026-11-30:
+        // the strip paged away with today shown did not come back on the iPhone).
+        origin.withOffset(CGVector(dx: width * 0.9, dy: y))
+            .press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: width * 0.1, dy: y)), withVelocity: .fast, thenHoldForDuration: 0)
+        app.openTab("Today")
+        usleep(900_000)
+        XCTAssertTrue(shows("2026-11-30"), "a tap on Today after a quick swipe left the strip on another week")
+        XCTAssertFalse(app.buttons["TodayStripDay-2026-12-07"].isHittable, "the strip stayed on the next week")
+        pageOn()
+        XCTAssertTrue(shows("2026-12-07"), "the strip did not page on after coming back")
+        app.openTab("Today")
+        XCTAssertTrue(shows("2026-11-30"), "a second tap on Today left the strip on another week")
         // From another tab: another day and week, the Inbox, then Today.
         pageOn()
         let monday = app.buttons["TodayStripDay-2026-12-07"]

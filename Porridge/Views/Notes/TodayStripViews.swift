@@ -122,7 +122,10 @@ struct DayStripView: View, Equatable {
     private func show(_ day: Date, narrow: Bool) {
         let target = DayStrip.weeks(from: anchor ?? day, to: day)
         guard !narrow, DayStrip.clampedPage(target) == target else { return rebase(on: day) }
-        switch DayStrip.move(from: pageInSight, to: target, reduceMotion: reduceMotion) {
+        var move = DayStrip.move(from: pageInSight, to: target, reduceMotion: reduceMotion)
+        // Still gliding (a press on Today right after a swipe): sent on, or it would glide on to where the swipe went.
+        if move == .stay, scroll.isMoving { move = .slide }
+        switch move {
         case .stay:
             if settled != target { settled = target }
         case .slide:
