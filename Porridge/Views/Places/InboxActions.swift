@@ -10,7 +10,8 @@ struct BowlPickerSheet: View {
     /// Filed (not called on Cancel).
     var onDone: () -> Void = {}
 
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 

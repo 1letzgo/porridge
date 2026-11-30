@@ -41,7 +41,8 @@ struct NoteSelectionBar: View {
     /// is there while every chosen entry is a to-do.
     var offersDue = false
 
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     @Environment(\.modelContext) private var context
     @Environment(ProcessingService.self) private var processing
     @State private var askingSender = false

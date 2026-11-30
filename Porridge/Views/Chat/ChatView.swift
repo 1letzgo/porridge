@@ -68,11 +68,13 @@ struct ChatPage: View {
     var onOpen: (UUID) -> Void
 
     @Environment(\.modelContext) private var context
-    @Query(sort: \ChatThread.updatedAt, order: .reverse) private var threads: [ChatThread]
+    /// The chats, the latest change first, from the app's stock (`NoteStock`).
+    private var threads: [ChatThread] { NoteStock.shared?.threads ?? [] }
     /// A chat about to be deleted (it asks first).
     @State private var deleting: ChatThread?
 
-    private var open: ChatThread? { navigation.openID.flatMap { id in threads.first { $0.id == id } } }
+    /// Also a chat made a moment ago, before the stock fetched it.
+    private var open: ChatThread? { NoteStock.shared?.thread(navigation.openID) }
 
     var body: some View {
         Group {
@@ -198,7 +200,6 @@ struct ChatView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Query(sort: \ChatEntry.createdAt) private var allEntries: [ChatEntry]
     @State private var input = ""
     @FocusState private var focused: Bool
     /// The scroll view's visible height, for the intro in its middle.
@@ -209,9 +210,11 @@ struct ChatView: View {
     @Environment(\.emptyStateLift) private var lift
 
     private var service: ChatService { ChatService.shared }
+    /// This chat's questions and answers, oldest first (`NoteStock.chatEntries`: fetched for this chat alone, again
+    /// after each fetch of the stock).
     private var entries: [ChatEntry] {
         guard let id = thread?.id else { return [] }
-        return allEntries.filter { $0.threadID == id }
+        return NoteStock.shared?.chatEntries(of: id) ?? []
     }
     private var isThinking: Bool { thread != nil && service.thinking == thread?.id }
 

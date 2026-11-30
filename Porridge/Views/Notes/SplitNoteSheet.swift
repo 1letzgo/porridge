@@ -9,7 +9,8 @@ struct SplitNoteSheet: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \NoteFolder.name) private var bowls: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var bowls: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     @State private var proposal: SplitProposal
     @State private var moveSource = true
     @State private var isAsking = false

@@ -31,7 +31,7 @@ private enum EntryRowSheet: Identifiable {
 extension EnvironmentValues {
     /// Asks the page for a row's sheet or dialog; nil where no page hosts them (the row then hosts them itself).
     @Entry var requestEntryRowSheet: ((EntryRowRequest) -> Void)?
-    /// The bowls for a row's Bowl menu, from the page's one query (sorted by name); nil where no page hands them.
+    /// The bowls for a row's Bowl menu, from the app's stock (`NoteStock`, sorted by name); nil where no page hands them.
     @Entry var entryRowBowls: [NoteFolder]?
 }
 
@@ -104,7 +104,7 @@ private struct EntryRowSheets: ViewModifier {
     }
 }
 
-/// A row not below a page that hosts the sheets hosts them itself, with the bowls of its own query.
+/// A row not below a page that hosts the sheets hosts them itself, with the bowls of the app's stock (`NoteStock`).
 struct EntryRowSheetsFallback: ViewModifier {
     @Environment(\.requestEntryRowSheet) private var host
 
@@ -117,10 +117,8 @@ struct EntryRowSheetsFallback: ViewModifier {
     }
 
     private struct QueryingHost: ViewModifier {
-        @Query(sort: \NoteFolder.name) private var bowls: [NoteFolder]
-
         func body(content: Content) -> some View {
-            content.entryRowSheets(bowls: bowls)
+            content.entryRowSheets(bowls: NoteStock.shared?.projects ?? [])
         }
     }
 }

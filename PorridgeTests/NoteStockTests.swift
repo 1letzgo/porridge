@@ -100,6 +100,59 @@ final class NoteStockTests: XCTestCase {
         XCTAssertEqual(stock.notes.map(\.id), [kept.id], "no entry deleted for good is read again")
     }
 
+    func testTheListsAreThoseOfTheQueriesTheyReplace() throws {
+        let context = try TestStore.context()
+        for name in ["beta", "Alpha", "alpha", "Ölmühle", "Zeta"] { context.insert(NoteFolder(name: name)) }
+        let base = Date(timeIntervalSince1970: 1_800_000_000)
+        for index in 0..<6 {
+            let made = note("Entry \(index)", in: context)
+            made.createdAt = base.addingTimeInterval(Double(index * 7 % 6) * 60)
+            made.updatedAt = base.addingTimeInterval(Double(index * 5 % 6) * 60)
+        }
+        context.insert(ChatThread(projectID: nil))
+        try context.save()
+        let stock = NoteStock(context: context, observesStore: false)
+        // The `@Query(sort: \NoteFolder.name)` of the sheets, the Triage's entries and the chat page's chats.
+        XCTAssertEqual(stock.projects.map(\.id), try context.fetch(FetchDescriptor<NoteFolder>(sortBy: [SortDescriptor(\.name)])).map(\.id))
+        XCTAssertEqual(stock.notes.map(\.id), try context.fetch(FetchDescriptor<Note>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])).map(\.id))
+        XCTAssertEqual(stock.threads.map(\.id), try context.fetch(FetchDescriptor<ChatThread>(sortBy: [SortDescriptor(\.updatedAt, order: .reverse)])).map(\.id))
+        // Merge's `@Query(sort: \Note.createdAt, order: .reverse)`: the stock's entries sorted by creation.
+        XCTAssertEqual(
+            stock.notes.sorted { $0.createdAt > $1.createdAt }.map(\.id),
+            try context.fetch(FetchDescriptor<Note>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])).map(\.id)
+        )
+    }
+
+    func testAChatsEntriesFollowEachFetch() async throws {
+        let context = try TestStore.context()
+        let chat = ChatThread(projectID: nil)
+        let other = ChatThread(projectID: nil)
+        context.insert(chat)
+        context.insert(other)
+        context.insert(ChatEntry(threadID: chat.id, role: .user, text: "First"))
+        context.insert(ChatEntry(threadID: other.id, role: .user, text: "Elsewhere"))
+        try context.save()
+        let stock = NoteStock(context: context)
+        XCTAssertEqual(stock.chatEntries(of: chat.id).map(\.text), ["First"])
+        // The answer is saved whole: in the chat after the next fetch, in the next pass of the run loop.
+        context.insert(ChatEntry(threadID: chat.id, role: .assistant, text: "Answer"))
+        try context.save()
+        await settle(20)
+        XCTAssertEqual(stock.chatEntries(of: chat.id).map(\.text), ["First", "Answer"])
+        XCTAssertEqual(stock.chatEntries(of: other.id).map(\.text), ["Elsewhere"])
+    }
+
+    func testAChatMadeAMomentAgoIsFoundBeforeTheFetch() throws {
+        let context = try TestStore.context()
+        let stock = NoteStock(context: context, observesStore: false)
+        let chat = ChatThread(projectID: nil)
+        context.insert(chat)
+        try context.save()
+        XCTAssertTrue(stock.threads.isEmpty)
+        XCTAssertEqual(stock.thread(chat.id)?.id, chat.id)
+        XCTAssertNil(stock.thread(UUID()))
+    }
+
     func testAStockMadeByATestGoesAway() async throws {
         let context = try TestStore.context()
         weak var gone: NoteStock?

@@ -12,7 +12,8 @@ struct SmartFilterRow: View {
     var onRename: () -> Void
     var onDelete: () -> Void
 
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
 
     var body: some View {
         Button(action: onOpen) {
@@ -66,7 +67,8 @@ struct SmartFilterPage: View {
     @Binding var selection: UUID?
     var onRemove: (Note) -> Void
 
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
 
     var body: some View {
         // Read so the list follows the index while it loads.
@@ -124,7 +126,8 @@ struct SmartFilterEditor: View {
     var onSave: (SmartFilter) -> Void = { _ in }
 
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
 
     @State private var name = ""
     @State private var text = ""

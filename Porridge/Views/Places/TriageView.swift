@@ -9,8 +9,9 @@ import SwiftUI
 struct TriageView: View {
     /// iPad of regular width: shown as a sheet with the system's bar.
     var inSheet = false
-    @Query(sort: \Note.updatedAt, order: .reverse) private var notes: [Note]
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The entries (latest change first) and bowls (by name) of the app's stock (`NoteStock`).
+    private var notes: [Note] { NoteStock.shared?.notes ?? [] }
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize

@@ -9,14 +9,16 @@ struct MergeNotesSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(ProcessingService.self) private var processing
-    @Query(sort: \Note.createdAt, order: .reverse) private var meetings: [Note]
 
     @State private var selection = Set<UUID>()
     @State private var isMerging = false
     @State private var errorMessage: String?
 
+    /// The finished recordings of the app's stock (`NoteStock`), the newest first.
     private var candidates: [Note] {
-        meetings.filter { $0.id != base.id && !$0.isDeleted && $0.isRecording && $0.status == .ready && processing.stages[$0.id] == nil }
+        (NoteStock.shared?.notes ?? [])
+            .filter { $0.id != base.id && !$0.isGoneForGood && !$0.isDeleted && $0.isRecording && $0.status == .ready && processing.stages[$0.id] == nil }
+            .sorted { $0.createdAt > $1.createdAt }
     }
 
     private var chosen: [Note] {

@@ -25,7 +25,8 @@ struct EntryDetailsSheet: View {
     @Environment(\.modelContext) private var context
     @Environment(ProcessingService.self) private var processing
     @Environment(\.allNotes) private var allNotes
-    @Query(sort: \NoteFolder.name) private var bowls: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var bowls: [NoteFolder] { NoteStock.shared?.projects ?? [] }
 
     @State private var pickingDue = false
     @State private var pickingReminder = false

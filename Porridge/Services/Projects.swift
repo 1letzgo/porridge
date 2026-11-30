@@ -48,7 +48,7 @@ enum Projects {
     }
 
     /// Deletes the bowl's record for good (the caller saves and takes care of its entries), every value read first:
-    /// lists that still hold it for one more update (`@Query` bowls, the Mac's `Library.projects`) read what it was.
+    /// lists that still hold it for one more update (the iPhone's `NoteStock.projects`, the Mac's `Library.projects`) read what it was.
     static func deleteForGood(_ bowl: NoteFolder, in context: ModelContext) {
         context.deleteForGood(bowl)
     }

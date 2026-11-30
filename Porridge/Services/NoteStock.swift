@@ -14,6 +14,9 @@ import SwiftData
 ///   entries are taken out of the lists at once all the same (`isGoneForGood`), so nothing reads a deleted one.
 /// - While Today's week strip is dragged or glides, a fetch waits until it rests (`DayStripMotion`).
 ///
+/// Every view of the iPhone and iPad reads its entries, bowls and chats from here (the pages, the sheets, the pickers,
+/// Triage, Merge, the chat page with its questions and answers through `chatEntries`); no `@Query` over them is left.
+///
 /// `generation` counts the fetches; the values worked out from the entries (`idSignature`, `indexSignature`) are
 /// worked out once per fetch, not at every drawing of the list.
 @MainActor
@@ -39,6 +42,8 @@ final class NoteStock {
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
     @ObservationIgnored private var reloadDeadline: ContinuousClock.Instant?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    /// The entries of the chat last asked for, with the fetch they were read after (`chatEntries`).
+    @ObservationIgnored private var entriesCache: (thread: UUID, generation: Int, entries: [ChatEntry])?
 
     /// How long a change that came in through the sync waits for the rest of its burst (as the Mac's `Library`).
     static let remoteChangeDelay: Duration = .milliseconds(600)
@@ -106,6 +111,33 @@ final class NoteStock {
             derive()
             generation += 1
         }
+    }
+
+    // MARK: Lookups
+
+    /// The chat with this id: from the list, or, made a moment ago and not fetched yet, from the store.
+    func thread(_ id: UUID?) -> ChatThread? {
+        guard let id else { return nil }
+        if let thread = threads.first(where: { $0.id == id }) { return thread.modelContext == nil ? nil : thread }
+        var descriptor = FetchDescriptor<ChatThread>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
+    }
+
+    /// The questions and answers of one chat, oldest first: fetched for that chat alone (not every chat's), again after
+    /// each fetch of the stock (a save of this app in the next pass of the run loop, the sync's with its burst; a chat
+    /// saves only its question and then its whole answer, nothing while the model writes). Read in a view's body, it
+    /// draws that view again after every fetch (`generation`).
+    func chatEntries(of threadID: UUID) -> [ChatEntry] {
+        let generation = self.generation
+        if let cached = entriesCache, cached.thread == threadID, cached.generation == generation {
+            return cached.entries.filter { $0.modelContext != nil }
+        }
+        let entries = (try? context.fetch(FetchDescriptor<ChatEntry>(
+            predicate: #Predicate { $0.threadID == threadID }, sortBy: [SortDescriptor(\.createdAt)]
+        ))) ?? []
+        entriesCache = (threadID, generation, entries)
+        return entries
     }
 
     /// Takes out what was deleted for good (by the sync, or here before the next fetch).

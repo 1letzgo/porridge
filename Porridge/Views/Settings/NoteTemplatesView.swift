@@ -27,7 +27,8 @@ struct NoteTemplatesCard: View {
 /// All note templates: tap to edit, swipe or hold for duplicate and delete, "+" for a new one.
 struct NoteTemplatesView: View {
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     @State private var editing: NoteTemplateDraft?
     @State private var renaming: NoteTemplate?
     @State private var newName = ""
@@ -163,7 +164,8 @@ struct NoteTemplateEditor: View {
     let draft: NoteTemplateDraft
 
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls by name, from the app's stock (`NoteStock`).
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     @State private var template = NoteTemplate(name: "")
     @State private var subtasks = ""
     @State private var loaded = false
