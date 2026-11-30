@@ -56,7 +56,8 @@ struct PorridgeApp: App {
         AppSettings.registerDefaults()
         let container = AppContainer.make()
         self.container = container
-        _processing = State(initialValue: ProcessingService(container: container))
+        let processing = ProcessingService(container: container)
+        _processing = State(initialValue: processing)
         // Finds the iCloud container off the main thread and moves the files of notes into it.
         MainActor.assumeIsolated { CloudFiles.start(container) }
         // Shared bowls: follows the zones of the bowls this person shares and of those shared with them.

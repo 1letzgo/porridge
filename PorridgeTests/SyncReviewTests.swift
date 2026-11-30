@@ -94,4 +94,27 @@ final class SyncReviewTests: XCTestCase {
         XCTAssertEqual(gone.projectIDs, ["BOWL"], "a list that still holds it reads what it was")
         XCTAssertEqual(notes.filter { !$0.isGoneForGood }.count, 1)
     }
+
+    // MARK: - Files to move into iCloud are found off the main thread
+
+    func testFilesToUploadAreReadInAContextOfTheirOwn() async throws {
+        let store = try TestStore.context()
+        let container = store.container
+        let done = Note(), waiting = Note()
+        done.audioFileName = "done.m4a"
+        done.audioFileNames = ["dictation.m4a"]
+        waiting.audioFileName = "waiting.m4a"
+        waiting.status = .transcribing
+        store.insert(done)
+        store.insert(waiting)
+        try store.save()
+        let doneID = done.id
+        let found = await Task.detached {
+            CloudFiles.ownedFilesToUpload(in: ModelContext(container), present: ["done.m4a", "dictation.m4a", "waiting.m4a"])
+        }.value
+        XCTAssertEqual(found, [
+            "done.m4a": CloudFiles.Owned(kind: .recording, note: doneID),
+            "dictation.m4a": CloudFiles.Owned(kind: .recording, note: doneID),
+        ], "a note still being worked on keeps its file here")
+    }
 }
