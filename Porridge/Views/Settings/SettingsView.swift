@@ -27,6 +27,8 @@ struct SettingsView: View {
     @AppStorage(AppSettings.speakerDetectionKey) private var speakerDetection = true
     @AppStorage(AppSettings.recordsNewNotesKey) private var recordsNewNotes = false
     @AppStorage(AppSettings.summarizeIncomingKey) private var summarizeIncoming = true
+    /// "Summary Language": empty is Automatic (`SummaryLanguage.forSummary`).
+    @AppStorage(SummaryLanguage.settingKey) private var summaryLanguage = ""
     @AppStorage(AppSettings.voiceRecognitionKey) private var voiceRecognition = true
     @State private var showTemplates = false
     @State private var summaryTemplateCount = SummaryTemplate.custom.count
@@ -302,6 +304,14 @@ struct SettingsView: View {
         SettingsCard(title: "Summary") {
             // Links, images, files, shared text and imported audio are summarized as they come in (`AutoSummary`).
             SettingsToggle("Summarize Incoming Entries", isOn: $summarizeIncoming)
+            CardDivider()
+            // The language every summary is written in; Automatic writes in the language of what is summarized.
+            MenuRow(
+                title: "Summary Language",
+                selection: Binding(get: { SummaryLanguage.choices.contains(summaryLanguage) ? summaryLanguage : "" }, set: { summaryLanguage = $0 }),
+                options: SummaryLanguage.settingOptions.map { (value: $0.code, title: $0.name) }
+            )
+            .accessibilityIdentifier("SummaryLanguage")
             CardDivider()
             SettingsActionRow(title: "Summary Templates", subtitle: settingsTemplateCount(summaryTemplateCount)) {
                 Button("Edit") { showTemplates = true }

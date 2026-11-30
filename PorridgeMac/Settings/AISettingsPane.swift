@@ -27,6 +27,17 @@ final class AISettingsPane: SettingsPane {
         UserDefaults.standard.set(on, forKey: AppSettings.summarizeIncomingKey)
         if on { Library.shared.processing.summarizeIncoming() }
     }
+    /// "Summary Language": Automatic, then the languages (`SummaryLanguage.settingOptions`).
+    private lazy var summaryLanguagePopUp = SettingsPopUp { index in
+        let options = SummaryLanguage.settingOptions
+        guard index >= 0, index < options.count else { return }
+        let code = options[index].code
+        if code.isEmpty {
+            UserDefaults.standard.removeObject(forKey: SummaryLanguage.settingKey)
+        } else {
+            UserDefaults.standard.set(code, forKey: SummaryLanguage.settingKey)
+        }
+    }
     private var popUpRow: NSGridRow?
     private var noneRow: NSGridRow?
     private let list = NSStackView.vertical([], spacing: 12)
@@ -41,6 +52,7 @@ final class AISettingsPane: SettingsPane {
         // The sections of the iPhone's AI: Summary, Chat, Models.
         form.section("Summary")
         form.row("", summarizeIncoming)
+        form.row("Summary Language", summaryLanguagePopUp)
         form.row("Summary Templates", NSButton.push("Edit…") { [weak self] in
             self?.presentSheet(TemplatesSheetController())
         })
@@ -85,6 +97,8 @@ final class AISettingsPane: SettingsPane {
         }
 
         summarizeIncoming.isOn = AppSettings.summarizeIncoming
+        let languages = SummaryLanguage.settingOptions
+        summaryLanguagePopUp.set(languages.map(\.name), selected: languages.firstIndex { $0.code == (SummaryLanguage.chosenCode() ?? "") })
         let available = SummaryModel.available
         let current = SummaryModel.current
         let hasModels = !available.isEmpty

@@ -32,11 +32,41 @@ enum SummaryError: LocalizedError {
     }
 }
 
-/// The language a meeting was held in, named explicitly in the prompts: small models answer in English otherwise.
+/// The language a summary is written in, named explicitly in the prompts: small models answer in English otherwise.
+/// `name` is the language to write in, `sourceName` the one the material is in; they differ only when the setting
+/// "Summary Language" chose a language of its own (`forSummary`).
 struct SummaryLanguage {
     let code: String
     let name: String
+    /// The language the transcript, note or page is in, as the prompts name it.
+    let sourceName: String
     let headings: (summary: String, keyPoints: String, decisions: String, actionItems: String)
+
+    /// The setting "Summary Language" (Settings, AI › Summary): "Automatic" (the default, nothing stored: the
+    /// language of what is summarized) or one language. Stored on this device only, as the other settings of the
+    /// summaries.
+    static let settingKey = "summaryLanguage"
+    /// The languages the setting offers, after Automatic; extended here. Named in English by `Locale`.
+    static let choices = ["de", "en", "fr", "es", "it", "nl", "pt", "pl"]
+
+    /// The setting's rows: Automatic (empty code), then the languages.
+    static var settingOptions: [(code: String, name: String)] {
+        [("", "Automatic")] + choices.map { ($0, displayName($0)) }
+    }
+
+    /// The language the setting chose; nil for Automatic (or a value this app does not offer).
+    static func chosenCode(_ defaults: UserDefaults = .standard) -> String? {
+        defaults.string(forKey: settingKey).flatMap { choices.contains($0) ? $0 : nil }
+    }
+
+    /// The language every summary is written in (Summarize, Summarize Again, the automatic summary after a
+    /// transcription or of an incoming entry; on this device or in the cloud): the chosen one, or with Automatic
+    /// the one of the material, as before. The title, the tasks and the tags the summary brings follow it.
+    static func forSummary(of material: String, chosen: String? = chosenCode()) -> SummaryLanguage {
+        let detected = detect(in: material)
+        guard let chosen, chosen != detected.code else { return detected }
+        return SummaryLanguage(code: chosen, source: detected.code)
+    }
 
     private static let headings: [String: (String, String, String, String)] = [
         "de": ("Zusammenfassung", "Wichtige Punkte", "Entscheidungen", "Aufgaben"),
@@ -48,11 +78,17 @@ struct SummaryLanguage {
         "pl": ("Podsumowanie", "Najważniejsze punkty", "Decyzje", "Zadania"),
     ]
 
-    init(code: String) {
+    init(code: String, source: String? = nil) {
         self.code = code
-        name = Locale(identifier: "en").localizedString(forLanguageCode: code)?.capitalized ?? "English"
+        name = Self.displayName(code)
+        sourceName = source.map(Self.displayName) ?? name
         let h = Self.headings[code] ?? ("Summary", "Key Points", "Decisions", "Action Items")
         headings = (h.0, h.1, h.2, h.3)
+    }
+
+    /// A language's name in English ("German"); "English" for an unknown code.
+    static func displayName(_ code: String) -> String {
+        Locale(identifier: "en").localizedString(forLanguageCode: code)?.capitalized ?? "English"
     }
 
     /// Detects the language from the transcript; falls back to the transcription language, then English.
@@ -108,7 +144,7 @@ enum SummaryService {
         } else {
             material = (title.isEmpty ? "" : title + "\n\n") + note.text
         }
-        let language = SummaryLanguage.detect(in: material)
+        let language = SummaryLanguage.forSummary(of: material)
         let chosen = model ?? .current
         let stored = note.modelContext != nil
         // A note in the inbox gets a bowl suggested along with its summary.
@@ -307,15 +343,15 @@ enum SummaryService {
         You take notes on one part of a \(noun == "meeting" ? "meeting transcript" : "long note"). The text may come from automatic speech recognition and contain errors.
         Write concise bullet notes in \(language.name): topics, decisions, action items with the responsible person, names, numbers and dates.\(noun == "meeting" ? " Start every decision with \"DECISION:\" and every task with \"TASK:\", then the responsible person and the due date if they are named." : "")
         Only use what is in the text. No introduction and no conclusion.
-        The text is in \(language.name); write the notes in \(language.name) only.\(focus.isEmpty ? "" : "\n" + focus)
+        The text is in \(language.sourceName); write the notes in \(language.name) only.\(focus.isEmpty ? "" : "\n" + focus)
         """
     }
 
     /// A saved page is only summarized: a page never gives the user tasks (`isLink`).
-    private static func notePrompt(_ language: SummaryLanguage, isLink: Bool, isDocument: Bool = false) -> String {
+    static func notePrompt(_ language: SummaryLanguage, isLink: Bool, isDocument: Bool = false) -> String {
         let intro = isLink
             ? "You summarize \(isDocument ? "something the user saved: a document, a screenshot or a text shared from another app. Text read from images may contain recognition mistakes" : "a web page the user saved"). Write the whole summary in \(language.name) and in no other language, even though these instructions are in English.\nOnly use what is on the page. Do not write tasks or to-dos: a page is read, not worked on."
-            : "You summarize a personal note. The note is written in \(language.name). Write the whole summary in \(language.name) and in no other language, even though these instructions are in English.\nThe note may come from dictation and contain recognition mistakes; silently fix obvious ones. Only use what is in the note."
+            : "You summarize a personal note. The note is written in \(language.sourceName). Write the whole summary in \(language.name) and in no other language, even though these instructions are in English.\nThe note may come from dictation and contain recognition mistakes; silently fix obvious ones. Only use what is in the note."
         let tasks = isLink ? "" : """
 
         ## \(language.headings.actionItems)
@@ -347,7 +383,7 @@ enum SummaryService {
         - <what was decided or agreed, one line each> (keep this heading; if nothing was decided, write one line saying so)
         """
         return """
-        You summarize meeting transcripts. The meeting was held in \(language.name). Write the whole summary in \(language.name) and in no other language, even though these instructions are in English.
+        You summarize meeting transcripts. The meeting was held in \(language.sourceName). Write the whole summary in \(language.name) and in no other language, even though these instructions are in English.
         The transcript comes from automatic speech recognition and may contain errors; silently fix obvious recognition mistakes.
         Only use what is in the transcript; never invent tasks, owners, dates or decisions. A task is something a person committed to or was asked to do, not an idea or a topic. Resolve relative dates like "next Friday" from the meeting's "Date".
         If you are given notes, every line marked TASK: or DECISION: belongs in the matching section, without that mark.\(template.focus.isEmpty ? "" : "\n" + template.focus)
