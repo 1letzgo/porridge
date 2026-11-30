@@ -61,7 +61,8 @@ struct TodayPage: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.usesSystemBars) private var usesSystemBars
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls of the app's stock (`NoteStock`): no `@Query` of its own that fetched again at every message of the sync.
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     /// The one-time "What's New" card was put away (`WhatsNew`).
     @AppStorage(WhatsNew.seenKey) private var whatsNewSeen = false
     @AppStorage(AppSettings.onboardingDoneKey) private var onboardingDone = false
@@ -81,6 +82,11 @@ struct TodayPage: View {
     @AppStorage(TodaySettings.hiddenEveningKey) private var hiddenEvening = ""
 
     var body: some View {
+        // Timed for the diagnostics of the start (`StripDiagnostics`).
+        StripDiagnostics.shared.measure(.todayPageBody) { content }
+    }
+
+    @ViewBuilder private var content: some View {
         let calendar = TodayCalendar.shared
         let shown = day ?? calendar.today
         // Drawn again every minute, so a running appointment, one over and the folding move on (rows keep their

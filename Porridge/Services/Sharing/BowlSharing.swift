@@ -727,7 +727,7 @@ final class BowlSharing {
             // Not while Today's week strip moves (`DayStripMotion`): the scan goes through the store on the main thread.
             await DayStripMotion.shared.waitForRest()
             guard !Task.isCancelled else { return }
-            scan()
+            StripDiagnostics.shared.measure(.bowlSharingScan) { scan() }
         }
     }
 

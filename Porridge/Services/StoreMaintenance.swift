@@ -7,21 +7,39 @@ import UserNotifications
 /// trash emptied of what ran out, the share inbox read.
 @MainActor
 enum StoreMaintenance {
+    /// The steps run one after another as before; between two of them the main thread gets back to drawing (a pass of
+    /// the run loop) and, while Today's week strip moves, waits until it rests (`DayStripMotion`). Each step is timed
+    /// for the diagnostics (`StripDiagnostics.step`).
     static func atLaunch(context: ModelContext, processing: ProcessingService) async {
-        LegacyMigration.run(in: context)
-        LegacyMigration.removeDuplicates(in: context)
-        await RecordingJournal.recover(context: context, processing: processing)
-        removeEmptyNotes(in: context, processing: processing)
-        NoteStore.purgeExpired(in: context)
-        ShareImport.importInbox(context: context, processing: processing)
-        Projects.migrateFolders(in: context)
+        let diagnostics = StripDiagnostics.shared
+        await breather()
+        diagnostics.step("maintenance_legacy_migration") { LegacyMigration.run(in: context) }
+        await breather()
+        diagnostics.step("maintenance_remove_duplicates") { LegacyMigration.removeDuplicates(in: context) }
+        await breather()
+        await diagnostics.step("maintenance_recover_recordings") { await RecordingJournal.recover(context: context, processing: processing) }
+        await breather()
+        diagnostics.step("maintenance_remove_empty_notes") { removeEmptyNotes(in: context, processing: processing) }
+        await breather()
+        diagnostics.step("maintenance_purge_expired") { NoteStore.purgeExpired(in: context) }
+        await breather()
+        diagnostics.step("maintenance_share_import") { ShareImport.importInbox(context: context, processing: processing) }
+        await breather()
+        diagnostics.step("maintenance_migrate_folders") { Projects.migrateFolders(in: context) }
+        await breather()
         // Only bowls are archived now: notes archived by earlier versions come back.
-        Archive.clearArchivedNotes(in: context)
+        diagnostics.step("maintenance_clear_archived_notes") { Archive.clearArchivedNotes(in: context) }
         // Reminders are gone: what was planned for them is taken back once.
         let center = UNUserNotificationCenter.current()
         let planned = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("remind-") }
         if !planned.isEmpty { center.removePendingNotificationRequests(withIdentifiers: planned) }
-        removeNextcloudLeftovers()
+        diagnostics.step("maintenance_nextcloud_leftovers") { removeNextcloudLeftovers() }
+    }
+
+    /// Lets the main thread draw before the next step (a frame), and waits while the week strip moves.
+    private static func breather() async {
+        try? await Task.sleep(for: .milliseconds(1))
+        await DayStripMotion.shared.waitForRest()
     }
 
     // MARK: - The Nextcloud sync of earlier versions

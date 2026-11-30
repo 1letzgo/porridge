@@ -34,7 +34,7 @@ struct WidgetSyncModifier: ViewModifier {
                 // Several changes in a row (typing) make one write.
                 try? await Task.sleep(for: .seconds(1))
                 guard !Task.isCancelled else { return }
-                WidgetSync.publish(notes)
+                StripDiagnostics.shared.measure(.widgetSyncPublish) { WidgetSync.publish(notes) }
             }
             .onAppear {
                 WidgetStore.observeWidgetActionsOnce()
@@ -51,7 +51,7 @@ struct WidgetSyncModifier: ViewModifier {
     }
 
     private func takeInWidgetActions() {
-        WidgetSync.applyPending(in: context)
+        StripDiagnostics.shared.measure(.widgetSyncApply) { WidgetSync.applyPending(in: context) }
     }
 }
 

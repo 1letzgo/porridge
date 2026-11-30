@@ -17,8 +17,11 @@ struct NotesView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(ProcessingService.self) private var processing
-    @Query(sort: \Note.updatedAt, order: .reverse) private var notes: [Note]
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The entries, bowls and chats, fetched once and then when something changed (`NoteStock`; a message of the
+    /// sync waits for the rest of its burst, the user's own changes are there at once). No `@Query` over the store.
+    private var stock: NoteStock { NoteStock.shared! }
+    private var notes: [Note] { stock.notes }
+    private var projects: [NoteFolder] { stock.projects }
 
     @State private var selection: UUID?
     /// The place in front, the one state both layouts are drawn from: the sidebar's row on an iPad of regular width,
@@ -82,7 +85,7 @@ struct NotesView: View {
     /// Phone: where the chat page was when it was pushed onto Search's stack; its back pill leaves the page from there
     /// (back to Search), and steps back inside the chat from anywhere else (`barBack`).
     @State private var chatEntry = ChatSpot()
-    @Query(sort: \ChatThread.updatedAt, order: .reverse) private var chatThreads: [ChatThread]
+    private var chatThreads: [ChatThread] { stock.threads }
     @State private var confirmEmptyTrash = false
     /// A `porridge://meeting` link (any app or website can open one) asks first before recording starts.
     @State private var confirmLinkMeeting = false
@@ -535,9 +538,14 @@ struct NotesView: View {
     }
 
     var body: some View {
-        // Worked out once per pass over all notes, not once for each use (code review, 2026-11-30).
-        let indexSignature = self.indexSignature
-        let noteIDs = Self.idSignature(notes)
+        // Timed for the diagnostics of the start (`StripDiagnostics`): how often and how long the root is drawn.
+        StripDiagnostics.shared.measure(.notesViewBody) { content }
+    }
+
+    private var content: some View {
+        // Worked out once per fetch of the entries (`NoteStock`), not at every drawing.
+        let indexSignature = stock.indexSignature
+        let noteIDs = stock.idSignature
         // The sheets and dialog of the entries' rows hang here, not on a row that may leave its list meanwhile.
         return smartFilterDialogs(bowlDialogs(triageAndArchive(columns.entryRowSheets(bowls: projects))))
         // The menu bar and the keyboard shortcuts (`PlaceCommands`).
@@ -628,7 +636,7 @@ struct NotesView: View {
         .task(id: indexSignature) {
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            await NoteIndex.shared.refresh(notes)
+            await StripDiagnostics.shared.measure(.noteIndexRefresh) { await NoteIndex.shared.refresh(notes) }
             // Inbox entries without a suggestion: a bowl guessed from where similar entries went (`BowlGuess`). Without
             // what was deleted for good while the index worked.
             BowlGuess.run(notes.stillStored, bowls: projects.filter { $0.modelContext != nil }, in: context)
@@ -1369,20 +1377,6 @@ struct NotesView: View {
         }
     }
 
-    /// Changes when a note's content changed (the index compares hashes, this only wakes it up).
-    /// A number, not a text: this is asked at every redraw of the list, and a string of every note's id and date
-    /// was built and thrown away each time.
-    /// Changes when an entry comes or goes (or the order changes): a number, not an array of every id.
-    static func idSignature(_ notes: [Note]) -> Int {
-        var hasher = Hasher()
-        for note in notes { hasher.combine(note.id) }
-        return hasher.finalize()
-    }
-
-    private var indexSignature: Int {
-        // Small values only, no text read or counted (`NoteIndex.wakeSignature`, as on the Mac).
-        NoteIndex.wakeSignature(notes)
-    }
 
     private var hasQuery: Bool {
         !search.trimmingCharacters(in: .whitespaces).isEmpty || !tagTokens.isEmpty || searchKind != nil || searchScope != .everywhere

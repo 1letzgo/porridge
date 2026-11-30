@@ -433,11 +433,11 @@ final class TodoReminderScheduler {
             // Not while Today's week strip moves (`DayStripMotion`): the pass goes through the store on the main thread.
             await DayStripMotion.shared.waitForRest()
             scheduled = false
-            let signature = planSignature()
+            let signature = StripDiagnostics.shared.measure(.reminderSignature) { planSignature() }
             guard forced || signature != lastSignature else { return }
             forced = false
             lastSignature = signature
-            await refresh()
+            await StripDiagnostics.shared.measure(.reminderPass) { await refresh() }
         }
     }
 

@@ -195,7 +195,8 @@ struct ProjectPage: View {
     @State private var filter = ProjectFilter.all
     /// The appointment opened with a tap on its row.
     @State private var opened: CalendarAppointment?
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
+    /// The bowls of the app's stock (`NoteStock`), not a `@Query` that fetched again at every message of the sync.
+    private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     @Environment(\.modelContext) private var context
     @Environment(\.usesSystemBars) private var usesSystemBars
 

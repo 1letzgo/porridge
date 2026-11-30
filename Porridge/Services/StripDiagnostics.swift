@@ -17,8 +17,11 @@ import UIKit
 /// It records until 15 s after the start (up to 60 s while no drag of the strip came yet) or until three drags came to
 /// rest: when the strip was first laid out and warmed up, when the first drag began, each drag's frames (dropped, worst)
 /// and the time from the touch to the drag and to the first movement, what ran on the main thread (Today's plans, the
-/// strip's index and updates, calendar readings, saves and imports of the store) and every stretch of more than 20 ms
-/// in which the main thread did not get back to waiting (a run loop observer).
+/// strip's index and updates, calendar readings, saves and imports of the store, the bodies of the root and of Today,
+/// the fetches of the stock, the search index, the widgets, the scan of shared bowls, the reminders' planning), each step
+/// of the start (`step`: `PorridgeApp.init`, its first task, `StoreMaintenance.atLaunch`) and every stretch of more than
+/// 20 ms in which the main thread did not get back to waiting (a run loop observer); a watchdog on a queue of its own
+/// notes each stretch of more than 80 ms with the name of the last timed work begun (`HangWatch`).
 @MainActor
 final class StripDiagnostics {
     static let shared = StripDiagnostics()
@@ -31,6 +34,22 @@ final class StripDiagnostics {
         case calendarRead = "calendar_read_main"
         case calendarRefresh = "calendar_refresh"
         case calendarWindowApply = "calendar_window_apply"
+        /// The body of the app's root (`NotesView`) and of Today (`TodayPage`), each pass (its own part, not its pages).
+        case notesViewBody = "notes_view_body"
+        case todayPageBody = "today_page_body"
+        /// A fetch of the entries, bowls and chats (`NoteStock.reload`).
+        case stockReload = "store_reload_fetch"
+        /// The search index following the entries (`NoteIndex.refresh`), from its start to its end (awaited, so other
+        /// work runs in between: wall time).
+        case noteIndexRefresh = "note_index_refresh_wall"
+        /// The widgets' copy written (`WidgetSync.publish`) and their actions taken in (`WidgetSync.applyPending`).
+        case widgetSyncPublish = "widget_sync_publish"
+        case widgetSyncApply = "widget_sync_apply_pending"
+        /// The scan of shared bowls (`BowlSharing.scan`).
+        case bowlSharingScan = "bowl_sharing_scan"
+        /// The reminders of to-dos: the check whether to plan again, and the pass (awaited: wall time).
+        case reminderSignature = "todo_reminder_signature"
+        case reminderPass = "todo_reminder_pass_wall"
     }
 
     /// Things that happen and are counted (with when they came first and last).
@@ -86,6 +105,10 @@ final class StripDiagnostics {
     private var observer: CFRunLoopObserver?
     private var notifications: [NSObjectProtocol] = []
     private var counts: [String: Int] = [:]
+    /// The steps of the start (`step`), in their order: name, began, length.
+    private var steps: [(String, Double, Double)] = []
+    /// The watchdog of the main thread (`HangWatch`).
+    private let watch = HangWatch()
     #if os(iOS)
     private var frameCounter: DayStripFrameCounter?
     #endif
@@ -167,6 +190,7 @@ final class StripDiagnostics {
         isFinished = true
         if let observer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes) }
         observer = nil
+        watch.stop()
         notifications.forEach(NotificationCenter.default.removeObserver)
         notifications = []
         #if os(iOS)
@@ -184,8 +208,36 @@ final class StripDiagnostics {
     func measure<T>(_ work: Work, _ body: () throws -> T) rethrows -> T {
         guard isActive else { return try body() }
         let began = now
+        watch.crumb(work.rawValue)
         defer { record(work, length: now - began) }
         return try body()
+    }
+
+    /// Times awaited work (wall time: other work runs while it waits).
+    func measure<T>(_ work: Work, _ body: () async throws -> T) async rethrows -> T {
+        guard isActive else { return try await body() }
+        let began = now
+        watch.crumb(work.rawValue)
+        defer { record(work, length: now - began) }
+        return try await body()
+    }
+
+    /// Times one step of the start (`PorridgeApp.init`, its first task, `StoreMaintenance.atLaunch`): a fixed name.
+    func step<T>(_ name: String, _ body: () throws -> T) rethrows -> T {
+        guard isActive else { return try body() }
+        let began = now
+        watch.crumb(name)
+        defer { steps.append((name, began, now - began)) }
+        return try body()
+    }
+
+    /// An awaited step of the start (wall time).
+    func step<T>(_ name: String, _ body: () async throws -> T) async rethrows -> T {
+        guard isActive else { return try await body() }
+        let began = now
+        watch.crumb(name)
+        defer { steps.append((name, began, now - began)) }
+        return try await body()
     }
 
     func record(_ work: Work, length: Double) {
@@ -289,14 +341,18 @@ final class StripDiagnostics {
         self.observer = observer
         // Busy from the start until the run loop first waits.
         busySince = now
+        watch.busy(since: now)
+        watch.start()
     }
 
     private func runLoop(_ activity: CFRunLoopActivity) {
         guard isActive else { return }
         if activity == .afterWaiting {
             busySince = now
+            watch.busy(since: busySince)
         } else if activity == .beforeWaiting, let since = busySince {
             busySince = nil
+            watch.busy(since: nil)
             let length = now - since
             guard length > Self.hangThreshold else { return }
             hangCount += 1
@@ -344,6 +400,9 @@ final class StripDiagnostics {
             lines.append("\(work.rawValue) \(timing.count) \(ms(length: timing.total)) \(ms(length: timing.longest)) \(timing.duringDrag)")
         }
         lines.append("")
+        lines.append("# steps of the start: name began_ms length_ms")
+        for (name, began, length) in steps { lines.append("step \(name) \(ms(began)) \(ms(length: length))") }
+        lines.append("")
         lines.append("# events: name count first_ms last_ms total_ms")
         for event in Event.allCases {
             if let known = events[event] {
@@ -360,6 +419,9 @@ final class StripDiagnostics {
         lines.append("hangs \(hangCount) \(ms(length: hangTotal)) \(ms(length: hangLongest))")
         lines.append("# each (first 40): began_ms length_ms drag (the drag under way when it ended, - none)")
         for hang in hangs { lines.append("hang \(ms(hang.at)) \(ms(length: hang.length)) \(hang.drag.map(String.init) ?? "-")") }
+        lines.append("")
+        lines.append("# main thread busy > 80 ms seen by the watchdog (first 40): began_ms seen_after_ms last_begun (the last timed work or step begun before it was seen)")
+        for stall in watch.stalls() { lines.append("stall \(ms(stall.since)) \(ms(length: stall.seenAfter)) \(stall.crumb)") }
         return lines.joined(separator: "\n") + "\n"
     }
 
@@ -385,6 +447,68 @@ final class StripDiagnostics {
         uname(&system)
         return withUnsafeBytes(of: &system.machine) { raw in
             String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+}
+
+/// A watchdog of the main thread for the diagnostics: a timer on a queue of its own looks every 20 ms whether the main
+/// thread has been busy (not back to waiting) for more than 80 ms, and notes when that stretch began and the name of the
+/// last timed work begun (a "breadcrumb"), once per stretch. No stacks are read.
+final class HangWatch: @unchecked Sendable {
+    struct Stall {
+        let since: Double
+        let seenAfter: Double
+        let crumb: String
+    }
+
+    static let threshold: Double = 0.080
+    static let maxStalls = 40
+
+    private let lock = NSLock()
+    private var busySince: Double?
+    private var reported = false
+    private var lastCrumb = "-"
+    private var found: [Stall] = []
+    private var timer: DispatchSourceTimer?
+    private let queue = DispatchQueue(label: "strip-diagnostics-watch", qos: .userInitiated)
+
+    func start() {
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + .milliseconds(20), repeating: .milliseconds(20), leeway: .milliseconds(5))
+        timer.setEventHandler { [weak self] in self?.look() }
+        lock.withLock { self.timer = timer }
+        timer.resume()
+    }
+
+    func stop() {
+        lock.withLock {
+            timer?.cancel()
+            timer = nil
+        }
+    }
+
+    /// The main thread is busy since then; nil: it waits again.
+    func busy(since: Double?) {
+        lock.withLock {
+            busySince = since
+            reported = false
+        }
+    }
+
+    func crumb(_ name: String) {
+        lock.withLock { lastCrumb = name }
+    }
+
+    func stalls() -> [Stall] {
+        lock.withLock { found }
+    }
+
+    private func look() {
+        let now = CACurrentMediaTime()
+        lock.withLock {
+            guard let since = busySince, !reported, now - since > Self.threshold, found.count < Self.maxStalls else { return }
+            reported = true
+            found.append(Stall(since: since, seenAfter: now - since, crumb: lastCrumb))
         }
     }
 }

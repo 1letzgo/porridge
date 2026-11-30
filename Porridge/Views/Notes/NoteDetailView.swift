@@ -85,7 +85,8 @@ struct NoteDetailView: View {
     @FocusState private var focused: Bool
     /// The title as it was when the title field took the focus: confirmed changed, a to-do reads a day in it.
     @State private var titleAtFocus: String?
-    @Query(sort: \NoteFolder.name) private var bowls: [NoteFolder]
+    /// The bowls of the app's stock (`NoteStock`), not a `@Query` that fetched again at every message of the sync.
+    private var bowls: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     /// Height of one line of the title (title2, bold), as the text field lays it out: the box stands centered on it.
     @ScaledMetric(relativeTo: .title2) private var titleLineHeight: CGFloat = 28
 

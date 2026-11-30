@@ -53,22 +53,26 @@ struct PorridgeApp: App {
         setvbuf(stdout, nil, _IONBF, 0)
         // The first seconds and the first drags of Today's week strip, to a small file in Caches (every build).
         MainActor.assumeIsolated { StripDiagnostics.shared.begin() }
-        AppSettings.registerDefaults()
-        let container = AppContainer.make()
+        // Each step of the start timed for the diagnostics (`StripDiagnostics.step`).
+        let diagnostics = MainActor.assumeIsolated { StripDiagnostics.shared }
+        MainActor.assumeIsolated { diagnostics.step("launch_register_defaults") { AppSettings.registerDefaults() } }
+        let container = MainActor.assumeIsolated { diagnostics.step("launch_container_make") { AppContainer.make() } }
         self.container = container
-        let processing = ProcessingService(container: container)
+        let processing = MainActor.assumeIsolated { diagnostics.step("launch_processing_init") { ProcessingService(container: container) } }
         _processing = State(initialValue: processing)
+        // The entries, bowls and chats, fetched once and then when something changed (`NoteStock`).
+        MainActor.assumeIsolated { diagnostics.step("launch_stock_first_fetch") { NoteStock.shared = NoteStock(context: container.mainContext) } }
         // Finds the iCloud container off the main thread and moves the files of notes into it.
-        MainActor.assumeIsolated { CloudFiles.start(container, processing: processing) }
+        MainActor.assumeIsolated { diagnostics.step("launch_cloud_files_start") { CloudFiles.start(container, processing: processing) } }
         // Shared bowls: follows the zones of the bowls this person shares and of those shared with them.
-        MainActor.assumeIsolated { BowlSharing.shared.start(container) }
+        MainActor.assumeIsolated { diagnostics.step("launch_bowl_sharing_start") { BowlSharing.shared.start(container) } }
         // "Import from Reminders" in Settings › General makes its to-dos in this store.
-        MainActor.assumeIsolated { ReminderImporter.shared.attach(container) }
+        MainActor.assumeIsolated { diagnostics.step("launch_reminder_import_attach") { ReminderImporter.shared.attach(container) } }
         // The to-dos' reminders ring from this store; their notification actions change it (`TodoReminderScheduler`).
         MainActor.assumeIsolated { TodoReminderScheduler.shared.attach(container.mainContext) }
         // "Add To-do" and "Complete To-do" of the Shortcuts app and Siri write to this store, also when they launch the
         // app in the background (`TodoShortcut`).
-        MainActor.assumeIsolated { TodoShortcut.attach(container.mainContext) }
+        MainActor.assumeIsolated { diagnostics.step("launch_todo_shortcut_attach") { TodoShortcut.attach(container.mainContext) } }
         // Links between entries show the current title of the entry they point to.
         MainActor.assumeIsolated {
             let context = container.mainContext
@@ -79,7 +83,11 @@ struct PorridgeApp: App {
             }
         }
         #if DEBUG
-        MainActor.assumeIsolated { TestSeed.run(container) }
+        MainActor.assumeIsolated {
+            TestSeed.run(container)
+            // What the test data added is in the lists from the first drawing.
+            NoteStock.shared?.reload()
+        }
         #endif
     }
 
@@ -95,14 +103,15 @@ struct PorridgeApp: App {
                     Task { await ModelManager.shared.releaseLLM() }
                 }
                 .task {
-                    await ModelManager.clearCompiledModelsAfterUpdate()
-                    LiveRecording.endStale()
-                    processing.resumePending()
+                    let diagnostics = StripDiagnostics.shared
+                    await diagnostics.step("task_clear_compiled_models") { await ModelManager.clearCompiledModelsAfterUpdate() }
+                    diagnostics.step("task_live_recording_end_stale") { LiveRecording.endStale() }
+                    diagnostics.step("task_resume_pending") { processing.resumePending() }
                     // Alerts shortly before meetings, with Record (`MeetingAlerts`).
-                    MeetingAlertScheduler.shared.start()
+                    diagnostics.step("task_meeting_alerts_start") { MeetingAlertScheduler.shared.start() }
                     // Local notifications of to-dos with a reminder, kept in step with the store.
-                    TodoReminderScheduler.shared.start()
-                    await ModelManager.shared.resumeBackgroundDownloads()
+                    diagnostics.step("task_todo_reminders_start") { TodoReminderScheduler.shared.start() }
+                    await diagnostics.step("task_resume_background_downloads") { await ModelManager.shared.resumeBackgroundDownloads() }
                     // Loading the model takes a while (Neural Engine compile): do it before the first dictation.
                     if TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {
                         try? await ModelManager.shared.ensureASR()
