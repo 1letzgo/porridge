@@ -76,22 +76,3 @@ enum AppContainer {
         }
     }
 }
-
-/// The iCloud key-value storage of the app (appointment links, daily hints, rewrite presets, dropped bowl
-/// suggestions, imported reminders), or nil where it must not be used: with iCloud sync off (`SyncSettings.active`, the
-/// fallback to a local store included) and on test data (`PORRIDGE_TEST_DATA`, the empty store of UI tests, unit
-/// tests), which never reach the real storage. The one place every user of it asks.
-enum CloudKeyValue {
-    static var store: NSUbiquitousKeyValueStore? {
-        isAllowed(mode: SyncSettings.active, isTestData: isTestData) ? .default : nil
-    }
-
-    static func isAllowed(mode: SyncMode, isTestData: Bool) -> Bool {
-        mode == .iCloud && !isTestData
-    }
-
-    static var isTestData: Bool {
-        DataLocation.testFolder != nil || UserDefaults.standard.bool(forKey: "emptyStore")
-            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-    }
-}

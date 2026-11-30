@@ -84,6 +84,7 @@
 		1C104E8790DD61FD32114FDD /* TaskDetection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 738A3A1A8ABAF08857B685C6 /* TaskDetection.swift */; };
 		1C18997585B016E0C6040BAA /* TodoDoneLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26874FB309EF16CB29410505 /* TodoDoneLog.swift */; };
 		1CEF7C3D6F0596A6CE0E5ADD /* TodoSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E508B0B8E0AF9A491D60DBCF /* TodoSuggestions.swift */; };
+		1D6CA40337BBE041F8655E7A /* KeyValueSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC43C2AD91989DE7A560EF13 /* KeyValueSync.swift */; };
 		1D8752ED4D7454780B6C0379 /* ProcessingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0C6D4089FE130492BCC55C9 /* ProcessingService.swift */; };
 		1E0ACC97A8B1B0D0B7711154 /* PlacesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14DE21B0E86B1E226FF1A344 /* PlacesTests.swift */; };
 		1E2BC2CD55085A6AC738D622 /* TabBarFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E87649F3B401A28250CB89 /* TabBarFlowTests.swift */; };
@@ -454,6 +455,7 @@
 		B5216DBDD400B1907ECD408B /* StoreMaintenance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86EAFCCE64A87B96087698E7 /* StoreMaintenance.swift */; };
 		B533DE459185C004F5495ACD /* DayStripMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E0B08F61C7F59C841E8F7B /* DayStripMotion.swift */; };
 		B6BF9C86E5D8FF367FE1E934 /* EditorMarkdownExtrasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0947DE9D783CF39FB84958E /* EditorMarkdownExtrasTests.swift */; };
+		B71E8800AD97A65414523659 /* KeyValueSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC43C2AD91989DE7A560EF13 /* KeyValueSync.swift */; };
 		B853384F1F895B498A9B94FF /* LinkImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB005D8452E913C0CB4DEE1D /* LinkImport.swift */; };
 		B878847EE850C704B43A71B1 /* TodoSuggestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E508B0B8E0AF9A491D60DBCF /* TodoSuggestions.swift */; };
 		B8BDF5603AF09CC98BF9EEBF /* NoteListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 974C6207413D0D797EC57268 /* NoteListViewController.swift */; };
@@ -1097,6 +1099,7 @@
 		DB98837989AF1EAA4CFBA892 /* RecordingActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingActivity.swift; sourceTree = "<group>"; };
 		DBB0F498959CFE7360CD3FA0 /* SyncedJSONFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncedJSONFile.swift; sourceTree = "<group>"; };
 		DBCC4EC5A71761D031D8656C /* CommandBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBar.swift; sourceTree = "<group>"; };
+		DC43C2AD91989DE7A560EF13 /* KeyValueSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyValueSync.swift; sourceTree = "<group>"; };
 		DE1353083C7CC5218CFF6FB9 /* DictationSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationSettings.swift; sourceTree = "<group>"; };
 		DF2304789C824D54ED16B090 /* BowlGuess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlGuess.swift; sourceTree = "<group>"; };
 		DFB035C34F32C00BC17D3FB3 /* ReminderStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderStore.swift; sourceTree = "<group>"; };
@@ -1307,6 +1310,7 @@
 			children = (
 				BBCB5C185AC7795D7708CCF7 /* ICloudDriveFileStore.swift */,
 				7C328079F1EFE342F269A7F8 /* ICloudDriveSettingsFile.swift */,
+				DC43C2AD91989DE7A560EF13 /* KeyValueSync.swift */,
 				257974ECFBD660EAEE5EC22B /* RemoteFileStore.swift */,
 				DBB0F498959CFE7360CD3FA0 /* SyncedJSONFile.swift */,
 				49D98F02F41FF7CF138FABEC /* SyncSettings.swift */,
@@ -2285,6 +2289,7 @@
 				ECB88F4281691AB0F9323CFD /* InboxSnooze.swift in Sources */,
 				154A25B979BE88C83D17953E /* InboxTriage.swift in Sources */,
 				E3002DFA4AC2CB6F61BFF32A /* InlineDictation.swift in Sources */,
+				B71E8800AD97A65414523659 /* KeyValueSync.swift in Sources */,
 				3FDE8583E5D07C2472D0629A /* Keychain.swift in Sources */,
 				F16711786BE4C4DB571B4282 /* LegacyMigration.swift in Sources */,
 				A098448D1A652881B2D50B1F /* LineTodos.swift in Sources */,
@@ -2579,6 +2584,7 @@
 				E6B524317282003E5B433138 /* InboxTriage.swift in Sources */,
 				5E0DB858F25A8CE3E43F784E /* InlineDictation.swift in Sources */,
 				E7F3D8B2AB0B0CA527A336B2 /* Intake.swift in Sources */,
+				1D6CA40337BBE041F8655E7A /* KeyValueSync.swift in Sources */,
 				F50E44BD6BA4DDD2130815D8 /* KeyboardSettingsPane.swift in Sources */,
 				36B30FC20E90D4B7715DE90E /* Keychain.swift in Sources */,
 				99C1D010666F997C7A901777 /* LegacyMigration.swift in Sources */,

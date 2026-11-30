@@ -216,17 +216,15 @@ final class AppointmentLinks {
     private(set) var ledger = AppointmentLedger()
 
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private let cloud: NSUbiquitousKeyValueStore?
+    @ObservationIgnored private let cloud: (any KeyValueSync)?
     @ObservationIgnored private var observer: NSObjectProtocol?
 
-    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = CloudKeyValue.store) {
+    init(defaults: UserDefaults = .standard, cloud: (any KeyValueSync)? = CloudKeyValue.store) {
         self.defaults = defaults
         self.cloud = cloud
         ledger = Self.decode(defaults.data(forKey: Self.storageKey)) ?? AppointmentLedger()
         if let cloud {
-            observer = NotificationCenter.default.addObserver(
-                forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: cloud, queue: .main
-            ) { [weak self] _ in
+            observer = cloud.observeExternalChanges { [weak self] in
                 MainActor.assumeIsolated { self?.followCloud() }
             }
             cloud.synchronize()

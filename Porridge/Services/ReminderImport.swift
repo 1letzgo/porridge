@@ -23,17 +23,15 @@ final class ImportedReminders {
     private var lookup: Set<String> = []
 
     private let defaults: UserDefaults?
-    private let cloud: NSUbiquitousKeyValueStore?
+    private let cloud: (any KeyValueSync)?
     private var observer: NSObjectProtocol?
 
-    init(defaults: UserDefaults? = nil, cloud: NSUbiquitousKeyValueStore? = nil) {
+    init(defaults: UserDefaults? = nil, cloud: (any KeyValueSync)? = nil) {
         self.defaults = defaults
         self.cloud = cloud
         set(Self.decode(defaults?.array(forKey: Self.storageKey)))
         if let cloud {
-            observer = NotificationCenter.default.addObserver(
-                forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: cloud, queue: .main
-            ) { [weak self] _ in
+            observer = cloud.observeExternalChanges { [weak self] in
                 MainActor.assumeIsolated { self?.followCloud() }
             }
             cloud.synchronize()

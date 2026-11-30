@@ -153,6 +153,21 @@ final class SyncReviewTests: XCTestCase {
         XCTAssertNil(CloudKeyValue.store, "a unit test never reaches the real storage")
     }
 
+    // MARK: - Key-value storage behind `KeyValueSync`
+
+    func testKeyValueUsersWorkThroughTheProtocol() {
+        let storage = MemoryKeyValueSync()
+        let presets = RewritePresetStore(defaults: UserDefaults(suiteName: "SyncReviewTests-\(UUID().uuidString)")!, cloud: storage)
+        presets.save("Shorter, please")
+        XCTAssertNotNil(storage.data(forKey: RewritePresetStore.key), "written under the same key")
+
+        let imported = ImportedReminders(defaults: nil, cloud: storage)
+        imported.remember(["here"])
+        XCTAssertEqual(storage.array(forKey: ImportedReminders.storageKey) as? [String], ["here"])
+        storage.changeExternally(ImportedReminders.storageKey, ["here", "there"])
+        XCTAssertTrue(imported.contains("there"), "another device's list is followed")
+    }
+
     // MARK: - One care at launch for both apps
 
     func testEmptyLeftoversGoAtLaunch() throws {
@@ -374,5 +389,27 @@ final class SyncReviewTests: XCTestCase {
         note.setMark(.remind, "2026-12-02 10:00")
         XCTAssertEqual(note.mark(.remind), "2026-12-02 10:00", "a new text is read anew")
         XCTAssertEqual(TodoDoneLog.dates("2026-11-28T14:03:12Z"), TodoDoneLog.dates("2026-11-28T14:03:12Z"))
+    }
+}
+
+/// Key-value storage in memory, standing in for iCloud's in the tests.
+final class MemoryKeyValueSync: KeyValueSync, @unchecked Sendable {
+    private var values: [String: Any] = [:]
+    private var handlers: [@Sendable () -> Void] = []
+
+    func data(forKey key: String) -> Data? { values[key] as? Data }
+    func array(forKey key: String) -> [Any]? { values[key] as? [Any] }
+    func set(_ value: Any?, forKey key: String) { values[key] = value }
+    func synchronize() -> Bool { true }
+
+    func observeExternalChanges(_ handler: @escaping @Sendable () -> Void) -> NSObjectProtocol {
+        handlers.append(handler)
+        return NSObject()
+    }
+
+    /// Another device changed a value: the observers hear of it.
+    func changeExternally(_ key: String, _ value: Any) {
+        values[key] = value
+        handlers.forEach { $0() }
     }
 }

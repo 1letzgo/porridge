@@ -41,9 +41,9 @@ final class RewritePresetStore {
     static let key = "aiRewritePresets"
 
     private let defaults: UserDefaults
-    private let cloud: NSUbiquitousKeyValueStore?
+    private let cloud: (any KeyValueSync)?
 
-    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = CloudKeyValue.store) {
+    init(defaults: UserDefaults = .standard, cloud: (any KeyValueSync)? = CloudKeyValue.store) {
         self.defaults = defaults
         self.cloud = cloud
     }
