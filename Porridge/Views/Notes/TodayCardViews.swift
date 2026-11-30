@@ -38,6 +38,8 @@ struct TodayCardHead: View {
                 }
             }
         }
+        // Today's list keeps no 44 pt rows of its own (free time is lower, `TimelineGapRow`): 44 pt with its insets, as before.
+        .frame(minHeight: 28)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(card.notes.count == 1 ? String(localized: "\(card.title), 1 to-do") : String(localized: "\(card.title), \(card.notes.count) to-dos"))
         .accessibilityAddTraits(.isHeader)
@@ -137,7 +139,8 @@ struct TodayCardMoreRow: View {
             Text("And \(count) More")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.brandNavy.readable)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // 44 pt with its insets, as before Today's list let rows be lower (`TimelineGapRow`).
+                .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -212,6 +215,8 @@ struct TodayDoneRow: View {
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.tertiary)
             }
+            // 44 pt with its insets, as before Today's list let rows be lower (`TimelineGapRow`).
+            .frame(minHeight: 24)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -233,7 +238,8 @@ struct CapturedShowAllRow: View {
             Text("Show All \(total)")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.brandNavy.readable)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // 44 pt with its insets, as before Today's list let rows be lower (`TimelineGapRow`).
+                .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -17,6 +17,9 @@ enum TodayTimeline {
     static var inset: CGFloat { barLeading + barWidth + gap }
     /// The list's room above and below a row of the timeline (`timelineSlot`): the lines between bars run through it.
     static let rowInset: CGFloat = 10
+    /// The row of free time between two rows (`TimelineGapRow`): from bar to bar 32 pt with the two rooms around it,
+    /// its time (a caption) reaching a little into them.
+    static let gapHeight: CGFloat = 12
 }
 
 /// A row of Today's timeline as an entry's row takes it (`ListRowLink` sets the column inside its row, before the
@@ -198,8 +201,9 @@ struct TimelineGapRow: View {
             .foregroundStyle(.secondary)
             .lineLimit(1)
             .padding(.leading, TodayTimeline.inset)
-            // As high as the list's rows are at least (44 pt): the line runs through the whole row.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            // A fixed, low row, not by the length of the free time (2026-11-30, after a look at the bars: "Lücken kompakt
+            // machen"), the time in the middle of the line, which runs through the whole row and the rooms around it.
+            .frame(maxWidth: .infinity, minHeight: TodayTimeline.gapHeight, maxHeight: TodayTimeline.gapHeight, alignment: .leading)
             .background(alignment: .topLeading) {
                 Canvas { context, size in
                     TimelineBarView.line(.free(minutes: minutes), from: 0, to: size.height, x: TimelineBarView.slack + TodayTimeline.barWidth / 2,
@@ -226,6 +230,7 @@ struct TimelineTimeRow: View {
             .font(.subheadline.weight(.semibold).monospacedDigit())
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
+            .keepsListRowHeight(insets: 8)
             .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 0, trailing: 20))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)

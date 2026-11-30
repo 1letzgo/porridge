@@ -239,10 +239,11 @@ struct TodayPage: View {
                             .padding(.horizontal, 20)
                             .padding(.top, showsStrip || !usesSystemBars ? 0 : 6)
                             .padding(.bottom, 6)
+                            .keepsListRowHeight()
                             .todayTopRow()
                             .id(Top.sentence)
                     }
-                    if showsHint { hintBar(isToday: isToday, plan: plan).padding(.bottom, 4).todayTopRow().id(Top.hint) }
+                    if showsHint { hintBar(isToday: isToday, plan: plan).padding(.bottom, 4).keepsListRowHeight().todayTopRow().id(Top.hint) }
                 }
             }
             // After the update to the three places: what moved, once, on top of today.
@@ -314,6 +315,9 @@ struct TodayPage: View {
             }
         }
         .cardList()
+        // The rows of free time between the timeline's rows are lower than 44 pt (`TimelineGapRow`); every other row
+        // keeps 44 pt and more by itself (`keepsListRowHeight`).
+        .environment(\.defaultMinListRowHeight, 0)
         // iPad: the week strip is a row of the list; a to-do dragged onto one of its days lands there (woday stage 5).
         .dayDropCatcher(space: DayDropSpace.today, context: context)
         // A to-do ticked done leaves Today: the tick offers Undo.
@@ -459,12 +463,14 @@ struct TodayPage: View {
                     .foregroundStyle(Color.brandNavy.readable)
             }
             .buttonStyle(.plain)
+            .keepsListRowHeight(insets: 20)
             .cardListRow()
             .lastInSection(true)
         } else {
             Text("Porridge may not read your calendars. Allow it in the Settings app under Privacy, Calendars.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .keepsListRowHeight(insets: 20)
                 .cardListRow()
                 .lastInSection(true)
         }
@@ -472,6 +478,12 @@ struct TodayPage: View {
 }
 
 extension View {
+    /// At least the 44 pt a list row had before Today's list let its rows of free time be lower (`TimelineGapRow`),
+    /// `insets` (above and below together) included; the content in the middle, as the list placed it.
+    func keepsListRowHeight(insets: CGFloat = 0) -> some View {
+        frame(minHeight: 44 - insets)
+    }
+
     /// An entry linked to the appointment above it, moved in a little as belonging to it (Today, a bowl).
     func underAppointment() -> some View {
         padding(.leading, 24)

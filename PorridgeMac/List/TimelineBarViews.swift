@@ -104,8 +104,10 @@ final class TimelineGapCellView: NSTableCellView {
             line.bottomAnchor.constraint(equalTo: bottomAnchor, constant: 1),
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10 + TimelineSlot.columnWidth + TimelineBarView.columnGap),
             label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
-            label.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            // A fixed, low row, not by the length of the free time (2026-11-30, after a look at the bars: "Lücken
+            // kompakt machen"): the time in the middle of the line from bar to bar.
+            label.topAnchor.constraint(equalTo: topAnchor, constant: 0),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: 0),
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.staticText)
