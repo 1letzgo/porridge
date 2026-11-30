@@ -189,7 +189,7 @@ final class DailyHints {
     @ObservationIgnored private let cloud: NSUbiquitousKeyValueStore?
     @ObservationIgnored private var observer: NSObjectProtocol?
 
-    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = .default) {
+    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = CloudKeyValue.store) {
         self.defaults = defaults
         self.cloud = cloud
         if let cloud {

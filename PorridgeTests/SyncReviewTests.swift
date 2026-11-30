@@ -130,4 +130,13 @@ final class SyncReviewTests: XCTestCase {
         note.status = .transcribing
         XCTAssertNotEqual(NoteIndex.wakeSignature([note]), edited)
     }
+
+    // MARK: - iCloud key-value storage follows the switch
+
+    func testKeyValueStorageOnlyWithSyncAndRealData() {
+        XCTAssertTrue(CloudKeyValue.isAllowed(mode: .iCloud, isTestData: false))
+        XCTAssertFalse(CloudKeyValue.isAllowed(mode: .off, isTestData: false), "sync off")
+        XCTAssertFalse(CloudKeyValue.isAllowed(mode: .iCloud, isTestData: true), "test data")
+        XCTAssertNil(CloudKeyValue.store, "a unit test never reaches the real storage")
+    }
 }

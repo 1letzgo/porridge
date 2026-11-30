@@ -43,7 +43,7 @@ final class RewritePresetStore {
     private let defaults: UserDefaults
     private let cloud: NSUbiquitousKeyValueStore?
 
-    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = .default) {
+    init(defaults: UserDefaults = .standard, cloud: NSUbiquitousKeyValueStore? = CloudKeyValue.store) {
         self.defaults = defaults
         self.cloud = cloud
     }

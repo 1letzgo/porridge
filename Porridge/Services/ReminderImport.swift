@@ -13,7 +13,7 @@ import SwiftData
 final class ImportedReminders {
     static let shared = ImportedReminders(
         defaults: ReminderImporter.isHardDisabled ? nil : .standard,
-        cloud: ReminderImporter.isHardDisabled ? nil : .default
+        cloud: ReminderImporter.isHardDisabled ? nil : CloudKeyValue.store
     )
     static let storageKey = "remindersImported"
     /// About 45 bytes each: some 90 KB of the 1 MB of key-value storage at most.

@@ -191,9 +191,7 @@ enum BowlGuess {
 @MainActor
 final class BowlRejections {
     static let shared: BowlRejections = {
-        let isTest = DataLocation.testFolder != nil || UserDefaults.standard.bool(forKey: "emptyStore")
-            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-        return isTest ? BowlRejections() : BowlRejections(defaults: .standard, cloud: .default)
+        CloudKeyValue.isTestData ? BowlRejections() : BowlRejections(defaults: .standard, cloud: CloudKeyValue.store)
     }()
 
     static let storageKey = "bowlSuggestionsDropped"
