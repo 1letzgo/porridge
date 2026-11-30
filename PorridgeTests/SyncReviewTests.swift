@@ -328,4 +328,38 @@ final class SyncReviewTests: XCTestCase {
         XCTAssertEqual(Todos.tomorrowKey(after: "2026-11-20", now: tenPastMidnight, calendar: calendar), "2026-12-02", "at least today")
         XCTAssertEqual(Todos.tomorrowKey(after: nil, now: tenPastMidnight, calendar: calendar), "2026-12-03")
     }
+
+    // MARK: - Less work on the main thread
+
+    func testLinkerFindsWhatEachLookupFinds() throws {
+        let context = try TestStore.context()
+        let links = AppointmentLinks(defaults: UserDefaults(suiteName: "SyncReviewTests-\(UUID().uuidString)")!, cloud: nil)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func appointment(_ id: String, _ start: Date) -> CalendarAppointment {
+            CalendarAppointment(id: id, title: id, start: start, end: start.addingTimeInterval(3600), isAllDay: false, calendarName: "Work", externalID: id)
+        }
+        let first = appointment("a", start), second = appointment("b", start.addingTimeInterval(86400))
+        let one = Note(), two = Note(), three = Note(), gone = Note()
+        gone.deletedAt = Date()
+        [one, two, three, gone].forEach(context.insert)
+        links.link(one, to: first, in: context)
+        links.link(two, to: first, in: context)
+        links.link(three, to: second, in: context)
+        links.link(gone, to: second, in: context)
+        let notes = [one, two, three, gone]
+        let linker = links.linker(among: notes)
+        for appointment in [first, second] {
+            XCTAssertEqual(linker(appointment).map(\.id), links.notes(for: appointment, among: notes).map(\.id))
+        }
+    }
+
+    func testMarksReadOnceStillFollowTheirText() {
+        let note = Note()
+        note.todoStateRaw = "open"
+        note.setMark(.remind, "2026-12-01 09:00")
+        XCTAssertEqual(note.mark(.remind), "2026-12-01 09:00")
+        note.setMark(.remind, "2026-12-02 10:00")
+        XCTAssertEqual(note.mark(.remind), "2026-12-02 10:00", "a new text is read anew")
+        XCTAssertEqual(TodoDoneLog.dates("2026-11-28T14:03:12Z"), TodoDoneLog.dates("2026-11-28T14:03:12Z"))
+    }
 }

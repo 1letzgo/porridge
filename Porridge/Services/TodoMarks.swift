@@ -71,12 +71,23 @@ enum TodoMarks {
 
     // MARK: Stored form
 
-    /// The JSON object; empty for nil or anything that is not one.
+    /// The JSON object; empty for nil or anything that is not one. Read once per stored text: Today's plan asks for
+    /// the marks of every to-do at each drawing (code review, 2026-11-30).
     private static func object(_ raw: String?) -> [String: Any] {
-        guard let raw, let data = raw.data(using: .utf8),
+        guard let raw else { return [:] }
+        if let known = parsed.object(forKey: raw as NSString) as? [String: Any] { return known }
+        guard let data = raw.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        parsed.setObject(object as NSDictionary, forKey: raw as NSString)
         return object
     }
+
+    /// The objects read, by their stored text (thread-safe; the system empties it when memory is short).
+    private nonisolated(unsafe) static let parsed: NSCache<NSString, NSDictionary> = {
+        let cache = NSCache<NSString, NSDictionary>()
+        cache.countLimit = 5000
+        return cache
+    }()
 
     /// Sorted keys, as `TodoSuggestions.encode` writes them.
     private static func encode(_ object: [String: Any]) -> String {

@@ -375,6 +375,11 @@ final class TodoReminderScheduler {
     @ObservationIgnored private var context: ModelContext?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var scheduled = false
+    /// Whether the next pass must run even when nothing it plans from changed (the app came to the front: the
+    /// permission or the delivered notifications may have changed).
+    @ObservationIgnored private var forced = false
+    /// What the last pass after a save planned from (`planSignature`).
+    @ObservationIgnored private var lastSignature: Int?
     @ObservationIgnored private var running = false
     @ObservationIgnored private var again = false
     /// The clock and calendar (tests fix them).
@@ -401,15 +406,23 @@ final class TodoReminderScheduler {
         observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main, using: refresh))
         observers.append(center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main, using: refresh))
         #if os(iOS)
-        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main, using: refresh))
+        let active: @Sendable (Notification) -> Void = { _ in
+            MainActor.assumeIsolated { TodoReminderScheduler.shared.setNeedsRefresh(force: true) }
+        }
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main, using: active))
         #else
-        observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: refresh))
+        let active: @Sendable (Notification) -> Void = { _ in
+            MainActor.assumeIsolated { TodoReminderScheduler.shared.setNeedsRefresh(force: true) }
+        }
+        observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: active))
         #endif
-        setNeedsRefresh()
+        setNeedsRefresh(force: true)
     }
 
-    /// Plans again shortly (many saves in a row make one pass).
-    func setNeedsRefresh() {
+    /// Plans again shortly (many saves in a row make one pass). After a save only when something a reminder is planned
+    /// from changed (`planSignature`): most saves touch no to-do with a reminder.
+    func setNeedsRefresh(force: Bool = false) {
+        if force { forced = true }
         guard !scheduled else { return }
         scheduled = true
         Task { @MainActor in
@@ -417,8 +430,31 @@ final class TodoReminderScheduler {
             // Not while Today's week strip moves (`DayStripMotion`): the pass goes through the store on the main thread.
             await DayStripMotion.shared.waitForRest()
             scheduled = false
+            let signature = planSignature()
+            guard forced || signature != lastSignature else { return }
+            forced = false
+            lastSignature = signature
             await refresh()
         }
+    }
+
+    /// Changes with what the reminders are planned from: the open to-dos with a reminder (their marks, title and
+    /// bowls; an edit sets `updatedAt`), the bowls' names and the setting.
+    private func planSignature() -> Int {
+        var hasher = Hasher()
+        for note in fetchNotes() {
+            hasher.combine(note.id)
+            hasher.combine(note.updatedAt)
+            hasher.combine(note.todoSuggestionsRaw)
+            hasher.combine(note.title)
+            hasher.combine(note.projectIDs)
+        }
+        for (key, name) in bowlNames().sorted(by: { $0.key < $1.key }) {
+            hasher.combine(key)
+            hasher.combine(name)
+        }
+        hasher.combine(isEnabled())
+        return hasher.finalize()
     }
 
     /// The pass: the wanted notifications against the planned ones; delivered ones of to-dos that no longer ring

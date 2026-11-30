@@ -34,10 +34,8 @@ final class TodayCalendar {
             MainActor.assumeIsolated { self?.refresh() }
         })
         refresh()
-        #if os(iOS)
         // The strip's dots need the bowls' window: read in the background from the start.
         if status == .granted { loadWindow() }
-        #endif
     }
 
     func refresh() {
@@ -59,11 +57,8 @@ final class TodayCalendar {
         #endif
         if read != appointments { appointments = read }
         otherDays = [:]
-        #if os(iOS)
-        // The window read before stays until the new reading is in (`loadWindow`).
-        #else
-        window = nil
-        #endif
+        // The window read before stays until the new reading is in (`loadWindow`), on the Mac too (it read a year and
+        // a half of the calendar on the main thread at every change; code review, 2026-11-30).
         version += 1
     }
 
@@ -98,10 +93,9 @@ final class TodayCalendar {
     /// appointment) runs in the background, not on the main thread right after a start (owner, 2026-11-30, from the
     /// iPhone 17 Pro Max: "Das erste Scrollen der wochenliste direkt nach appstart ist immer noch langsam"): until it is
     /// in, the reading before stands (empty at the start), and the views that asked are drawn again when it came, once
-    /// the week strip rests. The Mac reads it at once, as before.
+    /// the week strip rests. The Mac reads it in the background as well (code review, 2026-11-30).
     func windowAppointments() -> [CalendarAppointment] {
         _ = version
-        #if os(iOS)
         _ = windowStamp
         if let window, window.day == today, window.version == version { return window.items }
         guard CalendarAccess.status == .granted else {
@@ -110,21 +104,13 @@ final class TodayCalendar {
         }
         loadWindow()
         return window?.items ?? []
-        #else
-        if let window, window.day == today { return window.items }
-        let read = readWindowNow(day: today)
-        window = (today, version, read, nil)
-        return read
-        #endif
     }
 
     /// The appointments of each day in the window, by its key (`DayStrip.appointmentCounts`): on the iPhone and iPad
     /// counted with the reading, in the background.
     func windowAppointmentsByDay() -> [String: Int] {
         let items = windowAppointments()
-        #if os(iOS)
         if CalendarAccess.status == .granted, let counts = window?.counts { return counts }
-        #endif
         return DayStrip.appointmentCounts(items)
     }
 
@@ -159,7 +145,6 @@ final class TodayCalendar {
         Self.readWindow(day: day) + testingAppointments
     }
 
-    #if os(iOS)
     /// Reads the window in the background, once per version of the calendar; what was read is taken in once the week
     /// strip rests (`DayStripMotion`).
     private func loadWindow() {
@@ -192,17 +177,14 @@ final class TodayCalendar {
             windowStamp &+= 1
         }
     }
-    #endif
 
     /// An appointment by its occurrence (`CalendarAppointment.key`): of the day shown, else of the bowls' window.
     func appointment(key: String, on day: Date) -> CalendarAppointment? {
         if let found = appointments(on: day).first(where: { $0.key == key }) ?? windowAppointments().first(where: { $0.key == key }) {
             return found
         }
-        #if os(iOS)
         // The window is still being read: this one asks the calendar itself.
         if window?.version != version { return readWindowNow(day: today).first { $0.key == key } }
-        #endif
         return nil
     }
 

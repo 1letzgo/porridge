@@ -218,6 +218,13 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             guard isNew, self.state.todayDay != nil else { return }
             self.state.todayDay = nil
         })
+        // The bowls' calendar window is read in the background (`TodayCalendar.loadWindow`): the strip's dots follow
+        // once it came in.
+        observers.append(Observing { [weak self] in
+            guard let self else { return }
+            _ = TodayCalendar.shared.windowToken
+            self.header.reloadStripMarks()
+        })
         // A press on Today (its row of the sidebar, ⌘1, Go to Today): the strip back on today's week, the list at its
         // top. Only `todayReturns` is read here, so nothing else runs this.
         seenReturns = state.todayReturns

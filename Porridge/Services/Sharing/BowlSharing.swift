@@ -202,7 +202,11 @@ final class BowlSharing {
 
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { BowlSharing.shared.scanSoon() }
+            MainActor.assumeIsolated {
+                // A save of the scan itself is no news for the next scan (it saw all of it).
+                guard !BowlSharing.shared.isScanning else { return }
+                BowlSharing.shared.scanSoon()
+            }
         })
         // iCloud sync off: nothing is sent or fetched. The bowls stay known; a copy taken out of a bowl shared with
         // me still becomes an entry of my own (`scan`), and leaving or deleting is done on the server at the next
@@ -261,6 +265,8 @@ final class BowlSharing {
     }
 
     private var context: ModelContext? { modelContainer?.mainContext }
+    /// A scan is running: its own saves do not ask for the next one.
+    @ObservationIgnored private var isScanning = false
 
     /// Stores the bowl's state only when it changed (every change redraws what shows it).
     private func store(_ info: SharedBowlInfo) {
@@ -730,6 +736,8 @@ final class BowlSharing {
     /// store twice.
     private func scan() {
         guard let context, !bowls.isEmpty else { return }
+        isScanning = true
+        defer { isScanning = false }
         retryEndings()
         // A person another device taught too, synced in meanwhile: one again where that is sure (only links change,
         // which are never shared, so nothing is sent for it).

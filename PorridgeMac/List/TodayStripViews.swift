@@ -67,6 +67,11 @@ final class DayStripView: NSView {
         reload()
     }
 
+    /// The dots again (the bowls' calendar window was read in the background, `TodayCalendar.windowToken`).
+    func reloadMarks() {
+        reload()
+    }
+
     /// The week of the day shown again, after a swipe took the strip away from it (a press on Today).
     func showShownWeek() {
         guard weeks != 0 else { return }

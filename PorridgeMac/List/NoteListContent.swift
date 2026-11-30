@@ -302,7 +302,7 @@ enum NoteListContent {
         let links = AppointmentLinks.shared
         return TodayPlan.build(
             notes: notes, appointments: calendar.appointments(on: day), status: calendar.status, day: day, now: TodayClock.now,
-            linked: { links.notes(for: $0, among: notes) }, showsEarlier: opened.earlier,
+            linked: links.linker(among: notes), showsEarlier: opened.earlier,
             cards: TodaySettings.current, showsAllCaptured: opened.allCaptured
         )
     }

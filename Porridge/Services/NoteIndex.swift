@@ -24,6 +24,11 @@ final class NoteIndex {
     @ObservationIgnored private var embedRun = 0
     /// The reading of the file, once: a second refresh at launch waits for the same one.
     @ObservationIgnored private var loading: Task<Void, Never>?
+    /// Per note, the small values its hash was last worked out at (`wakeKey`): an unchanged note is not hashed again.
+    @ObservationIgnored private var hashedAt: [UUID: Int] = [:]
+    /// Vectors came in that `flat` and `version` do not show yet (`store` publishes them at most every two seconds).
+    @ObservationIgnored private var flatIsStale = false
+    @ObservationIgnored private var lastPublish = Date.distantPast
 
     struct IndexedNote: Codable {
         var hash: String
@@ -58,13 +63,20 @@ final class NoteIndex {
         var hasher = Hasher()
         for note in notes {
             hasher.combine(note.id)
-            hasher.combine(note.updatedAt)
-            hasher.combine(note.statusRaw)
-            hasher.combine(note.deletedAt)
-            hasher.combine(note.summarizedAt)
-            hasher.combine(note.segmentsData?.count ?? 0)
-            hasher.combine(note.speakersData?.count ?? 0)
+            hasher.combine(wakeKey(note))
         }
+        return hasher.finalize()
+    }
+
+    /// The small values of one note that change with what is indexed of it (`wakeSignature`).
+    nonisolated static func wakeKey(_ note: Note) -> Int {
+        var hasher = Hasher()
+        hasher.combine(note.updatedAt)
+        hasher.combine(note.statusRaw)
+        hasher.combine(note.deletedAt)
+        hasher.combine(note.summarizedAt)
+        hasher.combine(note.segmentsData?.count ?? 0)
+        hasher.combine(note.speakersData?.count ?? 0)
         return hasher.finalize()
     }
 
@@ -72,10 +84,17 @@ final class NoteIndex {
     /// background), deleted ones are dropped. Cheap when nothing changed.
     func refresh(_ notes: [Note]) async {
         if !loaded { await load() }
-        var changed = false
+        // Not while Today's week strip is dragged or glides (`DayStripMotion`): this runs on the main thread.
+        await DayStripMotion.shared.waitForRest()
+        var changed = flatIsStale
+        flatIsStale = false
         var seen = Set<UUID>()
         for note in Self.indexable(notes) {
             seen.insert(note.id)
+            // Hashing every note's whole content took the most time: only a note whose small values changed is.
+            let key = Self.wakeKey(note)
+            if entries[note.id] != nil, hashedAt[note.id] == key { continue }
+            hashedAt[note.id] = key
             let hash = note.indexHash
             if entries[note.id]?.hash == hash { continue }
             let chunks = ChatRetrieval.chunks(from: [note])
@@ -92,6 +111,7 @@ final class NoteIndex {
             entries[id] = nil
             changed = true
         }
+        for id in hashedAt.keys where !seen.contains(id) { hashedAt[id] = nil }
         if changed {
             rebuildFlat()
             scheduleSave()
@@ -156,8 +176,14 @@ final class NoteIndex {
             entries[noteID] = entry
         }
         pendingEmbeddings = remaining
-        rebuildFlat()
-        scheduleSave()
+        // The passages and the views that search follow at most every two seconds, and at the end.
+        flatIsStale = true
+        if remaining == 0 || Date().timeIntervalSince(lastPublish) >= 2 {
+            lastPublish = Date()
+            flatIsStale = false
+            rebuildFlat()
+            scheduleSave()
+        }
         // Passages may have been added while this ran.
         if remaining == 0 { embedTask = nil; embedMissing() }
     }

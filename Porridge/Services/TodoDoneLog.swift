@@ -11,10 +11,22 @@ enum TodoDoneLog {
     static let limit = 30
 
     /// The moments in the stored text, oldest first; what cannot be read is left out.
+    /// Read once per stored text and calendar: Today counts what was done at each drawing (code review, 2026-11-30).
     static func dates(_ raw: String?, calendar: Calendar = .current) -> [Date] {
         guard let raw, !raw.isEmpty else { return [] }
-        return raw.split(separator: ",").compactMap { date(String($0).trimmingCharacters(in: .whitespaces), calendar: calendar) }
+        let key = "\(calendar.identifier)|\(calendar.timeZone.identifier)|\(raw)" as NSString
+        if let known = read.object(forKey: key) as? [Date] { return known }
+        let dates = raw.split(separator: ",").compactMap { date(String($0).trimmingCharacters(in: .whitespaces), calendar: calendar) }
+        read.setObject(dates as NSArray, forKey: key)
+        return dates
     }
+
+    /// The moments read, by calendar and stored text (thread-safe).
+    private nonisolated(unsafe) static let read: NSCache<NSString, NSArray> = {
+        let cache = NSCache<NSString, NSArray>()
+        cache.countLimit = 2000
+        return cache
+    }()
 
     /// The stored text with `date` added at the end; only the last `limit` stay.
     static func appending(_ date: Date, to raw: String?, calendar: Calendar = .current) -> String {

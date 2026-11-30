@@ -1379,16 +1379,8 @@ struct NotesView: View {
     }
 
     private var indexSignature: Int {
-        var hasher = Hasher()
-        for note in notes {
-            hasher.combine(note.id)
-            hasher.combine(note.updatedAt)
-            hasher.combine(note.summary?.utf8.count ?? 0)
-            hasher.combine(note.segmentsData?.count ?? 0)
-            hasher.combine(note.pageText?.utf8.count ?? 0)
-            hasher.combine(note.isDeleted)
-        }
-        return hasher.finalize()
+        // Small values only, no text read or counted (`NoteIndex.wakeSignature`, as on the Mac).
+        NoteIndex.wakeSignature(notes)
     }
 
     private var hasQuery: Bool {

@@ -27,6 +27,11 @@ final class ListHeaderView: NSView {
         get { strip.marks }
         set { strip.marks = newValue }
     }
+    /// Today: the strip's dots again, once the calendar's window came in (read in the background).
+    func reloadStripMarks() {
+        strip.reloadMarks()
+    }
+
     /// Today: a chip of the sentence of the day clicked.
     var onSentenceChip: ((TodaySentence.Target) -> Void)? {
         get { sentence.onChip }

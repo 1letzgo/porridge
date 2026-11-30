@@ -185,7 +185,7 @@ struct TodayPage: View {
         return StripDiagnostics.shared.measure(.todayPlan) {
             TodayPlan.build(
                 notes: notes, appointments: calendar.appointments(on: shown), status: calendar.status, day: shown, now: now,
-                linked: { links.notes(for: $0, among: notes) }, showsEarlier: showsEarlier,
+                linked: links.linker(among: notes), showsEarlier: showsEarlier,
                 cards: cardSettings, showsAllCaptured: showsAllCaptured
             )
         }

@@ -247,6 +247,20 @@ final class AppointmentLinks {
         return Self.underAppointment(notes.filter { ids.contains($0.id.uuidString) && !$0.isDeleted })
     }
 
+    /// `notes(for:among:)` for many appointments: the links and the notes are gone through once, not once for each
+    /// appointment (Today's plan asks for every appointment of the day at each drawing).
+    func linker(among notes: [Note]) -> (CalendarAppointment) -> [Note] {
+        var byID: [String: [Note]] = [:]
+        for note in notes where !note.isDeleted { byID[note.id.uuidString, default: []].append(note) }
+        let links = ledger.notes.compactMap { id, link -> (AppointmentRef, [Note])? in
+            guard let ref = link.ref, let linked = byID[id] else { return nil }
+            return (ref, linked)
+        }
+        return { appointment in
+            Self.underAppointment(links.filter { $0.0.matches(appointment) }.flatMap(\.1))
+        }
+    }
+
     /// The order of the entries under an appointment, in Today and in its bowl (`BowlListing`): newest first.
     nonisolated static func underAppointment(_ linked: [Note]) -> [Note] {
         linked.sorted { $0.createdAt > $1.createdAt }
