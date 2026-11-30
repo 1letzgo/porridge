@@ -6,6 +6,20 @@ import SwiftUI
 /// and "Bowl…", left "Delete"; each is also a VoiceOver action and in the long press.
 struct NoteListRow: View {
     let note: Note
+    var buckets: [String] = []
+    var inInbox = false
+    var suggestion: NoteFolder?
+    var onRemove: () -> Void
+
+    var body: some View {
+        // The sheets and the due day's dialog are the page's (`entryRowSheets`); a row outside such a page hosts them.
+        NoteListRowBody(note: note, buckets: buckets, inInbox: inInbox, suggestion: suggestion, onRemove: onRemove)
+            .modifier(EntryRowSheetsFallback())
+    }
+}
+
+private struct NoteListRowBody: View {
+    let note: Note
     /// The names of the note's bowls, shown in its row where a list mixes bowls (the to-dos folder).
     var buckets: [String] = []
     /// The row is in the Inbox's list: it says how long it has been waiting, and swipes to file.
@@ -21,12 +35,9 @@ struct NoteListRow: View {
     @Environment(ProcessingService.self) private var processing
     /// Choosing several: rows are not dragged then.
     @Environment(\.editMode) private var editMode
-    @State private var pickingDue = false
-    @State private var pickingReminder = false
-    @State private var choosingBowl = false
-    /// The swipe's "Due…": the quick due days in a dialog, and when the swipe was tapped.
-    @State private var choosingDue = false
-    @State private var dueSwipedAt = Date.distantPast
+    /// The page shows the row's sheets and dialog (`EntryRowSheets`), and hands the bowls for its Bowl menu.
+    @Environment(\.requestEntryRowSheet) private var requestSheet
+    @Environment(\.entryRowBowls) private var bowls
 
     var body: some View {
         // An entry deleted for good while this row was alive (Undo of "To-do made" with the To-dos page in another
@@ -58,7 +69,7 @@ struct NoteListRow: View {
                         .tint(.brandProject)
                         .accessibilityLabel("File into \(suggestion.name)")
                 }
-                Button { choosingBowl = true } label: { Label("Bowl…", systemImage: "folder") }
+                Button { requestSheet?(.chooseBowl(note)) } label: { Label("Bowl…", systemImage: "folder") }
                     .tint(.brandNavy)
             } else if note.isDeleted {
                 Button { NoteStore.restore(note, in: context) } label: { Label("Recover", systemImage: "arrow.uturn.backward") }
@@ -71,8 +82,7 @@ struct NoteListRow: View {
                     }
                     .tint(.brandTask)
                     Button {
-                        dueSwipedAt = Date()
-                        choosingDue = true
+                        requestSheet?(.chooseDue(note, swipedAt: Date()))
                     } label: {
                         Label("Due…", systemImage: "calendar")
                     }
@@ -94,15 +104,12 @@ struct NoteListRow: View {
                 if let suggestion {
                     Button("File into \(suggestion.name)", action: fileIntoSuggestion)
                 }
-                Button("Bowl…") { choosingBowl = true }
+                Button("Bowl…") { requestSheet?(.chooseBowl(note)) }
                 Button("Delete", action: onRemove)
             }
             // What dragging onto a day does (woday stage 5), without dragging: the due days.
             if movesToADay(readOnly: readOnly) {
-                Button("Move to Day…") {
-                    dueSwipedAt = .distantPast
-                    choosingDue = true
-                }
+                Button("Move to Day…") { requestSheet?(.chooseDue(note, swipedAt: .distantPast)) }
             }
         }
         .contextMenu {
@@ -118,7 +125,7 @@ struct NoteListRow: View {
                 if note.isTodo {
                     doneButton
                     Menu {
-                        DueDateMenuItems(note: note, pickDate: { pickingDue = true }, pickReminder: { pickingReminder = true })
+                        DueDateMenuItems(note: note, pickDate: { requestSheet?(.pickDue(note)) }, pickReminder: { requestSheet?(.pickReminder(note)) })
                     } label: {
                         Label(note.todoDue.map { "Due \(TodoReminders.label(note) ?? Todos.dueLabel($0))" } ?? "Due Date", systemImage: "calendar")
                     }
@@ -131,7 +138,7 @@ struct NoteListRow: View {
                         Label("Drop Suggestion", systemImage: "xmark")
                     }
                 }
-                ProjectMenu(assigned: note.projectIDs) { Undoable.toggle($0, on: note, in: context) }
+                ProjectMenu(assigned: note.projectIDs, projects: bowls ?? []) { Undoable.toggle($0, on: note, in: context) }
                 if note.canBeTodo {
                     Button { withAnimation(.snappy) { Todos.setTodo(!note.isTodo, note, in: context) } } label: {
                         Label(note.isTodo ? "Convert to Note" : "Convert to To-do", systemImage: note.isTodo ? "text.alignleft" : "checklist")
@@ -147,21 +154,6 @@ struct NoteListRow: View {
         // An open to-do drags onto a day (Today's strip, the agenda's blocks, the iPad sidebar's Today; woday stage
         // 5); a long press without moving still opens the menu above.
         .dayDragSource(note, enabled: movesToADay(readOnly: readOnly) && editMode?.wrappedValue.isEditing != true)
-        .confirmationDialog("Due Date", isPresented: $choosingDue, titleVisibility: .visible) {
-            ForEach(Todos.DueChoice.allCases, id: \.self) { choice in
-                Button(choice.title) { setDueAfterSwipe(Todos.dueKey(for: choice)) }
-            }
-            Button("Pick Date…") { pickingDue = true }
-            if note.todoDue != nil {
-                Button("Clear Due Date", role: .destructive) { setDueAfterSwipe(nil) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(note.displayTitle)
-        }
-        .sheet(isPresented: $pickingDue) { DueDatePickerSheet(note: note) }
-        .sheet(isPresented: $pickingReminder) { ReminderSheet(note: note) }
-        .sheet(isPresented: $choosingBowl) { BowlPickerSheet(notes: [note]) }
     }
 
     /// "✦ Bowl", the swipe "File": into the suggested bowl, with the one undo toast.
@@ -197,19 +189,6 @@ struct NoteListRow: View {
             try? await Task.sleep(for: .milliseconds(Todos.swipeCloseDelay))
             guard note.modelContext != nil, !note.isDeleted else { return }
             withAnimation(animation) { Todos.tick(note, leavesList: leaves, in: context) }
-        }
-    }
-
-    /// A day from the swipe's "Due…": set once the swipe has closed (at least `Todos.swipeCloseDelay` after its tap),
-    /// since the row may move to another section (Today to Upcoming) and must not take the swipe's offset with it.
-    private func setDueAfterSwipe(_ key: String?) {
-        let (note, context, swiped) = (note, context, dueSwipedAt)
-        let animation = Todos.tickAnimation(reduceMotion: reduceMotion)
-        Task { @MainActor in
-            let left = Double(Todos.swipeCloseDelay) / 1000 - Date().timeIntervalSince(swiped)
-            if left > 0 { try? await Task.sleep(for: .seconds(left)) }
-            guard note.modelContext != nil, !note.isDeleted else { return }
-            withAnimation(animation) { Todos.setDue(key, note, in: context) }
         }
     }
 

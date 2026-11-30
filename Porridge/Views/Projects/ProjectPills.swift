@@ -5,9 +5,9 @@ import SwiftUI
 /// in place of its bowl) or, on the ticked one, out of it. Missing when there are no bowls yet.
 struct ProjectMenu: View {
     let assigned: [String]
+    /// Every bowl, sorted by name: handed in by the page (`entryRowBowls`), not queried by each row.
+    let projects: [NoteFolder]
     let onToggle: (NoteFolder) -> Void
-
-    @Query(sort: \NoteFolder.name) private var projects: [NoteFolder]
 
     var body: some View {
         if !projects.isEmpty {

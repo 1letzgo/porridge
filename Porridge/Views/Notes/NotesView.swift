@@ -538,7 +538,8 @@ struct NotesView: View {
         // Worked out once per pass over all notes, not once for each use (code review, 2026-11-30).
         let indexSignature = self.indexSignature
         let noteIDs = Self.idSignature(notes)
-        return smartFilterDialogs(bowlDialogs(triageAndArchive(columns)))
+        // The sheets and dialog of the entries' rows hang here, not on a row that may leave its list meanwhile.
+        return smartFilterDialogs(bowlDialogs(triageAndArchive(columns.entryRowSheets(bowls: projects))))
         // The menu bar and the keyboard shortcuts (`PlaceCommands`).
         .focusedSceneValue(\.placeCommands, commandActions)
         .onChange(of: page) { old, new in
