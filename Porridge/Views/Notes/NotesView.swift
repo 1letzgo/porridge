@@ -387,7 +387,8 @@ struct NotesView: View {
     /// it shows today again, the week strip goes back to today's week (also when only the strip was paged away) and the
     /// list to its top.
     private func returnToToday() {
-        withAnimation(.snappy) { todayDay = nil }
+        // Without an animation of the whole list: the strip slides back and the list scrolls to its top themselves.
+        todayDay = nil
         todayReturns += 1
     }
 
@@ -1903,7 +1904,8 @@ struct NotesView: View {
         .popover(isPresented: $choosingDay) {
             TodayDayPicker(day: shownDay) { day in
                 choosingDay = false
-                withAnimation(.snappy) { todayDay = day.flatMap { TodayDay.isToday($0) ? nil : $0 } }
+                // Without an animation of the whole list (the strip slides to the day's week itself).
+                todayDay = day.flatMap { TodayDay.isToday($0) ? nil : $0 }
             }
             .presentationCompactAdaptation(.sheet)
             .presentationDetents([.medium, .large])

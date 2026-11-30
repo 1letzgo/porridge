@@ -131,6 +131,51 @@ final class DayStripTests: XCTestCase {
         XCTAssertEqual(DayStrip.settledPage(from: -104, travelled: -0.6, velocity: -3), -104)
     }
 
+    /// The page in sight from where the strip is scrolled to, and how it goes back to the week of the day shown (a press
+    /// on Today): from where it really is, a week or two sliding, further or with Reduce Motion at once (owner,
+    /// 2026-11-30).
+    func testThePageInSightAndTheWayBack() {
+        let first = DayStrip.pages.first ?? 0
+        XCTAssertEqual(DayStrip.page(atOffset: Double(-first) * 440, width: 440), 0, "page 0 at its own place")
+        XCTAssertEqual(DayStrip.page(atOffset: Double(-first) * 440 + 250, width: 440), 1, "more than half of the next week")
+        XCTAssertEqual(DayStrip.page(atOffset: Double(-first) * 440 - 100, width: 440), 0)
+        XCTAssertEqual(DayStrip.page(atOffset: 0, width: 440), first)
+        XCTAssertEqual(DayStrip.page(atOffset: 1_000_000, width: 440), DayStrip.pages.last, "within the pages")
+        XCTAssertEqual(DayStrip.page(atOffset: 500, width: 0), 0, "no width yet")
+        XCTAssertEqual(DayStrip.move(from: 0, to: 0, reduceMotion: false), .stay)
+        XCTAssertEqual(DayStrip.move(from: 1, to: 0, reduceMotion: false), .slide, "the strip paged a week on, today shown")
+        XCTAssertEqual(DayStrip.move(from: -2, to: 0, reduceMotion: false), .slide)
+        XCTAssertEqual(DayStrip.move(from: 3, to: 0, reduceMotion: false), .jump, "further at once")
+        XCTAssertEqual(DayStrip.move(from: 1, to: 0, reduceMotion: true), .jump, "Reduce Motion")
+    }
+
+    /// The index the strip draws its dots from (worked out once, not per week page) gives what `marks` gave before: an
+    /// appointment counts on every day it runs into, one of no length on its own day, an all-day one on its day only.
+    func testTheIndexCountsAppointmentsOnEveryDayTheyRunInto() {
+        let calendar = berlin()
+        let now = date(2026, 11, 30, 9)
+        let appointments = [
+            appointment("Overnight", date(2026, 12, 1, 22), minutes: 4 * 60),
+            appointment("Moment", date(2026, 12, 3, 10), minutes: 0),
+            appointment("All day", date(2026, 12, 4), minutes: 24 * 60, allDay: true),
+            appointment("Trip", date(2026, 12, 5, 8), minutes: 3 * 24 * 60),
+        ]
+        let notes = [todo("Due", due: "2026-12-02"), todo("Late", due: "2026-11-20")]
+        let index = DayStrip.index(notes: notes, appointments: appointments, now: now, calendar: calendar)
+        XCTAssertEqual(index.appointmentsByDay["2026-12-01"], 1)
+        XCTAssertEqual(index.appointmentsByDay["2026-12-02"], 1, "past midnight")
+        XCTAssertEqual(index.appointmentsByDay["2026-12-03"], 1)
+        XCTAssertEqual(index.appointmentsByDay["2026-12-04"], 1)
+        XCTAssertEqual(index.appointmentsByDay["2026-12-07"], 1, "a trip over three days")
+        XCTAssertEqual(index.appointmentsByDay["2026-12-08"], 1, "ends 8:00 on its fourth day")
+        XCTAssertEqual(index.overdue, 1)
+        let days = DayStrip.week(containing: now, calendar: calendar) + DayStrip.days(around: now, weeks: 1, calendar: calendar)
+        XCTAssertEqual(DayStrip.marks(for: days, index: index, calendar: calendar),
+                       DayStrip.marks(for: days, notes: notes, appointments: appointments, now: now, calendar: calendar))
+        XCTAssertEqual(DayStrip.marks(for: days, index: index, calendar: calendar).map(\.appointments),
+                       [0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0])
+    }
+
     // MARK: Dots and ring
 
     func testDotsOfEachDayAndLateOnesOnlyToday() {

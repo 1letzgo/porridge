@@ -115,13 +115,20 @@ struct TodayPage: View {
         }
     }
 
-    /// The week strip (`DayStripView`), left out with the largest text sizes: a tap shows the day.
+    /// The week strip (`DayStripView`), left out with the largest text sizes: a tap shows the day. The day comes without
+    /// an animation: the whole list changes, and animating that made the change stutter (owner, 2026-11-30: "Ganzer
+    /// Bereich des datumsverschieben ist aktuell noch sehr ruckelig"). The strip gets its dots as one index
+    /// (`DayStrip.Index`) and is drawn again only when it changed.
     @ViewBuilder
     private func strip(_ shown: Date) -> some View {
         if !typeSize.isAccessibilitySize {
-            DayStripView(notes: notes, shown: shown, now: TodayClock.now, returns: returns) { picked in
-                withAnimation(.snappy) { day = TodayDay.isToday(picked) ? nil : picked }
+            let calendar = TodayCalendar.shared
+            let now = TodayClock.now
+            let index = DayStrip.index(notes: notes, appointments: calendar.status == .granted ? calendar.windowAppointments() : [], now: now)
+            DayStripView(index: index, shown: shown, now: now, returns: returns) { picked in
+                day = TodayDay.isToday(picked) ? nil : picked
             }
+            .equatable()
             .emptyStateBar()
         }
     }

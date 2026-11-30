@@ -76,39 +76,79 @@ enum DayStrip {
         return (-1...3).map { TodayDay.step(moved, by: $0, calendar: calendar) }
     }
 
-    /// The dots and today's ring of `days`. `appointments` may hold those of any days (one reading of the calendar for
-    /// the whole strip, `TodayCalendar.windowAppointments`); declined ones must be left out already, and without access
-    /// to the calendars it is empty (only green dots).
-    static func marks(for days: [Date], notes: [Note], appointments: [CalendarAppointment], now: Date,
-                      calendar: Calendar = .current) -> [Day] {
-        let todayKey = Todos.dueKey(now, calendar: calendar)
-        // One pass over the to-dos: how many open ones are due on each day.
+    /// What the dots and today's ring of any day are read from, worked out once per change of the entries or the
+    /// calendar (one pass over the to-dos, one over the appointments) instead of once per week page drawn: paging the
+    /// strip then only looks days up (owner, 2026-11-30: "Ganzer Bereich des datumsverschieben ist aktuell noch sehr
+    /// ruckelig"; a drag built its pages up to 22 times, each going through every entry). Equatable, so the strip and its
+    /// pages are drawn again only when something they show changed.
+    struct Index: Equatable {
+        /// Today (its key, "yyyy-MM-dd").
+        var todayKey = ""
+        /// The open to-dos due on each day, by its key.
         var dueByDay: [String: Int] = [:]
+        /// The open to-dos due before today.
         var overdue = 0
+        /// The appointments on each day, by its key (all-day ones and those that begin, run or end on it).
+        var appointmentsByDay: [String: Int] = [:]
+        /// Today's ring.
+        var todayProgress: Progress?
+    }
+
+    /// An appointment longer than this many days counts on its first days only (no loop through years).
+    static let longestAppointmentDays = 400
+
+    /// The index of the strip (`Index`). `appointments` may hold those of any days (one reading of the calendar for the
+    /// whole strip, `TodayCalendar.windowAppointments`); declined ones must be left out already, and without access to
+    /// the calendars it is empty (only green dots).
+    static func index(notes: [Note], appointments: [CalendarAppointment], now: Date, calendar: Calendar = .current) -> Index {
+        var index = Index()
+        index.todayKey = Todos.dueKey(now, calendar: calendar)
+        // One pass over the to-dos: how many open ones are due on each day.
         for note in notes where note.isTodo && !note.isDone && !note.isDeleted {
             guard let due = note.todoDue else { continue }
-            dueByDay[due, default: 0] += 1
-            if due < todayKey { overdue += 1 }
+            index.dueByDay[due, default: 0] += 1
+            if due < index.todayKey { index.overdue += 1 }
         }
-        return days.map { start in
+        // One pass over the appointments: each counts on the day it begins and on every later day it still runs into (an
+        // appointment of no length still belongs to the day it is on).
+        for appointment in appointments {
+            var day = calendar.startOfDay(for: appointment.start)
+            var count = 0
+            repeat {
+                index.appointmentsByDay[Todos.dueKey(day, calendar: calendar), default: 0] += 1
+                day = TodayDay.step(day, by: 1, calendar: calendar)
+                count += 1
+            } while day < appointment.end && count < longestAppointmentDays
+        }
+        let todayStart = calendar.startOfDay(for: now)
+        let todayEnd = TodayDay.step(todayStart, by: 1, calendar: calendar)
+        let done = TodayPlan.doneCount(notes) { $0 >= todayStart && $0 < todayEnd }
+        let open = (index.dueByDay[index.todayKey] ?? 0) + index.overdue
+        if done + open > 0 { index.todayProgress = Progress(done: done, total: done + open) }
+        return index
+    }
+
+    /// The dots and today's ring of `days`, looked up in the index.
+    static func marks(for days: [Date], index: Index, calendar: Calendar = .current) -> [Day] {
+        days.map { start in
             let dayStart = calendar.startOfDay(for: start)
-            let dayEnd = TodayDay.step(dayStart, by: 1, calendar: calendar)
             let key = Todos.dueKey(dayStart, calendar: calendar)
             var day = Day(date: dayStart)
             day.isWeekend = calendar.isDateInWeekend(dayStart)
-            day.appointments = appointments.filter { appointment in
-                // An appointment of no length still belongs to the day it is on.
-                appointment.start < dayEnd && (appointment.end > dayStart || appointment.start >= dayStart)
-            }.count
-            day.due = dueByDay[key] ?? 0
-            if key == todayKey {
-                day.overdue = overdue
-                let done = TodayPlan.doneCount(notes) { $0 >= dayStart && $0 < dayEnd }
-                let open = day.due + overdue
-                if done + open > 0 { day.progress = Progress(done: done, total: done + open) }
+            day.appointments = index.appointmentsByDay[key] ?? 0
+            day.due = index.dueByDay[key] ?? 0
+            if key == index.todayKey {
+                day.overdue = index.overdue
+                day.progress = index.todayProgress
             }
             return day
         }
+    }
+
+    /// The dots and today's ring of `days` (`index` and `marks(for:index:)` in one).
+    static func marks(for days: [Date], notes: [Note], appointments: [CalendarAppointment], now: Date,
+                      calendar: Calendar = .current) -> [Day] {
+        marks(for: days, index: index(notes: notes, appointments: appointments, now: now, calendar: calendar), calendar: calendar)
     }
 
     /// How a weekend day's wash joins its neighbours: Saturday and Sunday side by side share one wash (rounded at its
@@ -153,14 +193,34 @@ enum DayStrip {
         return clampedPage(start + step)
     }
 
+    /// The page in sight (within `pages`) when the strip is scrolled to `offset` (pt from the first page's start), each
+    /// page `width` wide: the one most of the width shows.
+    static func page(atOffset offset: Double, width: Double) -> Int {
+        guard width > 0 else { return 0 }
+        return clampedPage(Int((offset / width).rounded()) + (pages.first ?? 0))
+    }
+
+    /// How the strip goes to the week of another day shown (or back to it, a press on Today).
+    enum Move: Equatable {
+        /// It is there already.
+        case stay
+        /// It slides there (a week or two away).
+        case slide
+        /// It is there at once (further away, or with Reduce Motion: no ride through many weeks).
+        case jump
+    }
+
+    /// How the strip goes from the page in sight to `target`. Measured from where the strip really is, not from a page
+    /// it was last told to show: a press on Today while the strip was paged away by a drag must always bring it back.
+    static func move(from current: Int, to target: Int, reduceMotion: Bool) -> Move {
+        if current == target { return .stay }
+        return !reduceMotion && abs(target - current) <= slidingWeeks ? .slide : .jump
+    }
+
     /// "MON": the short weekday as the strip writes it.
     static func weekday(_ day: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = locale
-        formatter.setLocalizedDateFormatFromTemplate("EEE")
-        return formatter.string(from: day).replacingOccurrences(of: ".", with: "").uppercased(with: locale)
+        formatter("EEE", calendar: calendar, locale: locale).string(from: day)
+            .replacingOccurrences(of: ".", with: "").uppercased(with: locale)
     }
 
     /// "30": the day of the month.
@@ -171,13 +231,8 @@ enum DayStrip {
     /// What VoiceOver reads for a day: "Monday, 30 November, today, 3 appointments, 3 to-dos due, 2 overdue, 2 of 5
     /// done" (only what there is).
     static func accessibilityLabel(_ day: Day, now: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = locale
         let sameYear = calendar.component(.year, from: day.date) == calendar.component(.year, from: now)
-        formatter.setLocalizedDateFormatFromTemplate(sameYear ? "EEEEdMMMM" : "EEEEdMMMMy")
-        var parts = [formatter.string(from: day.date)]
+        var parts = [formatter(sameYear ? "EEEEdMMMM" : "EEEEdMMMMy", calendar: calendar, locale: locale).string(from: day.date)]
         if TodayDay.isToday(day.date, now: now, calendar: calendar) { parts.append(String(localized: "today")) }
         if day.appointments > 0 {
             parts.append(day.appointments == 1 ? String(localized: "1 appointment") : String(localized: "\(day.appointments) appointments"))
@@ -187,4 +242,23 @@ enum DayStrip {
         if let progress = day.progress { parts.append(String(localized: "\(progress.done) of \(progress.total) done")) }
         return parts.joined(separator: ", ")
     }
+
+    /// The strip's date formatters, made once per template, calendar and locale (making one is slow, and a week page
+    /// asked for two per day).
+    private static func formatter(_ template: String, calendar: Calendar, locale: Locale) -> DateFormatter {
+        let key = "\(template)|\(calendar.identifier)|\(calendar.timeZone.identifier)|\(calendar.firstWeekday)|\(locale.identifier)"
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        if let known = formatters[key] { return known }
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        formatters[key] = formatter
+        return formatter
+    }
+
+    private nonisolated(unsafe) static var formatters: [String: DateFormatter] = [:]
+    private static let formatterLock = NSLock()
 }
