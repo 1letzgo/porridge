@@ -59,32 +59,12 @@ final class Library {
 
     // MARK: Start
 
-    /// What the list did once when it appeared: old data brought up to date, recordings that were cut off
-    /// rescued, the share inbox read, the trash emptied of what ran out.
+    /// What the list did once when it appeared: interrupted work picked up (the iPhone does this when the app
+    /// starts), then the store's care at launch, the same as the iPhone's (`StoreMaintenance`).
     func start() async {
         processing.resumePending()
-        LegacyMigration.run(in: context)
-        LegacyMigration.removeDuplicates(in: context)
-        await RecordingJournal.recover(context: context, processing: processing)
-        removeEmptyNotes()
-        NoteStore.purgeExpired(in: context)
-        ShareImport.importInbox(context: context, processing: processing)
-        Projects.migrateFolders(in: context)
-        // Only bowls are archived now: notes archived by earlier versions come back.
-        Archive.clearArchivedNotes(in: context)
-        // Reminders are gone: what was planned for them is taken back once.
-        let center = UNUserNotificationCenter.current()
-        let planned = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("remind-") }
-        if !planned.isEmpty { center.removePendingNotificationRequests(withIdentifiers: planned) }
+        await StoreMaintenance.atLaunch(context: context, processing: processing)
         reload()
-    }
-
-    /// Notes left empty by earlier versions (no title, text or recording) are not worth keeping.
-    private func removeEmptyNotes() {
-        let empty = notes.filter { $0.isEmptyLeftover && processing.stages[$0.id] == nil }
-        guard !empty.isEmpty else { return }
-        empty.forEach { NoteStore.deleteForGood($0, in: context) }
-        try? context.save()
     }
 
     // MARK: Changes

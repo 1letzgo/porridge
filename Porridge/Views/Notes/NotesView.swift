@@ -616,21 +616,8 @@ struct NotesView: View {
         } message: {
             Text("The page is saved as a note and summarized.")
         }
-        .task {
-            LegacyMigration.run(in: context)
-            LegacyMigration.removeDuplicates(in: context)
-            await RecordingJournal.recover(context: context, processing: processing)
-            removeEmptyNotes()
-            NoteStore.purgeExpired(in: context)
-            ShareImport.importInbox(context: context, processing: processing)
-            Projects.migrateFolders(in: context)
-            // Only bowls are archived now: notes archived by earlier versions come back.
-            Archive.clearArchivedNotes(in: context)
-            // Reminders are gone: what was planned for them is taken back once.
-            let center = UNUserNotificationCenter.current()
-            let planned = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("remind-") }
-            if !planned.isEmpty { center.removePendingNotificationRequests(withIdentifiers: planned) }
-        }
+        // The store's care at launch, the same as the Mac's (`StoreMaintenance`).
+        .task { await StoreMaintenance.atLaunch(context: context, processing: processing) }
         // The share sheet offers the bowls: it reads this list, it cannot open the store.
         .task(id: shareProjects) { ShareInbox.writeProjects(shareProjects) }
         // The search index follows the notes: only what changed is cut again.
@@ -2230,12 +2217,6 @@ struct NotesView: View {
     }
 
     /// Notes left empty by earlier versions (no title, text or recording) are not worth keeping.
-    private func removeEmptyNotes() {
-        let empty = notes.filter { $0.isEmptyLeftover && processing.stages[$0.id] == nil }
-        guard !empty.isEmpty else { return }
-        empty.forEach { NoteStore.deleteForGood($0, in: context) }
-        try? context.save()
-    }
 }
 
 struct NoteRow: View {

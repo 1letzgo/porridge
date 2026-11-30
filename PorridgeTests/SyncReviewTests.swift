@@ -139,4 +139,19 @@ final class SyncReviewTests: XCTestCase {
         XCTAssertFalse(CloudKeyValue.isAllowed(mode: .iCloud, isTestData: true), "test data")
         XCTAssertNil(CloudKeyValue.store, "a unit test never reaches the real storage")
     }
+
+    // MARK: - One care at launch for both apps
+
+    func testEmptyLeftoversGoAtLaunch() throws {
+        let store = try TestStore.context()
+        let context = store.container.mainContext
+        let empty = Note(), kept = Note()
+        kept.text = "Something"
+        context.insert(empty)
+        context.insert(kept)
+        try context.save()
+        StoreMaintenance.removeEmptyNotes(in: context, processing: ProcessingService(container: store.container))
+        XCTAssertTrue(empty.isGoneForGood)
+        XCTAssertFalse(kept.isGoneForGood)
+    }
 }
