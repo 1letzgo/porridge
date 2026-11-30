@@ -535,7 +535,10 @@ struct NotesView: View {
     }
 
     var body: some View {
-        smartFilterDialogs(bowlDialogs(triageAndArchive(columns)))
+        // Worked out once per pass over all notes, not once for each use (code review, 2026-11-30).
+        let indexSignature = self.indexSignature
+        let noteIDs = Self.idSignature(notes)
+        return smartFilterDialogs(bowlDialogs(triageAndArchive(columns)))
         // The menu bar and the keyboard shortcuts (`PlaceCommands`).
         .focusedSceneValue(\.placeCommands, commandActions)
         .onChange(of: page) { old, new in
@@ -553,7 +556,7 @@ struct NotesView: View {
                 if let draft, draft.id != selection, draft.modelContext == nil { self.draft = nil }
             }
         }
-        .onChange(of: notes.map(\.id)) {
+        .onChange(of: noteIDs) {
             if let draft, draft.modelContext != nil { self.draft = nil }
             // An entry link that came before its entry was loaded.
             if EntryLinkRouter.waiting != nil { openRequestedEntry() }
@@ -1367,6 +1370,13 @@ struct NotesView: View {
     /// Changes when a note's content changed (the index compares hashes, this only wakes it up).
     /// A number, not a text: this is asked at every redraw of the list, and a string of every note's id and date
     /// was built and thrown away each time.
+    /// Changes when an entry comes or goes (or the order changes): a number, not an array of every id.
+    static func idSignature(_ notes: [Note]) -> Int {
+        var hasher = Hasher()
+        for note in notes { hasher.combine(note.id) }
+        return hasher.finalize()
+    }
+
     private var indexSignature: Int {
         var hasher = Hasher()
         for note in notes {
@@ -2261,6 +2271,8 @@ struct NoteRow: View {
                     .accessibilityLabel(note.kindName)
                     .padding(.top, 1)
             }
+            // Read once for the row, not in each footer `ViewThatFits` tries (code review, 2026-11-30).
+            let suggestedTodos = note.summary == nil ? 0 : note.pendingTodoSuggestions(made: []).count
             // No picture with the largest text sizes: the text needs the width.
             let thumbnail = note.attachmentsData == nil || typeSize.isAccessibilitySize ? nil : note.attachments.first(where: { $0.kind != .file })
             VStack(alignment: .leading, spacing: 3) {
@@ -2293,11 +2305,11 @@ struct NoteRow: View {
                 // row wider than the screen (and cut off its start).
                 Group {
                     if typeSize.isAccessibilitySize {
-                        WrapLayout(spacing: 8, lineSpacing: 2) { footer(compact: false, wraps: true) }
+                        WrapLayout(spacing: 8, lineSpacing: 2) { footer(compact: false, wraps: true, suggestedTodos: suggestedTodos) }
                     } else {
                         ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 8) { footer(compact: false) }
-                            HStack(spacing: 8) { footer(compact: true) }
+                            HStack(spacing: 8) { footer(compact: false, suggestedTodos: suggestedTodos) }
+                            HStack(spacing: 8) { footer(compact: true, suggestedTodos: suggestedTodos) }
                         }
                         .lineLimit(1)
                     }
@@ -2349,7 +2361,7 @@ struct NoteRow: View {
     /// The parts of the footer. `wraps`: laid out by a `WrapLayout` (largest text sizes), so no part keeps a width
     /// wider than the row and there is no spacer.
     @ViewBuilder
-    private func footer(compact: Bool, wraps: Bool = false) -> some View {
+    private func footer(compact: Bool, wraps: Bool = false, suggestedTodos: Int) -> some View {
         if let deletedAt = note.deletedAt {
             Text(daysLeft(deletedAt))
                 .foregroundStyle(Color.brandDangerText)
@@ -2408,7 +2420,7 @@ struct NoteRow: View {
                 StatusBadge(text: "Failed", color: .red)
             } else if [.recorded, .transcribing].contains(note.status) && note.isRecording {
                 StatusBadge(text: AudioStore.isLocal(note.audioFileName) ? "Waiting for transcription" : "Processing on another device")
-            } else if case let waiting = note.pendingTodoSuggestions(made: []).count, waiting > 0 {
+            } else if case let waiting = suggestedTodos, waiting > 0 {
                 // A summary with to-dos waiting to be taken on says so instead of "Summarized".
                 StatusBadge(text: waiting == 1 ? "1 suggested to-do" : "\(waiting) suggested to-dos", color: .brandTaskText)
             } else if note.summary != nil {

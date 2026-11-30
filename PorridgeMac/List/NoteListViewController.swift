@@ -254,8 +254,11 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             // Opening Today asks for the calendars, once (Today is the first place now, so this is mostly at the first
             // launch). Never with test data (`PORRIDGE_TEST_DATA`): a test run asks nobody.
             if calendar.status == .notDetermined, DataLocation.testFolder == nil { Task { await calendar.requestAccess() } }
-            // Meetings recorded for an appointment are linked to it, also those from before.
-            Task { @MainActor [library] in AppointmentLinks.shared.linkRecentMeetings(library.notes, in: library.context) }
+            // Meetings recorded for an appointment are linked to it, also those from before: once each time Today is
+            // opened, as on the iPhone, not at every reload of Today.
+            if shownPage != .today {
+                Task { @MainActor [library] in AppointmentLinks.shared.linkRecentMeetings(library.notes, in: library.context) }
+            }
         }
         // Folded appointments fold again on another day, the card and Captured close again.
         if openedDay != state.todayShownDay {
@@ -1058,7 +1061,7 @@ final class LinkCellView: NSTableCellView {
             set("Recently Deleted", symbol: "trash.fill", tint: .systemRed)
         case .smartFilter(let id):
             let filter = SmartFilterStore.shared.filter(id)
-            number = filter.map { SmartFilters.results($0.criteria, in: notes).count } ?? 0
+            number = filter.map { SmartFilters.count($0.criteria, in: notes) } ?? 0
             let names = Dictionary(library.projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
             detail = filter.map { SmartFilters.summary(of: $0.criteria) { names[$0] } }
             set(filter?.name ?? String(localized: "Smart Filter"), symbol: "line.3.horizontal.decrease", tint: .brandNavy)

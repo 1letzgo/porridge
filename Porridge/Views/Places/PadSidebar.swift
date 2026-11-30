@@ -82,7 +82,7 @@ struct PadSidebar: View {
         switch shown {
         case .today: Places.todayCount(notes)
         case .inbox: Places.inboxCount(notes)
-        case .todos: Todos.folder(notes).open
+        case .todos: Todos.openCount(notes)
         case .bowls, .search, .chat: 0
         }
     }

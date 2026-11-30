@@ -307,6 +307,12 @@ enum Todos {
         var isEmpty: Bool { open == 0 }
     }
 
+    /// The open to-dos (not done, not deleted), as `folder(_:).open` counts them, without grouping or sorting them:
+    /// for the counts of the iPad's sidebar and the Mac's.
+    static func openCount(_ notes: [Note]) -> Int {
+        notes.lazy.filter { $0.isTodo && !$0.isDeleted && !$0.isDone }.count
+    }
+
     /// Grouped and sorted as chosen in the page's sort menu (`TodoGrouping`, `TodoSorting`; by due day unless said
     /// otherwise), narrowed to what its Show says (`TodoBowlFilter`, already resolved: `resolved(among:)`).
     /// `bowlNames` names the groups by bowl; its keys are every bowl there is (a to-do in none of them is in the Inbox).

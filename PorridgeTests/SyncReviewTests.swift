@@ -2,7 +2,7 @@ import SwiftData
 import XCTest
 @testable import Porridge
 
-/// Findings of the review of the sync and data layer (code review, 2026-11-30).
+/// Findings of the reviews of the sync and data layer, the views and the services (code review, 2026-11-30).
 @MainActor
 final class SyncReviewTests: XCTestCase {
     override func tearDown() async throws {
@@ -184,5 +184,25 @@ final class SyncReviewTests: XCTestCase {
         defaults.set("https://cloud.example", forKey: "nextcloudServer")
         StoreMaintenance.removeNextcloudLeftovers(defaults: defaults, deletePassword: { _ in XCTFail("never on test data") }, isTestData: true)
         XCTAssertNotNil(defaults.object(forKey: "nextcloudServer"))
+    }
+
+    // MARK: - Counts without building the lists
+
+    func testOpenToDoCountMatchesTheFolder() {
+        let open = Note(), done = Note(), deleted = Note(), plain = Note()
+        for todo in [open, done, deleted] { todo.todoStateRaw = "open" }
+        done.todoStateRaw = "done"
+        deleted.deletedAt = Date()
+        let notes = [open, done, deleted, plain]
+        XCTAssertEqual(Todos.openCount(notes), 1)
+        XCTAssertEqual(Todos.openCount(notes), Todos.folder(notes).open)
+    }
+
+    func testSmartFilterCountMatchesItsResults() {
+        let a = Note(), b = Note()
+        a.labels = ["work"]
+        var criteria = SmartFilterCriteria()
+        criteria.tags = ["work"]
+        XCTAssertEqual(SmartFilters.count(criteria, in: [a, b], index: nil), SmartFilters.results(criteria, in: [a, b], index: nil).count)
     }
 }

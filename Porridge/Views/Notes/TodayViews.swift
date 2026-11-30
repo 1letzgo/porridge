@@ -88,21 +88,22 @@ struct TodayPage: View {
         TimelineView(.everyMinute) { _ in
             let _ = calendar.clockVersion
             let now = TodayClock.now
-            list(shown, isToday: TodayDay.isToday(shown, now: now), now: now)
-        }
-            // Phone: above the list. iPad: the list's first row (`PadListBar`), or above the page's empty view, so the
-            // large title stays sharp.
-            // Phone: the week strip above the list (and the hint of the day above an empty day; on a day with
-            // something it is a row under the sentence). iPad: the list's first rows, or above the page's empty view, so
-            // the large title stays sharp.
-            .pageTopBar(onPad: .inList) {
-                if !usesSystemBars {
-                    VStack(spacing: 0) {
-                        strip(shown)
-                        if showsEmptyView(shown, now: TodayClock.now) { hintBar(isToday: TodayDay.isToday(shown), day: shown) }
+            let isToday = TodayDay.isToday(shown, now: now)
+            // Built once for the list and the bar above it (code review, 2026-11-30: two to four times before).
+            let plan = self.plan(shown, now: now)
+            list(shown, plan: plan, isToday: isToday, now: now)
+                // Phone: the week strip above the list (and the hint of the day above an empty day; on a day with
+                // something it is a row under the sentence). iPad: the list's first rows, or above the page's empty view,
+                // so the large title stays sharp.
+                .pageTopBar(onPad: .inList) {
+                    if !usesSystemBars {
+                        VStack(spacing: 0) {
+                            strip(shown)
+                            if showsEmptyView(shown, plan: plan, now: now) { hintBar(isToday: isToday, plan: plan) }
+                        }
                     }
                 }
-            }
+        }
         .sheet(item: $opened) { appointment in
             AppointmentSheet(
                 appointment: appointment, notes: notes, projects: projects,
@@ -133,8 +134,8 @@ struct TodayPage: View {
     /// The hint of the day ("1 to-do is overdue"), today only: a bar for the empty views below (`emptyStateBar`). The
     /// one about late to-dos gives way while "From Yesterday" shows them.
     @ViewBuilder
-    private func hintBar(isToday: Bool, day: Date) -> some View {
-        if isToday, let hint = visibleHint(day: day) {
+    private func hintBar(isToday: Bool, plan: TodayPlan) -> some View {
+        if isToday, let hint = visibleHint(plan: plan) {
             DailyHintBanner(hint: hint) { onHint(hint) }
                 .emptyStateBar()
                 .transition(.opacity)
@@ -164,10 +165,10 @@ struct TodayPage: View {
 
     /// Nothing at all on the day (the calendar read, no appointment, nothing due, no card, no What's New): one message
     /// in the middle of the page.
-    private func showsEmptyView(_ shown: Date, now: Date) -> Bool {
+    private func showsEmptyView(_ shown: Date, plan: TodayPlan, now: Date) -> Bool {
         let isToday = TodayDay.isToday(shown, now: now)
         let showsWhatsNew = isToday && onboardingDone && !whatsNewSeen
-        return TodayCalendar.shared.status == .granted && !showsWhatsNew && plan(shown, now: now).isEmpty
+        return TodayCalendar.shared.status == .granted && !showsWhatsNew && plan.isEmpty
     }
 
     /// The settings of today's cards as stored (`TodaySettings`).
@@ -190,16 +191,15 @@ struct TodayPage: View {
         }
     }
 
-    /// The hint of the day as Today shows it (`TodayPlan.shows`): the plan is only built for the hint about late to-dos.
-    private func visibleHint(day: Date) -> DailyHint? {
+    /// The hint of the day as Today shows it (`TodayPlan.shows`): the plan matters only for the hint about late to-dos.
+    private func visibleHint(plan: TodayPlan) -> DailyHint? {
         guard let hint = DailyHints.shared.current else { return nil }
         guard hint.kind == .overdue else { return hint }
-        return plan(day, now: TodayClock.now).shows(hint)
+        return plan.shows(hint)
     }
 
-    private func list(_ shown: Date, isToday: Bool, now: Date) -> some View {
+    private func list(_ shown: Date, plan: TodayPlan, isToday: Bool, now: Date) -> some View {
         let calendar = TodayCalendar.shared
-        let plan = plan(shown, now: now)
         let names = Dictionary(projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
         // A day in the past calls what is left of it "Still Open", in red.
         let isPast = TodayDay.offset(of: shown, now: now) < 0
@@ -212,7 +212,7 @@ struct TodayPage: View {
                     // iPad: the strip and the hint above the empty view (on a phone they stand above the page already).
                     if usesSystemBars {
                         strip(shown)
-                        hintBar(isToday: isToday, day: shown)
+                        hintBar(isToday: isToday, plan: plan)
                     }
                     EmptyStateView(
                         title: isToday ? "Nothing Today" : "Nothing on This Day",
@@ -239,7 +239,7 @@ struct TodayPage: View {
                             .todayTopRow()
                             .id(Top.sentence)
                     }
-                    if showsHint { hintBar(isToday: isToday, day: shown).padding(.bottom, 4).todayTopRow().id(Top.hint) }
+                    if showsHint { hintBar(isToday: isToday, plan: plan).padding(.bottom, 4).todayTopRow().id(Top.hint) }
                 }
             }
             // After the update to the three places: what moved, once, on top of today.

@@ -71,7 +71,7 @@ struct BowlsPlace: View {
             CardSection {
                 ForEach(filters) { filter in
                     SmartFilterRow(
-                        filter: filter, count: SmartFilters.results(filter.criteria, in: notes).count,
+                        filter: filter, count: SmartFilters.count(filter.criteria, in: notes),
                         onOpen: { onOpen(.smartFilter(filter.id)) }, onEdit: { onEditFilter(filter) },
                         onRename: { onRenameFilter(filter) }, onDelete: { onDeleteFilter(filter) }
                     )

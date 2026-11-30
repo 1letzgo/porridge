@@ -15,10 +15,17 @@ struct InboxBundleCard: View {
     @State private var reviewing: InboxBundle?
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// What the suggestion depends on: the inbox's entries, their suggestions and tags, and the index's vectors.
-    private var signature: String {
-        let inbox = notes.filter(\.isInInbox).map { "\($0.id)\($0.suggestedProjectIDs.count)\($0.labels.count)" }.joined()
-        return "\(inbox.hashValue)|\(NoteIndex.shared.version)"
+    /// What the suggestion depends on: the inbox's entries, their suggestions and tags, and the index's vectors. A
+    /// number hashed as it goes, not a text of the whole inbox built at every redraw.
+    private var signature: Int {
+        var hasher = Hasher()
+        for note in notes where note.isInInbox {
+            hasher.combine(note.id)
+            hasher.combine(note.suggestedProjectIDs.count)
+            hasher.combine(note.labels.count)
+        }
+        hasher.combine(NoteIndex.shared.version)
+        return hasher.finalize()
     }
 
     var body: some View {

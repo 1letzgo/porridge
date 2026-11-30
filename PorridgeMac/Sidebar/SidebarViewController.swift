@@ -291,7 +291,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         switch page {
         case .today: return Places.todayCount(notes)
         case .inbox: return Places.inboxCount(notes)
-        case .todos: return Todos.folder(notes).open
+        case .todos: return Todos.openCount(notes)
         case .archive: return HomeList.archivedProjects(library.projects).count
         case .trash: return notes.lazy.filter(\.isDeleted).count
         default: return nil
@@ -339,7 +339,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             )
         case .smartFilter(let id):
             let filter = SmartFilterStore.shared.filter(id)
-            let count = filter.map { SmartFilters.results($0.criteria, in: notes).count } ?? 0
+            let count = filter.map { SmartFilters.count($0.criteria, in: notes) } ?? 0
             cell.configure(title: filter?.name ?? String(localized: "Smart Filter"), symbol: "line.3.horizontal.decrease", tint: .brandNavy, badge: count)
         case .archive:
             cell.configure(title: "Archive", symbol: "archivebox.fill", tint: .brandNavy, badge: cellBadge(for: page) ?? 0)

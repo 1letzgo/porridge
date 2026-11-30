@@ -308,6 +308,13 @@ enum SmartFilters {
         return found.sorted { $0.updatedAt > $1.updatedAt }
     }
 
+    /// How many entries `results` finds, without sorting them (the Bowls page's rows).
+    static func count(_ criteria: SmartFilterCriteria, in notes: [Note], index: NoteIndex? = NoteIndex.shared) -> Int {
+        let text = criteria.trimmedText
+        let ids = text.isEmpty ? nil : index?.noteIDs(matching: text)
+        return notes.lazy.filter { criteria.matches($0, textIDs: ids) }.count
+    }
+
     /// A name for a filter made from a search: the words and tags, the kind, the year.
     static func suggestedName(for criteria: SmartFilterCriteria, bowlName: (String) -> String? = { _ in nil }) -> String {
         var parts: [String] = []
