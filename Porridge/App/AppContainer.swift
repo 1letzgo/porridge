@@ -37,30 +37,53 @@ enum AppContainer {
         return "iCloud sync couldn't start, so changes stay on this device for now. Porridge tries again at the next launch. (\(syncFallback))"
     }
 
+    /// The models of the store. Its entities, with the store's file and CloudKit database, must stay as they are
+    /// (`RecordStoreConfigurationTests`).
+    static var schema: Schema {
+        Schema([Meeting.self, Note.self, NoteFolder.self, VoiceProfile.self, ChatThread.self, ChatEntry.self])
+    }
+
+    /// Who syncs the records in this run (`RecordSyncProvider`): the one for the mode the app was started with, until
+    /// `make` opened the store; then the one it was opened with (the local one after a fallback). Changes from
+    /// elsewhere are listened for through it.
+    nonisolated(unsafe) private(set) static var records: any RecordSyncProvider = SyncSettings.startedSyncing
+        ? CloudKitMirroringProvider() : LocalOnlyProvider()
+
     /// SwiftData store, synced through the private CloudKit database (container from the entitlements) when
-    /// iCloud sync is on; otherwise local only.
+    /// iCloud sync is on (`CloudKitMirroringProvider`); otherwise local only (`LocalOnlyProvider`).
     static func make() -> ModelContainer {
-        let schema = Schema([Meeting.self, Note.self, NoteFolder.self, VoiceProfile.self, ChatThread.self, ChatEntry.self])
+        let container = open()
+        records.start(container)
+        return container
+    }
+
+    private static func open() -> ModelContainer {
+        let schema = Self.schema
         #if DEBUG
         // UI tests and screenshots of the empty places (`-emptyStore YES`): a store in memory, gone at the end.
         if UserDefaults.standard.bool(forKey: "emptyStore") {
             isLocalOnly = true
-            return try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+            records = LocalOnlyProvider(.memory)
+            return try! ModelContainer(for: schema, configurations: records.configuration(schema: schema))
         }
         #endif
         if let folder = DataLocation.testFolder {
-            let url = folder.appendingPathComponent("test.store")
-            return try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+            records = LocalOnlyProvider(.file(folder.appendingPathComponent("test.store")))
+            return try! ModelContainer(for: schema, configurations: records.configuration(schema: schema))
         }
+        let chosen: any RecordSyncProvider = SyncSettings.startedSyncing ? CloudKitMirroringProvider() : LocalOnlyProvider()
         do {
-            let cloud: ModelConfiguration.CloudKitDatabase = SyncSettings.startedSyncing ? .automatic : .none
-            return try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, cloudKitDatabase: cloud))
+            let container = try ModelContainer(for: schema, configurations: chosen.configuration(schema: schema))
+            records = chosen
+            return container
         } catch {
             // Fall back to a local store, e.g. when iCloud is not configured. Nothing syncs then: the files stay
             // here, sharing is off, and the settings say why (`syncProblem`).
             let cloudKitError = error
+            let local = LocalOnlyProvider()
+            records = local
             do {
-                let container = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, cloudKitDatabase: .none))
+                let container = try ModelContainer(for: schema, configurations: local.configuration(schema: schema))
                 isLocalOnly = true
                 if SyncSettings.startedSyncing { syncFallback = cloudKitError.localizedDescription }
                 print("[store] opened without iCloud: \(cloudKitError)")
@@ -71,7 +94,8 @@ enum AppContainer {
                 // launch; the app starts on an empty store instead and says so. The notes stay untouched on disk.
                 storeError = error.localizedDescription
                 print("[store] could not be opened: \(error)")
-                return try! ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+                records = LocalOnlyProvider(.memory)
+                return try! ModelContainer(for: schema, configurations: records.configuration(schema: schema))
             }
         }
     }

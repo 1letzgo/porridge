@@ -56,4 +56,36 @@ final class RecordStoreConfigurationTests: XCTestCase {
         XCTAssertEqual(local.name, synced.name)
         XCTAssertEqual(String(describing: local.cloudKitDatabase), String(describing: ModelConfiguration.CloudKitDatabase.none))
     }
+
+    // MARK: - The providers open it the same way
+
+    func testTheAppListsTheSameSchema() {
+        XCTAssertEqual(AppContainer.schema.entities.map(\.name).sorted(), schema.entities.map(\.name).sorted())
+    }
+
+    func testCloudKitMirroringOpensTheStoreAsBefore() {
+        let before = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
+        XCTAssertEqual(fingerprint(CloudKitMirroringProvider().configuration(schema: AppContainer.schema)), fingerprint(before))
+    }
+
+    func testTheLocalStoreOpensAsBefore() {
+        XCTAssertEqual(
+            fingerprint(LocalOnlyProvider().configuration(schema: AppContainer.schema)),
+            fingerprint(ModelConfiguration(schema: schema, cloudKitDatabase: .none))
+        )
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("test.store")
+        XCTAssertEqual(
+            fingerprint(LocalOnlyProvider(.file(url)).configuration(schema: AppContainer.schema)),
+            fingerprint(ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+        )
+        XCTAssertEqual(
+            fingerprint(LocalOnlyProvider(.memory).configuration(schema: AppContainer.schema)),
+            fingerprint(ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        )
+    }
+
+    @MainActor
+    func testTheLocalStoreTellsNoSync() {
+        XCTAssertEqual(LocalOnlyProvider().status, .off)
+    }
 }

@@ -218,7 +218,7 @@ final class BowlSharing {
         try? FileManager.default.removeItem(at: temporaryDirectory)
         cloud = CKContainer(identifier: SyncSettings.iCloudContainerIdentifier)
         makeEngines()
-        observers.append(center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { _ in
+        observers.append(AppContainer.records.observeRemoteChanges {
             MainActor.assumeIsolated {
                 BowlSharing.shared.lastImport = Date()
                 BowlSharing.shared.scanSoon()

@@ -404,7 +404,10 @@ final class TodoReminderScheduler {
             MainActor.assumeIsolated { TodoReminderScheduler.shared.setNeedsRefresh() }
         }
         observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main, using: refresh))
-        observers.append(center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main, using: refresh))
+        // Changes the sync wrote into the store.
+        observers.append(AppContainer.records.observeRemoteChanges {
+            MainActor.assumeIsolated { TodoReminderScheduler.shared.setNeedsRefresh() }
+        })
         #if os(iOS)
         let active: @Sendable (Notification) -> Void = { _ in
             MainActor.assumeIsolated { TodoReminderScheduler.shared.setNeedsRefresh(force: true) }

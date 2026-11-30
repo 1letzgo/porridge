@@ -44,7 +44,7 @@ final class Library {
             MainActor.assumeIsolated { self?.setNeedsReload() }
         }
         // The sync brings changes in bursts (many a second while it catches up): one reload for each burst.
-        center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
+        _ = AppContainer.records.observeRemoteChanges { [weak self] in
             MainActor.assumeIsolated { self?.setNeedsReload(after: Self.remoteChangeDelay) }
         }
         center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in

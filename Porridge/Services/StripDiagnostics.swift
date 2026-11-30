@@ -124,7 +124,7 @@ final class StripDiagnostics {
         notifications.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { StripDiagnostics.shared.event(.modelSave) }
         })
-        notifications.append(center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { _ in
+        notifications.append(AppContainer.records.observeRemoteChanges {
             MainActor.assumeIsolated { StripDiagnostics.shared.event(.remoteChange) }
         })
         notifications.append(center.addObserver(forName: CalendarAccess.changedNotification, object: CalendarAccess.eventStore, queue: .main) { _ in

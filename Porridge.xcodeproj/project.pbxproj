@@ -210,6 +210,7 @@
 		4F30D94DD784DAA788E20C8C /* TranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCDB3BA98ABE11334BB0297F /* TranscriptionEngine.swift */; };
 		4F381D21533439292CD6C2BA /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D0FEAE49B4DE49E620927CA5 /* Assets.xcassets */; };
 		4FE91243B5DA8C297E12B0A5 /* TodoAgenda.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44BC9A57BFA954AB5143EF31 /* TodoAgenda.swift */; };
+		4FEA22CF18D89F07C135421B /* RecordSyncProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCAD092062808FC8ABCE13EE /* RecordSyncProvider.swift */; };
 		5016DBF9F51A8D3F1527C060 /* NoteKindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52C78A4C0BCA055F861C25B4 /* NoteKindTests.swift */; };
 		5040DE79BC16EA0C956E253A /* Acknowledgements.json in Resources */ = {isa = PBXBuildFile; fileRef = 5F165597B4025A92862665A9 /* Acknowledgements.json */; };
 		5072848A39E192D57D71910A /* AttachmentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4A27C57B3ED869FF1E87F8E /* AttachmentStore.swift */; };
@@ -329,6 +330,7 @@
 		826334A347162E8DC812D35C /* HomeList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 454999AAF0C479491C31A576 /* HomeList.swift */; };
 		82BF57A47791588151E3E46D /* EntryHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A310ADCB18131B565DEBD5 /* EntryHeader.swift */; };
 		837559DD06FF95DC5B55E02F /* NoteTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A86CDD2F6B34BBFD752D1A2 /* NoteTextView.swift */; };
+		8391833A2A988FD88E024370 /* RecordSyncProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCAD092062808FC8ABCE13EE /* RecordSyncProvider.swift */; };
 		83F0571CA39F7435A5074397 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 7EA54B61F54496C3702CB4ED /* HuggingFace */; };
 		8588151DD6B102FBC9A6951C /* SplitNoteSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CDE32503880C8843DE642D /* SplitNoteSheet.swift */; };
 		85BD9605320D0EAC7314A43B /* AppointmentLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDCFBC2E49FA7C52009F1E31 /* AppointmentLinkTests.swift */; };
@@ -1173,6 +1175,7 @@
 		FB9943212CA4D8F37CEE92A1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		FC13F58C29B631B8770FF72D /* Note.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Note.swift; sourceTree = "<group>"; };
 		FC296020C938729637BFBCC8 /* SharedBowlModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedBowlModel.swift; sourceTree = "<group>"; };
+		FCAD092062808FC8ABCE13EE /* RecordSyncProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordSyncProvider.swift; sourceTree = "<group>"; };
 		FCE549BF0C76E0653AD4877C /* EmptyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyState.swift; sourceTree = "<group>"; };
 		FDCFBC2E49FA7C52009F1E31 /* AppointmentLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppointmentLinkTests.swift; sourceTree = "<group>"; };
 		FDE0785CDD22145E749A7E4D /* ChunkRanking.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChunkRanking.swift; sourceTree = "<group>"; };
@@ -1322,6 +1325,7 @@
 				BBCB5C185AC7795D7708CCF7 /* ICloudDriveFileStore.swift */,
 				7C328079F1EFE342F269A7F8 /* ICloudDriveSettingsFile.swift */,
 				DC43C2AD91989DE7A560EF13 /* KeyValueSync.swift */,
+				FCAD092062808FC8ABCE13EE /* RecordSyncProvider.swift */,
 				257974ECFBD660EAEE5EC22B /* RemoteFileStore.swift */,
 				DBB0F498959CFE7360CD3FA0 /* SyncedJSONFile.swift */,
 				49D98F02F41FF7CF138FABEC /* SyncSettings.swift */,
@@ -2382,6 +2386,7 @@
 				1B6BB17F909148CC767F899E /* ProjectsPane.swift in Sources */,
 				7AC2472B59A1927703AC2465 /* QuickActions.swift in Sources */,
 				8144E2DB0C1FCE75110B4B6B /* RecordMeetingSheet.swift in Sources */,
+				8391833A2A988FD88E024370 /* RecordSyncProvider.swift in Sources */,
 				9D2861EFFABAC0F25E72B4B6 /* RecordingActivity.swift in Sources */,
 				BDDD05206A0D868FAEABA672 /* RecordingJournal.swift in Sources */,
 				9AB821A5996B06FA3F60D76B /* RecordingView.swift in Sources */,
@@ -2684,6 +2689,7 @@
 				A0CFC442227905D1998B20B7 /* QuickActions.swift in Sources */,
 				3607271C7FAED3055C666D0F /* RailViewController.swift in Sources */,
 				12CF88F8C159B06F5337B91B /* RecordMeetingViewController.swift in Sources */,
+				4FEA22CF18D89F07C135421B /* RecordSyncProvider.swift in Sources */,
 				48C60C370EC336B5F9465953 /* RecordingActivity.swift in Sources */,
 				A5FF3D1F2C04F7A95360E2FF /* RecordingJournal.swift in Sources */,
 				E7DEDC41A17EFCCE0690B3CB /* RecordingSettingsPane.swift in Sources */,
