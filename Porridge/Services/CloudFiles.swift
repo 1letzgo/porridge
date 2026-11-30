@@ -21,7 +21,7 @@ enum CloudFiles {
     /// files into it. Not on the empty store of a failed launch: it has no notes to tell which files are whose.
     static func start(_ container: ModelContainer, processing: ProcessingService) {
         AudioStore.resolveCloudContainer()
-        guard self.container == nil, SyncMode.active == .iCloud, AppContainer.storeError == nil else { return }
+        guard self.container == nil, SyncSettings.isSyncing, AppContainer.storeError == nil else { return }
         self.container = container
         self.processing = processing
         observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { _ in
@@ -57,7 +57,7 @@ enum CloudFiles {
         }
         // Not while Today's week strip is dragged or glides (`DayStripMotion`).
         await DayStripMotion.shared.waitForRest()
-        guard SyncMode.active == .iCloud, let cloud = await AudioStore.cloudContainer() else { return }
+        guard SyncSettings.isSyncing, let cloud = await AudioStore.cloudContainer() else { return }
         let local = AudioStore.directory
         // The folder and the notes are read off the main thread, in a context of their own, only what tells the files.
         let found = await Task.detached(priority: .utility) { () -> [String: Owned] in

@@ -18,7 +18,7 @@ final class SmartFilterStore {
     static let shared = SmartFilterStore(
         localURL: DataLocation.applicationSupport.appendingPathComponent("Porridge", isDirectory: true).appendingPathComponent(fileName),
         cloudFolder: {
-            guard SyncMode.active == .iCloud, let root = await AudioStore.cloudContainer() else { return nil }
+            guard SyncSettings.isSyncing, let root = await AudioStore.cloudContainer() else { return nil }
             return root.appendingPathComponent("Settings", isDirectory: true)
         },
         watches: DataLocation.testFolder == nil

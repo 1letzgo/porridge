@@ -455,7 +455,7 @@ struct SettingsView: View {
 /// Whether the notes sync through iCloud between the user's Apple devices. Switching asks first (the switch stays
 /// until confirmed) and takes effect at the next launch.
 private struct SyncCard: View {
-    @AppStorage(SyncMode.key) private var mode: SyncMode = .iCloud
+    @AppStorage(SyncSettings.key) private var mode: SyncMode = .iCloud
     /// The mode the user switched to, while the question is open.
     @State private var asking: SyncMode?
 

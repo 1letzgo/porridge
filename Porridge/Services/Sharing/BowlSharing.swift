@@ -66,7 +66,7 @@ final class BowlSharing {
 
     /// Sharing works with iCloud sync only (and never on test data or on the empty store of a failed launch).
     static var isAvailable: Bool {
-        SyncMode.active == .iCloud && DataLocation.testFolder == nil && AppContainer.storeError == nil
+        SyncSettings.isSyncing && DataLocation.testFolder == nil && AppContainer.storeError == nil
     }
 
     private static var isRunningTests: Bool {

@@ -31,7 +31,7 @@ enum StoreMaintenance {
     static let nextcloudCleanedKey = "nextcloudLeftoversRemoved"
 
     /// Once: what the Nextcloud sync of earlier versions left on the device (its settings, its app password in the
-    /// keychain, its state folder) is removed. A `syncMode` of "nextcloud" stays and reads as iCloud (`SyncMode.chosen`).
+    /// keychain, its state folder) is removed. A `syncMode` of "nextcloud" stays and reads as iCloud (`SyncSettings.chosen`).
     /// Never on test data. The password is never read or logged, only deleted.
     static func removeNextcloudLeftovers(
         defaults: UserDefaults = .standard,

@@ -99,7 +99,7 @@ final class GeneralSettingsPane: SettingsPane {
 
     override func render() {
         nameField.show(UserDefaults.standard.string(forKey: AppSettings.myNameKey) ?? "")
-        iCloudSync.isOn = SyncMode.chosen == .iCloud
+        iCloudSync.isOn = SyncSettings.isChosen
         let importer = ReminderImporter.shared
         importReminders.isEnabled = importer.canImport
         let line = importer.statusLine
@@ -145,7 +145,7 @@ final class GeneralSettingsPane: SettingsPane {
             target.confirmTitle, message: target.confirmMessage, action: target.confirmAction,
             isDestructive: target == .off, in: view.window
         ) { [weak self] in
-            UserDefaults.standard.set(target.rawValue, forKey: SyncMode.key)
+            UserDefaults.standard.set(target.rawValue, forKey: SyncSettings.key)
             self?.render()
         }
     }

@@ -436,7 +436,7 @@ final class BowlSharingTests: XCTestCase {
 
     func testSharingIsOffWithoutICloudSync() {
         // The tests run on test data or without sync: nothing is offered and nothing starts.
-        if SyncMode.active != .iCloud { XCTAssertFalse(BowlSharing.isAvailable) }
+        if !SyncSettings.isSyncing { XCTAssertFalse(BowlSharing.isAvailable) }
         XCTAssertTrue(BowlSharing.shared.bowls.isEmpty)
     }
 }

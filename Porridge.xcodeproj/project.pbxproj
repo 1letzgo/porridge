@@ -343,6 +343,7 @@
 		8D6FDA68556EC145BEC5EBC0 /* MarkdownText.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2141F7919F1EE60B134F704 /* MarkdownText.swift */; };
 		8D888C8E67B0D92B96FDE188 /* TabBarPlacesFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2881D7EB599C1B6F2B6DC04A /* TabBarPlacesFlowTests.swift */; };
 		8E2871ABED4F945E5EC923AF /* TodoDateParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C928360E3E5EDB9417FC86 /* TodoDateParserTests.swift */; };
+		8E29EFC853E651AF967612BE /* SyncSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D98F02F41FF7CF138FABEC /* SyncSettings.swift */; };
 		8E92A95213B7A6628B3B09FC /* TemplatesSheetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 803F8FA2ADF97C745A2BCDC1 /* TemplatesSheetController.swift */; };
 		8EAA4EC0CA6C02E36B51F55E /* TableEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E05AA2D998EBC4E2A010B32E /* TableEditorView.swift */; };
 		8F0CB0AEA96E1AA6321254A8 /* PadSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A86BAAAE3A4C0F241F7470A7 /* PadSettingsSheet.swift */; };
@@ -519,6 +520,7 @@
 		D4C2148E15E3035B7B32D447 /* AttachmentStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE91145DD729AA591C619B47 /* AttachmentStrip.swift */; };
 		D4E99A698DF7393E5659B0EE /* ChatModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3589CEAD998764D9D461E6 /* ChatModelTests.swift */; };
 		D51D769A48C70CA174BBF015 /* TodoShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4298562F03C8EE7807E364E /* TodoShortcut.swift */; };
+		D5319B8179D8065E9490175C /* SyncSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D98F02F41FF7CF138FABEC /* SyncSettings.swift */; };
 		D56E7867554086EC9B367B37 /* ChatActionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DE4E413BE5BF9AB81A046E /* ChatActionViews.swift */; };
 		D58166EF17E59722AD07D6A6 /* TodayCardsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E95F79485555996D6629E0 /* TodayCardsTests.swift */; };
 		D599ED151CECE7BE79603503 /* EntryDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028A50E6D145806F859298E0 /* EntryDetails.swift */; };
@@ -822,6 +824,7 @@
 		47CBE1DE2ED18108D163A9FB /* DocumentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentsTests.swift; sourceTree = "<group>"; };
 		47D1D74A7C21A5FD11592990 /* BowlChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlChange.swift; sourceTree = "<group>"; };
 		4840B527B5CC71179C18313A /* InboxRail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InboxRail.swift; sourceTree = "<group>"; };
+		49D98F02F41FF7CF138FABEC /* SyncSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncSettings.swift; sourceTree = "<group>"; };
 		4B340339B5F4B0D022E9A042 /* SummaryTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTemplate.swift; sourceTree = "<group>"; };
 		4C805C169E7DF186BE6332B0 /* DeviceImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceImport.swift; sourceTree = "<group>"; };
 		4C9AA7BE3FF0CEDF2C2BDF86 /* NotesFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesFeaturesTests.swift; sourceTree = "<group>"; };
@@ -1285,6 +1288,14 @@
 				99A027F964ABF9D4B96589D2 /* ChatView.swift */,
 			);
 			path = Chat;
+			sourceTree = "<group>";
+		};
+		2504C6F24B46B15ACB566738 /* Sync */ = {
+			isa = PBXGroup;
+			children = (
+				49D98F02F41FF7CF138FABEC /* SyncSettings.swift */,
+			);
+			path = Sync;
 			sourceTree = "<group>";
 		};
 		38238A3C1B4737571CF13A99 /* Products */ = {
@@ -1812,6 +1823,7 @@
 				D9A8EB36415B274BB114A672 /* WidgetSync.swift */,
 				B1D052644A89757F9629D17B /* MCP */,
 				8B878E171A7C2AB71992E231 /* Sharing */,
+				2504C6F24B46B15ACB566738 /* Sync */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -2363,6 +2375,7 @@
 				1B107870D7B48CD5B297EC13 /* SummaryTasks.swift in Sources */,
 				EFE71E2A885E671A6C01EE88 /* SummaryTemplate.swift in Sources */,
 				141B3481B411793690F13676 /* SummaryTemplatesView.swift in Sources */,
+				8E29EFC853E651AF967612BE /* SyncSettings.swift in Sources */,
 				8F8118B750229CF47A02CF93 /* SystemAudioMix.swift in Sources */,
 				0CDFC2D54C6E52A97E118B7D /* TabBarAction.swift in Sources */,
 				767249F3EDEECDE2708369C8 /* TabBarAddButton.swift in Sources */,
@@ -2659,6 +2672,7 @@
 				C46A615FBC056FDEFDD0691F /* SummaryTasks.swift in Sources */,
 				054F125B4691AF7E195C7C59 /* SummaryTemplate.swift in Sources */,
 				36FC1F5B5ABA1450AA93C559 /* SummaryTextView.swift in Sources */,
+				D5319B8179D8065E9490175C /* SyncSettings.swift in Sources */,
 				53D0B8DFE2A1C3541DA950F3 /* SystemAudioMix.swift in Sources */,
 				D9E816C9D65BE1BAEAFD4F99 /* SystemAudioTap.swift in Sources */,
 				8EAA4EC0CA6C02E36B51F55E /* TableEditorView.swift in Sources */,

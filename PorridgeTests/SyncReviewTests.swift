@@ -69,9 +69,22 @@ final class SyncReviewTests: XCTestCase {
     // MARK: - A store opened without CloudKit does not sync
 
     func testLocalFallbackTurnsSyncOff() {
-        XCTAssertEqual(SyncMode.effective(launched: .iCloud, storeIsLocalOnly: false), .iCloud)
-        XCTAssertEqual(SyncMode.effective(launched: .iCloud, storeIsLocalOnly: true), .off, "no uploads, no sharing")
-        XCTAssertEqual(SyncMode.effective(launched: .off, storeIsLocalOnly: false), .off)
+        XCTAssertEqual(SyncSettings.effective(launched: .iCloud, storeIsLocalOnly: false), .iCloud)
+        XCTAssertEqual(SyncSettings.effective(launched: .iCloud, storeIsLocalOnly: true), .off, "no uploads, no sharing")
+        XCTAssertEqual(SyncSettings.effective(launched: .off, storeIsLocalOnly: false), .off)
+    }
+
+    func testStoredChoiceStaysReadable() throws {
+        let suite = "SyncReviewTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(SyncSettings.chosen(in: defaults), .iCloud, "nothing stored: iCloud")
+        defaults.set("off", forKey: "syncMode")
+        XCTAssertEqual(SyncSettings.chosen(in: defaults), .off)
+        defaults.set("icloud", forKey: "syncMode")
+        XCTAssertEqual(SyncSettings.chosen(in: defaults), .iCloud)
+        defaults.set("nextcloud", forKey: "syncMode")
+        XCTAssertEqual(SyncSettings.chosen(in: defaults), .iCloud, "the Nextcloud sync of earlier versions reads as iCloud")
     }
 
     // MARK: - Entries deleted for good stay readable
@@ -165,12 +178,12 @@ final class SyncReviewTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defaults.set("https://cloud.example", forKey: "nextcloudServer")
         defaults.set(true, forKey: "recordingsWiFiOnly")
-        defaults.set("nextcloud", forKey: SyncMode.key)
+        defaults.set("nextcloud", forKey: SyncSettings.key)
         var deleted: [String] = []
         StoreMaintenance.removeNextcloudLeftovers(defaults: defaults, stateFolder: folder, deletePassword: { deleted.append($0) }, isTestData: false)
         XCTAssertNil(defaults.object(forKey: "nextcloudServer"))
         XCTAssertNil(defaults.object(forKey: "recordingsWiFiOnly"))
-        XCTAssertEqual(defaults.string(forKey: SyncMode.key), "nextcloud", "still read as iCloud")
+        XCTAssertEqual(defaults.string(forKey: SyncSettings.key), "nextcloud", "still read as iCloud")
         XCTAssertEqual(deleted, ["nextcloudAppPassword"])
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
         StoreMaintenance.removeNextcloudLeftovers(defaults: defaults, stateFolder: folder, deletePassword: { deleted.append($0) }, isTestData: false)

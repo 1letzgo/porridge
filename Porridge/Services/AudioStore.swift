@@ -57,7 +57,7 @@ enum AudioStore {
     static func resolveCloudContainer() -> Task<URL?, Never> {
         lock.withLock {
             if let resolution { return resolution }
-            let syncing = SyncMode.active == .iCloud
+            let syncing = SyncSettings.isSyncing
             let wanted = DataLocation.testFolder == nil && (syncing || UserDefaults.standard.bool(forKey: usedCloudKey))
             let task = Task.detached(priority: .userInitiated) { () -> URL? in
                 guard wanted, let root = FileManager.default.url(forUbiquityContainerIdentifier: AudioStore.containerIdentifier) else { return nil }
@@ -130,7 +130,7 @@ enum AudioStore {
     /// Whether a deletion here reaches the copies in iCloud. Only with iCloud sync on: with sync off the container
     /// is still read (files that went there before stay readable), but this device no longer sees the notes of the
     /// others, so it cannot know whether one of them still points at a file there.
-    static func deletesCloudCopies(_ mode: SyncMode = SyncMode.active) -> Bool {
+    static func deletesCloudCopies(_ mode: SyncMode = SyncSettings.active) -> Bool {
         mode == .iCloud
     }
 
