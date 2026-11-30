@@ -116,8 +116,8 @@ final class ChatService {
 
     @ObservationIgnored private var usedLocalModel = false
 
-    /// The changes proposed under an answer (`ChatEntry.id`), with their state. Kept on this device only, like the
-    /// chats (`ChatActionStore`).
+    /// The changes proposed under an answer (`ChatEntry.id`), with their state. Kept on this device only
+    /// (`ChatActionStore`); the chats themselves sync with the notes.
     private(set) var actions: [UUID: [ChatAction]] = ChatActionStore.load()
 
     /// How the model proposes changes: with native tools (cloud), with ACTION lines (on the device), or not at all.
@@ -499,7 +499,7 @@ enum ChatStub {
 }
 #endif
 
-/// Deleting a chat (kept on this device only): its questions and answers go with it, and the one undo toast brings
+/// Deleting a chat (in the store, synced with the notes): its questions and answers go with it, and the one undo toast brings
 /// all of it back as it was (on the Mac ⌘Z too).
 @MainActor
 enum ChatDeletion {

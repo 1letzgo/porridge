@@ -777,7 +777,7 @@ enum ChatUndoMessage {
 
 // MARK: - Kept on this device
 
-/// The proposed changes of the answers and their state, on this device only (the chats are not synced either). Not
+/// The proposed changes of the answers and their state, on this device only (the chats themselves sync with the notes). Not
 /// in the store: no field of the synced models changes. The newest answers' are kept.
 enum ChatActionStore {
     private static let key = "chatActions"

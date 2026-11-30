@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// One conversation with the notes. Several are kept side by side; a chat can be about everything or about one bowl.
-/// Chats stay on the device they were held on: they are not synced.
+/// Chats are in the store with the notes and sync through iCloud with them when iCloud Sync is on.
 @Model
 final class ChatThread {
     var id: UUID = UUID()
