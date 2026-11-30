@@ -222,14 +222,14 @@ final class DayStripCell: NSButton {
         title = ""
         setButtonType(.momentaryChange)
         translatesAutoresizingMaskIntoConstraints = false
-        heightAnchor.constraint(equalToConstant: 60).isActive = true
+        heightAnchor.constraint(equalToConstant: 68).isActive = true
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
-    override var intrinsicContentSize: NSSize { NSSize(width: 36, height: 60) }
+    override var intrinsicContentSize: NSSize { NSSize(width: 36, height: 68) }
 
     func show(_ day: DayStrip.Day, isToday: Bool, isShown: Bool, weekend: DayStrip.WeekendShape? = nil, now: Date) {
         self.day = day
@@ -256,7 +256,9 @@ final class DayStripCell: NSButton {
             // A view draws past its bounds unless told (`clipsToBounds` is off): the neighbour's wash would lie twice.
             NSBezierPath.clip(bounds)
             NSColor.labelColor.withAlphaComponent(0.05).setFill()
-            NSBezierPath(roundedRect: wash, xRadius: 9, yRadius: 9).fill()
+            // 6 pt above the weekday and below the dots (owner, 2026-11-30: "Markierung Wochenende oben und unten minimal
+            // mehr Padding um Werte"; before 2 pt and none).
+            NSBezierPath(roundedRect: wash, xRadius: 11, yRadius: 11).fill()
             NSGraphicsContext.restoreGraphicsState()
         }
         // The weekday.
@@ -266,11 +268,11 @@ final class DayStripCell: NSButton {
             .kern: 0.2,
         ])
         let weekdaySize = weekday.size()
-        weekday.draw(at: NSPoint(x: center - weekdaySize.width / 2, y: 2))
+        weekday.draw(at: NSPoint(x: center - weekdaySize.width / 2, y: 6))
         // The circle: filled sky today, a sky ring around the day shown; smaller where the day has less than 40 pt, so
         // today's ring keeps clear of its neighbours.
         let size = min(32, max(24, bounds.width - 12))
-        let circle = NSRect(x: center - size / 2, y: 35 - size / 2, width: size, height: size)
+        let circle = NSRect(x: center - size / 2, y: 39 - size / 2, width: size, height: size)
         if isDropTarget {
             NSColor.brandSky.withAlphaComponent(0.25).setFill()
             NSBezierPath(ovalIn: circle.insetBy(dx: -6, dy: -6)).fill()
@@ -322,7 +324,7 @@ final class DayStripCell: NSButton {
         var x = center - total / 2
         for color in colors {
             color.setFill()
-            NSBezierPath(ovalIn: NSRect(x: x, y: 55, width: 5, height: 5)).fill()
+            NSBezierPath(ovalIn: NSRect(x: x, y: 59, width: 5, height: 5)).fill()
             x += 8
         }
     }

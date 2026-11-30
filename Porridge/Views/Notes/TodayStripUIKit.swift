@@ -77,9 +77,11 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// As high as a week: the weekday, the circle with its 4 pt around, the dots, 2 pt above and below, 6 pt under it.
+    /// As high as a week: the weekday, the circle with its 4 pt around, the dots, 6 pt above and below (the weekend's
+    /// wash reaches that far), 6 pt under it.
     static var height: CGFloat {
-        2 + DayStripDayView.weekdayFont.lineHeight + 3 + DayStripDayView.circleBox + 3 + 5 + 2 + 6
+        DayStripDayView.washMargin + DayStripDayView.weekdayFont.lineHeight + 3 + DayStripDayView.circleBox + 3 + 5
+            + DayStripDayView.washMargin + 6
     }
 
     // MARK: What it shows
@@ -407,6 +409,9 @@ final class DayStripDayView: UIControl {
     static let numberFont = UIFont.monospacedDigitSystemFont(ofSize: 17, weight: .bold)
     /// The 36 pt circle and 4 pt around it.
     static let circleBox: CGFloat = 44
+    /// The weekend's wash above the weekday and below the dots (owner, 2026-11-30: "Markierung Wochenende oben und
+    /// unten minimal mehr Padding um Werte"; before 2 pt).
+    static let washMargin: CGFloat = 6
 
     var onTap: () -> Void = {}
     var onStep: (Int) -> Void = { _ in }
@@ -441,7 +446,7 @@ final class DayStripDayView: UIControl {
         super.init(frame: frame)
         wash.isUserInteractionEnabled = false
         wash.layer.cornerCurve = .continuous
-        wash.layer.cornerRadius = 12
+        wash.layer.cornerRadius = 14
         addSubview(wash)
         content.isUserInteractionEnabled = false
         addSubview(content)
@@ -529,7 +534,7 @@ final class DayStripDayView: UIControl {
         content.frame = bounds
         let weekdayHeight = Self.weekdayFont.lineHeight
         let used = weekdayHeight + 3 + Self.circleBox + 3 + 5
-        let top = max(2, (bounds.height - used) / 2)
+        let top = max(Self.washMargin, (bounds.height - used) / 2)
         weekdayLabel.frame = CGRect(x: 0, y: top, width: bounds.width, height: weekdayHeight)
         let box = CGRect(x: (bounds.width - Self.circleBox) / 2, y: top + weekdayHeight + 3, width: Self.circleBox, height: Self.circleBox)
         numberLabel.frame = box
