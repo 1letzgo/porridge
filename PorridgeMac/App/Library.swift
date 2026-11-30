@@ -81,7 +81,7 @@ final class Library {
     private func removeEmptyNotes() {
         let empty = notes.filter { $0.isEmptyLeftover && processing.stages[$0.id] == nil }
         guard !empty.isEmpty else { return }
-        empty.forEach { context.delete($0) }
+        empty.forEach { NoteStore.deleteForGood($0, in: context) }
         try? context.save()
     }
 

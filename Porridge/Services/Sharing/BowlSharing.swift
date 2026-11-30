@@ -556,7 +556,7 @@ final class BowlSharing {
         let meetingFiles = Set(((try? context.fetch(FetchDescriptor<Meeting>())) ?? []).compactMap(\.audioFileName))
         let files = SharedBowlEnding.unreferencedFiles(of: doomed, remaining: remaining, otherReferences: meetingFiles)
         let ids = Set(doomed.map(\.id.uuidString)).subtracting(remaining.map(\.id.uuidString))
-        doomed.forEach(context.delete)
+        doomed.forEach { NoteStore.deleteForGood($0, in: context) }
         try? context.save()
         files.forEach(AudioStore.delete)
         AppointmentLinks.shared.notesWereDeleted(ids)
@@ -759,7 +759,7 @@ final class BowlSharing {
             let inBowl = notes.filter { $0.projectIDs.contains(key) && !removed.contains(ObjectIdentifier($0)) }
             for group in Dictionary(grouping: inBowl, by: \.id).values where group.count > 1 {
                 for extra in SharedBowlMerge.duplicatesToDelete(group, token: \.shareCopyToken) {
-                    context.delete(extra)
+                    NoteStore.deleteForGood(extra, in: context)
                     removed.insert(ObjectIdentifier(extra))
                     changed = true
                 }
@@ -1138,7 +1138,7 @@ final class BowlSharing {
         let bowlKey = SharedBowlNames.bowlKey(info.bowlID)
         var matches = (try? context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.id == id }))) ?? []
         for extra in SharedBowlMerge.duplicatesToDelete(matches, token: \.shareCopyToken) {
-            context.delete(extra)
+            NoteStore.deleteForGood(extra, in: context)
             matches.removeAll { $0 === extra }
         }
         let local = matches.first

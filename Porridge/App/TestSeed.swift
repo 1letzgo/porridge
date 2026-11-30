@@ -301,7 +301,7 @@ enum TestSeed {
     /// Takes away what an earlier launch seeded: the notes, and the bowls of these names once nothing else is in them.
     @MainActor
     private static func removeSeeded(_ old: [Note], bowlsNamed names: [String], in context: ModelContext) {
-        old.forEach(context.delete)
+        old.forEach { NoteStore.deleteForGood($0, in: context) }
         let gone = Set(old.map(\.id))
         let rest = ((try? context.fetch(FetchDescriptor<Note>())) ?? []).filter { !gone.contains($0.id) }
         for bowl in (try? context.fetch(FetchDescriptor<NoteFolder>())) ?? [] where names.contains(bowl.name) {
@@ -337,7 +337,7 @@ enum TestSeed {
         let existing = (try? context.fetch(FetchDescriptor<Note>())) ?? []
         let old = existing.filter { seeded.contains($0.id) }
         if !old.isEmpty {
-            old.forEach(context.delete)
+            old.forEach { NoteStore.deleteForGood($0, in: context) }
             try? context.save()
         }
         var folders = (try? context.fetch(FetchDescriptor<NoteFolder>())) ?? []

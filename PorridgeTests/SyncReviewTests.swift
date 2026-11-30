@@ -73,4 +73,25 @@ final class SyncReviewTests: XCTestCase {
         XCTAssertEqual(SyncMode.effective(launched: .iCloud, storeIsLocalOnly: true), .off, "no uploads, no sharing")
         XCTAssertEqual(SyncMode.effective(launched: .off, storeIsLocalOnly: false), .off)
     }
+
+    // MARK: - Entries deleted for good stay readable
+
+    func testDuplicateRemovedAtLaunchCanStillBeRead() throws {
+        let context = try TestStore.context()
+        let id = UUID()
+        let notes = (0..<2).map { index -> Note in
+            let note = Note()
+            note.id = id
+            note.title = "Copy \(index)"
+            note.projectIDs = ["BOWL"]
+            note.updatedAt = Date().addingTimeInterval(Double(index))
+            context.insert(note)
+            return note
+        }
+        try context.save()
+        LegacyMigration.removeDuplicates(in: context)
+        let gone = try XCTUnwrap(notes.first { $0.isGoneForGood })
+        XCTAssertEqual(gone.projectIDs, ["BOWL"], "a list that still holds it reads what it was")
+        XCTAssertEqual(notes.filter { !$0.isGoneForGood }.count, 1)
+    }
 }

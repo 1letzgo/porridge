@@ -50,7 +50,7 @@ enum LegacyMigration {
             } else {
                 extra = Array(group.sorted(by: { $0.updatedAt > $1.updatedAt }).dropFirst())
             }
-            extra.forEach(context.delete)
+            extra.forEach { NoteStore.deleteForGood($0, in: context) }
             removed = removed || !extra.isEmpty
         }
         if removed { try? context.save() }
