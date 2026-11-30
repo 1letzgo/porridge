@@ -84,7 +84,7 @@ struct TodayPage: View {
             )
         }
         .task {
-            calendar.refresh()
+            calendar.refreshIfStale()
             AppointmentLinks.shared.linkRecentMeetings(notes, in: context)
         }
         // A new day (also one that began while the app was away) starts on it again.
@@ -100,7 +100,7 @@ struct TodayPage: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { calendar.refresh() }
+            if phase == .active { calendar.refreshIfStale() }
         }
     }
 

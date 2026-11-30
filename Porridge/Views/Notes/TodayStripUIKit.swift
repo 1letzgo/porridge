@@ -41,9 +41,12 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     /// The page the strip rests on (or was last sent to).
     private var restPage = 0
     private var laidOutSize = CGSize.zero
-    /// Whether the cell for a second week in sight is made (`prepareSecondCell`).
-    private var hasSecondCell = false
+    /// The steps of the warm-up still to come, one per pass of the run loop with the strip at rest (`warmUp`); nil
+    /// before it began.
+    private var warmUpSteps: [WarmUpStep]?
     private let haptics = UISelectionFeedbackGenerator()
+    /// "MON" by weekday (1: Sunday), as `DayStrip.weekday` writes it, kept for every week after (`weekdayText`).
+    private var weekdayTexts: [Int: String] = [:]
     #if DEBUG
     private var frames: DayStripFrameCounter?
     #endif
@@ -72,6 +75,27 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         collectionView.accessibilityLabel = String(localized: "Week")
         addSubview(collectionView)
         accessibilityContainerType = .semanticGroup
+        let center = NotificationCenter.default
+        for name in [NSLocale.currentLocaleDidChangeNotification, .NSSystemTimeZoneDidChange] {
+            center.addObserver(self, selector: #selector(languageOrZoneChanged), name: name, object: nil)
+        }
+    }
+
+    /// Another language or time zone: the weekdays are written again.
+    @objc private func languageOrZoneChanged() {
+        weekdayTexts = [:]
+        configureVisibleCells()
+    }
+
+    /// The weekday of a day as the strip writes it ("MON"), written once per weekday: the date formatter took 2 to 14 ms
+    /// at the first day of a week now and then, also in the middle of a drag (measured in the simulator; owner,
+    /// 2026-11-30, from the iPhone 17 Pro Max: "Direkt zum starten ist das Scrollen in der Wochenmitte noch Hackelig").
+    fileprivate func weekdayText(_ date: Date) -> String {
+        let weekday = Calendar.current.component(.weekday, from: date)
+        if let known = weekdayTexts[weekday] { return known }
+        let text = DayStrip.weekday(date)
+        weekdayTexts[weekday] = text
+        return text
     }
 
     @available(*, unavailable)
@@ -175,23 +199,70 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         // Put on its week before the cells are made: only that week is built (not the first page's as well).
         collectionView.contentOffset = offset(for: page)
         collectionView.layoutIfNeeded()
-        prepareSecondCell()
+        warmUp()
+    }
+
+    /// What the first drags after a start did for the first time, done before with the strip at rest, one step per pass
+    /// of the run loop (a few milliseconds each), never during a drag (owner, 2026-11-30, from the iPhone 17 Pro Max:
+    /// "Direkt zum starten ist das Scrollen in der Wochenmitte noch Hackelig"; measured in the simulator).
+    private enum WarmUpStep {
+        /// The week before the one in sight, in the second cell: the first reuse of a week cell and the first week
+        /// configured again (other days, labels, wash, dots) cost 5 to 43 ms in the first drag back.
+        case previousWeek
+        /// The next week back in the second cell: the first drag forward finds it ready, and the first drag back
+        /// configures a week already seen once.
+        case nextWeek
+        /// The haptic engine woken: its first `prepare()` at the start of a drag cost up to 3.5 ms.
+        case haptics
     }
 
     /// A drag shows two weeks at once, and the second needs a cell of its own: made here, once, with the strip at rest
     /// (half a page on, both weeks built and configured, then back), so it waits in the reuse queue and a drag only takes
     /// it (owner, 2026-11-30, from the iPhone 17 Pro Max: "Die ersten 2-4 Wochen lädt er merklich noch": every first drag
     /// built a week cell, seven days with their layers, in its first frames). From then on the strip pages with the same
-    /// two cells.
-    private func prepareSecondCell() {
-        guard !hasSecondCell, laidOutSize.width > 0, window != nil else { return }
-        hasSecondCell = true
+    /// two cells. The rest of what a first drag did for the first time follows in the next passes (`WarmUpStep`).
+    private func warmUp() {
+        guard warmUpSteps == nil, laidOutSize.width > 0, window != nil else { return }
+        warmUpSteps = [.previousWeek, .nextWeek, .haptics]
+        peek(restPage < (DayStrip.pages.last ?? 0) ? 1 : -1)
+        scheduleWarmUp()
+    }
+
+    private func scheduleWarmUp() {
+        guard warmUpSteps?.isEmpty == false else { return }
+        DispatchQueue.main.async { [weak self] in self?.warmUpStep() }
+    }
+
+    /// The next step, if the strip rests; while it moves the steps wait until it came to rest (`cameToRest`).
+    private func warmUpStep() {
+        guard var steps = warmUpSteps, let step = steps.first, isAtRest, window != nil else { return }
+        steps.removeFirst()
+        warmUpSteps = steps
+        switch step {
+        case .previousWeek:
+            peek(restPage > (DayStrip.pages.first ?? 0) ? -1 : 1)
+        case .nextWeek:
+            peek(restPage < (DayStrip.pages.last ?? 0) ? 1 : -1)
+        case .haptics:
+            haptics.prepare()
+        }
+        scheduleWarmUp()
+    }
+
+    /// The strip half a page towards the next (1) or the previous (-1) week and back, in one pass (nothing of it is
+    /// drawn): both weeks are built and configured.
+    private func peek(_ towards: Int) {
         let resting = collectionView.contentOffset
-        let towards: CGFloat = restPage < (DayStrip.pages.last ?? 0) ? 0.5 : -0.5
-        collectionView.contentOffset = CGPoint(x: resting.x + towards * pageWidth, y: resting.y)
+        collectionView.contentOffset = CGPoint(x: resting.x + CGFloat(towards) * 0.5 * pageWidth, y: resting.y)
         collectionView.layoutIfNeeded()
         collectionView.contentOffset = resting
         collectionView.layoutIfNeeded()
+    }
+
+    /// No finger on the strip, no glide, no slide: it stands on its page.
+    private var isAtRest: Bool {
+        !collectionView.isTracking && !collectionView.isDragging && !collectionView.isDecelerating
+            && abs(collectionView.contentOffset.x - offset(for: restPage).x) < 0.5
     }
 
     private var pageWidth: CGFloat { max(collectionView.bounds.width, 1) }
@@ -279,6 +350,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         #if DEBUG
         finishFrameCount()
         #endif
+        scheduleWarmUp()
     }
 
     #if DEBUG
@@ -305,7 +377,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     override func didMoveToWindow() {
         super.didMoveToWindow()
         updateDropPlaces()
-        prepareSecondCell()
+        warmUp()
     }
 
     /// iPad: Today's list hands a drop to its catcher, which finds the day under the finger here (only asked while a to-do
@@ -374,7 +446,7 @@ final class DayStripWeekCell: UICollectionViewCell {
             view.isHidden = false
             let day = days[index]
             let key = Todos.dueKey(day.date)
-            view.show(day, key: key, isToday: TodayDay.isToday(day.date, now: now), isShown: key == shownKey,
+            view.show(day, key: key, weekday: strip.weekdayText(day.date), isToday: TodayDay.isToday(day.date, now: now), isShown: key == shownKey,
                       weekend: weekend[index], isTargeted: key == targetedKey, now: now)
             view.onTap = { [weak strip] in strip?.onPick(day.date) }
             view.onStep = { [weak strip] weeks in strip?.step(weeks) }
@@ -499,9 +571,9 @@ final class DayStripDayView: UIControl {
         didSet { content.alpha = isHighlighted ? 0.55 : 1 }
     }
 
-    func show(_ day: DayStrip.Day, key: String, isToday: Bool, isShown: Bool, weekend: DayStrip.WeekendShape?,
+    func show(_ day: DayStrip.Day, key: String, weekday: String, isToday: Bool, isShown: Bool, weekend: DayStrip.WeekendShape?,
               isTargeted: Bool, now: Date) {
-        let changed = self.day != day || self.isToday != isToday || self.isShown != isShown || self.weekend != weekend
+        let changed = self.day != day || weekdayLabel.attributedText?.string != weekday || self.isToday != isToday || self.isShown != isShown || self.weekend != weekend
             || self.isTargeted != isTargeted || self.key != key
         self.key = key
         accessibilityIdentifier = "TodayStripDay-" + key
@@ -513,7 +585,7 @@ final class DayStripDayView: UIControl {
         self.isShown = isShown
         self.weekend = weekend
         self.isTargeted = isTargeted
-        weekdayLabel.attributedText = NSAttributedString(string: DayStrip.weekday(day.date), attributes: [
+        weekdayLabel.attributedText = NSAttributedString(string: weekday, attributes: [
             .font: Self.weekdayFont, .kern: 0.2,
         ])
         numberLabel.text = DayStrip.number(day.date)

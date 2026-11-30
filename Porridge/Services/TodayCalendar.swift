@@ -33,6 +33,7 @@ final class TodayCalendar {
     }
 
     func refresh() {
+        lastRefresh = (ProcessInfo.processInfo.systemUptime, CalendarAccess.status)
         status = CalendarAccess.status
         let day = Calendar.current.startOfDay(for: TodayClock.now)
         if day != today { today = day }
@@ -49,6 +50,20 @@ final class TodayCalendar {
         window = nil
         version += 1
     }
+
+    /// `refresh()`, unless the calendar was read less than two seconds ago with the same access on the same day: right
+    /// after the start Today's appearing and the app becoming active asked again, and each reading drew Today again and
+    /// read the bowls' window (a year and a half of the calendar) again on the main thread, while the week strip may
+    /// already be dragged (owner, 2026-11-30, from the iPhone 17 Pro Max: "Direkt zum starten ist das Scrollen in der
+    /// Wochenmitte noch Hackelig"). A change of the calendar or of the day, and pulling to refresh, read at once.
+    func refreshIfStale() {
+        if let lastRefresh, ProcessInfo.processInfo.systemUptime - lastRefresh.at < 2,
+           CalendarAccess.status == lastRefresh.status, Calendar.current.startOfDay(for: TodayClock.now) == today { return }
+        refresh()
+    }
+
+    /// When the calendar was last read (system uptime) and the access it had then.
+    @ObservationIgnored private var lastRefresh: (at: TimeInterval, status: CalendarAccess.Status)?
 
     /// The appointments of a day: today's as kept, another day's read from the calendar (declined ones left out).
     func appointments(on day: Date, calendar: Calendar = .current) -> [CalendarAppointment] {
