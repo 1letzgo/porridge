@@ -542,7 +542,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     // MARK: Pages
 
-    @objc func showToday(_ sender: Any?) { state.page = .today }
+    @objc func showToday(_ sender: Any?) { state.returnToToday() }
 
     /// View › Previous Week / Next Week (⌥← ⌥→): Today a week back or on. While text is being edited the keys keep
     /// their meaning there (a word left or right), since the menu sees them first.

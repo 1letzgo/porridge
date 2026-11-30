@@ -86,6 +86,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         outline.registerForDraggedTypes([.porridgeNote] + Intake.pasteboardTypes)
         outline.setDraggingSourceOperationMask(.every, forLocal: false)
         outline.target = self
+        outline.action = #selector(clicked)
         outline.doubleAction = #selector(doubleClicked)
         let menu = NSMenu()
         menu.delegate = self
@@ -448,6 +449,25 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         default:
             menu.addItem(withTitle: "New Bowl…", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
         }
+    }
+
+    /// A click on a row. Today's row takes Today back to today and its strip to today's week, also when Today is in
+    /// front already (`WindowState.returnToToday`); the other rows are chosen through the selection.
+    @objc private func clicked() { rowClicked(outline.clickedRow) }
+
+    private func rowClicked(_ row: Int) {
+        guard (outline.item(atRow: row) as? SidebarNode)?.page == .today else { return }
+        state.returnToToday()
+    }
+
+    /// A click on a page's row as the mouse makes it, for the debug driver: the row is selected (as the outline does on
+    /// mouse down), then the click's action runs.
+    func debugClick(_ page: SidebarPage) {
+        guard let node = node(for: page) else { return }
+        let row = outline.row(forItem: node)
+        guard row >= 0 else { return }
+        outline.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
+        rowClicked(row)
     }
 
     @objc private func doubleClicked() {

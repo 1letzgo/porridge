@@ -13,6 +13,9 @@ struct DayStripView: View {
     /// The day Today shows.
     let shown: Date
     let now: Date
+    /// Counts the presses on Today (its tab, its row of the sidebar): each brings the week of the day shown (then today)
+    /// back into sight, also when only the strip was paged away (owner, 2026-11-30).
+    var returns = 0
     var onPick: (Date) -> Void
 
     /// The day the pages count from (`DayStrip.pages`, weeks from its week): the day shown when the strip came, and
@@ -66,6 +69,7 @@ struct DayStripView: View {
         // Another day shown (a tap, the picker, Today, a new day): its week comes into sight.
         .onChange(of: Calendar.current.startOfDay(for: shown)) { show(shown, narrow: narrow) }
         .onChange(of: narrow) { rebase(on: shown) }
+        .onChange(of: returns) { show(shown, narrow: narrow) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Week")
         .accessibilityAction(named: Text("Previous Week")) { step(-1) }

@@ -18,6 +18,9 @@ struct TodayPage: View {
     let notes: [Note]
     /// The day shown; nil is today.
     @Binding var day: Date?
+    /// Counts the presses on Today (its tab, its row of the sidebar, Go To Today): each takes the week strip back to
+    /// today's week and the list to its top (the day itself is set back by the caller).
+    var returns = 0
     @Binding var selection: UUID?
     var onRemove: (Note) -> Void
     /// Records a meeting for the appointment.
@@ -116,7 +119,7 @@ struct TodayPage: View {
     @ViewBuilder
     private func strip(_ shown: Date) -> some View {
         if !typeSize.isAccessibilitySize {
-            DayStripView(notes: notes, shown: shown, now: TodayClock.now) { picked in
+            DayStripView(notes: notes, shown: shown, now: TodayClock.now, returns: returns) { picked in
                 withAnimation(.snappy) { day = TodayDay.isToday(picked) ? nil : picked }
             }
             .emptyStateBar()
@@ -188,15 +191,16 @@ struct TodayPage: View {
             // On top: the week strip (iPad; a phone has it above the list), the sentence of the day, the hint of the day.
             if showsStrip || sentence != nil || showsHint {
                 Section {
-                    if showsStrip { strip(shown).todayTopRow() }
+                    if showsStrip { strip(shown).todayTopRow().id(Top.strip) }
                     if let sentence {
                         TodaySentenceView(sentence: sentence) { scroll(to: $0, with: proxy) }
                             .padding(.horizontal, 20)
                             .padding(.top, showsStrip || !usesSystemBars ? 0 : 6)
                             .padding(.bottom, 6)
                             .todayTopRow()
+                            .id(Top.sentence)
                     }
-                    if showsHint { hintBar(isToday: isToday, day: shown).padding(.bottom, 4).todayTopRow() }
+                    if showsHint { hintBar(isToday: isToday, day: shown).padding(.bottom, 4).todayTopRow().id(Top.hint) }
                 }
             }
             // After the update to the three places: what moved, once, on top of today.
@@ -206,12 +210,14 @@ struct TodayPage: View {
                         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 12, trailing: 16))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
+                        .id(Top.whatsNew)
                 }
             }
             // Without the calendars: the way to them (asked once) or where to allow them; the timeline has the to-dos.
             if calendar.status != .granted {
                 Section {
                     calendarAccessRow
+                        .id(Top.calendar)
                 }
             }
             // Today's card: "From Yesterday" in the morning, "Still Open Today" in the evening.
@@ -244,6 +250,7 @@ struct TodayPage: View {
             if plan.doneCount > 0 {
                 Section {
                     TodayDoneRow(count: plan.doneCount, isToday: isToday, onOpen: onLogbook)
+                        .id(Top.done)
                 }
             }
             // What came in on the day, the newest first: five, then Show All.
@@ -271,7 +278,41 @@ struct TodayPage: View {
         .dayDropCatcher(space: DayDropSpace.today, context: context)
         // A to-do ticked done leaves Today: the tick offers Undo.
         .environment(\.ticksLeaveList, true)
-        .refreshable { calendar.refresh() } })
+        .refreshable { calendar.refresh() }
+        // A press on Today: the list goes back to its first row.
+        .onChange(of: returns) {
+            let first = Top.first(
+                strip: showsStrip, sentence: sentence != nil, hint: showsHint, whatsNew: showsWhatsNew,
+                calendar: calendar.status != .granted, plan: plan
+            )
+            guard let first else { return }
+            withAnimation(.snappy) { proxy.scrollTo(first, anchor: .top) }
+        } })
+    }
+
+    /// The ids of the list's rows that can stand first, in the list's order, for the way back to the top.
+    private enum Top {
+        static let strip = "today-top-strip"
+        static let sentence = "today-top-sentence"
+        static let hint = "today-top-hint"
+        static let whatsNew = "today-top-whats-new"
+        static let calendar = "today-top-calendar"
+        static let card = "today-top-card"
+        static let done = "today-top-done"
+
+        static func first(strip showsStrip: Bool, sentence hasSentence: Bool, hint showsHint: Bool, whatsNew showsWhatsNew: Bool,
+                          calendar asksCalendar: Bool, plan: TodayPlan) -> AnyHashable? {
+            if showsStrip { return strip }
+            if hasSentence { return sentence }
+            if showsHint { return hint }
+            if showsWhatsNew { return whatsNew }
+            if asksCalendar { return calendar }
+            if plan.card != nil { return card }
+            if let item = plan.timeline.first { return item.id }
+            if let note = plan.anyTime.first { return note.id }
+            if plan.doneCount > 0 { return done }
+            return plan.captured.first?.id
+        }
     }
 
     /// A chip of the sentence: its part of the page scrolls to the top.
@@ -294,6 +335,7 @@ struct TodayPage: View {
             TodayCardHead(card: card, onMain: { move(card, to: card.mainKey(now: now)) }, onHide: {
                 withAnimation(.snappy) { TodaySettings.hide(card.kind, on: dayKey) }
             })
+            .id(Top.card)
             ForEach(shown) { note in
                 NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
                     .environment(\.cardRowWash, TodayCardWash.color(card.kind))

@@ -147,7 +147,7 @@ enum CommandBarItems {
     private static func commands(for controller: MainWindowController) -> [CommandItem] {
         func go(_ title: String, _ symbol: String, _ tint: NSColor, _ keywords: String, suggested: Bool = false, _ page: SidebarPage) -> CommandItem {
             CommandItem(kind: .command, title: title, symbol: symbol, tint: tint, keywords: keywords, isSuggested: suggested, onlyGoes: true) { [weak controller] in
-                controller?.state.page = page
+                if page == .today { controller?.state.returnToToday() } else { controller?.state.page = page }
             }
         }
         var items: [CommandItem] = [

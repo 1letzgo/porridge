@@ -205,4 +205,62 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(shows("2026-11-30"), "Today did not bring back today's week")
         XCTAssertTrue(app.buttons["TodayStripDay-2026-11-30"].isSelected)
     }
+
+    /// A press on Today's tab goes back to today (owner, 2026-11-30: "Druck auf Today soll auch die Anzeige des Datums
+    /// zurück springen lassen"): another day chosen and the strip paged away, a tap on the tab shows today again and
+    /// today's week; so does a tap when only the strip was paged away, and coming back from another tab. Monday,
+    /// 30 November 2026 by Today's clock.
+    func testPressingTodayGoesBackToToday() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-todayNow", "2026-11-30T09:00"]
+        app.launch()
+        app.openTab("Today")
+        let today = app.buttons["TodayStripDay-2026-11-30"]
+        XCTAssertTrue(today.waitForExistence(timeout: 10), "no week strip on Today")
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        let width = window.frame.width
+        let y = today.frame.midY - window.frame.minY
+        /// A slow drag over the strip that pages a week on.
+        func pageOn() {
+            let start = origin.withOffset(CGVector(dx: width * 0.8, dy: y))
+            let end = origin.withOffset(CGVector(dx: width * 0.2, dy: y))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: 250, thenHoldForDuration: 0.2)
+            usleep(900_000)
+        }
+        func shows(_ key: String) -> Bool {
+            let day = app.buttons["TodayStripDay-" + key]
+            return day.waitForExistence(timeout: 2) && day.isHittable
+        }
+        // Another day (Wednesday of the next week), then the strip a week further.
+        pageOn()
+        let wednesday = app.buttons["TodayStripDay-2026-12-09"]
+        XCTAssertTrue(shows("2026-12-09"))
+        wednesday.tap()
+        XCTAssertTrue(wednesday.waitForExistence(timeout: 2) && wednesday.isSelected, "the tapped day is not shown")
+        pageOn()
+        XCTAssertTrue(shows("2026-12-16"), "the strip did not page on")
+        app.openTab("Today")
+        XCTAssertTrue(shows("2026-11-30"), "a tap on Today did not bring back today's week")
+        XCTAssertTrue(app.buttons["TodayStripDay-2026-11-30"].isSelected, "a tap on Today did not show today")
+        // Only the strip paged away, today still shown.
+        pageOn()
+        XCTAssertTrue(shows("2026-12-07"))
+        app.openTab("Today")
+        XCTAssertTrue(shows("2026-11-30"), "a tap on Today left the strip on another week")
+        XCTAssertTrue(app.buttons["TodayStripDay-2026-11-30"].isSelected)
+        // From another tab: another day and week, the Inbox, then Today.
+        pageOn()
+        let monday = app.buttons["TodayStripDay-2026-12-07"]
+        XCTAssertTrue(shows("2026-12-07"))
+        monday.tap()
+        XCTAssertTrue(monday.waitForExistence(timeout: 2) && monday.isSelected)
+        pageOn()
+        XCTAssertTrue(shows("2026-12-14"))
+        app.openTab("Inbox")
+        app.openTab("Today")
+        XCTAssertTrue(shows("2026-11-30"), "coming back to Today left the strip on another week")
+        XCTAssertTrue(app.buttons["TodayStripDay-2026-11-30"].isSelected, "coming back to Today did not show today")
+    }
 }

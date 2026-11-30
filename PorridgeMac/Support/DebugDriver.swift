@@ -357,7 +357,29 @@ enum DebugDriver {
             // `strip <yyyy-MM-dd>`: a click on that day of Today's week strip (shows it).
             if let day = Todos.dueDate(argument) { state.todayDay = TodayDay.isToday(day) ? nil : day }
             let strip = controller.split.content.notes.dayStrip
-            log("strip \(Todos.dueKey(state.todayShownDay)) width=\(Int(strip.bounds.width)) days=\(strip.debugDayCount)")
+            log("strip \(Todos.dueKey(state.todayShownDay)) width=\(Int(strip.bounds.width)) days=\(strip.debugDayCount) week=\(strip.debugWeek)")
+        case "strip-page":
+            // `strip-page <weeks>`: a swipe over the strip by that many weeks (the day shown stays).
+            let strip = controller.split.content.notes.dayStrip
+            strip.page(by: Int(argument) ?? 1)
+            log("strip-page shown=\(Todos.dueKey(state.todayShownDay)) week=\(strip.debugWeek)")
+        case "sidebar-click":
+            // `sidebar-click today|inbox|todos|bowls|search`: a click on that row of the sidebar (its selection, then the
+            // click's action, as the mouse does; also on the row already chosen).
+            let page: SidebarPage? = switch argument {
+            case "today": .today
+            case "inbox": .inbox
+            case "todos": .todos
+            case "bowls": .bowls
+            case "search": .search
+            default: nil
+            }
+            guard let page else { log("sidebar-click: no row \(argument)"); return }
+            controller.split.sidebar.debugClick(page)
+            DispatchQueue.main.async {
+                let strip = controller.split.content.notes.dayStrip
+                log("sidebar-click \(argument): page=\(state.page) shown=\(Todos.dueKey(state.todayShownDay)) week=\(strip.debugWeek)")
+            }
         case "day-picker":
             // `day-picker open|pick <yyyy-MM-dd>|today|close`: Today's day picker (the calendar of the head's control).
             let header = controller.split.content.notes.headerView

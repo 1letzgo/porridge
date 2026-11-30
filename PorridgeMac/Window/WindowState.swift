@@ -122,6 +122,19 @@ final class WindowState {
     /// The day Today shows, today as its start.
     var todayShownDay: Date { todayDay ?? TodayCalendar.shared.today }
 
+    /// Counts the presses on Today (its row of the sidebar, View › Today ⌘1, Go to Today): each takes the week strip
+    /// back to today's week and the list to its top (`returnToToday`).
+    private(set) var todayReturns = 0
+
+    /// A press on Today (owner, 2026-11-30: "Druck auf Today soll auch die Anzeige des Datums zurück springen lassen"):
+    /// Today in front, on today, its strip on today's week (also when only the strip was swiped away), its list at the
+    /// top. Only on this action: a rebuilt list or a new day do not run it.
+    func returnToToday() {
+        page = .today
+        todayDay = nil
+        todayReturns += 1
+    }
+
     /// Pages Today a day on or back (`TodayDay.step`); today is kept as nil.
     func stepToday(by days: Int) {
         let next = TodayDay.step(todayShownDay, by: days)

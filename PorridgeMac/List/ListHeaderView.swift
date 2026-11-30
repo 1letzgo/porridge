@@ -447,6 +447,9 @@ final class ListHeaderView: NSView {
         }
     }
 
+    /// A press on Today: the strip shows the week of the day shown again (`WindowState.returnToToday`).
+    func showShownWeek() { strip.showShownWeek() }
+
     /// The calendar of the day picker in a popover under the control: a day clicked shows it (and its week in the
     /// strip), "Today" goes back to today.
     func showDayPicker() {

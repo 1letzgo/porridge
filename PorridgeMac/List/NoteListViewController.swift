@@ -39,6 +39,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var openedDay: Date?
     /// The calendar day Today last saw as today (`TodayDay.isNewDay`).
     private var seenToday: Date?
+    /// The presses on Today seen last (`WindowState.todayReturns`).
+    private var seenReturns = 0
     /// Today's card as built (its head and buttons).
     private var todayCard: TodayPlan.Card?
     /// Moves the now line on every minute while Today shows today.
@@ -216,6 +218,17 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             self.seenToday = today
             guard isNew, self.state.todayDay != nil else { return }
             self.state.todayDay = nil
+        })
+        // A press on Today (its row of the sidebar, ⌘1, Go to Today): the strip back on today's week, the list at its
+        // top. Only `todayReturns` is read here, so nothing else runs this.
+        seenReturns = state.todayReturns
+        observers.append(Observing { [weak self] in
+            guard let self else { return }
+            let returns = self.state.todayReturns
+            guard returns != self.seenReturns else { return }
+            self.seenReturns = returns
+            self.header.showShownWeek()
+            if self.table.numberOfRows > 0 { self.table.scrollRowToVisible(0) }
         })
         observers.append(Observing { [weak self] in
             guard let self else { return }

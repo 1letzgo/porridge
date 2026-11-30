@@ -66,6 +66,9 @@ struct NotesView: View {
     @State private var recentSearches = SearchAsk.RecentSearches.all()
     /// The day the Today page shows; nil is today. Only while the app runs: opening Today starts on today.
     @State private var todayDay: Date?
+    /// Counts the presses on Today (its tab, its row of the sidebar, Go To Today): each takes Today back to today, the
+    /// week strip to today's week and the list to its top (owner, 2026-11-30).
+    @State private var todayReturns = 0
     /// Today's day picker is open (`TodayDayPicker`).
     @State private var choosingDay = false
     @AppStorage(HomeList.bowlOrderKey) private var bowlOrder = HomeList.BowlOrder.lastChange
@@ -367,6 +370,7 @@ struct NotesView: View {
         } else {
             place = tab
         }
+        if tab == .today { returnToToday() }
     }
 
     /// A row of the iPad's sidebar: its place comes to the front; the one in front goes back to its start.
@@ -376,6 +380,15 @@ struct NotesView: View {
         } else {
             place = chosen
         }
+        if chosen == .today { returnToToday() }
+    }
+
+    /// A press on Today (owner, 2026-11-30: "Druck auf Today soll auch die Anzeige des Datums zurück springen lassen"):
+    /// it shows today again, the week strip goes back to today's week (also when only the strip was paged away) and the
+    /// list to its top.
+    private func returnToToday() {
+        withAnimation(.snappy) { todayDay = nil }
+        todayReturns += 1
     }
 
     private var inboxCount: Int { Places.inboxCount(notes) }
@@ -434,6 +447,7 @@ struct NotesView: View {
         if let root = Place(root: target) {
             place = root
             paths[stackKey(root)] = []
+            if root == .today { returnToToday() }
             return
         }
         // iPad: Settings is a sheet over the window (its subpages are pushed inside it).
@@ -1016,7 +1030,7 @@ struct NotesView: View {
             )
         case .today:
             TodayPage(
-                notes: notes, day: $todayDay, selection: $selection, onRemove: { remove($0) },
+                notes: notes, day: $todayDay, returns: todayReturns, selection: $selection, onRemove: { remove($0) },
                 onRecord: { startRecording(for: $0) },
                 onNewNote: { addNote(for: $0) },
                 onHint: { openHint($0) },

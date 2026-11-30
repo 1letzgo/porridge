@@ -67,6 +67,13 @@ final class DayStripView: NSView {
         reload()
     }
 
+    /// The week of the day shown again, after a swipe took the strip away from it (a press on Today).
+    func showShownWeek() {
+        guard weeks != 0 else { return }
+        weeks = 0
+        reload()
+    }
+
     /// The strip of the day shown moved by `weeks` weeks.
     func page(by weeks: Int) {
         self.weeks += weeks
@@ -110,6 +117,12 @@ final class DayStripView: NSView {
 
     /// How many days the strip shows, for the debug driver.
     var debugDayCount: Int { row.arrangedSubviews.count }
+
+    /// The first and the last day in sight ("yyyy-MM-dd…yyyy-MM-dd"), for the debug driver.
+    var debugWeek: String {
+        let keys = row.arrangedSubviews.compactMap { ($0 as? DayStripCell)?.day.map { Todos.dueKey($0.date) } }
+        return (keys.first ?? "-") + "…" + (keys.last ?? "-")
+    }
 
     /// The cell of a day ("yyyy-MM-dd"), for the debug driver.
     func cell(for key: String) -> DayStripCell? {
