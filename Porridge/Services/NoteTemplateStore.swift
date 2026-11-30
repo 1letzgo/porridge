@@ -23,7 +23,7 @@ final class NoteTemplateStore {
     static let shared = NoteTemplateStore(
         localURL: DataLocation.applicationSupport.appendingPathComponent("Porridge", isDirectory: true).appendingPathComponent(fileName),
         cloudFolder: {
-            guard SyncSettings.isSyncing, let root = await AudioStore.cloudContainer() else { return nil }
+            guard SyncSettings.isSyncing, let root = await ICloudDriveFileStore.container() else { return nil }
             return root.appendingPathComponent("Settings", isDirectory: true)
         },
         watches: DataLocation.testFolder == nil,

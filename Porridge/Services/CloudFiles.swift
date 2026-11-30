@@ -1,10 +1,12 @@
 import Foundation
 import SwiftData
 
-/// Moves the files of notes into iCloud, so the other devices get them (`AudioStore`). At launch this moves what an
-/// earlier version kept on the device only; after that, each time the notes were saved, the files of notes that are
-/// done. A file is never moved while it is written or worked on: a running recording has no note yet, and a note
-/// that waits for or is in its transcription (or the reading of its files) keeps its files here until it is done.
+/// Moves the files of notes into the remote store of this run (`AudioStore.remoteStore()`, today the iCloud container),
+/// so the other devices get them. Which store it is does not matter here: this decides which files move and when. At
+/// launch this moves what an earlier version kept on the device only; after that, each time the notes were saved, the
+/// files of notes that are done. A file is never moved while it is written or worked on: a running recording has no
+/// note yet, and a note that waits for or is in its transcription (or the reading of its files) keeps its files here
+/// until it is done.
 @MainActor
 enum CloudFiles {
     private static var container: ModelContainer?
@@ -17,10 +19,10 @@ enum CloudFiles {
     /// The first look at launch waits this long: the first seconds belong to the first screen and the first drags.
     static let launchDelay: Duration = .seconds(8)
 
-    /// At launch (both apps): looks for the iCloud container off the main thread and, with iCloud sync, starts moving
-    /// files into it. Not on the empty store of a failed launch: it has no notes to tell which files are whose.
+    /// At launch (both apps): looks for the remote store off the main thread and, with sync on, starts moving files
+    /// into it. Not on the empty store of a failed launch: it has no notes to tell which files are whose.
     static func start(_ container: ModelContainer, processing: ProcessingService) {
-        AudioStore.resolveCloudContainer()
+        AudioStore.resolveRemoteStore()
         guard self.container == nil, SyncSettings.isSyncing, AppContainer.storeError == nil else { return }
         self.container = container
         self.processing = processing
@@ -57,7 +59,7 @@ enum CloudFiles {
         }
         // Not while Today's week strip is dragged or glides (`DayStripMotion`).
         await DayStripMotion.shared.waitForRest()
-        guard SyncSettings.isSyncing, let cloud = await AudioStore.cloudContainer() else { return }
+        guard SyncSettings.isSyncing, let remote = await AudioStore.remoteStore() else { return }
         let local = AudioStore.directory
         // The folder and the notes are read off the main thread, in a context of their own, only what tells the files.
         let found = await Task.detached(priority: .utility) { () -> [String: Owned] in
@@ -71,15 +73,10 @@ enum CloudFiles {
         let busy = processing.map { service in Set(found.values.map(\.note).filter { service.stages[$0] != nil }) } ?? []
         let wanted = found.filter { !busy.contains($0.value.note) }.mapValues(\.kind)
         guard !wanted.isEmpty else { return }
-        let locations = FileLocations(local: local, cloud: cloud)
-        let report = await Task.detached(priority: .utility) {
-            locations.upload(wanted) { source, target in
-                // Moves the file into iCloud, coordinated; it stays here when that fails.
-                try FileManager().setUbiquitous(true, itemAt: source, destinationURL: target)
-            }
-        }.value
+        // Moved by the store; a file stays here when that fails.
+        let report = await remote.upload(wanted)
         if !report.moved.isEmpty || !report.failed.isEmpty {
-            print("[files] to iCloud: \(report.moved.count) moved, \(report.skipped.count) already there, \(report.failed.count) failed")
+            print("[files] uploaded: \(report.moved.count) moved, \(report.skipped.count) already there, \(report.failed.count) failed")
         }
     }
 

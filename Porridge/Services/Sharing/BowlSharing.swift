@@ -216,7 +216,7 @@ final class BowlSharing {
             return
         }
         try? FileManager.default.removeItem(at: temporaryDirectory)
-        cloud = CKContainer(identifier: AudioStore.containerIdentifier)
+        cloud = CKContainer(identifier: SyncSettings.iCloudContainerIdentifier)
         makeEngines()
         observers.append(center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
@@ -666,7 +666,7 @@ final class BowlSharing {
             return
         }
         let title = (metadata.share[CKShare.SystemFieldKey.title] as? String) ?? ""
-        guard metadata.containerIdentifier == AudioStore.containerIdentifier else {
+        guard metadata.containerIdentifier == SyncSettings.iCloudContainerIdentifier else {
             notice = String(localized: "This link is not for Porridge (\(metadata.containerIdentifier)).")
             return
         }

@@ -44,6 +44,9 @@ enum SyncSettings {
     /// The defaults key of the choice ("icloud", "off"; "nextcloud" of earlier versions reads as iCloud).
     static let key = "syncMode"
 
+    /// The iCloud container of the app: the CloudKit database of the notes and of shared bowls, and, in it, the files.
+    static let iCloudContainerIdentifier = "iCloud.de.letzgo.porridge"
+
     /// The choice in the settings; iCloud for everyone who had the app before there was a choice, and for
     /// everyone who had chosen the Nextcloud sync of earlier versions (its value is no case any more).
     static func chosen(in defaults: UserDefaults) -> SyncMode {

@@ -157,7 +157,7 @@ struct BowlShareItem: Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         CKShareTransferRepresentation { item in
-            let container = CKContainer(identifier: AudioStore.containerIdentifier)
+            let container = CKContainer(identifier: SyncSettings.iCloudContainerIdentifier)
             let options = CKAllowedSharingOptions(
                 allowedParticipantPermissionOptions: .any,
                 allowedParticipantAccessOptions: .specifiedRecipientsOnly

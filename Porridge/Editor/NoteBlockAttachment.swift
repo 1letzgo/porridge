@@ -431,7 +431,7 @@ enum InlineImages {
                 downloading.remove(fileName)
                 lock.unlock()
             }
-            _ = await AudioStore.cloudContainer()
+            _ = await AudioStore.remoteStore()
             if !AudioStore.exists(fileName, kind: .attachment) {
                 guard AudioStore.isInCloud(fileName, kind: .attachment) else { return }
                 _ = try? await AudioStore.download(fileName, kind: .attachment, timeout: 120)

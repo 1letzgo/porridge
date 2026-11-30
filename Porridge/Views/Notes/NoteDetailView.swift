@@ -849,7 +849,7 @@ struct NoteDetailView: View {
     /// Downloads the recording when it is in iCloud and not here yet, then loads it into the player.
     private func fetchAudio() async {
         // At launch the iCloud container may still be looked for.
-        _ = await AudioStore.cloudContainer()
+        _ = await AudioStore.remoteStore()
         guard let name = note.audioFileName, !isFetchingAudio else { return }
         guard !note.hasLocalAudio, AudioStore.isInCloud(name) else {
             // Found only now that the container is known: already downloaded.

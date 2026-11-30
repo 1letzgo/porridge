@@ -1095,7 +1095,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private func fetchRecordingIfNeeded() {
         guard fetchTask == nil, note.audioFileName != nil, !note.hasLocalAudio else { return }
         fetchTask = Task { @MainActor [weak self] in
-            _ = await AudioStore.cloudContainer()
+            _ = await AudioStore.remoteStore()
             guard let self else { return }
             self.fetchTask = nil
             if let name = self.note.audioFileName, self.note.hasLocalAudio {

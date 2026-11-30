@@ -42,7 +42,7 @@ enum AttachmentStore {
     /// iCloud first. A bigger one shows its symbol until it is opened.
     static func fetchForThumbnail(_ attachment: Attachment) async -> Bool {
         if exists(attachment) { return true }
-        _ = await AudioStore.cloudContainer()
+        _ = await AudioStore.remoteStore()
         if exists(attachment) { return true }
         guard isInCloud(attachment), attachment.bytes <= 25_000_000 else { return false }
         return (try? await download(attachment, timeout: 120)) != nil

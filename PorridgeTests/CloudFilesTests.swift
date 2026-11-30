@@ -158,6 +158,23 @@ final class CloudFilesTests: XCTestCase {
         XCTAssertEqual(files.state(of: name, kind: .recording), .missing)
     }
 
+    // MARK: - The iCloud Drive store behind `RemoteFileStore`
+
+    func testICloudDriveStoreFindsReadsAndDeletesLikeItsLocations() async throws {
+        let store: any RemoteFileStore = ICloudDriveFileStore(local: local, root: cloud)
+        let here = AudioStore.newFileName(), there = AudioStore.newFileName(extension: "pdf")
+        try write(local.appendingPathComponent(here))
+        try write(cloudFile(there, .attachment))
+        XCTAssertEqual(store.state(of: here, kind: .recording), .local(local.appendingPathComponent(here)))
+        XCTAssertEqual(store.state(of: there, kind: .attachment), .downloaded(cloudFile(there, .attachment)))
+        XCTAssertEqual(store.state(of: "../x", kind: .recording), .missing)
+        let read = try await store.download(here, kind: .recording, timeout: 1)
+        XCTAssertEqual(read, local.appendingPathComponent(here))
+        await store.deleteRemote(there)
+        XCTAssertFalse(exists(cloudFile(there, .attachment)))
+        XCTAssertTrue(exists(local.appendingPathComponent(here)), "only the copies there go")
+    }
+
     // MARK: - Which files move
 
     func testOnlyFilesOfNotesThatAreDoneMove() throws {
@@ -180,7 +197,7 @@ final class CloudFilesTests: XCTestCase {
     }
 
     func testDownloadingWithoutICloudSaysTheFileIsElsewhere() async throws {
-        guard AudioStore.cloudRoot == nil else { throw XCTSkip("this device has an iCloud container") }
+        guard AudioStore.remote == nil else { throw XCTSkip("this device has an iCloud container") }
         do {
             try await AudioStore.download(AudioStore.newFileName(), timeout: 1)
             XCTFail("a file that is nowhere cannot be downloaded")
