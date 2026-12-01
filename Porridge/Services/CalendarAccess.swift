@@ -69,6 +69,14 @@ enum CalendarAccess {
     static var changedNotification: Notification.Name { .EKEventStoreChanged }
     static var eventStore: EKEventStore { store }
 
+    /// A calendar was shown or hidden (`CalendarVisibilityStore`): everything that reads the calendar reads it again,
+    /// as after a change of the calendar itself.
+    @MainActor
+    static func visibilityChanged() {
+        MeetingLinks.forgetLookups()
+        NotificationCenter.default.post(name: changedNotification, object: store)
+    }
+
     static func todaysAppointments() -> [CalendarAppointment] {
         appointments(on: Date())
     }
@@ -93,8 +101,10 @@ enum CalendarAccess {
 
     private static func read(from start: Date, to end: Date) -> [CalendarAppointment] {
         let predicate = store.predicateForEvents(withStart: start, end: end, calendars: nil)
+        // Calendars hidden in Settings are not read (`CalendarVisibility`).
+        let hidden = CalendarVisibility.hiddenNow
         return store.events(matching: predicate)
-            .filter { $0.status != .canceled }
+            .filter { $0.status != .canceled && !hidden.contains($0.calendar?.calendarIdentifier ?? "") }
             .sorted { $0.startDate < $1.startDate }
             .map(appointment)
     }

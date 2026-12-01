@@ -111,6 +111,8 @@ struct PorridgeApp: App {
                     diagnostics.step("task_meeting_alerts_start") { MeetingAlertScheduler.shared.start() }
                     // Local notifications of to-dos with a reminder, kept in step with the store.
                     diagnostics.step("task_todo_reminders_start") { TodoReminderScheduler.shared.start() }
+                    // Which calendars show, followed between devices (`CalendarVisibility`).
+                    _ = CalendarVisibilityStore.shared
                     // The to-do sync with Reminders: only while a list goes into a bowl or the Inbox (`TaskSyncCoordinator`).
                     diagnostics.step("task_todo_sync_start") { TaskSyncCoordinator.shared.start(context: container.mainContext) }
                     await diagnostics.step("task_resume_background_downloads") { await ModelManager.shared.resumeBackgroundDownloads() }

@@ -43,6 +43,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MeetingAlertController.shared.start()
         // Local notifications of to-dos with a reminder, kept in step with the store.
         TodoReminderScheduler.shared.start()
+        // Which calendars show, followed between devices (`CalendarVisibility`).
+        _ = CalendarVisibilityStore.shared
         // The local MCP server, when it is turned on in Settings.
         MCPService.shared.applySettings()
         #if DEBUG
