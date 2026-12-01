@@ -118,6 +118,7 @@ struct AddCalDAVAccountSheet: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 32) {
                     SettingsCard(title: "Server") {
@@ -136,6 +137,9 @@ struct AddCalDAVAccountSheet: View {
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         Button {
+                            // The keyboard goes, so the answer under the button is not hidden behind it (a 375 pt
+                            // phone, found by the test run on c8e8742).
+                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
                             Task { await check() }
                         } label: {
                             if checking { ProgressView().controlSize(.small) } else { Text("Check Connection") }
@@ -146,6 +150,7 @@ struct AddCalDAVAccountSheet: View {
                         if let result {
                             SettingsFootnote(result, isError: resultIsError)
                                 .accessibilityIdentifier("CalDAVResult")
+                                .id(Self.resultID)
                         }
                     }
                 }
@@ -153,11 +158,17 @@ struct AddCalDAVAccountSheet: View {
                 .frame(maxWidth: 700)
                 .frame(maxWidth: .infinity)
             }
+            // The answer of Check Connection scrolled into view.
+            .onChange(of: result) {
+                guard result != nil else { return }
+                withAnimation { proxy.scrollTo(Self.resultID, anchor: .bottom) }
+            }
+            }
             .background(Color.appBackground)
             .navigationTitle("CalDAV Account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { close() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { Task { await add() } }
                         .fontWeight(.semibold)
@@ -173,6 +184,21 @@ struct AddCalDAVAccountSheet: View {
                 if sync.isFake, let given = UserDefaults.standard.string(forKey: "taskSyncFakeCalDAVPassword") { password = given }
             }
             #endif
+        }
+    }
+
+    private static let resultID = "CalDAVResult"
+
+    /// Closes the sheet with the password field emptied first: a secure field that still holds text when its sheet
+    /// goes makes iOS offer "Save Password?" over Settings, even for a password the server refused (test run on
+    /// c8e8742). Porridge keeps the app password in its own keychain item, and a password saved without a website
+    /// would fill nothing later.
+    private func close() {
+        password = ""
+        Task { @MainActor in
+            // The emptied field reaches the text field before the sheet goes.
+            try? await Task.sleep(for: .milliseconds(100))
+            dismiss()
         }
     }
 
@@ -196,7 +222,7 @@ struct AddCalDAVAccountSheet: View {
         defer { checking = false }
         switch await sync.addCalDAVAccount(name: name, server: server, username: username, password: password) {
         case .success:
-            dismiss()
+            close()
         case .failure(let error):
             checked = nil
             result = error.message
