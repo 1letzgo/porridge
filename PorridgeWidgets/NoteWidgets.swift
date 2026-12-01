@@ -151,7 +151,7 @@ private struct WidgetHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             RowIcon(systemImage: systemImage, tint: tint, text: text)
             VStack(alignment: .leading, spacing: 0) {
                 Text(title)
@@ -164,7 +164,7 @@ private struct WidgetHeader<Trailing: View>: View {
                         .lineLimit(1)
                 }
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
             trailing
         }
     }
@@ -250,9 +250,9 @@ private struct TodosWidgetView: View {
                                      showsMore: Bool = true) -> some View {
         let rows = WidgetSnapshot.todayRows(appointments: appointments.count, todos: todos.count, budget: budget, appointmentCap: min(appointmentCap, budget))
         let hidden = appointments.count - rows.appointments + todos.count - rows.todos
-        return VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
+        return VStack(alignment: .leading, spacing: Space.s) {
             header(todos: todos, overdue: overdue)
-            VStack(alignment: .leading, spacing: family == .systemSmall ? 7 : 8) {
+            VStack(alignment: .leading, spacing: Space.s) {
                 ForEach(appointments.prefix(rows.appointments)) { appointment in
                     if family == .systemSmall {
                         AppointmentWidgetRow(appointment: appointment, now: entry.date, isCompact: true)
@@ -280,11 +280,11 @@ private struct TodosWidgetView: View {
     }
 
     private func todosOnly(todos: [WidgetSnapshot.Todo], overdue: Int) -> some View {
-        VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
+        VStack(alignment: .leading, spacing: Space.s) {
             header(todos: todos, overdue: overdue)
             if todos.isEmpty {
                 Spacer(minLength: 0)
-                HStack(spacing: 6) {
+                HStack(spacing: Space.s) {
                     Image(systemName: "checkmark.circle")
                         .foregroundStyle(Palette.taskText)
                         .widgetAccentable()
@@ -307,8 +307,8 @@ private struct TodosWidgetView: View {
     }
 
     private func todoRows(_ todos: [WidgetSnapshot.Todo], shown: Int) -> some View {
-        VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
-            VStack(alignment: .leading, spacing: family == .systemSmall ? 7 : 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.s) {
                 ForEach(todos.prefix(shown)) { todo in
                     TodoRow(todo: todo, now: entry.date, isCompact: family == .systemSmall)
                 }
@@ -340,7 +340,7 @@ private struct AppointmentWidgetRow: View {
 
     var body: some View {
         let running = WidgetSnapshot.isRunning(appointment, now: now)
-        HStack(spacing: isCompact ? 7 : 9) {
+        HStack(spacing: Space.s) {
             // The square washed and edged in its calendar's color (the color of its bar in Today's timeline), the
             // symbol in navy so it reads on any color; navy all over when the color is unknown.
             RowIcon(systemImage: "calendar", tint: calendarTint, text: Palette.navy, size: 20)
@@ -348,7 +348,7 @@ private struct AppointmentWidgetRow: View {
                 .font((isCompact ? Font.footnote : .subheadline).weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
             // On now: navy and bold, as the app marks the running appointment.
             Text(isCompact ? short(running: running) : when(running: running))
                 .font(.caption.weight(running ? .semibold : .regular).monospacedDigit())
@@ -387,7 +387,7 @@ private struct TodoRow: View {
 
     var body: some View {
         let overdue = WidgetSnapshot.isOverdue(todo, now: now)
-        HStack(spacing: 9) {
+        HStack(spacing: Space.s) {
             if todo.isReadOnly {
                 TodoBox(isReadOnly: true)
                     .accessibilityLabel("View only")
@@ -422,15 +422,15 @@ private struct TodoRow: View {
     }
 
     private func label(overdue: Bool) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s) {
             titleText
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
             // A reminder today: its time with a small bell.
             if let time = todo.reminderTime(now: now) {
-                HStack(spacing: 2) {
+                HStack(spacing: Space.xxs) {
                     Image(systemName: "bell")
                     Text(time)
                 }
@@ -510,7 +510,7 @@ private struct InboxWidgetView: View {
 
     private var list: some View {
         let shown = entry.snapshot.inbox.prefix(family == .systemLarge ? 8 : 3)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: Space.s) {
             WidgetHeader(title: String(localized: "Inbox"), systemImage: "tray.fill", tint: Palette.sky, text: Palette.skyText, detail: waitingText) {
                 CaptureButton()
             }
@@ -521,7 +521,7 @@ private struct InboxWidgetView: View {
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 0)
             } else {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.s) {
                     ForEach(shown) { item in
                         if let id = UUID(uuidString: item.id) {
                             Link(destination: QuickAction.openNote(id).url) { InboxRow(item: item) }
@@ -540,7 +540,7 @@ private struct InboxRow: View {
     let item: WidgetSnapshot.Entry
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: Space.s) {
             RowIcon(systemImage: item.symbol, tint: tint, text: text, size: 20)
             Text(item.title)
                 .font(.subheadline.weight(.medium))
@@ -580,7 +580,7 @@ private struct InboxCountView: View {
         case .accessoryInline:
             Label("\(entry.inboxCount) in Inbox", systemImage: "tray.fill")
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Label("Inbox", systemImage: "tray.fill")
                     .font(.headline)
                     .widgetAccentable()
@@ -625,7 +625,7 @@ private struct TodoCountView: View {
         case .accessoryInline:
             Label("\(open) open to-dos", systemImage: "checklist")
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Label("To-dos", systemImage: "checklist")
                     .font(.headline)
                     .widgetAccentable()

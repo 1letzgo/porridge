@@ -70,13 +70,13 @@ private struct LockScreenView: View {
     let context: ActivityViewContext<RecordingActivityAttributes>
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Space.m) {
             Image(systemName: context.state.pausedAt == nil ? "mic.fill" : "pause.fill")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Color.brandNavy)
                 .frame(width: 48, height: 48)
                 .background(Circle().fill(Color.brandSky))
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(context.state.pausedAt != nil ? "Paused" : context.attributes.kind == .meeting ? "Recording" : "Dictating note")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Color.brandNavy.opacity(0.6))
@@ -92,7 +92,7 @@ private struct LockScreenView: View {
             PauseButton(context: context)
             StopButton(isFinishing: context.state.isFinishing)
         }
-        .padding(16)
+        .padding(Space.widgetMargin)
     }
 }
 
@@ -128,8 +128,8 @@ private struct StopButton: View {
             Label(isFinishing ? "Saving" : "Stop", systemImage: isFinishing ? "hourglass" : "stop.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(foreground)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.horizontal, Space.l)
+                .padding(.vertical, Space.s)
                 .background(Capsule().fill(Color.brandSky.opacity(0.16)))
         }
         .buttonStyle(.plain)

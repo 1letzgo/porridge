@@ -63,7 +63,7 @@ private struct QuickActionsView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        let layout = family == .systemMedium ? AnyLayout(HStackLayout(spacing: 10)) : AnyLayout(VStackLayout(spacing: 10))
+        let layout = family == .systemMedium ? AnyLayout(HStackLayout(spacing: Space.m)) : AnyLayout(VStackLayout(spacing: Space.s))
         layout {
             ActionTile(intent: StartMeetingIntent(), title: "Meeting", systemImage: "mic.fill", tint: .widgetMeeting, foreground: .white)
             ActionTile(intent: NewNoteIntent(), title: "Note", systemImage: "square.and.pencil", tint: .widgetNote, foreground: .widgetMeeting)
@@ -85,7 +85,7 @@ private struct ActionTile<Intent: AppIntent>: View {
 
     var body: some View {
         Button(intent: intent) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 Image(systemName: systemImage)
                     .font(.headline.weight(.bold))
                     .widgetAccentable()
