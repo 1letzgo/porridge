@@ -129,10 +129,14 @@ final class TodayFlowTests: XCTestCase {
         let lunch = app.descendants(matching: .any).matching(identifier: "AppointmentRow")
             .matching(NSPredicate(format: "label CONTAINS 'Lunch with Jonas'")).firstMatch
         XCTAssertTrue(lunch.waitForExistence(timeout: 15), "no Lunch with Jonas on Today")
-        for _ in 0..<6 where !lunch.isHittable { app.swipeUp(velocity: .slow) }
-        let actions = app.buttons.matching(NSPredicate(format: "label == 'Appointment Actions'")).allElementsBoundByIndex
-            .first { $0.isHittable && $0.frame.midY >= lunch.frame.minY && $0.frame.midY <= lunch.frame.maxY }
-        let menuButton = try XCTUnwrap(actions, "the appointment has no ⋯ button")
+        // The row's ⋯ button, level with its title; scrolled until the button itself is free: the title can be
+        // hittable while the button, a little lower, still lies under the tab bar.
+        func lunchActions() -> XCUIElement? {
+            app.buttons.matching(NSPredicate(format: "label == 'Appointment Actions'")).allElementsBoundByIndex
+                .first { $0.frame.midY >= lunch.frame.minY && $0.frame.midY <= lunch.frame.maxY }
+        }
+        for _ in 0..<6 where !lunch.isHittable || !(lunchActions()?.isHittable ?? false) { app.swipeUp(velocity: .slow) }
+        let menuButton = try XCTUnwrap(lunchActions().flatMap { $0.isHittable ? $0 : nil }, "the appointment has no ⋯ button")
         menuButton.tap()
         let newTodo = app.buttons["New To-do"].firstMatch
         XCTAssertTrue(newTodo.waitForExistence(timeout: 5), "the appointment's menu has no New To-do")
@@ -177,7 +181,12 @@ final class TodayFlowTests: XCTestCase {
         let lunch = app.descendants(matching: .any).matching(identifier: "AppointmentRow")
             .matching(NSPredicate(format: "label CONTAINS 'Lunch with Jonas'")).firstMatch
         XCTAssertTrue(lunch.waitForExistence(timeout: 15), "no Lunch with Jonas on Today")
-        for _ in 0..<6 where !lunch.isHittable { app.swipeUp(velocity: .slow) }
+        // Scrolled until the whole row is free of the tab bar (its ⋯ button too), not only its title.
+        func lunchActions() -> XCUIElement? {
+            app.buttons.matching(NSPredicate(format: "label == 'Appointment Actions'")).allElementsBoundByIndex
+                .first { $0.frame.midY >= lunch.frame.minY && $0.frame.midY <= lunch.frame.maxY }
+        }
+        for _ in 0..<6 where !lunch.isHittable || !(lunchActions()?.isHittable ?? false) { app.swipeUp(velocity: .slow) }
         // On the title, away from the row's buttons at its end.
         lunch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
 
