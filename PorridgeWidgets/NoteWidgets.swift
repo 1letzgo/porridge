@@ -231,7 +231,21 @@ private struct TodosWidgetView: View {
     /// Appointments on top (the one on now first, then those to come), the to-dos under them; what does not fit is
     /// counted. A tap on an appointment opens Today.
     private func withAppointments(_ appointments: [WidgetSnapshot.Appointment], todos: [WidgetSnapshot.Todo], overdue: Int) -> some View {
-        let rows = WidgetSnapshot.todayRows(appointments: appointments.count, todos: todos.count, budget: limit, appointmentCap: appointmentCap)
+        let full = WidgetSnapshot.todayRows(appointments: appointments.count, todos: todos.count, budget: limit, appointmentCap: appointmentCap)
+        // As many rows as the widget is high: on an iPhone SE the medium widget had no room for three rows, the head
+        // and "N more" (both were cut), so one or two rows fewer are tried until it fits (`ViewThatFits`).
+        return ViewThatFits(in: .vertical) {
+            appointmentsContent(appointments, todos: todos, overdue: overdue, budget: limit)
+            appointmentsContent(appointments, todos: todos, overdue: overdue, budget: limit - 1)
+            appointmentsContent(appointments, todos: todos, overdue: overdue, budget: max(1, limit - 2))
+        }
+        .containerBackground(for: .widget) { Color(.systemBackground) }
+        // The small widget opens as a whole: on Today when it shows only appointments.
+        .widgetURL(family == .systemSmall && full.todos == 0 ? QuickAction.openToday.url : QuickAction.openTodos.url)
+    }
+
+    private func appointmentsContent(_ appointments: [WidgetSnapshot.Appointment], todos: [WidgetSnapshot.Todo], overdue: Int, budget: Int) -> some View {
+        let rows = WidgetSnapshot.todayRows(appointments: appointments.count, todos: todos.count, budget: budget, appointmentCap: min(appointmentCap, budget))
         let hidden = appointments.count - rows.appointments + todos.count - rows.todos
         return VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
             header(todos: todos, overdue: overdue)
@@ -260,9 +274,6 @@ private struct TodosWidgetView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .containerBackground(for: .widget) { Color(.systemBackground) }
-        // The small widget opens as a whole: on Today when it shows only appointments.
-        .widgetURL(family == .systemSmall && rows.todos == 0 ? QuickAction.openToday.url : QuickAction.openTodos.url)
     }
 
     private func todosOnly(todos: [WidgetSnapshot.Todo], overdue: Int) -> some View {
@@ -280,21 +291,32 @@ private struct TodosWidgetView: View {
                 .font(.footnote)
                 Spacer(minLength: 0)
             } else {
-                VStack(alignment: .leading, spacing: family == .systemSmall ? 7 : 8) {
-                    ForEach(todos.prefix(limit)) { todo in
-                        TodoRow(todo: todo, now: entry.date, isCompact: family == .systemSmall)
-                    }
-                }
-                Spacer(minLength: 0)
-                if todos.count > limit {
-                    Text("\(todos.count - limit) more")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                // As many rows as fit (see `withAppointments`).
+                ViewThatFits(in: .vertical) {
+                    todoRows(todos, shown: limit)
+                    todoRows(todos, shown: limit - 1)
+                    todoRows(todos, shown: max(1, limit - 2))
                 }
             }
         }
         .containerBackground(for: .widget) { Color(.systemBackground) }
         .widgetURL(QuickAction.openTodos.url)
+    }
+
+    private func todoRows(_ todos: [WidgetSnapshot.Todo], shown: Int) -> some View {
+        VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
+            VStack(alignment: .leading, spacing: family == .systemSmall ? 7 : 8) {
+                ForEach(todos.prefix(shown)) { todo in
+                    TodoRow(todo: todo, now: entry.date, isCompact: family == .systemSmall)
+                }
+            }
+            Spacer(minLength: 0)
+            if todos.count > shown {
+                Text("\(todos.count - shown) more")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     private func detail(due: Int, overdue: Int) -> Text {
