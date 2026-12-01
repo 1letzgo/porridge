@@ -193,8 +193,8 @@ struct ProjectPage: View {
     var onNewNote: (CalendarAppointment) -> Void = { _ in }
     var onNewTodo: (CalendarAppointment) -> Void = { _ in }
     @State private var filter = ProjectFilter.all
-    /// The appointment opened with a tap on its row.
-    @State private var opened: CalendarAppointment?
+    /// Opens an appointment as a page (`AppointmentPage`) with a tap on its row.
+    @Environment(\.openAppointment) private var openAppointment
     /// The bowls of the app's stock (`NoteStock`), not a `@Query` that fetched again at every message of the sync.
     private var projects: [NoteFolder] { NoteStock.shared?.projects ?? [] }
     @Environment(\.modelContext) private var context
@@ -230,7 +230,7 @@ struct ProjectPage: View {
                     onRecord: { onRecord(appointment) },
                     onNewNote: { onNewNote(appointment) },
                     onNewTodo: { onNewTodo(appointment) },
-                    onOpen: { opened = appointment },
+                    onOpen: { openAppointment(appointment) },
                     showsDay: true
                 )
                 // No line between the appointment and what belongs to it: the group's line comes after its last entry.
@@ -287,12 +287,6 @@ struct ProjectPage: View {
             // What others added or changed is seen as far as the bowl goes, on the way in and on the way out.
             .onAppear { BowlSharing.shared.markVisited(project.id) }
             .onDisappear { BowlSharing.shared.markVisited(project.id) }
-            .sheet(item: $opened) { appointment in
-                AppointmentSheet(
-                    appointment: appointment, notes: notes, projects: projects,
-                    onRecord: onRecord, onNewNote: onNewNote, onNewTodo: onNewTodo, onOpenNote: { selection = $0.id }
-                )
-            }
             .overlay {
                 if content.count(filter) == 0, appointments.isEmpty {
                     EmptyStateView(

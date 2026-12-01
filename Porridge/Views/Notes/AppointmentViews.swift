@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 /// An appointment of the day (or, in its bowl, the next occurrence of its series): time, title, its bowl and how
-/// many entries are linked; a tap opens it (`AppointmentSheet`), its menu files it into a bowl, records a meeting
+/// many entries are linked; a tap opens it (`AppointmentPage`), its menu files it into a bowl, records a meeting
 /// for it or starts a note or a to-do for it.
 struct AppointmentRow: View {
     let appointment: CalendarAppointment
@@ -161,7 +161,7 @@ struct AppointmentRow: View {
 
     private var time: String {
         if let runningUntil { return AppointmentTime.runningUntil(runningUntil) }
-        return AppointmentSheet.time(appointment, showsDay: showsDay)
+        return AppointmentPage.time(appointment, showsDay: showsDay)
     }
 
     @ViewBuilder
@@ -177,17 +177,23 @@ struct AppointmentRow: View {
 
 /// An appointment opened from Today or from its bowl, read only (the calendar is never changed): title, when, where,
 /// the calendar, its bowl (to change), the entries linked to it, and Record Meeting (today's and those to come:
-/// `TodayPlan.offersRecording`), New Note and New To-do.
-struct AppointmentSheet: View {
+/// `TodayPlan.offersRecording`), New Note and New To-do. A page like an entry's (owner, 2026-12-01: "Today
+/// appointments auch als View öffnen nicht als popup genauso wie zb todos"): on a phone pushed onto the stack with the
+/// app's own bar and its back pill, on an iPad of regular width in the entry column under the system's bar
+/// (`EntryChrome`). What it opens (a linked entry, a new note or to-do, the recorder) comes on top of it; back
+/// returns to it.
+struct AppointmentPage: View {
     let appointment: CalendarAppointment
     let notes: [Note]
     let projects: [NoteFolder]
     var onRecord: (CalendarAppointment) -> Void
     var onNewNote: (CalendarAppointment) -> Void
     var onNewTodo: (CalendarAppointment) -> Void
-    var onOpenNote: (Note) -> Void
-    @Environment(\.dismiss) private var dismiss
+    /// The back pill of the app's own bar (phone, an iPad window of compact width); nil in the iPad's entry column.
+    var onBack: (() -> Void)?
     @Environment(\.modelContext) private var context
+    @Environment(\.openNote) private var openNote
+    @Environment(\.usesSystemBars) private var usesSystemBars
 
     /// "18:00–22:00", "All Day"; with the day "Mon 24 Nov, 18:00–22:00" ("Today, …").
     static func time(_ appointment: CalendarAppointment, showsDay: Bool) -> String {
@@ -202,79 +208,84 @@ struct AppointmentSheet: View {
         let bowlKey = links.bowl(for: appointment)
         let bowl = projects.first { Projects.key($0) == bowlKey }
         let linked = links.notes(for: appointment, among: notes)
-        NavigationStack {
-            List {
-                Section {
-                    VStack(alignment: .leading, spacing: Space.s) {
-                        Text(appointment.title)
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Group {
-                            Label(Self.time(appointment, showsDay: true), systemImage: "clock")
-                            if appointment.isRecurring {
-                                Label("Repeats", systemImage: "repeat")
-                            }
-                            if let location = appointment.location {
-                                Label(location, systemImage: "mappin.and.ellipse")
-                            }
-                            if !appointment.calendarName.isEmpty {
-                                Label(appointment.calendarName, systemImage: "calendar")
-                            }
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text(appointment.title)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .accessibilityAddTraits(.isHeader)
+                    Group {
+                        Label(Self.time(appointment, showsDay: true), systemImage: "clock")
+                        if appointment.isRecurring {
+                            Label("Repeats", systemImage: "repeat")
                         }
-                        .labelStyle(.tight)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, Space.xs)
-                }
-                Section("Bowl") {
-                    Label(bowl?.name ?? String(localized: "None"), systemImage: "folder.fill")
-                        .labelStyle(.tight)
-                        .foregroundStyle(bowl == nil ? Color.secondary : Color.brandProject)
-                    AppointmentBowlMenu(projects: projects, current: bowl?.name) {
-                        links.setBowl($0.map(Projects.key), for: appointment, notes: notes, in: context)
-                    }
-                }
-                Section("Linked Entries") {
-                    if linked.isEmpty {
-                        Text("Nothing linked yet").foregroundStyle(.secondary)
-                    }
-                    ForEach(linked) { note in
-                        Button {
-                            dismiss()
-                            onOpenNote(note)
-                        } label: {
-                            Text(note.displayTitle).foregroundStyle(.primary).lineLimit(2)
+                        if let location = appointment.location {
+                            Label(location, systemImage: "mappin.and.ellipse")
+                        }
+                        if !appointment.calendarName.isEmpty {
+                            Label(appointment.calendarName, systemImage: "calendar")
                         }
                     }
+                    .labelStyle(.tight)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                 }
-                Section {
-                    if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
-                        Button {
-                            dismiss()
-                            onRecord(appointment)
-                        } label: { Label("Record Meeting", systemImage: "mic") }
+                .padding(.vertical, Space.xs)
+            }
+            .listRowBackground(Color.appSecondaryBackground)
+            Section("Bowl") {
+                Label(bowl?.name ?? String(localized: "None"), systemImage: "folder.fill")
+                    .labelStyle(.tight)
+                    .foregroundStyle(bowl == nil ? Color.secondary : Color.brandProject)
+                AppointmentBowlMenu(projects: projects, current: bowl?.name) {
+                    links.setBowl($0.map(Projects.key), for: appointment, notes: notes, in: context)
+                }
+            }
+            .listRowBackground(Color.appSecondaryBackground)
+            Section("Linked Entries") {
+                if linked.isEmpty {
+                    Text("Nothing linked yet").foregroundStyle(.secondary)
+                }
+                ForEach(linked) { note in
+                    Button {
+                        openNote(note.id)
+                    } label: {
+                        Text(note.displayTitle).foregroundStyle(.primary).lineLimit(2)
                     }
-                    Button {
-                        dismiss()
-                        onNewNote(appointment)
-                    } label: { Label("New Note", systemImage: "square.and.pencil") }
-                    Button {
-                        dismiss()
-                        onNewTodo(appointment)
-                    } label: { Label("New To-do", systemImage: "checklist") }
-                    .accessibilityIdentifier("AppointmentNewTodo")
                 }
             }
-            .navigationTitle("Appointment")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+            .listRowBackground(Color.appSecondaryBackground)
+            Section {
+                if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
+                    Button {
+                        onRecord(appointment)
+                    } label: { Label("Record Meeting", systemImage: "mic") }
                 }
+                Button {
+                    onNewNote(appointment)
+                } label: { Label("New Note", systemImage: "square.and.pencil") }
+                Button {
+                    onNewTodo(appointment)
+                } label: { Label("New To-do", systemImage: "checklist") }
+                .accessibilityIdentifier("AppointmentNewTodo")
             }
+            .listRowBackground(Color.appSecondaryBackground)
         }
-        .accessibilityIdentifier("AppointmentSheet")
+        .listStyle(.insetGrouped)
+        // The cards' edges on the page's margin, under the bar's back pill and title, as the entry's text; the page
+        // white as an entry's, the cards in the grouped grey on it, right below the bar.
+        .contentMargins(.horizontal, Space.pageMargin, for: .scrollContent)
+        .contentMargins(.top, 0, for: .scrollContent)
+        .environment(\.defaultMinListHeaderHeight, 0)
+        .scrollContentBackground(.hidden)
+        .background(Color.appBackground)
+        .inlineNavigationTitle()
+        .modifier(EntryChrome(
+            usesSystemBars: usesSystemBars, title: String(localized: "Appointment"), systemImage: "calendar",
+            tint: .brandNavy, onBack: onBack
+        ) { EmptyView() })
+        .accessibilityIdentifier("AppointmentPage")
     }
 }
 

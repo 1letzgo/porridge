@@ -162,6 +162,50 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertNotNil(box, "the new to-do has no box")
     }
 
+    /// A tap on an appointment in Today opens it as a page, like an entry (owner, 2026-12-01: "Today appointments auch als
+    /// View öffnen nicht als popup genauso wie zb todos"): the entry's bar with its back pill, no sheet and no Done; a
+    /// to-do made from it comes on top of it and back returns to it, and back again to Today.
+    func testTappingAnAppointmentOpensItsPageAndBackReturnsToToday() throws {
+        let app = XCUIApplication()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'12:45"
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-seedTimeline", "YES", "-todayNow", formatter.string(from: Date())]
+        app.launch()
+        app.openTab("Today")
+        let lunch = app.descendants(matching: .any).matching(identifier: "AppointmentRow")
+            .matching(NSPredicate(format: "label CONTAINS 'Lunch with Jonas'")).firstMatch
+        XCTAssertTrue(lunch.waitForExistence(timeout: 15), "no Lunch with Jonas on Today")
+        for _ in 0..<6 where !lunch.isHittable { app.swipeUp(velocity: .slow) }
+        // On the title, away from the row's buttons at its end.
+        lunch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+
+        let newTodo = app.buttons["AppointmentNewTodo"].firstMatch
+        XCTAssertTrue(newTodo.waitForExistence(timeout: 5), "the appointment did not open")
+        XCTAssertTrue(app.staticTexts["Lunch with Jonas"].firstMatch.exists, "the appointment's page has no title")
+        XCTAssertTrue(app.buttons["Back"].firstMatch.exists, "the appointment's page has no back pill")
+        XCTAssertFalse(app.buttons["Done"].exists, "the appointment still has the sheet's Done")
+        XCTAssertFalse(lunch.isHittable, "Today still lies in front of the appointment")
+        screenshot("appointment-page", app)
+
+        // A to-do made from the page comes on top of it; back returns to the page, with the to-do linked.
+        newTodo.tap()
+        XCTAssertTrue(app.waitForTitleField(), "the new to-do did not open")
+        app.titleField.tap()
+        app.titleField.typeText("Ask about the budget")
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(app.titleField.waitForNonExistence(timeout: 10), "the to-do did not close")
+        XCTAssertTrue(newTodo.waitForExistence(timeout: 5), "back from the to-do did not return to the appointment")
+        XCTAssertTrue(app.buttons["Ask about the budget"].firstMatch.waitForExistence(timeout: 5), "the new to-do is not among the linked entries")
+
+        // Back from the appointment lands on Today.
+        app.buttons["Back"].firstMatch.tap()
+        XCTAssertTrue(newTodo.waitForNonExistence(timeout: 5), "the appointment's page did not close")
+        XCTAssertTrue(lunch.waitForExistence(timeout: 5), "back from the appointment did not land on Today")
+        XCTAssertTrue(app.buttons["Today"].firstMatch.exists || app.staticTexts["Today"].firstMatch.exists, "not on Today")
+    }
+
     /// Today has no "Up Next" (owner decision of 2026-11-27): a to-do due in five days is not due on today's page (made
     /// today, Captured Today may list it) but on the To-dos tab, and on its own day when Today is paged forward.
     func testTodayHasNoUpNext() throws {

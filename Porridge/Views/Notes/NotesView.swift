@@ -25,6 +25,9 @@ struct NotesView: View {
     private var projects: [NoteFolder] { stock.projects }
 
     @State private var selection: UUID?
+    /// iPad of regular width: the appointment open in the entry column (`AppointmentPage`), while no entry is. On a
+    /// phone an appointment is a page of the stack (`ListRoute.appointment`).
+    @State private var padAppointment: CalendarAppointment?
     /// The place in front, the one state both layouts are drawn from: the sidebar's row on an iPad of regular width,
     /// on a phone its tab (`Place.tab`; never Chat there: the chat is a page on Search's stack, `fitChatToWidth`). So
     /// turning an iPad or resizing its window keeps it. Every launch starts on Today (owner revision 5), whatever was
@@ -244,6 +247,8 @@ struct NotesView: View {
             Group {
                 if let note = selectedNote {
                     noteView(note, onBack: nil)
+                } else if let padAppointment {
+                    appointmentView(padAppointment, onBack: nil)
                 } else if page == .bowls {
                     // The Bowls page lists bowls, not entries: the column invites to open one.
                     PadNoEntry(title: "Pick a Bowl", message: "Open a bowl or a smart filter to see its entries here.")
@@ -395,9 +400,45 @@ struct NotesView: View {
                         if let note = notes.first(where: { $0.id == id }) ?? (draft?.id == id ? draft : nil) {
                             noteView(note, onBack: { selection = nil })
                         }
+                    case .appointment(let appointment):
+                        appointmentView(appointment, onBack: { closeAppointment() })
                     }
                 }
         }
+        .environment(\.openAppointment, { openAppointment($0) })
+    }
+
+    /// An appointment as a page (`AppointmentPage`), like an entry's: what it opens goes on top of it.
+    private func appointmentView(_ appointment: CalendarAppointment, onBack: (() -> Void)?) -> some View {
+        AppointmentPage(
+            appointment: appointment, notes: notes, projects: projects,
+            onRecord: { startRecording(for: $0) },
+            onNewNote: { addNote(for: $0) },
+            onNewTodo: { addNote(for: $0, todo: true) },
+            onBack: onBack
+        )
+        .keepsTabBarRoom()
+        .environment(\.openNote, { openNote($0) })
+    }
+
+    /// Opens an appointment from Today or its bowl as a page (owner, 2026-12-01: "Today appointments auch als View
+    /// öffnen nicht als popup genauso wie zb todos"): pushed onto the stack in front on a phone (and an iPad window of
+    /// compact width), in the entry column on an iPad, as an entry from the same list.
+    private func openAppointment(_ appointment: CalendarAppointment) {
+        selection = nil
+        if entriesOnStack {
+            var routes = currentPath.filter { !$0.isNote && !$0.isAppointment }
+            routes.append(.appointment(appointment))
+            paths[activeStack] = routes
+        } else {
+            padAppointment = appointment
+        }
+    }
+
+    /// The back pill of an appointment's page: the page slides away.
+    private func closeAppointment() {
+        guard currentPath.last?.isAppointment == true else { return }
+        paths[activeStack]?.removeLast()
     }
 
     private func noteView(_ note: Note, onBack: (() -> Void)?) -> some View {
@@ -416,7 +457,20 @@ struct NotesView: View {
     /// The open note is on the stack on a phone and where an iPad has no room beside the list; elsewhere it has the
     /// column beside the list.
     private func syncNoteRoute() {
-        var routes = currentPath.filter(\.isPage)
+        // An appointment's page stays under the entry opened from it; it moves to the entry column and back with the
+        // width, as an entry does.
+        var routes = currentPath.filter { !$0.isNote }
+        if entriesOnStack {
+            if let padAppointment {
+                routes.removeAll(where: \.isAppointment)
+                routes.append(.appointment(padAppointment))
+                self.padAppointment = nil
+            }
+        } else {
+            if case .appointment(let appointment)? = routes.last, selection == nil { padAppointment = appointment }
+            routes.removeAll(where: \.isAppointment)
+            if selection != nil { padAppointment = nil }
+        }
         if entriesOnStack, let selection { routes.append(.note(selection)) }
         if routes != currentPath { paths[activeStack] = routes }
     }
@@ -514,13 +568,17 @@ struct NotesView: View {
             syncNoteRoute()
         }
         .onChange(of: currentPath) {
-            // Swiped back from the note.
-            if entriesOnStack, selection != nil, currentPath.last?.isPage != false { selection = nil }
+            // Swiped back from the note (to a page or to the appointment it was opened from).
+            if entriesOnStack, selection != nil, currentPath.last?.isNote != true { selection = nil }
         }
         .onChange(of: page) { old, new in
             guard sizeClass != .compact else { return }
-            // iPad: the entry in the entry column belonged to the page that was left; another page does not show it.
-            if old != new { selection = nil }
+            // iPad: the entry (or appointment) in the entry column belonged to the page that was left; another page
+            // does not show it.
+            if old != new {
+                selection = nil
+                padAppointment = nil
+            }
             syncNoteRoute()
         }
         .onChange(of: place) { old, new in

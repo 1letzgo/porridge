@@ -1477,8 +1477,8 @@ private struct NoteTabScroll<Content: View>: View {
 
 /// The head of an entry: the app's own bar on a phone (`ChromeBar`: the kind's square and word, ✦ AI, Share and ⋯ as
 /// pills, the back pill on a stack); on an iPad of regular width the entry column's navigation bar with the kind as its
-/// inline title and the same actions as toolbar items.
-private struct EntryChrome<Actions: View>: ViewModifier {
+/// inline title and the same actions as toolbar items. An appointment's page (`AppointmentPage`) has the same head.
+struct EntryChrome<Actions: View>: ViewModifier {
     let usesSystemBars: Bool
     let title: String
     let systemImage: String

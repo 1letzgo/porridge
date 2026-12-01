@@ -615,8 +615,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
         switch dataSource.itemIdentifier(forRow: row) {
         case .note?, .project?: true
-        // An appointment opens as a popover on a click (`rowClicked`), its menu is at the end of its row; a fixed row
-        // acts on a click.
+        // An appointment opens in the detail column on a click (`rowClicked`), its menu is at the end of its row; a
+        // fixed row acts on a click.
         case .appointment?, .link?, .todayCardHead?, .todayCardActions?, .daySlot?, .timelineGap?, nil: false
         }
     }
@@ -822,13 +822,10 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .link(let link)?:
             open(link)
         case .appointment(let key)?:
-            // An appointment opens as a popover by its row (read only).
+            // An appointment opens in the detail column, as an entry does (read only; `AppointmentDetailViewController`).
             guard let appointment = TodayCalendar.shared.appointment(key: key, on: state.todayShownDay) else { return }
-            let state = state
-            let popover = AppointmentActions.popover(for: appointment, in: view.window?.windowController as? MainWindowController) { note in
-                state.selection = [note.id]
-            }
-            popover.show(relativeTo: table.rect(ofRow: row), of: table, preferredEdge: .maxX)
+            state.selection = []
+            state.openAppointment = appointment
         default:
             break
         }

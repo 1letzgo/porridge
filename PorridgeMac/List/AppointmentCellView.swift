@@ -20,7 +20,7 @@ final class AppointmentCellView: NSTableCellView {
     private let actions = NSButton()
     /// Today's timeline: the time in a column before the icon.
     private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
-    /// Today: "Record" at the appointment running or next (Record Meeting, as in its popover).
+    /// Today: "Record" at the appointment running or next (Record Meeting, as on its page).
     private let record = NSButton()
     /// Today's timeline: the bar between the time and the icon (`TimelineTrack`).
     private let barView = TimelineBarView()
@@ -201,15 +201,16 @@ enum AppointmentActions {
         return appointment.isAllDay ? day : "\(day), \(hours)"
     }
 
-    /// The appointment opened with a click on its row, read only (the calendar is never changed): title, when,
-    /// where, the calendar, its bowl, the entries linked to it (a click opens one), Record Meeting, New Note and New
-    /// To-do.
-    static func popover(for appointment: CalendarAppointment, in controller: MainWindowController?, onOpenNote: @escaping (Note) -> Void) -> NSPopover {
-        let popover = NSPopover()
-        popover.behavior = .transient
+    /// The appointment opened with a click on its row, read only (the calendar is never changed), as a page of the
+    /// detail column like an entry (`AppointmentDetailViewController`; owner, 2026-12-01: "Today appointments auch
+    /// als View öffnen nicht als popup genauso wie zb todos"): title, when, where, the calendar, its bowl, the entries
+    /// linked to it (a click opens one), Record Meeting, New Note and New To-do. `controller` is asked at the click,
+    /// once the page is in its window.
+    static func pageViews(for appointment: CalendarAppointment, controller: @escaping () -> MainWindowController?, onOpenNote: @escaping (Note) -> Void) -> [NSView] {
         let links = AppointmentLinks.shared
         var views: [NSView] = []
-        let title = NSTextField.label(appointment.title, font: .systemFont(ofSize: NSFont.systemFontSize + 2, weight: .semibold), lines: 3)
+        let title = NSTextField.label(appointment.title, font: MacType.font(.title1, weight: .bold), lines: 3)
+        title.setAccessibilityRole(.staticText)
         views.append(title)
         var facts = [time(appointment, showsDay: true)]
         if appointment.isRecurring { facts.append(String(localized: "Repeats")) }
@@ -221,12 +222,10 @@ enum AppointmentActions {
         for fact in facts { views.append(NSTextField.label(fact, color: .secondaryLabelColor, lines: 2)) }
         let linked = links.notes(for: appointment, among: Library.shared.notes)
         if !linked.isEmpty {
-            views.append(NSTextField.label(String(localized: "Linked Entries"), font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor))
+            let heading = NSTextField.label(String(localized: "Linked Entries"), font: MacType.font(.callout, weight: .semibold), color: .secondaryLabelColor)
+            views.append(heading)
             for note in linked.prefix(8) {
-                let button = ActionButton(title: note.displayTitle) { [weak popover] in
-                    popover?.close()
-                    onOpenNote(note)
-                }
+                let button = ActionButton(title: note.displayTitle) { onOpenNote(note) }
                 button.bezelStyle = .inline
                 button.isBordered = false
                 button.contentTintColor = .linkColor
@@ -235,29 +234,19 @@ enum AppointmentActions {
         }
         var buttons: [NSView] = []
         if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
-            buttons.append(ActionButton(title: String(localized: "Record Meeting"), symbol: "mic") { [weak popover, weak controller] in
-                popover?.close()
-                guard let controller else { return }
+            buttons.append(ActionButton(title: String(localized: "Record Meeting"), symbol: "mic") {
+                guard let controller = controller() else { return }
                 Capture.startRecording(for: appointment, state: controller.state, in: controller)
             })
         }
-        buttons.append(ActionButton(title: String(localized: "New Note"), symbol: "square.and.pencil") { [weak popover, weak controller] in
-            popover?.close()
-            controller?.addNote(for: appointment)
+        buttons.append(ActionButton(title: String(localized: "New Note"), symbol: "square.and.pencil") {
+            controller()?.addNote(for: appointment)
         })
-        buttons.append(ActionButton(title: String(localized: "New To-do"), symbol: "checklist") { [weak popover, weak controller] in
-            popover?.close()
-            controller?.addNote(for: appointment, todo: true)
+        buttons.append(ActionButton(title: String(localized: "New To-do"), symbol: "checklist") {
+            controller()?.addNote(for: appointment, todo: true)
         })
         views.append(NSStackView.horizontal(buttons, spacing: Space.s))
-        let stack = NSStackView.vertical(views, spacing: 6)
-        stack.edgeInsets = NSEdgeInsets(top: Space.macCardPadding, left: Space.macCardPadding, bottom: Space.macCardPadding, right: Space.macCardPadding)
-        stack.setAccessibilityIdentifier("AppointmentPopover")
-        let content = NSViewController()
-        content.view = stack
-        stack.widthAnchor.constraint(equalToConstant: 300).isActive = true
-        popover.contentViewController = content
-        return popover
+        return views
     }
 
     /// Record Meeting (today's appointments, also once over, and those to come: `TodayPlan.offersRecording`), New Note,

@@ -1,6 +1,6 @@
 import AppKit
 
-/// The detail column: the open note, the open chat, or a word that nothing is chosen.
+/// The detail column: the open note, the open chat, the open appointment, or a word that nothing is chosen.
 final class DetailViewController: NSViewController {
     private let state: WindowState
     private let library = Library.shared
@@ -36,7 +36,7 @@ final class DetailViewController: NSViewController {
         super.viewDidLoad()
         observing = Observing { [weak self] in
             guard let self else { return }
-            _ = (self.state.page, self.state.selection, self.state.draft, self.state.chatID)
+            _ = (self.state.page, self.state.selection, self.state.draft, self.state.chatID, self.state.openAppointment)
             self.update()
         }
         // A note opened before it was fetched (just made) shows once it is there.
@@ -57,6 +57,10 @@ final class DetailViewController: NSViewController {
     private func update() {
         if state.page == .chat {
             show(key: "chat") { ChatViewController(state: self.state) }
+            return
+        }
+        if state.openNoteID == nil, let appointment = state.openAppointment {
+            show(key: "appointment-\(appointment.key)") { AppointmentDetailViewController(appointment: appointment, state: self.state) }
             return
         }
         guard let id = state.openNoteID, let note = note(id) else {
@@ -85,5 +89,66 @@ final class DetailViewController: NSViewController {
         addChild(current)
         view.addSubview(current.view)
         current.view.pinEdges(to: view)
+    }
+}
+
+/// An appointment in the detail column, read only, like an entry (owner, 2026-12-01: "Today appointments auch als View
+/// öffnen nicht als popup genauso wie zb todos"; it was a popover by its row): its facts, the entries linked to it and
+/// Record Meeting, New Note and New To-do (`AppointmentActions.pageViews`). Drawn again when the library changes (a
+/// bowl chosen, an entry linked).
+final class AppointmentDetailViewController: NSViewController {
+    private let appointment: CalendarAppointment
+    private let state: WindowState
+    private let library = Library.shared
+    private var stack: NSStackView?
+    private var libraryToken: UUID?
+
+    init(appointment: CalendarAppointment, state: WindowState) {
+        self.appointment = appointment
+        self.state = state
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    deinit {
+        MainActor.assumeIsolated { library.stopObserving(libraryToken) }
+    }
+
+    override func loadView() {
+        let margin = Space.macDetailMargin
+        let (scroll, stack) = SettingsSheet.scrollingStack(spacing: Space.s, insets: NSEdgeInsets(top: margin, left: margin, bottom: margin, right: margin))
+        stack.setAccessibilityIdentifier("AppointmentPage")
+        self.stack = stack
+        let root = NSView()
+        root.addSubview(scroll)
+        scroll.pinEdges(to: root)
+        view = root
+        fill()
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        libraryToken = library.observe { [weak self] in self?.fill() }
+    }
+
+    private func fill() {
+        guard let stack else { return }
+        for view in stack.arrangedSubviews { view.removeFromSuperview() }
+        let state = state
+        let views = AppointmentActions.pageViews(for: appointment, controller: { [weak self] in
+            self?.view.window?.windowController as? MainWindowController
+        }) { note in
+            state.selection = [note.id]
+        }
+        let inset = stack.edgeInsets.left + stack.edgeInsets.right
+        for view in views {
+            stack.addArrangedSubview(view)
+            // Long titles and places wrap at the column's width.
+            if view is NSTextField {
+                view.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor, constant: -inset).isActive = true
+            }
+        }
     }
 }

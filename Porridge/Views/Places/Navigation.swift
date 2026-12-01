@@ -5,12 +5,24 @@ import SwiftUI
 enum ListRoute: Hashable {
     case page(ListPage)
     case note(UUID)
+    /// An appointment opened from Today or its bowl (`AppointmentPage`), a page like an entry's (owner, 2026-12-01:
+    /// "Today appointments auch als View öffnen nicht als popup genauso wie zb todos"); an entry opened from it goes
+    /// on top of it.
+    case appointment(CalendarAppointment)
 
     var page: ListPage? {
         if case .page(let page) = self { page } else { nil }
     }
 
     var isPage: Bool { page != nil }
+
+    var isNote: Bool {
+        if case .note = self { true } else { false }
+    }
+
+    var isAppointment: Bool {
+        if case .appointment = self { true } else { false }
+    }
 }
 
 /// The places (owner revision 13: places per platform), the one state both layouts are drawn from. An iPad of regular
@@ -144,6 +156,8 @@ extension EnvironmentValues {
     @Entry var openListPage: (ListPage) -> Void = { _ in }
     /// Opens a note by its id; for the way from a to-do back to the note it was made from.
     @Entry var openNote: (UUID) -> Void = { _ in }
+    /// Opens an appointment as a page (`AppointmentPage`): on the stack on a phone, in the entry column on an iPad.
+    @Entry var openAppointment: (CalendarAppointment) -> Void = { _ in }
     /// ✦ AI › Ask About This Bowl: the chat about a bowl (`Projects.key`), the last one about it taken up again.
     @Entry var askAboutBowl: (String) -> Void = { _ in }
     /// iPad: the entry open in the entry column; its row stands out (`ListRowLink`).

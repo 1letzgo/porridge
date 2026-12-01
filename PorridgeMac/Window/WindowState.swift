@@ -63,6 +63,7 @@ final class WindowState {
     var page: SidebarPage = .today {
         didSet {
             guard page != oldValue else { return }
+            openAppointment = nil
             if oldValue == .search, page != .search { clearSearch() }
             kindFilter = nil
             if page != .inbox { isTriaging = false }
@@ -78,7 +79,15 @@ final class WindowState {
         }
     }
     /// The notes selected in the list; the detail shows one when it is exactly one.
-    var selection: [UUID] = []
+    var selection: [UUID] = [] {
+        didSet {
+            // An entry chosen takes the detail column from an open appointment.
+            if !selection.isEmpty { openAppointment = nil }
+        }
+    }
+    /// The appointment open in the detail column (a click on its row in Today or a bowl), while no entry is
+    /// (`AppointmentDetailViewController`).
+    var openAppointment: CalendarAppointment?
     /// A new note that is not saved yet; it is stored when it gets its first content.
     var draft: Note?
     /// A new note should start dictating once it shows (Settings: "Record new notes").

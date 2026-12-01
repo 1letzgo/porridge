@@ -71,8 +71,8 @@ struct TodayPage: View {
     /// The one-time "What's New" card was put away (`WhatsNew`).
     @AppStorage(WhatsNew.seenKey) private var whatsNewSeen = false
     @AppStorage(AppSettings.onboardingDoneKey) private var onboardingDone = false
-    /// The appointment opened with a tap on its row.
-    @State private var opened: CalendarAppointment?
+    /// Opens an appointment as a page (`AppointmentPage`) with a tap on its row.
+    @Environment(\.openAppointment) private var openAppointment
     /// The card's "And 4 More" and "Captured Today"'s "Show All" opened; closed again on another day.
     @State private var showsWholeCard = false
     @State private var showsAllCaptured = false
@@ -112,12 +112,6 @@ struct TodayPage: View {
                         }
                     }
                 }
-        }
-        .sheet(item: $opened) { appointment in
-            AppointmentSheet(
-                appointment: appointment, notes: notes, projects: projects,
-                onRecord: onRecord, onNewNote: onNewNote, onNewTodo: onNewTodo, onOpenNote: { selection = $0.id }
-            )
         }
         .task {
             calendar.refreshIfStale()
@@ -458,7 +452,7 @@ struct TodayPage: View {
     private func appointmentRows(_ appointment: CalendarAppointment, linked: [Note], time: String, isRunning: Bool, isOver: Bool,
                                  bars: [TimelineTrack.Bar]?, names: [String: String], recordKey: String?) -> some View {
         let links = AppointmentLinks.shared
-        if typeSize.isAccessibilitySize { TimelineTimeRow(time: appointment.isAllDay ? time : AppointmentSheet.time(appointment, showsDay: false)) }
+        if typeSize.isAccessibilitySize { TimelineTimeRow(time: appointment.isAllDay ? time : AppointmentPage.time(appointment, showsDay: false)) }
         AppointmentRow(
             appointment: appointment, bowlName: links.bowl(for: appointment).flatMap { names[$0] }, linked: linked.count,
             projects: projects,
@@ -466,7 +460,7 @@ struct TodayPage: View {
             onRecord: { onRecord(appointment) },
             onNewNote: { onNewNote(appointment) },
             onNewTodo: { onNewTodo(appointment) },
-            onOpen: { opened = appointment },
+            onOpen: { openAppointment(appointment) },
             isOver: isOver, runningUntil: isRunning ? appointment.end : nil,
             showsRecord: appointment.key == recordKey
         )
