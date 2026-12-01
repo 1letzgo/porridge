@@ -114,7 +114,9 @@ final class SuggestedEventsView: NSView {
     @MainActor
     private func askAdded(_ chosen: [EventSuggestion]) {
         guard let window else { return }
+        // A warning like every alert of the app (`Alerts`); its own buttons, so not `Alerts.confirm`.
         let alert = NSAlert()
+        alert.alertStyle = .warning
         alert.messageText = chosen.count == 1 ? "Did you add the appointment to your calendar?" : "Did you add the \(chosen.count) appointments to your calendar?"
         alert.informativeText = "Calendar opened them for you to add. Marked as added, they are not suggested again."
         alert.addButton(withTitle: "Mark as Added")
@@ -128,15 +130,12 @@ final class SuggestedEventsView: NSView {
     @MainActor
     private func dismissAll() {
         guard let window, events.count > Self.collapsedCount else { return mark(events, SummaryEvents.dismissed) }
-        let alert = NSAlert()
-        alert.messageText = "Dismiss \(events.count) Appointments?"
-        alert.informativeText = "They are not suggested again. Your calendar is not changed."
-        alert.addButton(withTitle: "Dismiss All")
-        alert.addButton(withTitle: "Cancel")
         let all = events
-        alert.beginSheetModal(for: window) { [weak self] response in
-            guard response == .alertFirstButtonReturn else { return }
-            MainActor.assumeIsolated { self?.mark(all, SummaryEvents.dismissed) }
+        Alerts.confirm(
+            "Dismiss \(all.count) Appointments?", message: "They are not suggested again. Your calendar is not changed.",
+            action: "Dismiss All", in: window
+        ) { [weak self] in
+            self?.mark(all, SummaryEvents.dismissed)
         }
     }
 
@@ -147,7 +146,7 @@ final class SuggestedEventsView: NSView {
     }
 
     #if DEBUG
-    /// For the debug driver: "add <n>" opens one with Calendar, "add-all", "dismiss <n>", "show-all".
+    /// For the debug driver: "add <n>" opens one with Calendar, "add-all", "dismiss <n>", "dismiss-all" (asks from 4), "show-all".
     @MainActor
     func debug(_ command: String) {
         let parts = command.split(separator: " ").map(String.init)
@@ -155,6 +154,7 @@ final class SuggestedEventsView: NSView {
         switch parts.first {
         case "add": if let index, index < events.count { open([events[index]]) }
         case "add-all": open(events)
+        case "dismiss-all": dismissAll()
         case "dismiss": if let index, index < events.count { mark([events[index]], SummaryEvents.dismissed) }
         case "show-all": toggleShowAll()
         default: break

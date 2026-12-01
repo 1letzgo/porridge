@@ -13,8 +13,9 @@ import UniformTypeIdentifiers
 /// n more without a due day. `-seedTodoRounds <prefix>` (with `-emptyStore YES`) adds "<prefix> subtasks" (one of its
 /// two subtasks ticked, the ring) and "<prefix> repeating" (due today, daily), both due today.
 enum TestSeed {
-    @MainActor
-    private static func seedAppointmentPlan(_ context: ModelContext) {
+    /// Also the Mac driver's `seed-plan`.
+    @MainActor @discardableResult
+    static func seedAppointmentPlan(_ context: ModelContext) -> Note {
         let plan = Note()
         plan.title = "Club Plan 2027"
         plan.titleIsCustom = true
@@ -35,6 +36,7 @@ enum TestSeed {
         plan.summarizedAt = Date()
         context.insert(plan)
         try? context.save()
+        return plan
     }
 
     @MainActor

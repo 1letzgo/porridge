@@ -90,7 +90,8 @@ struct SuggestedEventsCard: View {
         .sheet(isPresented: $addingAll) {
             AddAllEventsSheet(note: note, events: events)
         }
-        .confirmationDialog("Dismiss \(events.count) Appointments?", isPresented: $confirmDismissAll, titleVisibility: .visible) {
+        .alert("Dismiss \(events.count) Appointments?", isPresented: $confirmDismissAll) {
+            Button("Cancel", role: .cancel) {}
             Button("Dismiss All", role: .destructive) {
                 withAnimation(.snappy) { SummaryEvents.mark(events, SummaryEvents.dismissed, on: note, in: context) }
             }
