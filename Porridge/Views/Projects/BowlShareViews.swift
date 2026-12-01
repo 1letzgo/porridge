@@ -240,8 +240,8 @@ struct BowlShareLine: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.bottom, Space.s)
             .accessibilityHint("Shows the people of the bowl")
         }
     }

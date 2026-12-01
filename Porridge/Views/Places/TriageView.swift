@@ -41,7 +41,7 @@ struct TriageView: View {
                 VStack(spacing: 0) {
                     ChromeBar(title: String(localized: "Triage"), systemImage: "bolt.fill", tint: .brandSky) {
                         Button { dismiss() } label: {
-                            Text("Done").fontWeight(.semibold).padding(.horizontal, 10)
+                            Text("Done").fontWeight(.semibold).padding(.horizontal, Space.m)
                         }
                         .buttonStyle(ChromePillButtonStyle(fill: .brandSky))
                         .labelStyle(.titleOnly)
@@ -54,7 +54,7 @@ struct TriageView: View {
         }
         .background(Color.appBackground)
         .overlay(alignment: .bottom) {
-            UndoToastView().padding(.bottom, 16)
+            UndoToastView().padding(.bottom, Space.l)
         }
         .onAppear {
             if triage == nil { triage = InboxTriage(notes: notes) }
@@ -69,11 +69,11 @@ struct TriageView: View {
         Group {
             if let triage, let current {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: Space.l) {
                         Text("Entry \(current.index + 1) of \(triage.total) · New")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, Space.pageMargin)
                             .accessibilityIdentifier("TriageCounter")
                         card(current.note)
                             .id(current.note.id)
@@ -81,12 +81,12 @@ struct TriageView: View {
                         buttons(for: current.note)
                         let next = triage.upcoming(in: notes)
                         if !next.isEmpty {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: Space.s) {
                                 Text("Next")
                                     .font(.footnote.weight(.bold))
                                     .foregroundStyle(.secondary)
                                 ForEach(next) { note in
-                                    HStack(spacing: 10) {
+                                    HStack(spacing: Space.m) {
                                         Image(systemName: note.kindSymbol)
                                             .foregroundStyle(.secondary)
                                             .frame(width: 22)
@@ -97,8 +97,8 @@ struct TriageView: View {
                                     .font(.subheadline)
                                 }
                             }
-                            .padding(.horizontal, 20)
-                            .padding(.top, 6)
+                            .padding(.horizontal, Space.pageMargin)
+                            .padding(.top, Space.s)
                             .accessibilityElement(children: .combine)
                         }
                     }
@@ -126,11 +126,11 @@ struct TriageView: View {
         let facts = EntryMeta.facts(for: note, context: EntryContext(bowls: bowls))
         let document = note.isDocument ? note.documentInfo.flatMap { $0.isEmpty ? nil : $0 } : nil
         let text = note.summary.map(Self.plain) ?? note.preview
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
+        return VStack(alignment: .leading, spacing: Space.m) {
+            HStack(alignment: .top, spacing: Space.m) {
                 ThingsRowIcon(systemImage: note.kindSymbol, tint: tint(note))
                     .accessibilityLabel(note.kindName)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Text(note.displayTitle)
                         .font(.headline)
                         .lineLimit(3)
@@ -162,7 +162,7 @@ struct TriageView: View {
                     .foregroundStyle(.secondary)
             }
             Divider()
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                 Image(systemName: "sparkles").foregroundStyle(Color.brandProject.readable)
                 if let suggestion {
                     // At every text size the bowl's name wraps where the line is too narrow, up to two lines (three
@@ -178,7 +178,7 @@ struct TriageView: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
                 Button("Other…") { bowlNote = note }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.brandNavy.readable)
@@ -187,10 +187,10 @@ struct TriageView: View {
                     .accessibilityIdentifier("TriageOther")
             }
         }
-        .padding(16)
+        .padding(Space.cardPadding)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.08), radius: 10, y: 6)
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Space.pageMargin)
     }
 
     private func tint(_ note: Note) -> Color {
@@ -215,8 +215,8 @@ struct TriageView: View {
     private func buttons(for note: Note) -> some View {
         let readOnly = BowlSharing.shared.isReadOnly(note)
         let canBeDone = note.isTodo && !note.isDone && !readOnly
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: canBeDone ? 4 : 3)
-        return LazyVGrid(columns: columns, spacing: 8) {
+        let columns = Array(repeating: GridItem(.flexible(), spacing: Space.s), count: canBeDone ? 4 : 3)
+        return LazyVGrid(columns: columns, spacing: Space.s) {
             tile("File", systemImage: "tray.and.arrow.down.fill", tint: .brandProject, id: "TriageFile") { file(note) }
                 .disabled(readOnly)
             tile("Skip", systemImage: "arrow.right", tint: .secondary, id: "TriageSkip") { skip() }
@@ -228,12 +228,12 @@ struct TriageView: View {
                 tile("Done", systemImage: "checkmark.square.fill", tint: .brandTask, id: "TriageDone") { done(note) }
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Space.pageMargin)
     }
 
     private func tile(_ title: LocalizedStringKey, systemImage: String, tint: Color, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 4) {
+            VStack(spacing: Space.xs) {
                 Image(systemName: systemImage).font(.title3)
                 Text(title).font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
             }

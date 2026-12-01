@@ -75,17 +75,17 @@ struct SuggestionWord: View {
 
     var body: some View {
         Button(action: onFile) {
-            HStack(spacing: 3) {
+            HStack(spacing: Space.xs) {
                 Image(systemName: "sparkles").imageScale(.small)
                 Text(name).lineLimit(1)
             }
             .fontWeight(.semibold)
             .foregroundStyle(Color.brandProject.readable)
-            .padding(.vertical, 6)
+            .padding(.vertical, Space.s)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .padding(.vertical, -6)
+        .padding(.vertical, -Space.s)
         .accessibilityLabel("File into \(name)")
         .accessibilityHint("Suggested bowl")
         .accessibilityIdentifier("SuggestedBowl")

@@ -27,7 +27,7 @@ struct InboxPlace: View {
                                 newRows(waiting)
                             } header: {
                                 NoteSelectionHeader(notes: waiting, chosen: $chosen)
-                                    .padding(.top, 4)
+                                    .padding(.top, Space.xs)
                                     .padPinnedHeader()
                             }
                         } else {

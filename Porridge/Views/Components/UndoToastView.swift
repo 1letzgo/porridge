@@ -12,8 +12,8 @@ struct UndoToastView: View {
             if let offer = toast.current {
                 let large = typeSize.isAccessibilitySize
                 // With the largest text sizes "Undo" goes under the message, which keeps the whole width.
-                (large ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                (large ? AnyLayout(VStackLayout(alignment: .trailing, spacing: Space.xxs)) : AnyLayout(HStackLayout(spacing: Space.m))) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                         Image(systemName: offer.systemImage)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.white.opacity(0.85))
@@ -26,7 +26,7 @@ struct UndoToastView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .padding(.top, large ? 10 : 0)
+                    .padding(.top, large ? Space.s : 0)
                     Button {
                         withAnimation(.snappy) { toast.undo() }
                     } label: {
@@ -35,8 +35,8 @@ struct UndoToastView: View {
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .fixedSize()
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
+                            .padding(.horizontal, Space.m)
+                            .padding(.vertical, Space.chipVertical)
                             .background(.white.opacity(0.16), in: Capsule())
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
@@ -44,15 +44,15 @@ struct UndoToastView: View {
                     .buttonStyle(.plain)
                     .layoutPriority(1)
                 }
-                .padding(.leading, 16)
-                .padding(.trailing, 8)
+                .padding(.leading, Space.l)
+                .padding(.trailing, Space.s)
                 .frame(minHeight: 50)
                 .frame(maxWidth: 520)
-                .padding(.vertical, large ? 4 : 0)
+                .padding(.vertical, large ? Space.xs : 0)
                 // A capsule on one line; with more lines its ends stay round instead of bulging.
                 .background(Color.toastFill, in: RoundedRectangle(cornerRadius: 25, style: .continuous))
                 .shadow(color: .black.opacity(0.3), radius: 15, y: 10)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, Space.l)
                 .id(offer.id)
                 .transition(Motion.slide(.move(edge: .bottom).combined(with: .opacity)))
                 .gesture(DragGesture(minimumDistance: 12).onEnded { value in
@@ -73,12 +73,12 @@ struct DailyHintBanner: View {
     var onOpen: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             Button {
                 DailyHints.shared.open()
                 onOpen()
             } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: Space.m) {
                     Image(systemName: hint.systemImage)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.brandSkyText)
@@ -104,12 +104,12 @@ struct DailyHintBanner: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Close Hint")
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 6)
-        .padding(.vertical, 6)
+        .padding(.leading, Space.l)
+        .padding(.trailing, Space.s)
+        .padding(.vertical, Space.s)
         .background(Color.brandSky.opacity(0.12), in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
+        .padding(.horizontal, Space.pageMargin)
+        .padding(.bottom, Space.s)
     }
 }
 

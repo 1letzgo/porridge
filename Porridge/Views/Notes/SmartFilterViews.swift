@@ -17,10 +17,10 @@ struct SmartFilterRow: View {
 
     var body: some View {
         Button(action: onOpen) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: Space.m) {
                 ThingsRowIcon(systemImage: "line.3.horizontal.decrease", tint: .brandNavy)
-                    .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 3) {
+                    .padding(.top, Space.xxs)
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Text(filter.name)
                         .foregroundStyle(.primary)
                         .lineLimit(1)

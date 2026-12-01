@@ -101,7 +101,7 @@ struct PadNoEntry: View {
     let message: LocalizedStringKey
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Space.s) {
             Text(title)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -110,7 +110,7 @@ struct PadNoEntry: View {
                 .foregroundStyle(.tertiary)
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 32)
+        .padding(.horizontal, Space.xxxl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
     }

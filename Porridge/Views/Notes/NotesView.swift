@@ -1392,7 +1392,7 @@ struct NotesView: View {
             if let card {
                 Section {
                     answerCard(card)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: Space.s, leading: Space.pageMargin, bottom: Space.s, trailing: Space.pageMargin))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
@@ -1437,7 +1437,7 @@ struct NotesView: View {
                         .foregroundStyle(.secondary)
                         .listRowBackground(Color.clear)
                         // iPad: in line with the rows above (20 pt in), and no line under it as under a last row.
-                        .listRowInsets(usesSystemBars ? EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20) : nil)
+                        .listRowInsets(usesSystemBars ? EdgeInsets(top: Space.rowVertical, leading: Space.pageMargin, bottom: Space.rowVertical, trailing: Space.pageMargin) : nil)
                         .listRowSeparator(usesSystemBars ? .hidden : .automatic)
                 }
             }
@@ -1801,7 +1801,7 @@ struct NotesView: View {
             }
         } else {
             Button { endSelecting() } label: {
-                Text("Done").fontWeight(.semibold).padding(.horizontal, 10)
+                Text("Done").fontWeight(.semibold).padding(.horizontal, Space.m)
             }
             .buttonStyle(ChromePillButtonStyle(fill: .brandSky))
             .labelStyle(.titleOnly)

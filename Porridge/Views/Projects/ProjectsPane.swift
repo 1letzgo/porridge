@@ -19,11 +19,11 @@ struct ProjectRow: View {
 
     var body: some View {
         Button(action: onOpen) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: Space.m) {
                 ThingsRowIcon(systemImage: "folder.fill", tint: .brandProject, isPinned: project.isPinned)
-                    .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 5) {
+                    .padding(.top, Space.xxs)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    HStack(spacing: Space.xs) {
                         Text(project.name)
                             .foregroundStyle(.primary)
                             .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
@@ -339,15 +339,17 @@ struct ProjectPage: View {
                 NoteSelectionHeader(notes: list, chosen: $chosen)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.s) {
                         // Only the kinds the bowl has something of; the one chosen stays while it is.
                         ForEach(ProjectFilter.allCases.filter { $0 == .all || $0 == filter || content.count($0) > 0 }, id: \.self) { kind in
                             // All counts the appointments too: they are rows of it.
                             chip(kind, count: content.count(kind) + (kind == .all ? filed.count : 0))
                         }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Space.pageMargin)
+                    .chipRowInside()
                 }
+                .padding(.vertical, -Space.chipTapInset)
                 .padding(.bottom, Look.headerGap)
             }
         }
@@ -356,7 +358,7 @@ struct ProjectPage: View {
     private func chip(_ kind: ProjectFilter, count: Int) -> some View {
         let isOn = filter == kind
         return Button { withAnimation(.snappy) { filter = kind } } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: Space.xs) {
                 Text(kind.title)
                 // The count only where there is one (owner revision 9: no "0" on a chip).
                 if count > 0 {
@@ -365,9 +367,10 @@ struct ProjectPage: View {
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(isOn ? .white : .primary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Space.chipHorizontal)
+            .padding(.vertical, Space.chipVertical)
             .background(isOn ? Color.brandProject : Color.brandProject.opacity(0.1), in: Capsule())
+            .chipTapTarget()
         }
         .buttonStyle(.plain)
     }

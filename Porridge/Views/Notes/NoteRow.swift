@@ -55,7 +55,7 @@ struct NoteRow: View {
             if agendaRow == nil {
                 ThingsRowIcon(systemImage: note.kindSymbol, tint: tint, isPinned: note.isPinned)
                     .accessibilityLabel(note.kindName)
-                    .padding(.top, 1)
+                    .padding(.top, Space.xxs)
             }
             // Read once for the row, not in each footer `ViewThatFits` tries (code review, 2026-11-30).
             let model = EntryRowModel.current(note, bucketNames: buckets, showsInboxAge: showsInboxAge,
@@ -63,8 +63,8 @@ struct NoteRow: View {
                                               stage: stage, style: .phone)
             // No picture with the largest text sizes: the text needs the width.
             let thumbnail = note.attachmentsData == nil || typeSize.isAccessibilitySize ? nil : note.attachments.first(where: { $0.kind != .file })
-            VStack(alignment: .leading, spacing: 3) {
-              VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+              VStack(alignment: .leading, spacing: Space.xs) {
                 titleText
                     .font(.body)
                     .foregroundStyle(note.isDone ? .secondary : .primary)
@@ -93,18 +93,18 @@ struct NoteRow: View {
                 // row wider than the screen (and cut off its start).
                 Group {
                     if typeSize.isAccessibilitySize {
-                        WrapLayout(spacing: 8, lineSpacing: 2) { footer(model, compact: false, wraps: true) }
+                        WrapLayout(spacing: Space.s, lineSpacing: Space.xxs) { footer(model, compact: false, wraps: true) }
                     } else {
                         ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 8) { footer(model, compact: false) }
-                            HStack(spacing: 8) { footer(model, compact: true) }
+                            HStack(spacing: Space.s) { footer(model, compact: false) }
+                            HStack(spacing: Space.s) { footer(model, compact: true) }
                         }
                         .lineLimit(1)
                     }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .padding(.top, 2)
+                .padding(.top, Space.xxs)
                 // Under a picture the line runs on to its trailing edge (the picture, the gap before it and the
                 // spacing around the spacer), so the status ends where it does in rows without one.
                 .padding(.trailing, thumbnail == nil ? 0 : -76)
@@ -160,7 +160,7 @@ struct NoteRow: View {
                 FooterPart(part: part, compact: compact, wraps: wraps)
             }
         }
-        if !wraps { Spacer(minLength: 8) }
+        if !wraps { Spacer(minLength: Space.s) }
         // The state keeps its width; the domain gives way first.
         Group {
             if let badge = model.badge {
@@ -216,7 +216,7 @@ private struct LinkedEntryRow: View {
         let lead = ThingsRowIcon.titleLeading(scaledSize: tileSize)
         let column = min(symbolWidth, LinkedEntryLayout.maxSymbolWidth)
         let tint = Color(note.kindColor)
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             HStack(alignment: .firstTextBaseline, spacing: LinkedEntryLayout.symbolGap) {
                 Image(systemName: note.kindSymbol)
                     .font(.subheadline.weight(.semibold))
@@ -232,13 +232,13 @@ private struct LinkedEntryRow: View {
                         }
                     }
                 if typeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         title(lines: 3)
                         detail(model).fixedSize(horizontal: false, vertical: true)
                     }
                 } else if model.badge != nil {
                     // The state is never left out: the title gives way to it.
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                         title()
                         Spacer(minLength: 0)
                         detail(model).fixedSize()
@@ -246,7 +246,7 @@ private struct LinkedEntryRow: View {
                 } else {
                     // The time or the due day only where the whole title fits beside it; else the title alone.
                     ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                             title()
                             Spacer(minLength: 0)
                             detail(model).fixedSize()

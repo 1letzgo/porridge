@@ -34,7 +34,7 @@ struct InboxBundleCard: View {
             if let bundle {
                 suggestion(bundle)
                     .padding(.horizontal, sideInset)
-                    .padding(.vertical, 4)
+                    .padding(.vertical, Space.xs)
             }
         }
         .task(id: signature) {
@@ -64,30 +64,30 @@ struct InboxBundleCard: View {
     private func suggestion(_ bundle: InboxBundle) -> some View {
         Group {
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                         sparkle
                         sentence(bundle, lineLimit: nil)
                     }
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.s) {
                         Spacer(minLength: 0)
                         reviewButton(bundle)
                         dismissButton(bundle)
                     }
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, Space.xs)
             } else {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
                     sparkle
                     sentence(bundle, lineLimit: 3)
-                    Spacer(minLength: 4)
+                    Spacer(minLength: Space.xs)
                     reviewButton(bundle)
                     dismissButton(bundle)
                 }
             }
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 4)
+        .padding(.leading, Space.m)
+        .padding(.trailing, Space.xs)
         .frame(minHeight: 40)
         .background(Color.brandProject.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brandProject.opacity(0.25), lineWidth: 1))
@@ -105,7 +105,7 @@ struct InboxBundleCard: View {
             .foregroundStyle(Color.brandProject.readable)
             .lineLimit(lineLimit)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 6)
+            .padding(.vertical, Space.s)
             .frame(maxWidth: lineLimit == nil ? .infinity : nil, alignment: .leading)
             .accessibilityHint(titles(bundle))
     }
@@ -179,12 +179,12 @@ struct InboxBundleSheet: View {
                         Button {
                             if isOn { chosen.remove(note.id) } else { chosen.insert(note.id) }
                         } label: {
-                            HStack(spacing: 10) {
+                            HStack(spacing: Space.m) {
                                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                                     .font(.title3)
                                     .foregroundStyle(isOn ? Color.brandProject : .secondary)
                                 Image(systemName: note.kindSymbol).foregroundStyle(.secondary)
-                                VStack(alignment: .leading, spacing: 2) {
+                                VStack(alignment: .leading, spacing: Space.xxs) {
                                     Text(note.displayTitle).foregroundStyle(.primary).lineLimit(2)
                                     if !note.preview.isEmpty {
                                         Text(note.preview).font(.footnote).foregroundStyle(.secondary).lineLimit(1)

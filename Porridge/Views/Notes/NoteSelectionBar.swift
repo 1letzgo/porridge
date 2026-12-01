@@ -11,12 +11,12 @@ struct NoteSelectionHeader: View {
     var body: some View {
         let all = !notes.isEmpty && chosen.count == notes.count
         let large = typeSize.isAccessibilitySize
-        (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())) {
+        (large ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout())) {
             Text(chosen.isEmpty ? String(localized: "Select Entries") : String(localized: "\(chosen.count) Selected"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(chosen.isEmpty ? .secondary : .primary)
                 .accessibilityIdentifier("SelectionCount")
-            if !large { Spacer(minLength: 8) }
+            if !large { Spacer(minLength: Space.s) }
             Button(all ? "Select None" : "Select All") {
                 withAnimation(.snappy) { chosen = all ? [] : Set(notes.map(\.id)) }
             }
@@ -24,7 +24,7 @@ struct NoteSelectionHeader: View {
             .disabled(notes.isEmpty)
             .accessibilityIdentifier("SelectAll")
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Space.pageMargin)
         .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
         .padding(.bottom, Look.headerGap)
     }
@@ -157,10 +157,10 @@ struct NoteSelectionBar: View {
         .frame(height: 54)
         .modifier(BarBackground())
         .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
-        .padding(.horizontal, 10)
+        .padding(.horizontal, Space.m)
         // Where the bar stands: on an iPad the undo toast centers over it, in the list column (`RootView`).
         .background(GeometryReader { Color.clear.preference(key: SelectionBarFrameKey.self, value: $0.frame(in: .global)) })
-        .padding(.bottom, 4)
+        .padding(.bottom, Space.xs)
         .disabled(isWorking)
         .transition(.move(edge: .bottom).combined(with: .opacity))
         // Only what the list shows can be chosen: an entry moved out of it (or deleted) leaves the selection.
@@ -239,7 +239,7 @@ private struct SelectionBarItem: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: Space.xxs) {
             Image(systemName: systemImage)
                 .font(.system(size: 20, weight: .medium))
                 .frame(height: 24)

@@ -9,13 +9,13 @@ struct EmptyStateLabel<Actions: View>: View {
     @ViewBuilder var actions: Actions
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Space.s) {
             Image("Bowl")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 72, height: 72)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .padding(.bottom, 6)
+                .padding(.bottom, Space.s)
                 .accessibilityHidden(true)
             if !title.isEmpty {
                 Text(title)
@@ -32,11 +32,11 @@ struct EmptyStateLabel<Actions: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             actions
-                .padding(.top, 8)
+                .padding(.top, Space.s)
         }
         .frame(maxWidth: 420)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 20)
+        .padding(.horizontal, Space.xxl)
+        .padding(.vertical, Space.xl)
     }
 }
 

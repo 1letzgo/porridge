@@ -43,7 +43,7 @@ struct BowlsPlace: View {
             }
             if bowls.isEmpty {
                 Section {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: Space.s) {
                         Text("No Bowls Yet")
                             .font(.headline)
                         Text("A bowl holds everything about one topic.")
@@ -57,7 +57,7 @@ struct BowlsPlace: View {
                         .tint(.brandProject)
                         .accessibilityIdentifier("BowlsEmptyNewBowl")
                     }
-                    .padding(.vertical, 6)
+                    .padding(.vertical, Space.s)
                     .cardListRow()
                     .lastInSection(true)
                 } header: {
@@ -141,10 +141,10 @@ struct InboxBowlRow: View {
         let content = ProjectContent(inbox: notes)
         let count = Places.inboxCount(notes)
         Button(action: onOpen) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: Space.m) {
                 ThingsRowIcon(systemImage: PageKind.inbox.symbol, tint: Place.inbox.tint)
-                    .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 3) {
+                    .padding(.top, Space.xxs)
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Text(PageKind.inbox.title)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
@@ -212,7 +212,7 @@ struct OpenTodosList: View {
                         // iPad: "N Selected · Select All" as the list's pinned header (`PadPageBar.inList`).
                         Section {} header: {
                             NoteSelectionHeader(notes: listed, chosen: $chosen)
-                                .padding(.top, 4)
+                                .padding(.top, Space.xs)
                                 .padPinnedHeader()
                         }
                     }
@@ -225,8 +225,8 @@ struct OpenTodosList: View {
                     if usesSystemBars, let filterName {
                         Section {} header: {
                             TodoShowChip(name: filterName, isInbox: shown == .inbox) { show = .all }
-                                .padding(.horizontal, 20)
-                                .padding(.bottom, 6)
+                                .padding(.horizontal, Space.pageMargin)
+                                .padding(.bottom, Space.s)
                                 .padPinnedHeader()
                         }
                     }
@@ -261,9 +261,9 @@ struct OpenTodosList: View {
                     if let filterName {
                         TodoShowChip(name: filterName, isInbox: shown == .inbox) { show = .all }
                             // At the rows' leading edge (the card list's 20 pt), as the Inbox's bars.
-                            .padding(.horizontal, 20)
-                            .padding(.top, 2)
-                            .padding(.bottom, 8)
+                            .padding(.horizontal, Space.pageMargin)
+                            .padding(.top, Space.xxs)
+                            .padding(.bottom, Space.s)
                     }
                     if isSelecting {
                         NoteSelectionHeader(notes: listed, chosen: $chosen)
@@ -339,9 +339,9 @@ struct PlaceLinkRow: View {
     var body: some View {
         Button(action: action) {
             // With the largest text sizes the row is tall: the icon stays by the first line.
-            HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
+            HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: Space.m) {
                 ThingsRowIcon(systemImage: systemImage, tint: tint)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Text(title)
                         .foregroundStyle(.primary)
                         .lineLimit(1)

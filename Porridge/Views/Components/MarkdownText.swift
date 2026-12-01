@@ -9,7 +9,7 @@ struct MarkdownText: View {
     var isTakenTask: ((String) -> Bool)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 view(for: block)
             }
@@ -51,14 +51,14 @@ struct MarkdownText: View {
             Text(inline(text))
                 .font(.headline)
                 .foregroundStyle(Color.accentColor)
-                .padding(.top, 8)
+                .padding(.top, Space.s)
         case .bullet(let text):
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                 Text("•").foregroundStyle(Color.brandSkyText).fontWeight(.semibold)
                 Text(inline(text))
             }
         case .task(let text, let done, let line):
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                 if let onToggleTask {
                     Button { onToggleTask(line) } label: {
                         Image(systemName: done ? "checkmark.square.fill" : "square")
@@ -80,7 +80,7 @@ struct MarkdownText: View {
                     .foregroundStyle(done ? .secondary : .primary)
                     .accessibilityHidden(onToggleTask != nil)
                 if let isTakenTask, isTakenTask(text) {
-                    Spacer(minLength: 4)
+                    Spacer(minLength: Space.xs)
                     Image(systemName: "checklist")
                         .font(.subheadline)
                         .foregroundStyle(Color.brandTaskText)

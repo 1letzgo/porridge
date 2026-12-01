@@ -7,7 +7,7 @@ struct SummarizingCard: View {
     var model: String?
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: Space.l) {
             Image(systemName: "sparkles")
                 .font(.system(size: 40))
                 .foregroundStyle(Color.brandSkyText)
@@ -16,7 +16,7 @@ struct SummarizingCard: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             ProgressView().tint(Color.brandNavy)
-            VStack(spacing: 2) {
+            VStack(spacing: Space.xxs) {
                 if let status { Text(status) }
                 if let model { Text(model) }
             }
@@ -24,6 +24,6 @@ struct SummarizingCard: View {
             .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
+        .padding(.vertical, Space.xxl)
     }
 }

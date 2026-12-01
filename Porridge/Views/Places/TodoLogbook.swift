@@ -74,9 +74,9 @@ struct TodoLogbook: View {
         .pageTopBar(onPad: .inList) {
             if !usesSystemBars, hasAny {
                 TodoSearchField(text: $query)
-                    .padding(.horizontal)
-                    .padding(.top, 2)
-                    .padding(.bottom, 8)
+                    .padding(.horizontal, Space.pageMargin)
+                    .padding(.top, Space.xxs)
+                    .padding(.bottom, Space.s)
                     .emptyStateBar()
             }
         }
@@ -109,17 +109,17 @@ struct LogbookRoundRow: View {
     @ViewBuilder
     private var row: some View {
         ListRowLink(value: note.id) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: Space.m) {
                 ThingsRowIcon(systemImage: note.kindSymbol, tint: .brandTask)
-                    .padding(.top, 1)
+                    .padding(.top, Space.xxs)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Text(note.displayTitle)
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .strikethrough(true, color: .secondary)
                         .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.s) {
                         Label(date.formatted(date: .omitted, time: .shortened), systemImage: "repeat")
                             .labelStyle(.tight)
                         if let bowl = buckets.first {
@@ -130,7 +130,7 @@ struct LogbookRoundRow: View {
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .padding(.top, 2)
+                    .padding(.top, Space.xxs)
                 }
                 Spacer(minLength: 0)
                 // Done, as the box of a done to-do shows it, but no control: the round cannot be undone here.
@@ -161,7 +161,7 @@ struct TodoSearchField: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
             TextField("Search To-dos", text: $text)
@@ -177,8 +177,8 @@ struct TodoSearchField: View {
                 .accessibilityLabel("Clear Text")
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, typeSize.isAccessibilitySize ? 6 : 0)
+        .padding(.horizontal, Space.l)
+        .padding(.vertical, typeSize.isAccessibilitySize ? Space.s : 0)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .frame(minHeight: 40)
         .background(Color.appBackground, in: Capsule())

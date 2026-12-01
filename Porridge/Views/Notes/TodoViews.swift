@@ -53,7 +53,7 @@ struct TodoCheckbox: View {
                 }
             }
             // 44 pt to tap, however small the box is drawn.
-            .contentShape(Rectangle().inset(by: -max(0, 44 - side) / 2))
+            .contentShape(Rectangle().inset(by: -max(0, Space.minTarget - side) / 2))
             .overlay(alignment: .topTrailing) {
                 if isPinned {
                     Image(systemName: "pin.fill")
@@ -107,7 +107,7 @@ struct TodoProgressLabel: View {
 
     var body: some View {
         if progress.total > 0 {
-            HStack(spacing: 3) {
+            HStack(spacing: Space.xs) {
                 // Circles, like the subtasks in the text; `checklist` is the symbol of the kind.
                 Image(systemName: "checkmark.circle")
                 Text(progress.label).monospacedDigit()
@@ -127,15 +127,15 @@ struct TodoSourcePill: View {
 
     var body: some View {
         Button { openNote(source.id) } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.s) {
                 Image(systemName: source.kindSymbol)
                 Text(source.displayTitle).lineLimit(1)
                 Image(systemName: "chevron.right").font(.caption2.weight(.bold))
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color.brandNavy)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.xs)
             .background(Color.brandNavy.opacity(0.08), in: Capsule())
         }
         .buttonStyle(.plain)
@@ -168,7 +168,7 @@ struct DueGroup: View {
 
     var body: some View {
         if let first = parts.first {
-            HStack(spacing: 3) {
+            HStack(spacing: Space.xs) {
                 ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
                     switch part.role {
                     case .dueDay:
@@ -282,7 +282,7 @@ struct ReminderSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.l) {
                 DatePicker("Remind Me", selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
                     .tint(.brandTask)
                     .accessibilityIdentifier("ReminderDate")
@@ -299,7 +299,7 @@ struct ReminderSheet: View {
                     }
                 }
             }
-            .padding()
+            .padding(Space.pageMargin)
             .frame(maxHeight: .infinity, alignment: .top)
             .navigationTitle("Remind Me")
             .inlineNavigationTitle()
@@ -326,11 +326,11 @@ struct NotificationsOffNote: View {
 
     var body: some View {
         if scheduler.permission == .denied {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 Label("Notifications are off", systemImage: "bell.slash")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Spacer(minLength: 4)
+                Spacer(minLength: Space.xs)
                 Button("Settings") {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
                 }
@@ -425,7 +425,7 @@ struct DueDatePickerSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 DatePicker("Due Date", selection: $day, displayedComponents: .date)
                     .datePickerStyle(.graphical)
                     .tint(.brandTask)
@@ -452,7 +452,7 @@ struct DueDatePickerSheet: View {
                     }
                 }
             }
-            .padding()
+            .padding(Space.pageMargin)
             .frame(maxHeight: .infinity, alignment: .top)
             .navigationTitle("Due Date")
             .inlineNavigationTitle()
@@ -613,19 +613,19 @@ struct SuggestedTodosCard: View {
     @State private var known: Set<String> = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack(spacing: Space.s) {
                 Image(systemName: "checklist")
                 Text("Suggested To-dos")
             }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(Color.brandTaskText)
 
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.s) {
                 ForEach(suggestions) { s in row(s) }
             }
 
-            HStack(spacing: 12) {
+            HStack(spacing: Space.m) {
                 Menu {
                     Button { take(asOne: true) } label: {
                         Label("Add as One To-do with Subtasks", systemImage: "checklist")
@@ -634,7 +634,7 @@ struct SuggestedTodosCard: View {
                     Text(picked.count == 1 ? "Add 1 To-do" : "Add \(picked.count) To-dos")
                         .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, Space.s)
                         .foregroundStyle(Color.brandNavy)
                         .background(Color.brandTask.opacity(picked.isEmpty ? 0.1 : 0.25), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 } primaryAction: {
@@ -649,10 +649,10 @@ struct SuggestedTodosCard: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .buttonStyle(.plain)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, Space.s)
             }
         }
-        .padding(14)
+        .padding(Space.cardPadding)
         .background(Color.brandTask.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.brandTask.opacity(0.35), lineWidth: 1))
         .onAppear(perform: preselect)
@@ -661,7 +661,7 @@ struct SuggestedTodosCard: View {
 
     private func row(_ s: TaskSuggestion) -> some View {
         let isOn = picked.contains(s.key)
-        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+        return HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Button {
                 if isOn { picked.remove(s.key) } else { picked.insert(s.key) }
             } label: {
@@ -675,11 +675,11 @@ struct SuggestedTodosCard: View {
             .accessibilityValue(isOn ? "Selected" : "Not Selected")
             .accessibilityAddTraits(.isToggle)
             .accessibilityIdentifier("Suggestion")
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 TextField("To-do", text: Binding(get: { titles[s.key] ?? s.title }, set: { titles[s.key] = $0 }), axis: .vertical)
                     .foregroundStyle(isOn ? .primary : .secondary)
                 if s.owner != nil || s.dueDay != nil {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.s) {
                         if let owner = s.owner {
                             Label(owner, systemImage: "person").labelStyle(.tight)
                         }
@@ -726,25 +726,25 @@ struct MadeTodosList: View {
     @Environment(\.openNote) private var openNote
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.s) {
                 Image(systemName: "checklist")
                 Text("To-dos")
             }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(Color.brandTaskText)
             ForEach(Todos.byDue(todos.stillStored)) { todo in
-                HStack(spacing: 10) {
+                HStack(spacing: Space.m) {
                     TodoCheckbox(isDone: todo.isDone, size: 22) {
                         withAnimation(.snappy) { Todos.setDone(!todo.isDone, todo, in: context) }
                     }
                     Button { openNote(todo.id) } label: {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.s) {
                             Text(todo.displayTitle)
                                 .strikethrough(todo.isDone, color: .secondary)
                                 .foregroundStyle(todo.isDone ? .secondary : .primary)
                                 .lineLimit(2)
-                            Spacer(minLength: 4)
+                            Spacer(minLength: Space.xs)
                             TodoDueLabel(note: todo).font(.caption)
                             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
                         }
