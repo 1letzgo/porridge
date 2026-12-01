@@ -35,7 +35,7 @@ struct TodoMark: Hashable, Sendable {
 
     /// The marks this version knows. Those with `isTodoOnly` are cleared when a to-do turns back into a note; marks
     /// it does not know (from a newer version) are left as they are.
-    static let known: [TodoMark] = [.repeatRule, .remind, .keptTitle, .priority, .doneLog]
+    static let known: [TodoMark] = [.repeatRule, .remind, .keptTitle, .priority, .doneLog, .task]
 }
 
 /// Reading and writing the marks of `Note.todoSuggestionsRaw`. Values are strings only; every other key, known or
