@@ -104,7 +104,7 @@ struct OnboardingView: View {
         }
     }
 
-    /// The last page shows the tab bar from left to right (the places, Search with Chat in its bar, "+") and what each
+    /// The last page shows the tab bar from left to right (the places, Search with “✦ Ask” in its field, "+") and what each
     /// is for.
     private var ready: some View {
         page(icon: "checkmark.seal.fill", title: "All Set",

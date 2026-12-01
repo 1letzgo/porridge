@@ -235,7 +235,10 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(WhatsNew.places(mac: false).count, 5, "the Inbox is no tab of its own (owner, 2026-11-30)")
         XCTAssertEqual(WhatsNew.places(mac: true).count, 6)
         let phone = WhatsNew.items(mac: false).map(\.text).joined(separator: " ")
-        XCTAssertTrue(phone.contains("Chat in Search’s bar"), "the chat button in Search is named")
+        // Chat is Search's conversation (owner, 2026-12-01): no button in Search's bar, "✦ Ask" in the field asks.
+        XCTAssertTrue(phone.contains("Ask puts it to Porridge"), "asking in Search is named")
+        XCTAssertFalse(phone.contains("Chat in Search’s bar") || phone.contains("Chat and the gear"), "a Chat button in Search's bar is still named")
+        XCTAssertTrue(WhatsNew.places(mac: false)[3].text.contains("“✦ Ask” in its field"), "the onboarding's Search does not name ✦ Ask")
         XCTAssertTrue(phone.contains("“+” beside them"), "the + beside the tab bar is named")
         XCTAssertTrue(phone.contains("gear for Settings"), "the gear in Search is named")
         XCTAssertTrue(phone.contains("To-dos tab"), "the To-dos tab is named")
