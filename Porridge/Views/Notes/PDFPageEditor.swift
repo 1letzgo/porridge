@@ -89,9 +89,9 @@ struct PDFPageEditor: View {
                     .disabled(loadedFrom == nil || isWorking)
                 }
             }
-            .confirmationDialog("Split Every Page?", isPresented: $confirmSplitEvery, titleVisibility: .visible) {
-                Button("Split into \(items.count) Documents") { Task { await split(.everyPage) } }
+            .alert("Split Every Page?", isPresented: $confirmSplitEvery) {
                 Button("Cancel", role: .cancel) {}
+                Button("Split into \(items.count) Documents") { Task { await split(.everyPage) } }
             } message: {
                 Text("This document keeps its first page; every other page becomes a document of its own in the same bowl.")
             }

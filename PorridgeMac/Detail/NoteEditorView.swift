@@ -302,13 +302,12 @@ final class NoteEditorView: NSView {
             return "beep: not editable"
         }
         guard controller.canRewrite else {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Select Text to Rewrite")
-            alert.informativeText = String(localized: "Select the words or lines to rewrite, then click ✦ again or press ⌘J.")
-            alert.addButton(withTitle: String(localized: "OK"))
+            let title = String(localized: "Select Text to Rewrite")
+            let message = String(localized: "Select the words or lines to rewrite, then click ✦ again or press ⌘J.")
             guard let window else { return "ask: no window" }
-            alert.beginSheetModal(for: window)
-            return "ask: \(alert.messageText) · \(alert.informativeText)"
+            // A warning like every alert of the app.
+            Alerts.inform(title, message: message, in: window)
+            return "ask: \(title) · \(message)"
         }
         controller.beginRewrite()
         return "rewrite sheet"
