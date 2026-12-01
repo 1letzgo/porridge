@@ -368,4 +368,23 @@ final class TodayClockTests: XCTestCase {
         calendar.setClockForTesting(nil)
         XCTAssertEqual(calendar.today, Calendar.current.startOfDay(for: Date()))
     }
+
+    /// The line under an appointment's title (iPhone, iPad and Mac): the time is never cut; the bowl takes the room
+    /// left, cut but with a few letters; else the links' count goes first, then the bowl (found by the full test run on
+    /// 7c39e3d, 2026-12-01: the Mac cut "Now · until 11:00").
+    func testAppointmentLineKeepsTheTimeWhole() {
+        func pick(_ width: CGFloat, bowl: CGFloat? = 60, links: CGFloat? = 30) -> AppointmentLine.Choice {
+            AppointmentLine.choose(width: width, time: 100, bowl: bowl, links: links, minBowl: 40, spacing: 6)
+        }
+        XCTAssertEqual(pick(300), .init(bowl: .whole, links: true))
+        XCTAssertEqual(pick(190), .init(bowl: .shortened, links: true), "the bowl is cut, the links stay")
+        XCTAssertEqual(pick(170), .init(bowl: .whole, links: false), "the links go before the bowl")
+        XCTAssertEqual(pick(150), .init(bowl: .shortened, links: false))
+        XCTAssertEqual(pick(140), .init(bowl: .none, links: true), "no room for a few letters of the bowl")
+        XCTAssertEqual(pick(120), .init(bowl: .none, links: false, timeMayShrink: true))
+        XCTAssertEqual(pick(90), .init(bowl: .none, links: false, timeMayShrink: true), "the time alone, given way only now")
+        XCTAssertEqual(pick(300, bowl: nil), .init(bowl: .none, links: true), "no bowl")
+        XCTAssertEqual(pick(300, bowl: nil, links: nil).bowl, .none)
+        XCTAssertEqual(pick(160, bowl: 30, links: nil), .init(bowl: .whole, links: false), "a short bowl is never cut")
+    }
 }

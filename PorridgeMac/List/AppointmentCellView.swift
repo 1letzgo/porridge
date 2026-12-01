@@ -7,7 +7,16 @@ final class AppointmentCellView: NSTableCellView {
     private let icon = KindIconView()
     /// At most two lines, broken between words; the second ends in "…" (a wrapping label that cuts its last line).
     private let name = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium), lines: 2)
-    private let summary = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize), color: .secondaryLabelColor)
+    /// The line under the title: the time (never cut), " · " and the bowl (cut at its end, keeping a few letters),
+    /// " · " and the linked entries; what does not fit goes as on the iPhone (`AppointmentLine`).
+    private let timeText = NSTextField.label(font: AppointmentCellView.lineFont, color: .secondaryLabelColor)
+    private let bowlText = NSTextField.label(font: AppointmentCellView.lineFont, color: .secondaryLabelColor)
+    private let linksText = NSTextField.label(font: AppointmentCellView.lineFont, color: .secondaryLabelColor)
+    private lazy var summary = NSStackView.horizontal([timeText, bowlText, linksText], spacing: 0, alignment: .firstBaseline)
+    private var text: NSStackView!
+    private static let lineFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+    /// The least the cut bowl keeps: its separator and a few letters (" · Jon…").
+    private static let minBowlWidth = ceil((" · Jon…" as NSString).size(withAttributes: [.font: lineFont]).width) + 4
     private let actions = NSButton()
     /// Today's timeline: the time in a column before the icon.
     private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
@@ -26,7 +35,18 @@ final class AppointmentCellView: NSTableCellView {
         identifier = Self.identifier
         icon.symbol = "calendar"
         icon.tint = .brandNavy
-        summary.lineBreakMode = .byTruncatingTail
+        bowlText.lineBreakMode = .byTruncatingTail
+        timeText.lineBreakMode = .byTruncatingTail
+        linksText.lineBreakMode = .byTruncatingTail
+        // The bowl gives way first (cut at its end); the time only where it alone does not fit; the links are shown or
+        // left out whole (`fitLine`).
+        bowlText.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        linksText.setContentCompressionResistancePriority(.init(740), for: .horizontal)
+        timeText.setContentCompressionResistancePriority(.init(760), for: .horizontal)
+        for label in [timeText, bowlText, linksText] {
+            label.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+            label.setAccessibilityElement(false)
+        }
         actions.image = .symbol("ellipsis.circle", size: 15, weight: .regular, label: String(localized: "Appointment Actions"))
         actions.isBordered = false
         actions.contentTintColor = .secondaryLabelColor
@@ -41,6 +61,7 @@ final class AppointmentCellView: NSTableCellView {
         summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         // Record goes under the line (beside the title it took the narrow list's whole width).
         let text = NSStackView.vertical([name, summary, record], spacing: 3)
+        self.text = text
         text.setCustomSpacing(6, after: summary)
         // The text takes the width of the row; the button keeps its own at the end.
         text.setHuggingPriority(.init(1), for: .horizontal)
@@ -100,6 +121,21 @@ final class AppointmentCellView: NSTableCellView {
         super.layout()
         // Two lines for a long title: measured at the width the row really has.
         fitWrappingLabels([name])
+        fitLine()
+    }
+
+    /// Which parts of the line are shown at the width the row has (`AppointmentLine`, as on the iPhone).
+    private func fitLine() {
+        let width = text.bounds.width
+        guard width > 0 else { return }
+        let bowl = bowlText.stringValue.isEmpty ? nil : bowlText.intrinsicContentSize.width
+        let links = linksText.stringValue.isEmpty ? nil : linksText.intrinsicContentSize.width
+        let choice = AppointmentLine.choose(width: width, time: timeText.intrinsicContentSize.width, bowl: bowl, links: links,
+                                            minBowl: Self.minBowlWidth, spacing: 0)
+        let showsBowl = bowl != nil && choice.bowl != .none
+        let showsLinks = links != nil && choice.links
+        if bowlText.isHidden == showsBowl { bowlText.isHidden = !showsBowl }
+        if linksText.isHidden == showsLinks { linksText.isHidden = !showsLinks }
     }
 
     @MainActor
@@ -123,13 +159,24 @@ final class AppointmentCellView: NSTableCellView {
         layer?.backgroundColor = running ? NSColor.brandNavy.withAlphaComponent(0.1).cgColor : nil
         let time = running ? String(localized: "Now · until \(TodayPlan.time(appointment.end))") : AppointmentActions.time(appointment, showsDay: showsDay)
         var parts = [time + (appointment.isRecurring ? " ↻" : "")]
+        timeText.stringValue = parts[0]
+        bowlText.stringValue = ""
         if showsBowl, let bowl = AppointmentLinks.shared.bowl(for: appointment), let project = Library.shared.project(key: bowl) {
             parts.append(project.name)
+            bowlText.stringValue = " · " + project.name
         }
         let linked = linked ?? TodayTodos.shown(AppointmentLinks.shared.notes(for: appointment, among: notes)).count
-        if linked > 0 { parts.append(linked == 1 ? String(localized: "1 linked entry") : String(localized: "\(linked) linked entries")) }
-        summary.stringValue = parts.joined(separator: " · ")
-        setAccessibilityLabel("\(appointment.title), \(summary.stringValue)")
+        linksText.stringValue = ""
+        if linked > 0 {
+            let words = linked == 1 ? String(localized: "1 linked entry") : String(localized: "\(linked) linked entries")
+            parts.append(words)
+            linksText.stringValue = " · " + words
+        }
+        bowlText.isHidden = bowlText.stringValue.isEmpty
+        linksText.isHidden = linksText.stringValue.isEmpty
+        needsLayout = true
+        // VoiceOver hears the whole line, whatever the width leaves out.
+        setAccessibilityLabel("\(appointment.title), \(parts.joined(separator: " · "))")
     }
 
     @objc private func recordMeeting() {

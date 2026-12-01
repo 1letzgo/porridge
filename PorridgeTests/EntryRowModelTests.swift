@@ -208,6 +208,35 @@ final class EntryRowModelTests: XCTestCase {
         XCTAssertEqual(done.tone, .secondary)
         XCTAssertFalse(done.isBold)
     }
+    /// VoiceOver's text of an entry under its appointment names its kind once, pinned or not, to-do or not, with a
+    /// state or a detail (found by the full test run on 7c39e3d, 2026-12-01: "Note, Note, …" on a pinned one).
+    func testLinkedEntrySaysItsKindOnce() throws {
+        let context = try TestStore.context()
+        let now = Date()
+        let note = F.note("Minutes", in: context)
+        note.createdAt = now
+        note.isPinned = true
+        let time = now.formatted(.dateTime.hour().minute())
+        XCTAssertEqual(EntryRowModel.linkedAccessibilityLabel(note, badge: nil, now: now), "Note, Pinned, Minutes, \(time)")
+        note.isPinned = false
+        XCTAssertEqual(EntryRowModel.linkedAccessibilityLabel(note, badge: nil, now: now), "Note, Minutes, \(time)")
+
+        let todo = F.todo("Send slides", due: F.day(0), in: context)
+        todo.todoPriority = .high
+        todo.isPinned = true
+        XCTAssertEqual(EntryRowModel.linkedAccessibilityLabel(todo, badge: nil, now: now),
+                       "To-do, Pinned, High priority, Send slides, \(EntryRowModel.dueAccessibility(todo))")
+        let plain = F.todo("Plain", in: context)
+        XCTAssertEqual(EntryRowModel.linkedAccessibilityLabel(plain, badge: nil, now: now), "To-do, Plain", "no due day, no detail")
+
+        let badge = EntryRowModel.Badge(kind: .processing, text: "Transcribing…")
+        XCTAssertEqual(EntryRowModel.linkedAccessibilityLabel(note, badge: badge, now: now), "Note, Minutes, Transcribing…", "the state in place of the time")
+        for label in [EntryRowModel.linkedAccessibilityLabel(note, badge: badge, now: now), EntryRowModel.linkedAccessibilityLabel(todo, badge: nil, now: now)] {
+            let words = label.components(separatedBy: ", ")
+            XCTAssertEqual(words.filter { $0 == "Note" || $0 == "To-do" }.count, 1, label)
+        }
+    }
+
     /// The fluchten of an entry under its appointment: its symbol where the appointment's title starts (tile and gap,
     /// the tile at most 42 pt), its title 26 pt after that at the default text size.
     func testLinkedEntryFluchten() {

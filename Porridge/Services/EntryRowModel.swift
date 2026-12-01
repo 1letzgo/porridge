@@ -297,6 +297,23 @@ struct EntryRowModel: Equatable {
         return Part(role: .date, text: text)
     }
 
+    /// What VoiceOver says for an entry's row under its appointment (`NoteRow.Form.underAppointment`), one element for
+    /// its symbol, title and detail: its kind once, "Pinned", the priority and the title, then the state of its
+    /// processing (`badge`) or else its detail (`linkedDetail`: the due day spoken in full, or the time it was made).
+    /// Before, the kind's label was given to the symbol and so also to the pin drawn on it: "Note, Note, …" (found by
+    /// the full test run on 7c39e3d, 2026-12-01).
+    static func linkedAccessibilityLabel(_ note: Note, badge: Badge?, now: Date = TodayClock.now, calendar: Calendar = .current) -> String {
+        var parts = [note.kindName]
+        if note.isPinned { parts.append(String(localized: "Pinned")) }
+        parts.append(note.todoPriority.map { "\($0.accessibilityLabel), \(note.displayTitle)" } ?? note.displayTitle)
+        if let badge {
+            parts.append(badge.text)
+        } else if let detail = linkedDetail(note, now: now, calendar: calendar) {
+            parts.append(detail.role == .dueDay ? dueAccessibility(note) : detail.text)
+        }
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     /// "Overdue, due Fri, repeats Daily, reminder at 9:00 AM" / "Due Today", for VoiceOver; empty without a due day.
     static func dueAccessibility(_ note: Note) -> String {
         guard let due = note.todoDue else { return "" }

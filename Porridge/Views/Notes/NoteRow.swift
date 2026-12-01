@@ -229,10 +229,8 @@ private struct LinkedEntryRow: View {
                                 .font(.system(size: 7, weight: .bold))
                                 .foregroundStyle(Color.brandNavy.readable)
                                 .offset(x: 4, y: -4)
-                                .accessibilityLabel("Pinned")
                         }
                     }
-                    .accessibilityLabel(note.kindName)
                 if typeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 2) {
                         title(lines: 3)
@@ -262,6 +260,9 @@ private struct LinkedEntryRow: View {
             }
             .padding(.leading, lead)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // One element with the kind said once (`EntryRowModel.linkedAccessibilityLabel`).
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(EntryRowModel.linkedAccessibilityLabel(note, badge: model.badge))
             if note.isTodo {
                 TodoCheckbox(isDone: note.isDone, size: 26, progress: note.todoProgress, toggle: onTick)
                     .disabled(note.isDeleted || BowlSharing.shared.isReadOnly(note))

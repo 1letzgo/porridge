@@ -287,3 +287,60 @@ struct TodayPlan {
         date.formatted(date: .omitted, time: .shortened)
     }
 }
+
+/// The line under an appointment's title, the same rule on the iPhone, the iPad and the Mac (2026-11-30, after a look at
+/// proposal A; the Mac since the test run of 2026-12-01): the time ("12:30–13:30", "Now · until 13:30") is never cut;
+/// the bowl's name takes the room left and is cut at its end, but keeps a few letters; where that does not fit the
+/// count of linked entries goes first, then the bowl. Only where the time alone does not fit may it give way.
+enum AppointmentLine {
+    enum Bowl: Hashable {
+        /// The whole name.
+        case whole
+        /// Cut at its end, with room for a few letters at least (`choose`'s `minBowl`).
+        case shortened
+        case none
+    }
+
+    struct Choice: Hashable {
+        var bowl: Bowl
+        var links: Bool
+        /// The last choice: the time alone, made smaller (iPhone) or cut (Mac) when even it does not fit.
+        var timeMayShrink = false
+    }
+
+    /// The choices in the order they are tried (the iPhone's `ViewThatFits` tries them in this order too).
+    static let choices: [Choice] = [
+        Choice(bowl: .whole, links: true),
+        Choice(bowl: .shortened, links: true),
+        Choice(bowl: .whole, links: false),
+        Choice(bowl: .shortened, links: false),
+        Choice(bowl: .none, links: true),
+        Choice(bowl: .none, links: false, timeMayShrink: true),
+    ]
+
+    /// The first choice that fits `width`, from the widths the parts need whole: `bowl` nil without a bowl, `links`
+    /// nil without linked entries; `minBowl` the least the cut bowl keeps (its symbol or separator and a few letters);
+    /// `spacing` between two parts.
+    static func choose(width: CGFloat, time: CGFloat, bowl: CGFloat?, links: CGFloat?, minBowl: CGFloat, spacing: CGFloat) -> Choice {
+        for choice in choices {
+            var parts = [time]
+            switch choice.bowl {
+            case .whole:
+                guard let bowl else { continue }
+                parts.append(bowl)
+            case .shortened:
+                guard let bowl, bowl > minBowl else { continue }
+                parts.append(minBowl)
+            case .none:
+                break
+            }
+            if choice.links {
+                guard let links else { continue }
+                parts.append(links)
+            }
+            let needed = parts.reduce(0, +) + spacing * CGFloat(parts.count - 1)
+            if needed <= width + 0.5 { return choice }
+        }
+        return choices[choices.count - 1]
+    }
+}

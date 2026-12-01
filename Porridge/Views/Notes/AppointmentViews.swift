@@ -49,20 +49,22 @@ struct AppointmentRow: View {
                     if typeSize.isAccessibilitySize {
                         VStack(alignment: .leading, spacing: 2) {
                             timeText(fixed: false)
-                            bowlLabel(shortened: false)
+                            bowlLabel(.whole)
                             linksLabel
                         }
                     } else {
                         // The time is never cut; the bowl's name takes the room left and is cut at its end, but keeps a few
                         // letters; where that does not fit the links' count goes first, then the bowl (its symbol with it),
-                        // never "📁 …" (2026-11-30, after a look at proposal A).
+                        // never "📁 …" (2026-11-30, after a look at proposal A). The choices are the Mac's too
+                        // (`AppointmentLine`).
                         ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) { timeText(fixed: true); bowlLabel(shortened: false); linksLabel }
-                            HStack(spacing: 6) { timeText(fixed: true); bowlLabel(shortened: true); linksLabel }
-                            HStack(spacing: 6) { timeText(fixed: true); bowlLabel(shortened: false) }
-                            HStack(spacing: 6) { timeText(fixed: true); bowlLabel(shortened: true) }
-                            HStack(spacing: 6) { timeText(fixed: true); linksLabel }
-                            HStack(spacing: 6) { timeText(fixed: false) }
+                            ForEach(AppointmentLine.choices, id: \.self) { choice in
+                                HStack(spacing: 6) {
+                                    timeText(fixed: !choice.timeMayShrink)
+                                    bowlLabel(choice.bowl)
+                                    if choice.links { linksLabel }
+                                }
+                            }
                         }
                     }
                 }
@@ -128,11 +130,12 @@ struct AppointmentRow: View {
         .layoutPriority(1)
     }
 
-    /// The bowl's name with its folder; `shortened`: it takes the room left and is cut at its end, needing room for
-    /// a few letters at least (`minBowlWidth`).
+    /// The bowl's name with its folder; `.shortened`: it takes the room left and is cut at its end, needing room for
+    /// a few letters at least (`minBowlWidth`); `.none`: not shown.
     @ViewBuilder
-    private func bowlLabel(shortened: Bool) -> some View {
-        if let bowlName {
+    private func bowlLabel(_ form: AppointmentLine.Bowl) -> some View {
+        if let bowlName, form != .none {
+            let shortened = form == .shortened
             let label = Label(bowlName, systemImage: "folder.fill")
                 .labelStyle(.tight)
                 .foregroundStyle(Color.brandProject)
