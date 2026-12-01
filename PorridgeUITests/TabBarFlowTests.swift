@@ -108,6 +108,33 @@ final class TabBarFlowTests: XCTestCase {
         XCTAssertLessThanOrEqual(last.frame.maxY, app.addButton.frame.minY, "the last entry stays under +")
     }
 
+    /// A link to the Inbox (`porridge://inbox`: the widgets, the shortcut Open Inbox) opens Bowls with the Inbox on its
+    /// stack, the same way as its row on Bowls and the search's Go To: from another tab, and from Bowls with a page of
+    /// its own on it (the Archive); Back returns to Bowls (found by the full test run on 7c39e3d, 2026-12-01, not tried
+    /// there).
+    func testAnInboxLinkOpensTheInboxOnBowls() {
+        let app = launch(["-emptyStore", "YES", "-seedInboxCount", "3"])
+        let inbox = URL(string: "porridge://inbox")!
+        let entry = app.staticTexts["Inbox note 1"]
+        func checkInboxOnBowls(_ from: String) {
+            XCTAssertTrue(entry.waitForExistence(timeout: 10), "the link did not open the Inbox (\(from))")
+            XCTAssertTrue(app.tab("Bowls").isSelected, "the Inbox is not on Bowls (\(from))")
+            XCTAssertTrue(app.buttons["InboxTriage"].exists, "not the Inbox page (\(from))")
+            app.buttons["Back"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["BowlsInbox"].waitForExistence(timeout: 5), "Back did not return to Bowls (\(from))")
+        }
+        app.openTab("Today")
+        app.open(inbox)
+        checkInboxOnBowls("Today")
+        app.openTab("Search")
+        XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 10))
+        app.open(inbox)
+        checkInboxOnBowls("Search")
+        app.openArchive()
+        app.open(inbox)
+        checkInboxOnBowls("the Archive on Bowls")
+    }
+
     /// "+" of the tab bar opens the Add sheet into the Inbox from the Inbox, into the bowl from a bowl.
     func testPlusAddsIntoTheInboxOrTheOpenBowl() {
         let app = launch(["-seedEntryKinds", "YES"])

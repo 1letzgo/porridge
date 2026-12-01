@@ -205,6 +205,24 @@ final class NotesFeaturesTests: XCTestCase {
         Self.shoot("callout")
     }
 
+    /// ✦ AI › Split into Bowl… can be chosen for a note typed with headings (two are enough, `NoteSplitter.canSplit`;
+    /// a short note without them has it greyed: `AICaptureTests`), while the keyboard is still up (found by the full
+    /// test run on 7c39e3d, 2026-12-01, not tried there).
+    func testSplitIsOfferedForATypedNoteWithHeadings() throws {
+        let app = launchApp()
+        app.newNote(title: unique("Split"))
+        let editor = app.bodyEditor
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
+        editor.tap()
+        typeInBody(app, "# Plan\nThe week\n# Budget\nThe money\n# Team\nThe people")
+        let ai = app.buttons["entry.ai"]
+        XCTAssertTrue(ai.waitForExistence(timeout: 5), "no AI menu")
+        ai.tap()
+        let split = app.buttons["Split into Bowl…"]
+        XCTAssertTrue(split.waitForExistence(timeout: 5), "Split into Bowl… missing in the AI menu")
+        XCTAssertTrue(split.isEnabled, "a note with three headings cannot be split: \(editor.value ?? "")")
+    }
+
     /// ⋯ › Find in Note opens the text view's find bar over the note, which finds the word in the text; Details
     /// counts the note's words.
     func testFindInNoteAndWordCount() throws {
