@@ -54,6 +54,8 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         syncStatus = form.note()
         heldNote = form.note()
         pauseRow = form.row("", pauseStack, top: true)
+        pauseRow?.isHidden = true
+        heldNote?.row.isHidden = true
         syncNowRow = form.row("", NSButton.push("Sync Now") { [weak self] in
             Task { @MainActor in await self?.model.syncNow() }
         })

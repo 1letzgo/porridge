@@ -225,7 +225,8 @@ final class PlacesTests: XCTestCase {
     func testWhatsNewNamesEveryChangeOnBothPlatforms() {
         for mac in [false, true] {
             let titles = WhatsNew.items(mac: mac).map(\.title)
-            XCTAssertEqual(titles.count, 7)
+            XCTAssertEqual(titles.count, 8)
+            XCTAssertTrue(titles.contains("To-dos with Reminders"), "the to-do sync is named")
             XCTAssertTrue(titles.contains("Three Places"))
             XCTAssertTrue(titles.contains("Details"))
             XCTAssertTrue(titles.contains("Search or Ask"))

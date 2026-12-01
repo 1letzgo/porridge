@@ -98,7 +98,7 @@ targets:
         NSCalendarsFullAccessUsageDescription: Porridge reads your calendars to name recorded meetings after their appointment, offer the people invited as speaker names, and alert you shortly before a meeting so you can record it. It changes them only when you add appointments from a summary and confirm.
         # "Add All to Calendar…" of a summary's appointments: asked for only there, and only for adding events.
         NSCalendarsWriteOnlyAccessUsageDescription: Porridge adds the appointments found in a summary to your calendar only when you confirm them in Add All to Calendar. It never adds anything by itself.
-        NSRemindersFullAccessUsageDescription: Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings, both ways, and changes reminders only in the lists you chose. Import from Reminders brings open reminders into your Inbox once.
+        NSRemindersFullAccessUsageDescription: Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings › Calendars & To-dos, both ways, and changes reminders only in the lists you chose.
         # A server of your own at home (Ollama) often has no certificate: plain http is allowed there, and only there.
         NSLocalNetworkUsageDescription: Porridge connects to servers in your network that you entered yourself, such as your own AI model.
         NSAppTransportSecurity:
@@ -203,7 +203,7 @@ targets:
         # Meetings record the Mac's sound too (Core Audio process tap, SystemAudioTap): the other side of a call.
         NSAudioCaptureUsageDescription: Porridge records the sound of your Mac during a meeting, such as the other side of a Zoom, Meet or Teams call, and transcribes it on your Mac, so the transcript has everyone.
         NSCalendarsFullAccessUsageDescription: Porridge reads your calendars to name recorded meetings after their appointment, offer the people invited as speaker names, and alert you shortly before a meeting so you can record it. It never changes your calendars.
-        NSRemindersFullAccessUsageDescription: Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings, both ways, and changes reminders only in the lists you chose. Import from Reminders brings open reminders into your Inbox once.
+        NSRemindersFullAccessUsageDescription: Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings › Calendars & To-dos, both ways, and changes reminders only in the lists you chose.
         # A server of your own at home (Ollama) often has no certificate: plain http is allowed there, and only there.
         NSLocalNetworkUsageDescription: Porridge connects to servers in your network that you entered yourself, such as your own AI model.
         NSAppTransportSecurity:

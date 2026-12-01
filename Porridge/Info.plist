@@ -55,7 +55,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Porridge records meetings and notes with the microphone and transcribes them on your device.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings, both ways, and changes reminders only in the lists you chose. Import from Reminders brings open reminders into your Inbox once.</string>
+	<string>Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings › Calendars &amp; To-dos, both ways, and changes reminders only in the lists you chose.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -60,6 +60,12 @@ enum WhatsNew {
                     ? String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is in To-dos, the row after the Inbox; the Weekly Review is a button in Today’s head.")
                     : String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is in the To-dos tab; the Weekly Review opens from Today’s bar.")
             ),
+            Item(
+                symbol: "arrow.triangle.2.circlepath", title: String(localized: "To-dos with Reminders"),
+                text: mac
+                    ? String(localized: "Settings › Calendars & To-dos: choose a Reminders list for a bowl or the Inbox, and its to-dos stay in step both ways. Calendars can be hidden there too.")
+                    : String(localized: "Settings › Calendars & To-dos: choose a Reminders list for a bowl or the Inbox, and its to-dos stay in step both ways. Calendars can be hidden there too.")
+            ),
         ]
     }
 
