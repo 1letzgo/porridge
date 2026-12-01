@@ -16,7 +16,7 @@ struct TaskDetectionBar: View {
     var body: some View {
         Group {
             if !tasks.isEmpty {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
                     Button { asking = true } label: {
                         Label(TaskDetection.label(count: tasks.count), systemImage: "checklist")
                             .font(.footnote.weight(.semibold))
@@ -39,8 +39,8 @@ struct TaskDetectionBar: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Dismiss")
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, Space.s)
                 .background(Color.brandTask.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .transition(.opacity)
                 .confirmationDialog(TaskDetection.label(count: tasks.count), isPresented: $asking, titleVisibility: .visible) {

@@ -15,7 +15,7 @@ struct AttachmentStrip: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
+            HStack(spacing: Space.m) {
                 // Images shown in the note's text are not listed again.
                 ForEach(note.stripAttachments) { attachment in
                     Button { open(attachment) } label: {
@@ -34,7 +34,7 @@ struct AttachmentStrip: View {
                     }
                 }
             }
-            .padding(.bottom, 4)
+            .padding(.bottom, Space.xs)
         }
         .quickLookPreview($preview)
         .alert("Could Not Open", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -77,7 +77,7 @@ private struct AttachmentTile: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s) {
             ZStack {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.06))
                 if let picture {

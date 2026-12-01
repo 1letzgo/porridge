@@ -39,7 +39,7 @@ struct NoteBodyEditor: View {
             if controller.isEditing, isEditable, !growsWithText {
                 // The note screen has 16 pt of padding all around; the bar reaches out to 12 pt from the edge, 6 pt above the keyboard.
                 NoteKeyboardBar(controller: controller)
-                    .padding(.horizontal, -4)
+                    .padding(.horizontal, -Space.xs)
                     .padding(.bottom, -10)
             }
         }
@@ -92,12 +92,12 @@ struct NoteKeyboardBar: View {
                 .fontWeight(.semibold)
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.leading, 4)
+                .padding(.leading, Space.xs)
                 .accessibilityIdentifier("EditorDone")
         }
         .font(.title3)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .padding(.horizontal, 14)
+        .padding(.horizontal, Space.l)
         .frame(height: 52)
         .modifier(BarBackground())
         .transition(Motion.slide(.move(edge: .bottom).combined(with: .opacity)))

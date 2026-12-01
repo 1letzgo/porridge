@@ -59,7 +59,7 @@ struct AIRewriteView: View {
             .padding()
             Divider()
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: Space.l) {
                     switch phase {
                     case .compose: compose
                     case .running(let status): running(status)
@@ -67,7 +67,7 @@ struct AIRewriteView: View {
                     case .failed(let message): failed(message)
                     }
                 }
-                .padding(20)
+                .padding(Space.xl)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
@@ -85,14 +85,14 @@ struct AIRewriteView: View {
     @ViewBuilder
     private var compose: some View {
         excerpt(selection, lines: 4)
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .bottom, spacing: Space.s) {
             TextField("Describe the change…", text: $instruction, axis: .vertical)
                 .lineLimit(1...4)
                 .textFieldStyle(.plain)
                 .focused($fieldFocused)
                 .onSubmit { run(instruction) }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, Space.s)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.05)))
                 .accessibilityIdentifier("rewrite.instruction")
             Button { run(instruction) } label: {
@@ -136,7 +136,7 @@ struct AIRewriteView: View {
     }
 
     private var modelRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.xs) {
             Menu {
                 ForEach(models) { option in
                     Button {
@@ -146,7 +146,7 @@ struct AIRewriteView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Space.xs) {
                     Image(systemName: "cpu")
                     Text(model.menuTitle)
                     Image(systemName: "chevron.up.chevron.down").font(.caption2)
@@ -170,11 +170,11 @@ struct AIRewriteView: View {
             Text(title)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(Self.sky)
-                .padding(.bottom, 6)
+                .padding(.bottom, Space.s)
             Rectangle().fill(Self.hairline).frame(height: 0.5)
             ForEach(presets) { preset in
                 Button { run(preset.instruction) } label: {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Space.m) {
                         Image(systemName: preset.systemImage)
                             .frame(width: 22)
                             .foregroundStyle(Self.sky)
@@ -183,7 +183,7 @@ struct AIRewriteView: View {
                             .lineLimit(1)
                         Spacer(minLength: 0)
                     }
-                    .padding(.vertical, 11)
+                    .padding(.vertical, Space.m)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -203,7 +203,7 @@ struct AIRewriteView: View {
     @ViewBuilder
     private func running(_ status: String) -> some View {
         excerpt(selection, lines: 4)
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             ProgressView().controlSize(.small)
             Text(status).foregroundStyle(.secondary)
         }
@@ -212,7 +212,7 @@ struct AIRewriteView: View {
 
     @ViewBuilder
     private func result(_ text: String) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s) {
             toggle("Changes", on: showsChanges) { showsChanges = true }
             toggle("Result", on: !showsChanges) { showsChanges = false }
             Spacer()
@@ -222,7 +222,7 @@ struct AIRewriteView: View {
             if showsChanges, let pieces = changes(of: text).pieces {
                 Text(Self.attributed(pieces))
             } else if showsChanges {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: Space.s) {
                     Text("Before").font(.caption.weight(.bold)).foregroundStyle(.secondary)
                     Text(selection).foregroundStyle(.secondary)
                     Text("After").font(.caption.weight(.bold)).foregroundStyle(.secondary)
@@ -234,7 +234,7 @@ struct AIRewriteView: View {
         }
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
+        .padding(Space.cardPadding)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.04)))
         let removedLinks = changes(of: text).removedLinks
         if removedLinks > 0 {
@@ -247,14 +247,14 @@ struct AIRewriteView: View {
                 .font(.footnote)
                 .foregroundStyle(Self.danger)
         }
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             Button { finish(text, insertBelow: false) } label: { Label("Replace", systemImage: "checkmark") }
                 .buttonStyle(WashButtonStyle(color: Self.navy, emphasized: true))
                 .keyboardShortcut(.defaultAction)
             Button { finish(text, insertBelow: true) } label: { Label("Insert Below", systemImage: "text.insert") }
                 .buttonStyle(WashButtonStyle(color: Self.navy))
         }
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             Button { run(asked) } label: { Label("Try Again", systemImage: "arrow.clockwise") }
                 .buttonStyle(WashButtonStyle(color: Self.sky))
             Button { back() } label: { Label("Change Instruction", systemImage: "pencil") }
@@ -267,7 +267,7 @@ struct AIRewriteView: View {
     private func failed(_ message: String) -> some View {
         Label(message, systemImage: "exclamationmark.triangle")
             .foregroundStyle(Self.danger)
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             Button { run(asked) } label: { Label("Try Again", systemImage: "arrow.clockwise") }
                 .buttonStyle(WashButtonStyle(color: Self.navy, emphasized: true))
             Button { back() } label: { Label("Change Instruction", systemImage: "pencil") }
@@ -279,8 +279,8 @@ struct AIRewriteView: View {
         Button(action: action) {
             Text(title)
                 .font(.subheadline.weight(on ? .semibold : .regular))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, Space.xs)
                 .background(Capsule().fill(on ? Self.navy.opacity(0.12) : .clear))
                 .foregroundStyle(on ? Self.navy : .secondary)
         }
@@ -288,7 +288,7 @@ struct AIRewriteView: View {
     }
 
     private func excerpt(_ text: String, lines: Int) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             RoundedRectangle(cornerRadius: 1.5).fill(Self.sky.opacity(0.6)).frame(width: 3)
             Text(text)
                 .font(.callout)
@@ -390,8 +390,8 @@ private struct WashButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(color)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.s)
             .frame(maxWidth: .infinity)
             .background(RoundedRectangle(cornerRadius: 12).fill(color.opacity(emphasized ? 0.18 : 0.1)))
             .opacity(configuration.isPressed ? 0.6 : 1)

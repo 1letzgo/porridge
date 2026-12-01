@@ -34,7 +34,7 @@ struct EntryMetaLine: View {
             }
             ForEach(values.prefix(shown)) { value in
                 Button { onOpen(value.section) } label: {
-                    HStack(spacing: 3) {
+                    HStack(spacing: Space.xs) {
                         // A tag's "#" is its symbol already ("#bills", not "# #bills").
                         if value.kind != .tag {
                             Image(systemName: Self.symbol(of: value))
@@ -78,14 +78,14 @@ struct EntryMetaLine: View {
 
     private func suggestionPill(_ bowl: NoteFolder) -> some View {
         Button { onFile(bowl) } label: {
-            HStack(spacing: 3) {
+            HStack(spacing: Space.xs) {
                 Image(systemName: "sparkles").imageScale(.small)
                 Text("File into \(bowl.name)").lineLimit(1)
             }
             .fontWeight(.semibold)
             .foregroundStyle(Color.brandProjectText)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
+            .padding(.horizontal, Space.s)
+            .padding(.vertical, Space.xxs)
             .overlay(Capsule().strokeBorder(Color.brandProjectText.opacity(0.7), lineWidth: 1))
             .contentShape(Capsule())
         }
@@ -161,7 +161,7 @@ struct EntryMetaLine: View {
 /// Symbol and word close together, as in the rest of the meta line.
 private struct MetaLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
+        HStack(spacing: Space.xs) {
             configuration.icon.imageScale(.small)
             configuration.title
         }

@@ -38,8 +38,8 @@ struct AppointmentRow: View {
         // menu button stays in the middle of the row.
         HStack(alignment: .top, spacing: ThingsRowIcon.spacing) {
             ThingsRowIcon(systemImage: "calendar", tint: .brandNavy)
-                .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 3) {
+                .padding(.top, Space.xxs)
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text(appointment.title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(isOver ? .secondary : .primary)
@@ -48,7 +48,7 @@ struct AppointmentRow: View {
                 // bowl and the links go under it instead of being squeezed beside it.
                 Group {
                     if typeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             timeText(fixed: false)
                             bowlLabel(.whole)
                             linksLabel
@@ -60,7 +60,7 @@ struct AppointmentRow: View {
                         // (`AppointmentLine`).
                         ViewThatFits(in: .horizontal) {
                             ForEach(AppointmentLine.choices, id: \.self) { choice in
-                                HStack(spacing: 6) {
+                                HStack(spacing: Space.s) {
                                     timeText(fixed: !choice.timeMayShrink)
                                     bowlLabel(choice.bowl)
                                     if choice.links { linksLabel }
@@ -73,7 +73,7 @@ struct AppointmentRow: View {
                 .foregroundStyle(.secondary)
             }
             // Room for the buttons: the gap before them, the row's spacing and 44 pt each (the mic's and the menu's).
-            Spacer(minLength: 8 + 12 + Self.menuSize * (recordButton ? 2 : 1))
+            Spacer(minLength: Space.s + 12 + Self.menuSize * (recordButton ? 2 : 1))
         }
         .frame(minHeight: 44, alignment: .top)
         .contentShape(Rectangle())
@@ -117,7 +117,7 @@ struct AppointmentRow: View {
     /// The time ("12:30–13:30", "Now · until 13:30") with the repeat symbol; `fixed`: never cut or made smaller (the
     /// last choice where nothing else is left: made smaller rather than cut).
     private func timeText(fixed: Bool) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s) {
             Text(time)
                 .lineLimit(1)
                 .minimumScaleFactor(fixed ? 1 : 0.6)
@@ -205,7 +205,7 @@ struct AppointmentSheet: View {
         NavigationStack {
             List {
                 Section {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: Space.s) {
                         Text(appointment.title)
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(.primary)
@@ -225,7 +225,7 @@ struct AppointmentSheet: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, Space.xs)
                 }
                 Section("Bowl") {
                     Label(bowl?.name ?? String(localized: "None"), systemImage: "folder.fill")
@@ -335,8 +335,8 @@ struct AppointmentPicker: View {
                                 AppointmentLinks.shared.link(note, to: appointment, in: note.modelContext ?? context)
                                 dismiss()
                             } label: {
-                                HStack(spacing: 12) {
-                                    VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: Space.m) {
+                                    VStack(alignment: .leading, spacing: Space.xxs) {
                                         Text(appointment.title).foregroundStyle(.primary)
                                         Text(appointment.isAllDay ? String(localized: "All Day") : appointment.start.formatted(date: .omitted, time: .shortened))
                                             .font(.subheadline)
@@ -401,14 +401,14 @@ struct RelatedEntryRows: View {
         VStack(spacing: 0) {
             ForEach(notes.stillStored) { other in
                 Button { openNote(other.id) } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.m) {
                         Image(systemName: other.kindSymbol)
                             .foregroundStyle(.secondary)
                             .frame(width: 20)
                         Text(other.displayTitle)
                             .foregroundStyle(.primary)
                             .lineLimit(1)
-                        Spacer(minLength: 8)
+                        Spacer(minLength: Space.s)
                         Text(other.createdAt.formatted(.dateTime.day().month(.abbreviated)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -416,7 +416,7 @@ struct RelatedEntryRows: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(.tertiary)
                     }
-                    .padding(.vertical, 8)
+                    .padding(.vertical, Space.s)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

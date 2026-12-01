@@ -23,8 +23,8 @@ struct SuggestedEventsCard: View {
 
     var body: some View {
         let shown = showsAll ? events : Array(events.prefix(Self.collapsedCount))
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack(spacing: Space.s) {
                 Image(systemName: "calendar.badge.plus")
                 Text(events.count == 1 ? "Suggested Appointment" : "Suggested Appointments")
             }
@@ -32,7 +32,7 @@ struct SuggestedEventsCard: View {
             .foregroundStyle(Color.brandNavy)
             .accessibilityAddTraits(.isHeader)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 ForEach(shown) { event in row(event) }
             }
 
@@ -46,13 +46,13 @@ struct SuggestedEventsCard: View {
                 .accessibilityIdentifier("ShowAllAppointments")
             }
 
-            HStack(spacing: 12) {
+            HStack(spacing: Space.m) {
                 if events.count > 1 {
                     Button { addAll() } label: {
                         Text("Add All to Calendar…")
                             .font(.body.weight(.semibold))
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
+                            .padding(.vertical, Space.s)
                             .foregroundStyle(Color.brandNavy)
                             .background(Color.brandNavy.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
@@ -71,11 +71,11 @@ struct SuggestedEventsCard: View {
                 .font(.body.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .buttonStyle(.plain)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, Space.s)
                 .frame(minHeight: 44)
             }
         }
-        .padding(14)
+        .padding(Space.cardPadding)
         .background(Color.brandNavy.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.brandNavy.opacity(0.25), lineWidth: 1))
         .sheet(item: $editing) { event in
@@ -102,11 +102,11 @@ struct SuggestedEventsCard: View {
 
     private func row(_ event: EventSuggestion) -> some View {
         Button { editing = event } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Image(systemName: "calendar")
                     .font(.body)
                     .foregroundStyle(Color.brandNavy)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(event.title)
                         .foregroundStyle(.primary)
                         .multilineTextAlignment(.leading)
@@ -115,7 +115,7 @@ struct SuggestedEventsCard: View {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
                 Image(systemName: "plus.circle")
                     .font(.title3)
                     .foregroundStyle(Color.brandNavy)

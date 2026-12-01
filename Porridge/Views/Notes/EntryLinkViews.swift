@@ -8,7 +8,7 @@ struct EntryLinkSuggestions: View {
         VStack(spacing: 0) {
             ForEach(Array(controller.linkResults.enumerated()), id: \.element.id) { index, candidate in
                 Button { controller.chooseLink(candidate) } label: {
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.m) {
                         Image(systemName: candidate.symbol)
                             .foregroundStyle(.secondary)
                             .frame(width: 20)
@@ -17,8 +17,8 @@ struct EntryLinkSuggestions: View {
                             .lineLimit(1)
                         Spacer(minLength: 0)
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
+                    .padding(.horizontal, Space.l)
+                    .padding(.vertical, Space.s)
                     .background(index == controller.linkHighlight ? Color.accentColor.opacity(0.12) : .clear)
                     .contentShape(Rectangle())
                 }
@@ -58,7 +58,7 @@ struct EntryLinksSection: View {
     @State private var mentions: [Note] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Space.l) {
             if !linkedFrom.isEmpty {
                 group("Linked From") {
                     ForEach(linkedFrom) { other in
@@ -92,7 +92,7 @@ struct EntryLinksSection: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, linkedFrom.isEmpty && mentions.isEmpty ? 0 : 12)
+        .padding(.top, linkedFrom.isEmpty && mentions.isEmpty ? 0 : Space.m)
         // Worked out again only when another entry changed, came or went, or this one's title changed (not while
         // typing in it), and off the main thread.
         .task(id: EntryLinks.scanSignature(for: note, among: allNotes)) {
@@ -111,7 +111,7 @@ struct EntryLinksSection: View {
     }
 
     private func group<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.s) {
             Text(title)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(Color.brandNavy.readable)
@@ -120,16 +120,16 @@ struct EntryLinksSection: View {
     }
 
     private func row<Trailing: View>(_ other: Note, @ViewBuilder trailing: () -> Trailing) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             Button { openNote(other.id) } label: {
-                HStack(spacing: 10) {
+                HStack(spacing: Space.m) {
                     Image(systemName: other.kindSymbol)
                         .foregroundStyle(.secondary)
                         .frame(width: 20)
                     Text(other.displayTitle)
                         .foregroundStyle(.primary)
                         .lineLimit(1)
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Space.s)
                 }
                 .contentShape(Rectangle())
             }
@@ -141,6 +141,6 @@ struct EntryLinksSection: View {
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, Space.s)
     }
 }

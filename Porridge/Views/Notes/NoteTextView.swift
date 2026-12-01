@@ -31,7 +31,7 @@ struct NoteTextView: UIViewRepresentable {
         textView.delegate = context.coordinator
         textView.backgroundColor = .clear
         textView.font = NoteMarkdown.baseFont(kind: .paragraph)
-        textView.textContainerInset = UIEdgeInsets(top: 4, left: 0, bottom: bottomSpace, right: 0)
+        textView.textContainerInset = UIEdgeInsets(top: Space.xs, left: 0, bottom: bottomSpace, right: 0)
         textView.textContainer.lineFragmentPadding = 0
         textView.keyboardDismissMode = .interactive
         textView.isScrollEnabled = !growsWithText
@@ -61,7 +61,7 @@ struct NoteTextView: UIViewRepresentable {
         textView.isEditable = isEditable
         if textView.placeholder != placeholder { textView.placeholder = placeholder }
         if textView.textContainerInset.bottom != bottomSpace {
-            textView.textContainerInset = UIEdgeInsets(top: 4, left: 0, bottom: bottomSpace, right: 0)
+            textView.textContainerInset = UIEdgeInsets(top: Space.xs, left: 0, bottom: bottomSpace, right: 0)
         }
         guard text != coordinator.lastWritten else { return }
         if coordinator.hasPendingCommit {

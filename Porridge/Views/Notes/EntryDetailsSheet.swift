@@ -143,7 +143,7 @@ struct EntryDetailsSheet: View {
     private func header(_ section: EntryDetails.Section, state: EntryContext) -> some View {
         HStack {
             Text(section.kind.title).fontWeight(.bold)
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.s)
             if let action = section.action {
                 Button(actionTitle(action)) { run(action) }
                     .font(.footnote.weight(.semibold))
@@ -192,12 +192,12 @@ struct EntryDetailsSheet: View {
                 // The kind and the To-do switch side by side, or the switch under the kind where both do not fit in
                 // one line (the largest text on an iPhone SE broke "Note" as "Not / e"; test run on afc0fe8).
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.s) {
                         Text(EntryDetails.typeName(for: note)).fixedSize()
-                        Spacer(minLength: 8)
+                        Spacer(minLength: Space.s)
                         todoSwitch(state)
                     }
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.s) {
                         Text(EntryDetails.typeName(for: note)).fixedSize()
                         todoSwitch(state)
                     }
@@ -209,7 +209,7 @@ struct EntryDetailsSheet: View {
                     bowlLabel(state)
                 } else {
                     Menu { bowlChoices } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: Space.xs) {
                             bowlLabel(state)
                             Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
                         }
@@ -224,7 +224,7 @@ struct EntryDetailsSheet: View {
                     IconText(text: bowl.name, symbol: "sparkles")
                         .foregroundStyle(Color.brandProjectText)
                         .lineLimit(1)
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Space.s)
                     Button("File") {
                         withAnimation(.snappy) { Undoable.move([note], toBowl: Projects.key(bowl), named: bowl.name, in: context) }
                     }
@@ -263,7 +263,7 @@ struct EntryDetailsSheet: View {
                 } label: {
                     if let due = note.todoDue {
                         // With a reminder: "Tomorrow, 3:00 PM" and a bell.
-                        HStack(spacing: 4) {
+                        HStack(spacing: Space.xs) {
                             if note.todoReminder != nil { Image(systemName: "bell").imageScale(.small) }
                             Text(TodoReminders.label(note) ?? Todos.dueLabel(due))
                         }
@@ -294,7 +294,7 @@ struct EntryDetailsSheet: View {
                     PriorityMenuItems(notes: [note])
                 } label: {
                     if let priority = note.todoPriority {
-                        HStack(spacing: 4) {
+                        HStack(spacing: Space.xs) {
                             PriorityMarks(priority: priority)
                             Text(priority.title).foregroundStyle(Color.brandNavy)
                         }
@@ -324,7 +324,7 @@ struct EntryDetailsSheet: View {
                             Label("Remove Appointment", systemImage: "calendar.badge.minus")
                         }
                     } label: {
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(ref.title).foregroundStyle(Color.brandNavy).lineLimit(2).multilineTextAlignment(.leading)
                             Text(ref.when).font(.footnote).foregroundStyle(Color.secondary)
                         }
@@ -397,7 +397,7 @@ struct EntryDetailsSheet: View {
                     Text(value ?? String(localized: "None"))
                         .foregroundStyle(value == nil ? Color.secondary : Color.primary)
                         .lineLimit(2)
-                    Spacer(minLength: 4)
+                    Spacer(minLength: Space.xs)
                     if !locked {
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                     }
@@ -416,7 +416,7 @@ struct EntryDetailsSheet: View {
                 }
             }
         case .speakers:
-            WrapLayout(spacing: 8, lineSpacing: 8) {
+            WrapLayout(spacing: Space.s, lineSpacing: Space.s) {
                 ForEach(note.speakers) { speaker in
                     if locked {
                         SpeakerChip(speaker: speaker)
@@ -430,7 +430,7 @@ struct EntryDetailsSheet: View {
                     }
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, Space.xs)
         case .linkedFrom:
             DetailsRow(label: label, width: labelWidth) {
                 if linkedFrom.isEmpty, mentions.isEmpty {
@@ -466,7 +466,7 @@ struct EntryDetailsSheet: View {
         case .words:
             DetailsRow(label: label, width: labelWidth) {
                 let counted = stats ?? NoteTextStats()
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(counted.summary())
                     Text(counted.withoutSpaces()).font(.footnote).foregroundStyle(.secondary)
                     if let selectedText, !selectedText.isEmpty {
@@ -474,7 +474,7 @@ struct EntryDetailsSheet: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                .padding(.vertical, 2)
+                .padding(.vertical, Space.xxs)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("DetailsWords")
             }
@@ -528,10 +528,10 @@ struct EntryDetailsSheet: View {
     }
 
     private func tagsView(locked: Bool) -> some View {
-        WrapLayout(spacing: 6, lineSpacing: 6) {
+        WrapLayout(spacing: Space.s, lineSpacing: Space.s) {
             ForEach(note.tags, id: \.self) { tag in
                 let removable = !locked && note.labels.contains { $0.lowercased() == tag.lowercased() }
-                HStack(spacing: 5) {
+                HStack(spacing: Space.xs) {
                     Text("#\(tag)").lineLimit(1)
                     if removable {
                         Button { withAnimation(.snappy) { Undoable.removeTag(tag, from: note, in: context) } } label: {
@@ -542,8 +542,8 @@ struct EntryDetailsSheet: View {
                     }
                 }
                 .foregroundStyle(Color.brandNavy)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, Space.xs)
                 .background(Color.secondary.opacity(0.14), in: Capsule())
             }
             if !locked {
@@ -559,7 +559,7 @@ struct EntryDetailsSheet: View {
                 Text("None").foregroundStyle(Color.secondary)
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, Space.xxs)
     }
 
     @ViewBuilder
@@ -572,7 +572,7 @@ struct EntryDetailsSheet: View {
                 case .sameAppointment: RelatedEntryRows(notes: AppointmentLinks.shared.others(linkedWith: note, among: allNotes))
                 }
             }
-            .padding(.horizontal)
+            .padding(.horizontal, Space.pageMargin)
         }
         .navigationTitle(page == .linkedFrom ? "Linked From" : page == .similar ? "Similar" : AppointmentLinks.shared.appointment(for: note.id)?.title ?? "Same Appointment")
         .navigationBarTitleDisplayMode(.inline)
@@ -614,21 +614,21 @@ private struct DetailsRow<Content: View>: View {
 
     var body: some View {
         if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text(label)
                     .foregroundStyle(.secondary)
-                HStack(spacing: 6) { content }
+                HStack(spacing: Space.s) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, 2)
+            .padding(.vertical, Space.xxs)
         } else {
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: Space.m) {
                 Text(label)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .frame(width: width, alignment: .leading)
-                HStack(spacing: 6) { content }
+                HStack(spacing: Space.s) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(minHeight: 30)
@@ -642,8 +642,8 @@ private struct AddCapsule: View {
 
     var body: some View {
         IconText(text: text, symbol: "plus")
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.xs)
             .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.4), lineWidth: 1))
     }
 }
@@ -654,7 +654,7 @@ private struct IconText: View {
     let symbol: String
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Space.xs) {
             Image(systemName: symbol).imageScale(.small)
             // Smaller rather than cut ("+ Appoint…" at the largest text on an iPhone SE; test run on afc0fe8).
             Text(text).lineLimit(1).minimumScaleFactor(0.6)
@@ -667,7 +667,7 @@ struct SpeakerChip: View {
     let speaker: Speaker
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s) {
             Circle().fill(Color.speaker(speaker.colorIndex)).frame(width: 9, height: 9)
             Text(speaker.name).fontWeight(.semibold).lineLimit(1)
             if AppSettings.isMe(speaker) { MeBadge() }
@@ -676,8 +676,8 @@ struct SpeakerChip: View {
             }
         }
         .foregroundStyle(Color.brandNavy)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.horizontal, Space.m)
+        .padding(.vertical, Space.xs)
         .background(Color.speaker(speaker.colorIndex).opacity(0.16), in: Capsule())
     }
 }
@@ -747,8 +747,8 @@ struct KnownVoicesSheet: View {
                 Spacer()
                 Button("Done") { dismiss() }.fontWeight(.semibold)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 14)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.vertical, Space.l)
             // Its own head above: the page keeps no system bar, also on an iPad.
             NavigationStack { VoicesView() }
                 .environment(\.usesSystemBars, false)

@@ -16,8 +16,8 @@ struct SegmentRow: View {
 
     var body: some View {
         BubbleRowLayout(trailing: trailing) {
-            VStack(alignment: trailing ? .trailing : .leading, spacing: 6) {
-                HStack(spacing: 8) {
+            VStack(alignment: trailing ? .trailing : .leading, spacing: Space.s) {
+                HStack(spacing: Space.s) {
                     if let speaker, style.showsName {
                         if let speakerMenu {
                             Menu { speakerMenu() } label: { speakerName(speaker, isMenu: true) }
@@ -45,18 +45,18 @@ struct SegmentRow: View {
                     .accessibilityAction { onPlay?() }
             }
             // Flat tint of the speaker's color (no shadow, which a scroll view would cut off at its edges).
-            .padding(14)
+            .padding(Space.cardPadding)
             .background(
                 isActive ? Color.brandSky.opacity(0.22) : (speaker.map { Color.speaker($0.colorIndex) } ?? .gray).opacity(0.1),
                 in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous)
             )
         }
         // A new speaker gets a little more room above.
-        .padding(.top, style.showsName ? 6 : 0)
+        .padding(.top, style.showsName ? Space.s : 0)
     }
 
     private func speakerName(_ speaker: Speaker, isMenu: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Circle().fill(Color.speaker(speaker.colorIndex)).frame(width: 10, height: 10)
             Text(speaker.name)
                 .font(.subheadline.weight(.semibold))
@@ -101,8 +101,8 @@ struct MeBadge: View {
         Text("Me")
             .font(.caption2.weight(.bold))
             .foregroundStyle(Color.brandOnFill)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            .padding(.horizontal, Space.s)
+            .padding(.vertical, Space.xxs)
             .background(Color.brandTask, in: Capsule())
             .accessibilityLabel("You")
     }
@@ -113,7 +113,7 @@ struct PlayerBar: View {
     var onDelete: (() -> Void)?
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Space.m) {
             Button { player.toggle() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.title3.weight(.semibold))

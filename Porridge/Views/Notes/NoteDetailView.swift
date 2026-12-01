@@ -109,7 +109,7 @@ struct NoteDetailView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.m) {
             header
 
             if note.isDeleted { deletedBanner }
@@ -155,7 +155,8 @@ struct NoteDetailView: View {
                 }
             }
         }
-        .padding()
+        .padding(.horizontal, Space.pageMargin)
+        .padding(.vertical, Space.l)
         // A readable measure: on a wide entry column (13-inch iPad, 830 pt and more) the lines stop at 760 pt, at
         // the column's leading margin like the title above them, not centered.
         .frame(maxWidth: 760)
@@ -165,18 +166,18 @@ struct NoteDetailView: View {
             if summaryDraft != nil, summaryEditor.isEditing, tab == .summary {
                 // The summary edited in place: the same bar, its Done ends editing and keeps the text.
                 NoteKeyboardBar(controller: summaryEditor, done: finishEditingSummary)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 6)
+                    .padding(.horizontal, Space.m)
+                    .padding(.bottom, Space.s)
             } else if editor.isEditing, !isLocked, tab == .note, dictation.phase == .idle {
-                VStack(spacing: 8) {
+                VStack(spacing: Space.s) {
                     // After "[[": the entries to link.
                     if editor.linkSearch != nil, !editor.linkResults.isEmpty {
                         EntryLinkSuggestions(controller: editor)
                     }
                     NoteKeyboardBar(controller: editor, dictate: canDictate ? { Task { await toggleDictation() } } : nil)
                 }
-                .padding(.horizontal, 12)
-                .padding(.bottom, 6)
+                .padding(.horizontal, Space.m)
+                .padding(.bottom, Space.s)
                 .animation(.snappy, value: editor.linkResults.map(\.id))
             }
         }
@@ -187,8 +188,8 @@ struct NoteDetailView: View {
             if fetchedAudio >= 0, tab != .note, !focused, !summaryEditor.isEditing {
                 if note.hasLocalAudio {
                     PlayerBar(player: player) { confirmDeleteAudio = true }
-                        .padding(.horizontal)
-                        .padding(.bottom, 8)
+                        .padding(.horizontal, Space.pageMargin)
+                        .padding(.bottom, Space.s)
                 } else if isFetchingAudio || fetchAudioError != nil || note.canFetchAudio {
                     fetchAudioBar
                 }
@@ -205,7 +206,7 @@ struct NoteDetailView: View {
                 DictationButton(dictation: dictation, showsButton: tabBarRecord == nil) {
                     Task { await toggleDictation() }
                 }
-                .padding(.trailing, 20)
+                .padding(.trailing, Space.pageMargin)
                 .padding(.bottom, tabBarRecord != nil ? 8 : editor.isEditing || focused ? 66 : 16)
                 .animation(.snappy, value: editor.isEditing || focused)
             }
@@ -408,10 +409,10 @@ struct NoteDetailView: View {
     // MARK: - Header
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s) {
             // Top-aligned, the box centered on the first line: an empty title field has no text baseline, so
             // aligning by baseline dropped the placeholder a line below the box until the first letter was typed.
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: Space.m) {
                 if note.isTodo {
                     TodoCheckbox(isDone: note.isDone, size: 26, progress: note.todoProgress) {
                         // What the box showed when it was tapped, before the typing that is handed over now moves it.
@@ -450,7 +451,7 @@ struct NoteDetailView: View {
 
             if let address = note.linkURL, let domain = note.domain {
                 Link(destination: address) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.s) {
                         Image(systemName: "link")
                         Text(domain).lineLimit(1)
                         Image(systemName: "arrow.up.right").font(.caption2.weight(.bold))
@@ -473,7 +474,7 @@ struct NoteDetailView: View {
                     withAnimation(.snappy) { Inbox.dismissSuggestions(note, in: context) }
                 }
             )
-            .padding(.top, 2)
+            .padding(.top, Space.xxs)
         }
     }
 
@@ -520,9 +521,9 @@ struct NoteDetailView: View {
     @ViewBuilder
     private var statusView: some View {
         if let stage = processing.stages[note.id], !isSummarizing {
-            HStack(spacing: 12) {
+            HStack(spacing: Space.m) {
                 ProgressView().tint(Color.brandNavy)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(stage).font(.subheadline.weight(.semibold))
                     if case .downloading(let progress) = models.asr {
                         Text("Downloading Parakeet v3 (one time) – \(Int(progress * 100)) %")
@@ -534,7 +535,7 @@ struct NoteDetailView: View {
             }
             .flatPanel()
         } else if note.status == .ready, note.isRecording, let message = note.errorMessage, note.speakerMode == .none {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 Label(message, systemImage: "person.2.slash")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
@@ -545,7 +546,7 @@ struct NoteDetailView: View {
             }
             .flatPanel(.gray)
         } else if note.status == .failed {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 Label(note.errorMessage ?? "Transcription failed", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Color.brandDangerText)
                 if note.isLink {
@@ -590,10 +591,10 @@ struct NoteDetailView: View {
         if summaryDraft != nil {
             // Edit Summary: the bar ends editing, Cancel drops the changes, Done keeps them.
             // The app's pills fit a symbol: a word gets room inside its capsule (the iPad's toolbar has its own).
-            Button { cancelEditingSummary() } label: { Text("Cancel").padding(.horizontal, usesSystemBars ? 0 : 12) }
+            Button { cancelEditingSummary() } label: { Text("Cancel").padding(.horizontal, usesSystemBars ? 0 : Space.m) }
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("SummaryCancel")
-            Button { finishEditingSummary() } label: { Text("Done").padding(.horizontal, usesSystemBars ? 0 : 12) }
+            Button { finishEditingSummary() } label: { Text("Done").padding(.horizontal, usesSystemBars ? 0 : Space.m) }
                 .fontWeight(.semibold)
                 .keyboardShortcut(.return, modifiers: .command)
                 .accessibilityIdentifier("SummaryDone")
@@ -816,14 +817,14 @@ struct NoteDetailView: View {
 
     /// While the recording comes from iCloud: a spinner; after a failure the reason and a button to try again.
     private var fetchAudioBar: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Space.s) {
             if isFetchingAudio {
-                HStack(spacing: 10) {
+                HStack(spacing: Space.m) {
                     ProgressView().tint(Color.brandNavy)
                     Text("Downloading Recording…").font(.subheadline.weight(.semibold))
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
+                .padding(.vertical, Space.s)
             } else {
                 Button {
                     Task { await fetchAudio() }
@@ -836,8 +837,8 @@ struct NoteDetailView: View {
                 Text(fetchAudioError).font(.footnote).foregroundStyle(Color.brandDangerText)
             }
         }
-        .padding(.horizontal)
-        .padding(.bottom, 8)
+        .padding(.horizontal, Space.pageMargin)
+        .padding(.bottom, Space.s)
     }
 
     /// Downloads the recording when it is in iCloud and not here yet, then loads it into the player.
@@ -896,7 +897,7 @@ struct NoteDetailView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if note.status != .failed {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.m) {
                     Text("There is no readable text on this page.")
                         .foregroundStyle(.secondary)
                     if let address = note.linkURL {
@@ -922,7 +923,7 @@ struct NoteDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 let styles = TranscriptBubbles.rows(speakerIDs: segments.map(\.speakerId), meIDs: TranscriptBubbles.meIDs(in: speakers))
-                LazyVStack(alignment: .leading, spacing: 8) {
+                LazyVStack(alignment: .leading, spacing: Space.s) {
                     ForEach(Array(segments.enumerated()), id: \.element.id) { index, segment in
                         let speaker = speakers.first { $0.id == segment.speakerId }
                         SegmentRow(
@@ -1014,7 +1015,7 @@ struct NoteDetailView: View {
                 let suggestions = note.pendingTodoSuggestions(made: made)
                 // The tasks the card above or the to-dos below show are left out of the summary: each once.
                 let shown = note.summaryShown(offered: isReadOnly ? [] : suggestions, made: made) ?? summary
-                VStack(spacing: 16) {
+                VStack(spacing: Space.l) {
                     // The tasks of the summary offered as to-dos, first thing on the page; never from a saved page.
                     if !suggestions.isEmpty, !isReadOnly {
                         SuggestedTodosCard(note: note, suggestions: suggestions)
@@ -1024,8 +1025,8 @@ struct NoteDetailView: View {
                     if !events.isEmpty {
                         SuggestedEventsCard(note: note, events: events)
                     }
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: Space.m) {
+                        HStack(alignment: .top, spacing: Space.m) {
                             MarkdownText(
                                 markdown: shown,
                                 onToggleTask: isLocked || note.isSaved ? nil : { toggleSummaryTask(line: $0) },
@@ -1059,11 +1060,11 @@ struct NoteDetailView: View {
                     // What became of it: the to-dos made from this note, ticked and opened from here.
                     if !made.isEmpty {
                         MadeTodosList(todos: made)
-                            .padding(.top, 4)
+                            .padding(.top, Space.xs)
                     }
                 }
             } else {
-                VStack(spacing: 16) {
+                VStack(spacing: Space.l) {
                     Image(systemName: "sparkles")
                         .font(.system(size: 40))
                         .foregroundStyle(Color.brandSkyText)
@@ -1081,7 +1082,7 @@ struct NoteDetailView: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 24)
+                .padding(.vertical, Space.xxl)
             }
         }
     }
@@ -1198,7 +1199,7 @@ struct NoteDetailView: View {
                 .foregroundStyle(Color.brandTaskText)
         }
         .buttonStyle(.plain)
-        .padding(.top, 4)
+        .padding(.top, Space.xs)
     }
 
     /// The note while dictating: live text in the accent color and a blinking cursor where it appears.
@@ -1214,8 +1215,8 @@ struct NoteDetailView: View {
             let on = Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
             let preview = Text("\(Text(before))\(Text(lead + live).foregroundStyle(Color.accentColor))\(Text("|").fontWeight(.bold).foregroundStyle(on ? Color.accentColor : Color.clear))\(Text(after))")
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 5)
-                .padding(.top, 8)
+                .padding(.horizontal, Space.xs)
+                .padding(.top, Space.s)
                 .id(NotePageScroll.followedID)
             preview
         }
@@ -1321,7 +1322,7 @@ struct NoteDetailView: View {
     }
 
     private var deletedBanner: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Space.m) {
             Label("In Recently Deleted", systemImage: "trash")
                 .font(.subheadline.weight(.semibold))
             Spacer()
@@ -1347,13 +1348,13 @@ private struct DictationButton: View {
     let action: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             if dictation.phase == .recording {
                 Text(dictation.recorder.elapsed.clockString)
                     .font(.subheadline.weight(.semibold).monospacedDigit())
                     .foregroundStyle(Color.brandNavy)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, Space.m)
+                    .padding(.vertical, Space.s)
                     .background(Color.appBackground, in: Capsule())
                     .overlay(Capsule().strokeBorder(Look.hairline, lineWidth: Look.thinOutline))
                     .shadow(color: Color.brandNavy.opacity(0.12), radius: 8, y: 3)
@@ -1401,7 +1402,7 @@ private struct DictationStatus: View {
     let dictation: InlineDictation
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             switch dictation.phase {
             case .polishing:
                 ProgressView().controlSize(.small)

@@ -38,7 +38,7 @@ struct LinkEditorView: View {
             }
             .padding()
             Divider()
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 TextField("Text", text: $text, prompt: Text("Text to show"))
                     .focused($focus, equals: .text)
                     .accessibilityIdentifier("LinkText")
@@ -54,7 +54,7 @@ struct LinkEditorView: View {
                     .accessibilityIdentifier("LinkURL")
                 if request.isEdit {
                     Button(role: .destructive) { finish((text, "")) } label: { Label("Remove Link", systemImage: "xmark.circle") }
-                        .padding(.top, 4)
+                        .padding(.top, Space.xs)
                 }
             }
             .textFieldStyle(.roundedBorder)

@@ -32,7 +32,7 @@ struct TableEditorView: View {
             .padding()
             Divider()
             ScrollView([.horizontal, .vertical]) {
-                Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 6) {
+                Grid(alignment: .leading, horizontalSpacing: Space.s, verticalSpacing: Space.s) {
                     GridRow {
                         ForEach(Array(table.header.indices), id: \.self) { column in
                             columnMenu(column).frame(width: cellWidth)
@@ -62,7 +62,7 @@ struct TableEditorView: View {
                 .padding()
             }
             Divider()
-            HStack(spacing: 16) {
+            HStack(spacing: Space.l) {
                 Button { table.addRow() } label: { Label("Add Row", systemImage: "plus") }
                 Button { table.addColumn() } label: { Label("Add Column", systemImage: "plus") }
                 Spacer()
