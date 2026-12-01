@@ -42,8 +42,8 @@ final class IntakeFlowTests: XCTestCase {
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "filed note still in the inbox")
     }
 
-    /// The chat about a bowl opens from the bowl's ⋯ (Ask About This Bowl) in the Chat tab; it is kept and taken up
-    /// again.
+    /// The chat about a bowl opens from the bowl's ⋯ (Ask About This Bowl) on Search, with the bowl's chip (owner,
+    /// 2026-12-01: Chat and Search one page); it is kept and taken up again.
     func testAChatAboutABucketIsKeptAndTakenUpAgain() throws {
         let app = launchApp()
         let bucket = unique("Chat")
@@ -63,40 +63,31 @@ final class IntakeFlowTests: XCTestCase {
             ask.tap()
         }
         askAboutTheBowl()
-        XCTAssertTrue(app.buttons["Chat About"].waitForExistence(timeout: 5), "the chat does not say what it is about")
-        let field = app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "chat field missing")
-        // The page may still be sliding in: typing starts once the field can take it.
-        for _ in 0..<12 where !field.isHittable { usleep(250_000) }
-        field.tap()
+        let scope = app.buttons["Search In"]
+        XCTAssertTrue(scope.waitForExistence(timeout: 5), "the chat does not say what it is about")
+        XCTAssertEqual(scope.value as? String, bucket, "the chip is not the bowl")
+        XCTAssertTrue(app.tab("Search").isSelected, "the chat did not open in the Search tab")
+        XCTAssertTrue(app.chatPageShown(), "the chat did not open on Search")
         let question = unique("What is in here")
-        field.typeText(question)
-        app.buttons["ChatSend"].tap()
+        app.ask(question)
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 20), "question missing in the chat")
         // The index is brought up to date first: on the first launch after an update that cuts the entries again
         // (documents lost their payment state), that takes a while on a simulator full of earlier test entries.
         XCTAssertTrue(app.staticTexts["There is nothing in this bowl yet."].waitForExistence(timeout: 90), "answer missing")
-
-        // Asking about a bowl opens the chat page on the Search tab's stack.
-        XCTAssertTrue(app.tab("Search").isSelected, "the chat did not open in the Search tab")
-        XCTAssertTrue(app.chatPageShown(), "the chat did not open on the chat page")
-        // Kept: it is in the list of chats, and asking about the bowl again shows it.
-        // The bar: no list pill; New Chat while the conversation is open, the back pill to the chat's start.
-        XCTAssertFalse(app.buttons["All Chats"].exists, "the bar still has an All Chats pill")
         XCTAssertTrue(app.buttons["ChatNewChat"].exists, "no New Chat while a conversation is open")
+
+        // Kept: it is in All Chats, and asking about the bowl again shows it.
         app.openAllChats()
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 5), "chat missing in the list of chats")
-        XCTAssertTrue(app.chatPageShown(), "All Chats left the chat page")
+        XCTAssertTrue(app.headTitled("All Chats"))
         app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["Ask Your Bowls"].waitForExistence(timeout: 5), "back from All Chats did not go to the chat's start")
-        XCTAssertTrue(app.chatPageShown(), "back from All Chats left the chat page")
-        XCTAssertTrue(app.buttons.matching(identifier: "RecentChat").firstMatch.exists, "a new chat offers no recent chats")
+        XCTAssertTrue(app.headTitled("Search"), "back from All Chats did not go to the results")
         app.openTab("Bowls")
         askAboutTheBowl()
         XCTAssertTrue(app.staticTexts["There is nothing in this bowl yet."].waitForExistence(timeout: 10), "the chat was not taken up again")
         XCTAssertTrue(app.buttons["ChatNewChat"].exists, "no way to start another chat")
         app.buttons["ChatNewChat"].tap()
-        XCTAssertTrue(app.staticTexts["Ask Your Bowls"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
+        XCTAssertTrue(app.staticTexts["Try Asking"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
     }
 
     // MARK: Inbox work (stage 6)

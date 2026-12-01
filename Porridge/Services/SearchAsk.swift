@@ -303,17 +303,41 @@ enum SearchAsk {
 
     // MARK: The rows, in order
 
-    /// One row of the results.
+    /// One row of the results (an answer asked for stands above them as a card of its own, `SearchAnswerCard`).
     enum Row: Hashable {
-        case ask(String)
         case goTo(Target)
         case entry(UUID)
     }
 
-    /// The rows for a query: "Ask Porridge" first, then where to go, then the entries (already in their order).
+    /// The rows for a query: where to go, then the entries (already in their order). Typing never asks the model
+    /// (owner, 2026-12-01: only "Ask" does).
     static func rows(query: String, targets: [Target], entries: [Note], goToLimit: Int = 5) -> [Row] {
-        guard let question = question(query) else { return entries.map { .entry($0.id) } }
-        return [.ask(question)] + goTo(question, in: targets, limit: goToLimit).map { .goTo($0) } + entries.map { .entry($0.id) }
+        guard let typed = question(query) else { return entries.map { .entry($0.id) } }
+        return goTo(typed, in: targets, limit: goToLimit).map { .goTo($0) } + entries.map { .entry($0.id) }
+    }
+
+    // MARK: Answer
+
+    /// Where "Ask" puts a question: a chat of its own, or the chat on the card or in the conversation.
+    enum AskTarget: Equatable {
+        case newChat
+        case continueChat(UUID)
+    }
+
+    /// The conversation shows (Open Chat) or Follow-up was chosen on the card: the open chat goes on; else a new one.
+    static func askTarget(openID: UUID?, showsConversation: Bool, followsUp: Bool) -> AskTarget {
+        if let openID, showsConversation || followsUp { return .continueChat(openID) }
+        return .newChat
+    }
+
+    /// "N Sources" on the card: exactly the entries of the answer that are still here (not deleted), in its order.
+    static func sourceEntries(_ notes: [Note], sources: [ChatSource]) -> [Note] {
+        let byID = Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var seen = Set<UUID>()
+        return sources.compactMap { source in
+            guard seen.insert(source.noteID).inserted, let note = byID[source.noteID], !note.isDeleted else { return nil }
+            return note
+        }
     }
 
     // MARK: Empty field
@@ -323,24 +347,56 @@ enum SearchAsk {
         Array(threads.sorted { $0.updatedAt > $1.updatedAt }.prefix(limit))
     }
 
+    /// A line of "Recent" on the empty Search: a search kept on this device or a chat (synced).
+    enum RecentItem: Hashable {
+        case search(String)
+        case chat(UUID)
+    }
+
+    /// "Recent": the searches and the chats in one list, the latest first (a chat by its last change).
+    static func recent(searches: [(line: String, date: Date)], chats: [(id: UUID, date: Date)], limit: Int = 6) -> [RecentItem] {
+        let items = searches.map { (item: RecentItem.search($0.line), date: $0.date) }
+            + chats.map { (item: RecentItem.chat($0.id), date: $0.date) }
+        // Stable: of the same moment the search first, each kind in its own order.
+        return items.enumerated()
+            .sorted { $0.element.date != $1.element.date ? $0.element.date > $1.element.date : $0.offset < $1.offset }
+            .prefix(limit)
+            .map(\.element.item)
+    }
+
     /// What was searched for lately, on this device (the last ten, the latest first, each once).
     enum RecentSearches {
         static let key = "searchAskRecentSearches"
         static let limit = 10
 
+        /// When each line was searched for last (for "Recent", where they mix with the chats).
+        static let datesKey = "searchAskRecentSearchDates"
+
         static func all(in defaults: UserDefaults = .standard) -> [String] {
             defaults.stringArray(forKey: key) ?? []
         }
 
+        /// The lines with when they were kept; one kept before the dates were (no date) counts as long ago, in order.
+        static func dated(in defaults: UserDefaults = .standard) -> [(line: String, date: Date)] {
+            let dates = defaults.dictionary(forKey: datesKey) as? [String: Double] ?? [:]
+            return all(in: defaults).enumerated().map { index, line in
+                (line, dates[line].map(Date.init(timeIntervalSince1970:)) ?? Date.distantPast.addingTimeInterval(-Double(index)))
+            }
+        }
+
         /// Keeps a search: what was typed with its tags ("#bills telekom"). Blank ones are not kept.
-        static func add(_ text: String, tags: [String] = [], in defaults: UserDefaults = .standard) {
+        static func add(_ text: String, tags: [String] = [], in defaults: UserDefaults = .standard, now: Date = Date()) {
             let line = (tags.map { "#" + $0 } + [text.trimmingCharacters(in: .whitespacesAndNewlines)])
                 .filter { !$0.isEmpty }
                 .joined(separator: " ")
             guard !line.isEmpty else { return }
             var list = all(in: defaults).filter { $0.compare(line, options: [.caseInsensitive, .diacriticInsensitive]) != .orderedSame }
             list.insert(line, at: 0)
-            defaults.set(Array(list.prefix(limit)), forKey: key)
+            list = Array(list.prefix(limit))
+            defaults.set(list, forKey: key)
+            var dates = defaults.dictionary(forKey: datesKey) as? [String: Double] ?? [:]
+            dates[line] = now.timeIntervalSince1970
+            defaults.set(dates.filter { list.contains($0.key) }, forKey: datesKey)
         }
 
         static func remove(_ line: String, in defaults: UserDefaults = .standard) {
@@ -349,6 +405,7 @@ enum SearchAsk {
 
         static func clear(in defaults: UserDefaults = .standard) {
             defaults.removeObject(forKey: key)
+            defaults.removeObject(forKey: datesKey)
         }
 
         /// A kept search taken apart again: the tags that still exist (by `known`, any case) and the text.

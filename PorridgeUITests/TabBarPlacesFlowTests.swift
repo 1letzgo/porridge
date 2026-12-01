@@ -138,32 +138,21 @@ final class TabBarPlacesFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Add"].waitForExistence(timeout: 5), "+ on Search did not open the Add sheet")
     }
 
-    func testChatButtonStartsANewChat() {
+    /// The chat on Search keeps "+" right of the tab bar (owner, 2026-12-01: one page); New Chat is the pill of its bar.
+    func testTheChatKeepsPlusAndNewChatIsInTheBar() {
         let app = launchApp()
         app.openTab("Chat")
-        if app.buttons["ChatNewChat"].exists { app.buttons["ChatNewChat"].tap() }
-        // At a new chat's start there is nothing to begin anew: "+".
         XCTAssertTrue(waitHittable(app.buttons["PlaceAdd"]), "the chat's start has no +")
-        XCTAssertFalse(app.buttons["PlaceNewChat"].exists, "New Chat at a new chat's start")
-        let field = app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "no chat field")
+        XCTAssertFalse(app.buttons["PlaceNewChat"].exists, "the round button is New Chat")
         let question = unique("Tab bar chat")
-        field.tap()
-        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { field.tap() }
-        field.typeText(question)
-        app.tapSendWhenAboveTheKeyboard()
+        app.ask(question)
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 90), "question missing")
-        // Opened again from Recent Chats, without the keyboard over the bar.
-        app.buttons["Back"].firstMatch.tap()
-        let recent = app.buttons.matching(identifier: "RecentChat").firstMatch
-        XCTAssertTrue(recent.waitForExistence(timeout: 10), "no recent chat")
-        recent.tap()
-        let newChat = app.buttons["PlaceNewChat"]
-        XCTAssertTrue(waitHittable(newChat, timeout: 15), "the round button is not New Chat in a conversation")
-        XCTAssertEqual(newChat.label, "New Chat")
+        XCTAssertTrue(waitHittable(app.buttons["PlaceAdd"], timeout: 15), "+ is gone in a conversation")
+        let newChat = app.buttons["ChatNewChat"]
+        XCTAssertTrue(newChat.waitForExistence(timeout: 5), "no New Chat in the bar")
         newChat.tap()
-        XCTAssertTrue(app.staticTexts["Ask Your Bowls"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
-        XCTAssertTrue(waitHittable(app.buttons["PlaceAdd"]), "+ did not come back at the new chat's start")
-        XCTAssertTrue(app.chatPageShown(), "New Chat left the chat page")
+        XCTAssertTrue(app.staticTexts["Try Asking"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
+        XCTAssertTrue(waitHittable(app.buttons["PlaceAdd"]), "+ is gone at the new chat's start")
+        XCTAssertTrue(app.chatPageShown(), "New Chat left the chat")
     }
 }

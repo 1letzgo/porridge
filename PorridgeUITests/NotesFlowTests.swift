@@ -228,7 +228,7 @@ final class NotesFlowTests: XCTestCase {
         app.openTab("Search")
         XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 5), "the search tab has no field")
         app.openChat()
-        XCTAssertTrue(app.buttons["Chat About"].waitForExistence(timeout: 5), "the chat page shows no chat")
+        XCTAssertTrue(app.headTitled("Chat"), "the chat does not show")
         app.openTab("Search")
     }
 

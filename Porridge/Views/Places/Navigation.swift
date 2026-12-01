@@ -68,22 +68,6 @@ enum Place: String, CaseIterable {
     }
 }
 
-/// Phone: where the chat page is (`ChatNavigation`): the conversation open and whether All Chats shows. The back pill
-/// leaves the page from where it opened (`NotesView.chatEntry`).
-struct ChatSpot: Equatable {
-    var openID: UUID?
-    var showsList = false
-
-    init() {}
-
-    @MainActor
-    init(_ navigation: ChatNavigation) {
-        // All Chats is one spot, whichever chat was open before it.
-        showsList = navigation.showsList
-        openID = showsList ? nil : navigation.openID
-    }
-}
-
 /// What the list column shows.
 enum ListPage: Hashable {
     /// Today: the day's appointments with their entries and the to-dos due (`TodayPage`). A place.
@@ -97,15 +81,16 @@ enum ListPage: Hashable {
     case logbook
     /// Every bowl, the smart filters and the Archive row (`BowlsPlace`), on a phone with the Inbox's row on top. A place.
     case bowls
-    /// Search & Ask: the search through everything, the places, smart filters and bowls to go to, and "Ask
-    /// Porridge: …", which hands the question over to the chat. The last tab; its bar has Chat and the gear.
+    /// Search & Ask, one page with the chat (owner, 2026-12-01): the search through everything, the places, smart
+    /// filters and bowls to go to, the answer card above them ("✦ Ask"), the conversation and All Chats. The last tab;
+    /// its bar has the gear.
     case search
     /// One project with everything in it.
     case project(UUID)
     /// A saved search (`SmartFilter`): the entries that fit it, wherever they are.
     case smartFilter(UUID)
-    /// The chat with the notes: a place on an iPad, on a phone a page pushed onto Search's stack (the round button
-    /// on Search), also reached by Ask About This Bowl and the search's "Ask Porridge: …".
+    /// The chat with the notes: a place on an iPad; on a phone it is Search itself in its conversation state
+    /// (`NotesView.showChatPage`).
     case chat
     /// The archived bowls, pushed onto the Bowls stack from the Archive row.
     case archive

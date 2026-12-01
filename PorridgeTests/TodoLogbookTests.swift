@@ -131,7 +131,7 @@ final class TodoLogbookTests: XCTestCase {
     func testTheLogbookIsAPageOfTheTodosStack() {
         XCTAssertEqual(ListPage.logbook.place, .todos)
         XCTAssertNil(Place(root: .logbook), "no place of its own")
-        let place = TabBarPlace.of(page: .logbook, entryInFront: false, showsToday: true, meeting: nil, chatHasConversation: false)
+        let place = TabBarPlace.of(page: .logbook, entryInFront: false, showsToday: true, meeting: nil)
         XCTAssertEqual(place, .page)
         XCTAssertEqual(TabBarAction.for(TabBarSituation(place: place)), .add, "the round button is \"+\" there")
     }

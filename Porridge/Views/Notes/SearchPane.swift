@@ -66,10 +66,13 @@ enum SearchKind: CaseIterable {
     }
 }
 
-/// Search & Ask: a field, where it looks (Everywhere, the Inbox, a bowl) and the kinds as chips, the tags that fit
-/// what is typed, and what matches below (`results`: "Ask Porridge: …", Go To, the entries). The empty field shows
-/// the recent searches and the tags.
-struct SearchPane<Results: View>: View {
+/// Search & Ask (owner, 2026-12-01, design A: Chat and Search are one page): the one field on top, where it looks
+/// (Everywhere, the Inbox, a bowl: the search's and the question's scope alike) and the kinds as chips, the tags that
+/// fit what is typed, and below what the page shows (`content`: the empty Search, the answer card over the results,
+/// the conversation or All Chats). Typing only searches; "✦ Ask" in the field (the iPad: the first chip) asks Porridge,
+/// Return never does. On Follow-up and in the conversation the field is the question field ("Ask a follow-up…"), the
+/// search text waits until it is the search's again.
+struct SearchPane<Content: View>: View {
     @Binding var text: String
     @Binding var tokens: [TagToken]
     @Binding var kind: SearchKind?
@@ -79,16 +82,25 @@ struct SearchPane<Results: View>: View {
     /// Every bowl, for the name of the chosen one.
     let allBowls: [NoteFolder]
     let tags: [(key: String, name: String, count: Int)]
-    let hasQuery: Bool
-    var recentSearches: [String] = []
-    var onRecent: (String) -> Void = { _ in }
-    var onClearRecent: () -> Void = {}
-    /// Return in the field: what was typed is kept as a recent search (it never asks the chat).
+    /// The field asks (Follow-up, the conversation): its words and no kinds.
+    var asks = false
+    /// What Ask does now: a follow-up in the open chat, or a new chat.
+    var continuesChat = false
+    /// Follow-up from the card (not the conversation): the clear button leaves it, also with nothing typed.
+    var followsUp = false
+    /// Ask can be pressed (something typed, no answer being made).
+    var canAsk = false
+    var onAsk: () -> Void = {}
+    /// Return in the field: what was typed is kept as a recent search (it never asks).
     var onSubmit: () -> Void = {}
+    /// The field's clear button while it asks: back to the search.
+    var onStopAsking: () -> Void = {}
+    /// Changed to give the field the keyboard (Follow-up, a new chat's start).
+    var focusRequest = 0
     /// iPad of regular width: the field is the system's (`SystemSearchField`, in the navigation bar); only the chips
-    /// stay here.
+    /// (with Ask first) stay here.
     var usesSystemField = false
-    @ViewBuilder var results: Results
+    @ViewBuilder var content: Content
 
     @FocusState private var focused: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -100,120 +112,86 @@ struct SearchPane<Results: View>: View {
 
     /// Tags that fit what is typed.
     private var matchingTags: [(key: String, name: String, count: Int)] {
+        guard !asks else { return [] }
         let typed = text.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "#"))
         guard !typed.isEmpty else { return [] }
         return openTags.filter { $0.name.localizedCaseInsensitiveContains(typed) }
     }
 
+    private var placeholder: LocalizedStringKey {
+        asks ? (continuesChat ? "Ask a follow-up…" : "Ask Porridge…") : "Search or Ask"
+    }
+
     var body: some View {
-        Group {
-            if hasQuery {
-                // The keyboard goes with a drag through the results (their list) or a tap in them.
-                results
-                    .simultaneousGesture(TapGesture().onEnded { focused = false })
-            } else if recentSearches.isEmpty, openTags.isEmpty, tokens.isEmpty {
-                // Nothing typed and nothing to offer yet: the hint in the middle of the page.
-                EmptyStateView(
-                    title: "",
-                    message: "Type to search your entries, go to a place, smart filter or bowl, or ask Porridge. Tags show up here once you have some.",
-                    systemImage: "magnifyingglass"
-                )
-                .scrollDismissesKeyboard(.interactively)
-                .contentShape(Rectangle())
-                .simultaneousGesture(TapGesture().onEnded { focused = false })
-            } else {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
-                        if !recentSearches.isEmpty {
-                            HStack {
-                                Text("Recent Searches")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(Color.accentColor)
-                                Spacer()
-                                Button("Clear", action: onClearRecent)
-                                    .font(.subheadline)
-                                    .accessibilityLabel("Clear Recent Searches")
-                            }
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(recentSearches, id: \.self) { line in
-                                    Button { onRecent(line) } label: {
-                                        HStack(spacing: 10) {
-                                            Image(systemName: "clock.arrow.circlepath").foregroundStyle(.secondary)
-                                            Text(line).foregroundStyle(.primary).lineLimit(1)
-                                            Spacer(minLength: 0)
-                                        }
-                                        .padding(.vertical, 9)
-                                        .contentShape(Rectangle())
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("RecentSearch")
-                                    if line != recentSearches.last { Divider() }
+        content
+            .onChange(of: focusRequest) { focused = true }
+            // The field and its chips: a bar for the empty views below (`emptyStateBar`); on an iPad over the top of
+            // the results (`pageTopBar`), under the page's inline title (`NotesView.listColumn`).
+            .pageTopBar(onPad: .over) {
+                VStack(spacing: 10) {
+                    if !usesSystemField {
+                        field
+                            .padding(.horizontal)
+                    }
+
+                    if typeSize.isAccessibilitySize {
+                        // The largest text sizes: chips that wrap (the kinds in one menu), nothing cut off at the edge.
+                        FlowLayout(spacing: 8) {
+                            if usesSystemField, canAsk { askChip }
+                            scopeChip
+                            if !asks { kindMenuChip }
+                        }
+                        .padding(.horizontal)
+                    } else {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                if usesSystemField, canAsk { askChip }
+                                scopeChip
+                                if !asks {
+                                    ForEach(SearchKind.allCases, id: \.self) { option in kindChip(option) }
                                 }
                             }
+                            .padding(.horizontal)
                         }
-                        if openTags.isEmpty, tokens.isEmpty {
-                            // Below the recent searches: a line of the page, not an empty page.
-                            Text("Type to search your entries, go to a place, smart filter or bowl, or ask Porridge. Tags show up here once you have some.")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        } else if !openTags.isEmpty {
-                            Text("Tags")
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Color.accentColor)
-                                .padding(.top, recentSearches.isEmpty ? 0 : 6)
-                            FlowLayout(spacing: 8) {
-                                ForEach(openTags, id: \.key) { tag in chip(tag) }
+                    }
+
+                    if !matchingTags.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(matchingTags.prefix(20), id: \.key) { tag in chip(tag) }
                             }
+                            .padding(.horizontal)
+                            .padding(.bottom, 2)
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal)
-                    .padding(.top, 6)
                 }
-                .scrollDismissesKeyboard(.interactively)
-                .contentShape(Rectangle())
-                .simultaneousGesture(TapGesture().onEnded { focused = false })
+                .padding(.bottom, 10)
+                .emptyStateBar()
             }
-        }
-        // The field and its chips: a bar for the empty views below (`emptyStateBar`); on an iPad over the top of
-        // the results (`pageTopBar`), under the page's inline title (`NotesView.listColumn`).
-        .pageTopBar(onPad: .over) {
-            VStack(spacing: 10) {
-                if !usesSystemField {
-                    field
-                        .padding(.horizontal)
-                }
+    }
 
-                if typeSize.isAccessibilitySize {
-                    // The largest text sizes: two chips that wrap (the kinds in one menu), nothing cut off at the edge.
-                    FlowLayout(spacing: 8) {
-                        scopeChip
-                        kindMenuChip
-                    }
-                    .padding(.horizontal)
-                } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            scopeChip
-                            ForEach(SearchKind.allCases, id: \.self) { option in kindChip(option) }
-                        }
-                        .padding(.horizontal)
-                    }
-                }
-
-                if !matchingTags.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(matchingTags.prefix(20), id: \.key) { tag in chip(tag) }
-                        }
-                        .padding(.horizontal)
-                        .padding(.bottom, 2)
-                    }
-                }
-            }
-            .padding(.bottom, 10)
-            .emptyStateBar()
+    /// "✦ Ask": puts what is typed to Porridge (in the field on a phone, the first chip on an iPad).
+    private var askButtonLabel: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "sparkles")
+            Text("Ask")
         }
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(Color.brandOnFill)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Color.brandSky, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .fixedSize()
+    }
+
+    private var askChip: some View {
+        Button(action: onAsk) { askButtonLabel }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ask Porridge")
+            .accessibilityHint(continuesChat ? "Asks this in the open chat" : "Asks Porridge about what is typed")
+            .accessibilityIdentifier("SearchAskButton")
     }
 
     /// Where the search looks: Everywhere, the Inbox or one bowl. "Ask Porridge" asks about the same.
@@ -305,11 +283,11 @@ struct SearchPane<Results: View>: View {
 
     private var field: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass")
+            Image(systemName: asks ? "sparkles" : "magnifyingglass")
                 .foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    ForEach(tokens) { token in
+                    ForEach(asks ? [] : tokens) { token in
                         Button { tokens.removeAll { $0.id == token.id } } label: {
                             HStack(spacing: 4) {
                                 Text("#\(token.name)")
@@ -324,27 +302,35 @@ struct SearchPane<Results: View>: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Remove #\(token.name)")
                     }
-                    TextField("Search or Ask", text: $text)
+                    TextField(placeholder, text: $text)
                         .focused($focused)
-                        .submitLabel(.search)
-                        .onSubmit(onSubmit)
+                        .submitLabel(asks ? .done : .search)
+                        .onSubmit { if !asks { onSubmit() } }
                         .autocorrectionDisabled()
                         .frame(minWidth: 90)
                         .accessibilityIdentifier("SearchField")
                 }
             }
-            if !text.isEmpty || !tokens.isEmpty {
+            if !text.isEmpty || !tokens.isEmpty || followsUp {
                 Button {
+                    // While it asks: the first press clears the words, one on the empty field leaves Follow-up.
+                    if asks, text.isEmpty { onStopAsking() }
+                    if !asks { tokens = [] }
                     text = ""
-                    tokens = []
                 } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        .frame(minWidth: 30, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Clear Text")
+                .accessibilityLabel(followsUp && text.isEmpty ? "Stop Follow-up" : "Clear Text")
+            }
+            if canAsk {
+                askChip
             }
         }
-        .padding(.horizontal, 14)
+        .padding(.leading, 14)
+        .padding(.trailing, canAsk ? 4 : 14)
         .padding(.vertical, typeSize.isAccessibilitySize ? 6 : 0)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .frame(minHeight: 44)
@@ -381,7 +367,7 @@ struct SystemSearchField: ViewModifier {
     }
 }
 
-/// A row of Search & Ask that is not an entry: "Ask Porridge: …" and the Go To rows.
+/// A row of Search & Ask that is not an entry: the Go To rows.
 struct SearchAskRow: View {
     let title: String
     let subtitle: String

@@ -89,42 +89,31 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Back"].firstMatch.waitForExistence(timeout: 5), "Archive was not pushed as a page")
     }
 
-    /// The chat page (owner revision of 2026-11-27: pushed onto Search's stack from the chat button): no list pill in
-    /// the bar; a conversation has New Chat and a back pill to the chat's start; All Chats is in the Recent Chats card,
-    /// and its back pill returns to the chat's start; a chat picked there goes back to the list; the chat's start goes
-    /// back to Search. The Search tab stays chosen and named Search all the way.
+    /// The chat on Search (owner, 2026-12-01: one page): the conversation has New Chat and a back pill to the
+    /// results, where the chat stays on the card; All Chats is in "Recent", a chat picked there goes back to the list,
+    /// the list back to the results. The Search tab stays chosen and named Search all the way.
     func testChatPageNavigation() throws {
         let app = launch()
         app.openTab("Chat")
-        if app.buttons["ChatNewChat"].exists { app.buttons["ChatNewChat"].tap() }
-        XCTAssertFalse(app.buttons["All Chats"].exists && app.buttons["All Chats"].identifier != "RecentAllChats",
-                       "the bar has a list pill on the chat page")
         XCTAssertFalse(app.buttons["ChatNewChat"].exists, "New Chat shows at the chat's start")
-        XCTAssertTrue(app.buttons["Back"].exists, "no back pill to Search at the chat's start")
+        XCTAssertTrue(app.buttons["Back"].exists, "no back pill to the results at the chat's start")
 
-        let field = app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "no chat field")
         let question = unique("Where is the worktop")
-        field.tap()
-        // The field moves up with the keyboard: typing starts once it has the keyboard.
-        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { field.tap() }
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard for the chat field")
-        field.typeText(question)
-        app.tapSendWhenAboveTheKeyboard()
+        app.ask(question)
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 90), "question missing")
         XCTAssertTrue(app.buttons["ChatNewChat"].waitForExistence(timeout: 5), "no New Chat while a conversation is open")
         XCTAssertTrue(app.buttons["Back"].exists, "no back pill while a conversation is open")
-        XCTAssertTrue(app.chatPageShown())
         XCTAssertTrue(app.headTitled("Chat"), "an open conversation's head is not titled Chat")
         XCTAssertEqual(app.tab("Search").label, "Search", "the last tab changed its name in a conversation")
 
-        // Back: the chat's start, with this chat among the recent ones.
+        // Back: the results, the chat on the card and among the recent ones.
         app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["RecentAllChats"].waitForExistence(timeout: 5), "back did not go to the chat's start")
-        XCTAssertTrue(app.chatPageShown(), "back left the chat page")
+        XCTAssertTrue(app.headTitled("Search"), "back did not go to the results")
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "SearchAnswer").firstMatch.waitForExistence(timeout: 5), "the chat is not on the card")
+        XCTAssertTrue(app.buttons["RecentAllChats"].waitForExistence(timeout: 5), "no All Chats in Recent")
         XCTAssertTrue(app.tab("Search").isSelected)
 
-        // All Chats: a chat picked there goes back to the list, the list back to the start.
+        // All Chats: a chat picked there goes back to the list, the list back to the results.
         app.buttons["RecentAllChats"].tap()
         let row = app.staticTexts[question].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the chat is not in All Chats")
@@ -134,22 +123,20 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["ChatNewChat"].waitForExistence(timeout: 5), "the chat did not open from All Chats")
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5), "back from a chat picked in All Chats did not return to the list")
-        XCTAssertTrue(app.chatPageShown())
         app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["RecentAllChats"].waitForExistence(timeout: 5), "back from All Chats did not go to the chat's start")
-        XCTAssertTrue(app.chatPageShown(), "back from All Chats left the chat page")
+        XCTAssertTrue(app.headTitled("Search"), "back from All Chats did not go to the results")
 
-        // New Chat from an open conversation: an empty chat.
+        // New Chat from an open conversation: a new chat's start.
         app.buttons.matching(identifier: "RecentChat").firstMatch.tap()
         XCTAssertTrue(app.buttons["ChatNewChat"].waitForExistence(timeout: 5))
         app.buttons["ChatNewChat"].tap()
-        XCTAssertTrue(app.staticTexts["Ask Your Bowls"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
+        XCTAssertTrue(app.staticTexts["Try Asking"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
+        XCTAssertFalse(app.buttons["ChatNewChat"].exists)
 
-        // Back from the chat's start: Search, with "+" and its gear.
+        // Back from the chat's start: the results, with "+" and the gear.
         app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 5), "back from the chat's start did not return to Search")
+        XCTAssertTrue(app.headTitled("Search"), "back from the chat's start did not return to Search")
         XCTAssertTrue(app.buttons["PlaceAdd"].exists, "Search has no +")
         XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Search has no gear")
-        XCTAssertTrue(app.textFields["SearchField"].exists, "back from the chat is not Search")
     }
 }

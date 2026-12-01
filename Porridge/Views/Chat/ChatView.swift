@@ -1,52 +1,111 @@
 import SwiftData
 import SwiftUI
 
-/// Where the chat page is: which chat shows, or the list of all of them. Kept by the list while the app runs, so
-/// the bar of the page (its buttons) and the page itself see the same.
+/// Where Search's answer is (owner, 2026-12-01, design A: Chat and Search are one page): the chat on the answer card
+/// above the results or in the conversation (Open Chat), All Chats, Follow-up and the source filter. Kept while the app
+/// runs, so the bar of the page (its back pill and New Chat) and the page itself see the same. Typing changes nothing
+/// here: only "Ask" asks (`SearchAsk.askTarget`).
 @MainActor
 @Observable
 final class ChatNavigation {
-    /// The chat that shows; nil is a new one that is not kept until its first question.
+    /// The chat on the card or in the conversation; nil: no answer (a new chat starts with the next Ask).
     var openID: UUID?
+    /// All Chats shows on Search.
     var showsList = false
     /// The open chat was picked in All Chats: going back returns there.
     var returnsToList = false
-    /// What a new chat is about (`Projects.key`); nil is all notes.
+    /// Open Chat: the whole conversation shows on Search in place of the results, and the field asks in it.
+    var showsConversation = false
+    /// Follow-up on the card: the field asks in the open chat (the search text waits).
+    var followsUp = false
+    /// "N Sources" on the card: the results are exactly the answer's sources.
+    var sourcesOnly = false
+    /// iPad's place Chat (until it goes into Search): what a new chat is about and the bowl it was opened from.
     var newScope: String?
-    /// The bowl the chat was opened from: a new chat is about it.
     var project: String?
 
-    /// Opening the chat from a bowl or the home list: the last chat about it is taken up again, otherwise a new one starts.
+    /// The field is the question field (Follow-up, the conversation), not the search's.
+    var fieldAsks: Bool { showsConversation || followsUp }
+
+    /// Where the next "Ask" goes.
+    var askTarget: SearchAsk.AskTarget {
+        SearchAsk.askTarget(openID: openID, showsConversation: showsConversation, followsUp: followsUp)
+    }
+
+    /// A chat was asked in (or a new one made with the question): it is on the card (or stays in the conversation).
+    func asked(in id: UUID) {
+        openID = id
+        followsUp = false
+        sourcesOnly = false
+        showsList = false
+    }
+
+    /// Open Chat, a recent chat, a chat link, Ask About This Bowl: the conversation on Search (nil: a new chat's start).
+    func openConversation(_ id: UUID?) {
+        openID = id
+        showsConversation = true
+        showsList = false
+        returnsToList = false
+        followsUp = false
+        sourcesOnly = false
+    }
+
+    /// The card's close button: no answer any more, the results as they were.
+    func closeAnswer() {
+        openID = nil
+        followsUp = false
+        sourcesOnly = false
+    }
+
+    func toggleSources() { sourcesOnly.toggle() }
+
+    /// Follow-up on the card, and leaving it (the field's clear button) for the search again.
+    func followUp(_ on: Bool) { followsUp = on && openID != nil }
+
+    /// Opening the chat from a bowl: the last chat about it is taken up again, otherwise a new one starts.
     func open(from project: String?, threads: [ChatThread]) {
         self.project = project
         newScope = project
-        showsList = false
-        returnsToList = false
-        openID = threads.first { $0.projectID == project }?.id
+        openConversation(threads.first { $0.projectID == project }?.id)
     }
 
+    /// New Chat: the conversation's start, about the same.
     func startNew() {
         openID = nil
         newScope = project
         showsList = false
         returnsToList = false
+        followsUp = false
+        sourcesOnly = false
     }
 
     /// All Chats, picked: that chat opens; going back returns to the list.
     func openFromList(_ id: UUID) {
-        openID = id
-        showsList = false
+        openConversation(id)
         returnsToList = true
     }
 
-    /// The back pill on the chat page: from a chat picked in All Chats back to the list, from any other chat and
-    /// from All Chats to the chat's start (a new chat with the recent ones).
+    /// Search's tab pressed in front, a search link, ⌘F: the results again (the chat stays on the card).
+    func showResults() {
+        showsConversation = false
+        showsList = false
+        returnsToList = false
+        followsUp = false
+    }
+
+    /// Whether the back pill on Search steps back inside the answer (the conversation or All Chats).
+    var canGoBack: Bool { showsConversation || showsList }
+
+    /// The back pill on Search: from a chat picked in All Chats back to the list, from All Chats and from the
+    /// conversation to the results (the chat stays on the card).
     func back() {
-        if openID != nil, !showsList, returnsToList {
+        if showsConversation, returnsToList {
             returnsToList = false
+            showsConversation = false
             showsList = true
         } else {
-            startNew()
+            showsConversation = false
+            showsList = false
         }
     }
 }
@@ -190,8 +249,6 @@ struct ChatView: View {
     @Binding var scope: String?
     /// The chats to take up again, shown while no chat is open.
     var recent: [ChatThread] = []
-    /// The model the chat answers with ("Chat Model" in Settings); nil is the default model.
-    @State private var chatModel = SummaryModel.chatChoice
     var onOpen: (UUID) -> Void
     var onOpenChat: (ChatThread) -> Void = { _ in }
     var onAllChats: () -> Void = {}
@@ -234,13 +291,7 @@ struct ChatView: View {
     @ViewBuilder
     private var head: some View {
         scopeRow
-        if let hint = SummaryModel.chat.sendsHint("question and excerpts of your notes") {
-            Text(hint)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .id("hint-\(chatModel?.id ?? "default")")
-        }
+        ChatSendsHint()
     }
 
     var body: some View {
@@ -268,9 +319,9 @@ struct ChatView: View {
                             intro
                         }
                         ForEach(entries) { entry in
-                            bubble(entry).id(entry.id)
+                            ChatMessageView(entry: entry, notes: notes, onOpen: onOpen).id(entry.id)
                         }
-                        if isThinking { thinking.id("thinking") }
+                        if isThinking { ChatThinkingRow().id("thinking") }
                         Color.clear.frame(height: 4).id("end")
                     }
                     .padding(.horizontal)
@@ -337,7 +388,7 @@ struct ChatView: View {
             .accessibilityLabel("Chat About")
             .accessibilityValue(Self.scopeName(current, projects: projects))
             if !large { Spacer(minLength: 0) }
-            modelMenu
+            ChatModelMenu()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -393,42 +444,6 @@ struct ChatView: View {
         .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
     }
 
-    /// Which model answers, and a quick way to choose another: the same choice as "Chat Model" in Settings.
-    @ViewBuilder private var modelMenu: some View {
-        let models = SummaryModel.available
-        if !models.isEmpty {
-            Menu {
-                Picker("Chat Model", selection: Binding(get: { chatModel }, set: {
-                    chatModel = $0
-                    SummaryModel.chatChoice = $0
-                })) {
-                    Text("Same as Default (\(SummaryModel.current.name))").tag(SummaryModel?.none)
-                    ForEach(models) { model in
-                        Text(model.menuTitle).tag(Optional(model))
-                    }
-                }
-                .pickerStyle(.inline)
-                .labelsHidden()
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: SummaryModel.chat.isLocal ? "cpu" : "cloud").font(.caption.weight(.bold))
-                    Text(SummaryModel.chat.name).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-                    Image(systemName: "chevron.down").font(.caption2.weight(.bold))
-                }
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.brandSky.readable)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Color.brandSky.opacity(0.14), in: Capsule())
-                .id(chatModel?.id ?? "default")
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .accessibilityLabel("Chat Model")
-            .accessibilityValue(SummaryModel.chat.name)
-        }
-    }
-
     private func scopePill(_ name: String, chooses: Bool) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "folder.fill").font(.caption.weight(.bold))
@@ -463,88 +478,6 @@ struct ChatView: View {
                 }
             }
         }
-    }
-
-    private var thinking: some View {
-        HStack(spacing: 12) {
-            ProgressView()
-            Text(service.status.isEmpty ? "Thinking…" : service.status)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 8)
-    }
-
-    @ViewBuilder
-    private func bubble(_ entry: ChatEntry) -> some View {
-        switch entry.role {
-        case .user:
-            Text(entry.text)
-                .font(.body)
-                .foregroundStyle(.primary)
-                .textSelection(.enabled)
-                .padding(12)
-                .background(Color.brandSky.opacity(0.16), in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.leading, 48)
-        case .assistant:
-            VStack(alignment: .leading, spacing: 12) {
-                if entry.isError {
-                    Label(entry.text, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Color.brandDangerText)
-                } else {
-                    MarkdownText(markdown: entry.text)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    // The changes the answer proposes, to confirm.
-                    ChatActionCards(entryID: entry.id)
-                }
-                let sources = entry.sources
-                if !sources.isEmpty {
-                    // In a row that scrolls; with the largest text sizes one under the other, each whole, and not in
-                    // a scroll view: one without axes took no height of its own and showed the chips as a thin strip.
-                    if typeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(sources) { source in sourceChip(source, large: true) }
-                        }
-                        .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(sources) { source in sourceChip(source, large: false) }
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(.vertical, 4)
-            .padding(.trailing, 24)
-        }
-    }
-
-    /// A source of an answer as a chip: the kind of the note and its title (cut after one line, three with the
-    /// largest text sizes). A note gone since (deleted, or a copy of a bowl that was left) is shown, not opened.
-    private func sourceChip(_ source: ChatSource, large: Bool) -> some View {
-        let note = notes.first { $0.id == source.noteID }
-        return Button { onOpen(source.noteID) } label: {
-            HStack(alignment: large ? .firstTextBaseline : .center, spacing: 6) {
-                // The kind of the note it comes from (`checklist` for a to-do), or a page when it is gone.
-                Image(systemName: note?.kindSymbol ?? "doc.text").font(.caption.weight(.bold))
-                Text(source.title)
-                    .lineLimit(large ? 3 : 1)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: large)
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(Color.brandNavy)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .chunkyPill(fill: .brandSky)
-        }
-        .buttonStyle(.plain)
-        .disabled(note == nil)
-        .opacity(note == nil ? 0.5 : 1)
-        .accessibilityHint(note == nil ? "The note is gone" : "Opens the note")
     }
 
     private var inputBar: some View {

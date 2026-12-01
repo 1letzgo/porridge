@@ -241,18 +241,19 @@ extension XCUIApplication {
         name == "Add" ? buttons["PlaceAdd"] : buttons["Tab" + name]
     }
 
-    /// The chat page: `porridge://chat` pushes it onto Search's stack (as ⌘6, a widget or a shortcut; Search's round
-    /// button is "+" again since 2026-12-01, so the link is the one way there without asking something).
+    /// The chat: Search in its conversation state (owner, 2026-12-01: Chat and Search one page), here by
+    /// `porridge://chat` opened by the system, as a widget or a shortcut does (`XCUIApplication.open` would start the
+    /// app anew, and what it held, Search's text, would be gone).
     func openChat() {
         // The results dragged down into the keyboard first (`openTab` does so when the keyboard covers the tab).
         if keyboardIsUp {
             XCTAssertTrue(dismissKeyboardByDragging(), "dragging the results down kept the keyboard")
         }
-        open(URL(string: "porridge://chat")!)
-        XCTAssertTrue(chatPageShown(timeout: 10), "the chat page did not open")
+        XCUIDevice.shared.system.open(URL(string: "porridge://chat")!)
+        XCTAssertTrue(chatPageShown(timeout: 10), "the chat did not open")
     }
 
-    /// Whether the chat page is in front (phone): its head says Chat or All Chats.
+    /// Whether Search shows the chat (phone): its head says Chat (the conversation) or All Chats.
     func chatPageShown(timeout: TimeInterval = 5) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
@@ -276,40 +277,45 @@ extension XCUIApplication {
         return false
     }
 
-    /// The chat's Send, once the keyboard has come in and the field has risen above it, and pressed again if the press
-    /// sent nothing (Send stays enabled while the question is still in the field). With the largest text sizes the
-    /// keyboard exists below the screen's edge for a moment while it comes in: a press then lands where Send was
-    /// before the bar moved up, and the question is never sent.
-    func tapSendWhenAboveTheKeyboard() {
-        let send = buttons["ChatSend"]
-        let keyboard = keyboards.firstMatch
-        let bottom = windows.firstMatch.frame.maxY
-        for _ in 0..<3 {
-            let deadline = Date().addingTimeInterval(5)
-            var last = CGRect.null
-            while Date() < deadline, send.exists {
-                let frame = send.frame
-                let settled = !keyboard.exists || (keyboard.frame.minY < bottom - 1 && frame.maxY <= keyboard.frame.minY + 1)
-                if settled, frame == last { break }
-                last = frame
-                usleep(250_000)
-            }
-            send.tap()
-            // Sent: the field is empty and Send disabled while the answer comes.
-            let sent = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == false"), object: send)
-            if XCTWaiter().wait(for: [sent], timeout: 3) == .completed { return }
-        }
+    /// "✦ Ask" in Search's field, once it can be pressed; asking puts the keyboard away.
+    func tapAsk() {
+        let ask = buttons["SearchAskButton"]
+        XCTAssertTrue(ask.waitForExistence(timeout: 5), "no Ask in the field")
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline, !ask.isHittable { usleep(200_000) }
+        ask.tap()
+        _ = waitForKeyboardGone()
     }
 
-    /// All Chats on the chat page: from an open conversation the bar's back pill goes to the chat's start, whose
-    /// Recent Chats card leads to All Chats (owner revision 6: no list pill in the bar any more).
+    /// Types `question` into Search's field (the search's or, on Follow-up and in the conversation, the question's)
+    /// and asks it.
+    func ask(_ question: String) {
+        let field = textFields["SearchField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "search field missing")
+        field.tap()
+        typeChecked(question, into: field)
+        tapAsk()
+    }
+
+    /// All Chats on Search: at the top of a conversation, or in "Recent" of the empty Search (the back pill goes to the
+    /// results, an emptied field shows "Recent").
     func openAllChats() {
-        let all = buttons["RecentAllChats"]
-        for _ in 0..<2 where !all.waitForExistence(timeout: 2) {
-            let back = buttons["Back"].firstMatch
-            if back.exists { back.tap() }
+        let fromConversation = buttons["ConversationAllChats"]
+        if fromConversation.waitForExistence(timeout: 2) {
+            fromConversation.tap()
+            return
         }
-        XCTAssertTrue(all.waitForExistence(timeout: 5), "All Chats missing in Recent Chats")
+        let all = buttons["RecentAllChats"]
+        for _ in 0..<3 where !all.waitForExistence(timeout: 2) {
+            let back = buttons["Back"].firstMatch
+            if back.exists {
+                back.tap()
+            } else if buttons["Clear Text"].exists {
+                buttons["Clear Text"].tap()
+                if keyboardIsUp { _ = dismissKeyboardByDragging() }
+            }
+        }
+        XCTAssertTrue(all.waitForExistence(timeout: 5), "All Chats missing in Recent")
         all.tap()
     }
 

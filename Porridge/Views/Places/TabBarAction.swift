@@ -29,23 +29,18 @@ enum TabBarPlace: Equatable {
     case todos
     /// Today, showing today, with an appointment running or about to begin (`TabBarMeeting.pick`).
     case meeting(CalendarAppointment)
-    /// The chat page with a conversation open or All Chats: a new chat can begin.
-    case chat
 
     /// `page` the page in front of the tab's stack; `entryInFront` an entry's page lies over it (its own offer to
     /// record is the note's, `TabBarSituation.note`); `showsToday` Today is not paged to another day; `meeting` the
-    /// appointment for Record Meeting (`TabBarMeeting.pick`); `chatHasConversation` a chat is open or All Chats shows
-    /// (at a new chat's start New Chat would change nothing).
-    static func of(
-        page: ListPage, entryInFront: Bool, showsToday: Bool, meeting: CalendarAppointment?, chatHasConversation: Bool
-    ) -> TabBarPlace {
+    /// appointment for Record Meeting (`TabBarMeeting.pick`). Search with its answer, conversation or All Chats has
+    /// "+" (owner, 2026-12-01: Chat and Search one page; New Chat is a pill of its bar).
+    static func of(page: ListPage, entryInFront: Bool, showsToday: Bool, meeting: CalendarAppointment?) -> TabBarPlace {
         guard !entryInFront else { return .page }
         switch page {
         case .todos: return .todos
         case .today:
             if showsToday, let meeting { return .meeting(meeting) }
             return .page
-        case .chat: return chatHasConversation ? .chat : .page
         default: return .page
         }
     }
@@ -89,8 +84,6 @@ enum TabBarAction: Equatable {
     case newTodo
     /// Today: Record Meeting for the appointment running or about to begin (as its row's Record Meeting).
     case recordMeeting(CalendarAppointment)
-    /// The chat page: a new conversation (as the bar's New Chat).
-    case newChat
     /// The open note's dictation (the editor bar's mic): starts it.
     case record
     /// Its dictation runs: stops it (as the floating stop button did before).
@@ -112,7 +105,6 @@ enum TabBarAction: Equatable {
         case .page: return .add
         case .todos: return .newTodo
         case .meeting(let appointment): return .recordMeeting(appointment)
-        case .chat: return .newChat
         }
     }
 
@@ -120,13 +112,12 @@ enum TabBarAction: Equatable {
     static let todoSymbol = UIImage(systemName: "checkmark.circle.badge.plus") != nil ? "checkmark.circle.badge.plus" : "checklist"
 
     /// The symbol: "+", a to-do with a plus, the app's record symbol (`mic.fill`, as the Meeting tile and the dictation
-    /// button), compose (as the bar's New Chat), stop.
+    /// button), stop.
     var symbol: String {
         switch self {
         case .add, .hidden: "plus"
         case .newTodo: Self.todoSymbol
         case .record, .polishing, .recordMeeting: "mic.fill"
-        case .newChat: "square.and.pencil"
         case .stopRecording: "stop.fill"
         }
     }
@@ -136,7 +127,6 @@ enum TabBarAction: Equatable {
         case .add, .hidden: String(localized: "Add")
         case .newTodo: String(localized: "New To-do")
         case .recordMeeting: String(localized: "Record Meeting")
-        case .newChat: String(localized: "New Chat")
         case .record: String(localized: "Record")
         case .stopRecording: String(localized: "Stop Recording")
         case .polishing: String(localized: "Polishing")
@@ -148,7 +138,6 @@ enum TabBarAction: Equatable {
         case .add, .hidden: String(localized: "Adds a note, to-do, meeting, link or file")
         case .newTodo: String(localized: "Adds a to-do to the Inbox")
         case .recordMeeting(let appointment): String(localized: "Records \(appointment.title)")
-        case .newChat: String(localized: "Starts a new conversation")
         case .record: String(localized: "Dictates into this note")
         case .stopRecording: String(localized: "Stops and puts the text into the note")
         case .polishing: ""
@@ -161,7 +150,6 @@ enum TabBarAction: Equatable {
         case .add, .hidden: "PlaceAdd"
         case .newTodo: "PlaceNewTodo"
         case .recordMeeting: "PlaceRecordMeeting"
-        case .newChat: "PlaceNewChat"
         case .record, .stopRecording, .polishing: "PlaceRecord"
         }
     }

@@ -1,8 +1,9 @@
 import XCTest
 @testable import Porridge
 
-/// Search & Ask (`SearchAsk`): the order of the rows (Ask first, then where to go, then the entries by date), how the
-/// Go To rows are ranked, the scope of a search and a chat, the entries that fit, and the recent searches.
+/// Search & Ask (`SearchAsk`): the order of the rows (where to go, then the entries by date), how the Go To rows are
+/// ranked, the scope of a search and a chat, the entries that fit, the recent searches and chats in one list, where
+/// "Ask" puts a question and the answer's sources as the results (owner, 2026-12-01, design A).
 @MainActor
 final class SearchAskTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_795_000_000)
@@ -25,7 +26,7 @@ final class SearchAskTests: XCTestCase {
 
     // MARK: Rows
 
-    func testAskComesFirstThenGoToThenEntriesByDate() {
+    func testGoToThenEntriesByDateAndNoAskRow() {
         let bills = bowl("House & Bills")
         let filter = SmartFilter(name: "Unpaid Invoices", criteria: SmartFilterCriteria())
         let old = note("Invoice 1098", daysAgo: 20)
@@ -33,8 +34,8 @@ final class SearchAskTests: XCTestCase {
         let targets = SearchAsk.targets(bowls: [bills], filters: [filter], notes: [old, new])
         let entries = SearchAsk.entries([old, new], query: "invoice", indexMatches: nil)
         let rows = SearchAsk.rows(query: " invoice ", targets: targets, entries: entries)
-        XCTAssertEqual(rows.first, .ask("invoice"), "the question is the first row, trimmed")
-        XCTAssertEqual(rows.dropFirst().first, .goTo(targets.first { $0.title == "Unpaid Invoices" }!))
+        // Typing never asks (owner, 2026-12-01): no "Ask Porridge" row, only "Ask" in the field asks.
+        XCTAssertEqual(rows.first, .goTo(targets.first { $0.title == "Unpaid Invoices" }!))
         XCTAssertEqual(Array(rows.suffix(2)), [.entry(new.id), .entry(old.id)], "entries come last, the newest first")
     }
 
@@ -216,5 +217,92 @@ final class SearchAskTests: XCTestCase {
             return chat
         }
         XCTAssertEqual(SearchAsk.recentChats(chats).map(\.title), ["4", "3", "2"])
+    }
+
+    func testRecentMixesSearchesAndChatsLatestFirst() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "SearchAskRecentTests"))
+        defer { defaults.removePersistentDomain(forName: "SearchAskRecentTests") }
+        SearchAsk.RecentSearches.clear(in: defaults)
+        SearchAsk.RecentSearches.add("invoice", in: defaults, now: now.addingTimeInterval(-300))
+        SearchAsk.RecentSearches.add("garden", in: defaults, now: now.addingTimeInterval(-100))
+        let dated = SearchAsk.RecentSearches.dated(in: defaults)
+        XCTAssertEqual(dated.map(\.line), ["garden", "invoice"])
+        XCTAssertEqual(dated.first?.date, now.addingTimeInterval(-100))
+        let (older, newer) = (UUID(), UUID())
+        let recent = SearchAsk.recent(
+            searches: dated,
+            chats: [(older, now.addingTimeInterval(-400)), (newer, now.addingTimeInterval(-200))]
+        )
+        XCTAssertEqual(recent, [.search("garden"), .chat(newer), .search("invoice"), .chat(older)])
+        XCTAssertEqual(SearchAsk.recent(searches: dated, chats: [(older, now), (newer, now)], limit: 3).count, 3)
+        // A search kept before the dates were counts as long ago, in its order.
+        defaults.removeObject(forKey: SearchAsk.RecentSearches.datesKey)
+        let undated = SearchAsk.RecentSearches.dated(in: defaults)
+        XCTAssertEqual(SearchAsk.recent(searches: undated, chats: [(older, now)]), [.chat(older), .search("garden"), .search("invoice")])
+    }
+
+    // MARK: Answer
+
+    func testOnlyFollowUpOrTheConversationContinueAChat() {
+        let open = UUID()
+        XCTAssertEqual(SearchAsk.askTarget(openID: nil, showsConversation: false, followsUp: false), .newChat)
+        XCTAssertEqual(SearchAsk.askTarget(openID: open, showsConversation: false, followsUp: false), .newChat,
+                       "Ask with a card above the results is a new question")
+        XCTAssertEqual(SearchAsk.askTarget(openID: open, showsConversation: false, followsUp: true), .continueChat(open))
+        XCTAssertEqual(SearchAsk.askTarget(openID: open, showsConversation: true, followsUp: false), .continueChat(open))
+        XCTAssertEqual(SearchAsk.askTarget(openID: nil, showsConversation: true, followsUp: false), .newChat,
+                       "a new chat's start makes a new chat")
+    }
+
+    func testSourcesAreExactlyTheAnswersEntriesStillHere() {
+        let first = note("Kitchen meeting"), second = note("Order tiles"), gone = note("Old offer"), other = note("Tiles colours")
+        gone.deletedAt = now
+        let sources = [second, first, gone, second].map { ChatSource(noteID: $0.id, title: $0.title, date: now) }
+            + [ChatSource(noteID: UUID(), title: "Left bowl", date: now)]
+        XCTAssertEqual(SearchAsk.sourceEntries([first, second, gone, other], sources: sources).map(\.title), ["Order tiles", "Kitchen meeting"])
+    }
+
+    /// Typing changes nothing of the answer; only Ask, Follow-up, Open Chat and the card's buttons do.
+    func testTheAnswersStateOnSearch() {
+        let nav = ChatNavigation()
+        XCTAssertFalse(nav.fieldAsks, "the field searches until Follow-up or the conversation")
+        XCTAssertEqual(nav.askTarget, .newChat)
+        nav.followUp(true)
+        XCTAssertFalse(nav.followsUp, "no Follow-up without a chat on the card")
+        let chat = UUID()
+        nav.asked(in: chat)
+        XCTAssertEqual(nav.openID, chat)
+        XCTAssertFalse(nav.showsConversation, "the answer comes on the card above the results")
+        nav.followUp(true)
+        XCTAssertTrue(nav.fieldAsks)
+        XCTAssertEqual(nav.askTarget, .continueChat(chat))
+        nav.toggleSources()
+        nav.asked(in: chat)
+        XCTAssertFalse(nav.followsUp)
+        XCTAssertFalse(nav.sourcesOnly, "a new answer shows the results again")
+        nav.openConversation(chat)
+        XCTAssertTrue(nav.fieldAsks)
+        XCTAssertTrue(nav.canGoBack)
+        nav.back()
+        XCTAssertFalse(nav.showsConversation)
+        XCTAssertEqual(nav.openID, chat, "back from the conversation keeps the chat on the card")
+        // All Chats: a chat picked there goes back to the list, then to the results.
+        nav.showsList = true
+        nav.openFromList(chat)
+        XCTAssertTrue(nav.showsConversation)
+        nav.back()
+        XCTAssertTrue(nav.showsList)
+        nav.back()
+        XCTAssertFalse(nav.canGoBack)
+        nav.closeAnswer()
+        XCTAssertNil(nav.openID)
+        // Ask About This Bowl: the bowl's last chat, else a new chat's start.
+        let bowlChat = ChatThread(projectID: "B1")
+        nav.open(from: "B1", threads: [bowlChat])
+        XCTAssertEqual(nav.openID, bowlChat.id)
+        XCTAssertTrue(nav.showsConversation)
+        nav.open(from: "B2", threads: [bowlChat])
+        XCTAssertNil(nav.openID)
+        XCTAssertEqual(nav.askTarget, .newChat)
     }
 }
