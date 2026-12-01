@@ -425,6 +425,18 @@ enum TaskSyncPlanner {
             guard let owner = task.porridgeID else { continue }
             if pairedTasks.contains(task.id) { continue }
             if pairedNotes.contains(owner) {
+                // The to-do's own task is gone and this one carries its mark: it was moved (a CalDAV task moved to
+                // another calendar is a new resource there). The to-do follows it instead of going.
+                if let index = pairs.firstIndex(where: { $0.noteID == owner }) {
+                    let pair = pairs[index]
+                    if case .gone = remoteState(pair.taskID, list: pair.link?.listID ?? pair.listID) {
+                        pairedTasks.remove(pair.taskID)
+                        pairs[index].taskID = task.id
+                        pairs[index].listID = task.listID
+                        pairedTasks.insert(task.id)
+                        continue
+                    }
+                }
                 // A second task of one to-do (two devices made it): it goes.
                 plan.remote.append(.delete(noteID: nil, taskID: task.id, list: task.listID, etag: task.etag))
                 pairedTasks.insert(task.id)

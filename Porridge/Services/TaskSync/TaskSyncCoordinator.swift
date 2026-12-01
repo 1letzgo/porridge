@@ -46,6 +46,8 @@ struct TaskSyncStatus: Equatable, Sendable {
     var pauses: [ListPause] = []
     var missingLists: [String] = []
     var waiting = 0
+    /// A CalDAV account without its password on this device (synced from another one): "Enter Password".
+    var needsPassword = false
 
     /// "Synced just now · 2 lists · 41 to-dos", "Syncs on Mac", "Syncing…"; nil before anything happened.
     func line(now: Date = Date()) -> String? {
@@ -80,8 +82,8 @@ final class TaskSyncCoordinator {
         var maxWait: Duration = .seconds(30)
         /// Reminders' change notices this long after a run of our own that wrote are its echo.
         var echo: TimeInterval = 5
-        /// The Mac reads again this often while it runs.
-        var timer: TimeInterval = 600
+        /// Read again this often while the app is in front (the Mac: while it runs): CalDAV servers tell no changes.
+        var timer: TimeInterval = 300
 
         func delay(_ reason: Reason) -> Duration {
             switch reason {
@@ -117,6 +119,12 @@ final class TaskSyncCoordinator {
         var now: () -> Date = { Date() }
         /// Watches the app (saves, the sync, coming to the front, Reminders, the Mac's timer); tests trigger by hand.
         var observesApp = true
+        /// Where the passwords of CalDAV accounts are kept (the keychain; test runs: memory).
+        var secrets: SecretStore = KeychainSecretStore()
+        /// A connection to a CalDAV server with an account's user name and password.
+        var makeCalDAVTransport: (_ username: String, _ password: String) -> CalDAVTransport = {
+            URLSessionCalDAVTransport(username: $0, password: $1)
+        }
     }
 
     static let shared = TaskSyncCoordinator(environment: .live())
@@ -197,6 +205,15 @@ final class TaskSyncCoordinator {
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.schedule(.active) }
         })
+        // Every few minutes while the app is in front (no background refresh: CalDAV tells no changes).
+        let timer = Timer(timeInterval: environment.delays.timer, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard UIApplication.shared.applicationState == .active else { return }
+                self?.schedule(.timer)
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
         #else
         observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.schedule(.active) }
@@ -275,7 +292,7 @@ final class TaskSyncCoordinator {
     // MARK: A run
 
     private func provider(for account: String) -> TaskProvider? {
-        guard account == SyncAccount.appleID else { return nil } // CalDAV comes later.
+        guard account == SyncAccount.appleID else { return caldavProvider(account) }
         guard let backend = appleBackend() else { return nil }
         return EventKitTaskProvider(backend: backend)
     }
@@ -295,6 +312,9 @@ final class TaskSyncCoordinator {
         status.lists = syncedLists(account: account).count
         defer { statuses[account] = status }
         guard environment.storeError() == nil else { return }
+        if account != SyncAccount.appleID {
+            status.needsPassword = self.account(account) != nil && !hasPassword(account)
+        }
         guard let provider = provider(for: account) else { return }
         if account == SyncAccount.appleID, let backend {
             appleAccess = backend.access
@@ -386,7 +406,17 @@ final class TaskSyncCoordinator {
 
     /// The lists of an account for Settings; nil without access (nothing is asked here).
     func lists(account: String) async -> [RemoteList]? {
-        guard account == SyncAccount.appleID else { return nil }
+        guard account == SyncAccount.appleID else {
+            guard let provider = caldavProvider(account) else { return nil }
+            do {
+                return try await provider.lists()
+            } catch let error as TaskProviderError {
+                statuses[account, default: TaskSyncStatus()].outcome = .failed(error)
+                return nil
+            } catch {
+                return nil
+            }
+        }
         let backend = self.backend ?? (appleAccessIsGranted ? environment.makeAppleBackend() : nil)
         guard let backend, backend.access == .granted else { return nil }
         self.backend = backend
@@ -401,11 +431,17 @@ final class TaskSyncCoordinator {
 
     /// What a list would bring if it went into `target` now, before its first run.
     func preview(account: String, list: String, target: String) async -> ListPreview? {
-        guard let context, account == SyncAccount.appleID else { return nil }
-        guard appleAccessIsGranted else { return nil }
-        let backend = self.backend ?? environment.makeAppleBackend()
-        self.backend = backend
-        let provider = EventKitTaskProvider(backend: backend)
+        guard let context else { return nil }
+        let provider: TaskProvider
+        if account == SyncAccount.appleID {
+            guard appleAccessIsGranted else { return nil }
+            let backend = self.backend ?? environment.makeAppleBackend()
+            self.backend = backend
+            provider = EventKitTaskProvider(backend: backend)
+        } else {
+            guard let caldav = caldavProvider(account) else { return nil }
+            provider = caldav
+        }
         guard let changes = try? await provider.changes(in: list, since: .none) else { return nil }
         let local = NoteTaskLocalSide(context: context).snapshot()
         let mapping = ListMapping().setting(account: account, list: list, title: list, target: target, now: environment.now())
@@ -413,9 +449,113 @@ final class TaskSyncCoordinator {
         let input = TaskSyncPlanner.Input(
             accountID: account, capabilities: provider.capabilities, local: local.entries, bowls: local.bowls, mapping: mapping,
             readings: [list: .read(changes)], file: file, today: Todos.dueKey(environment.now()), now: environment.now(),
-            brake: SyncBrake(minimum: Int.max), matchesLegacy: true
+            brake: SyncBrake(minimum: Int.max), matchesLegacy: account == SyncAccount.appleID
         )
         return ListPreview.make(TaskSyncPlanner.plan(input), before: file, list: list)
+    }
+
+    // MARK: CalDAV accounts
+
+    @ObservationIgnored private var caldavProviders: [String: CalDAVTaskProvider] = [:]
+
+    /// The CalDAV accounts in use, by name.
+    var caldavAccounts: [SyncAccount] { settings.accounts.active.filter { $0.kind == .caldav } }
+
+    func account(_ id: String) -> SyncAccount? {
+        settings.accounts.accounts[id].flatMap { $0.isRemoved ? nil : $0 }
+    }
+
+    /// Whether this device has the account's password (it syncs between devices only through iCloud Keychain).
+    func hasPassword(_ id: String) -> Bool {
+        environment.secrets.secret(TaskSecrets.password(account: id))?.isEmpty == false
+    }
+
+    private func caldavProvider(_ id: String) -> CalDAVTaskProvider? {
+        if let known = caldavProviders[id] { return known }
+        guard let account = account(id), account.kind == .caldav, let home = account.serverURL, let user = account.username,
+              let password = environment.secrets.secret(TaskSecrets.password(account: id)), !password.isEmpty else { return nil }
+        let provider = CalDAVTaskProvider(accountID: id, client: CalDAVClient(transport: environment.makeCalDAVTransport(user, password)), home: home)
+        caldavProviders[id] = provider
+        return provider
+    }
+
+    /// "Check Connection": finds the calendar home of the address with these credentials (nothing is kept).
+    func checkCalDAV(server: String, username: String, password: String) async -> Result<URL, CalDAVError> {
+        let client = CalDAVClient(transport: environment.makeCalDAVTransport(username, password))
+        do {
+            let home = try await client.discoverHome(server)
+            let collections = try await client.collections(home: home)
+            guard collections.contains(where: \.supportsTodos) || !collections.isEmpty else { return .failure(.noCalDAV) }
+            return .success(home)
+        } catch let error as CalDAVError {
+            return .failure(error)
+        } catch {
+            return .failure(.invalidResponse)
+        }
+    }
+
+    /// "Add": checks the connection, then keeps the account (without its password, which goes into the keychain).
+    func addCalDAVAccount(name: String, server: String, username: String, password: String) async -> Result<SyncAccount, CalDAVError> {
+        switch await checkCalDAV(server: server, username: username, password: password) {
+        case .failure(let error):
+            return .failure(error)
+        case .success(let home):
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let account = SyncAccount(
+                id: UUID().uuidString, kind: .caldav, name: trimmed.isEmpty ? (home.host ?? "CalDAV") : trimmed,
+                serverURL: home, username: username, changedAt: environment.now()
+            )
+            environment.secrets.setSecret(password, for: TaskSecrets.password(account: account.id))
+            var accounts = settings.accounts
+            accounts.accounts[account.id] = account
+            settings.setAccounts(accounts)
+            return .success(account)
+        }
+    }
+
+    /// "Enter Password" on a device without it (or after it changed): checked against the account's calendars.
+    func setPassword(_ password: String, account id: String) async -> CalDAVError? {
+        guard let account = account(id), let home = account.serverURL, let user = account.username else { return .noCalDAV }
+        let client = CalDAVClient(transport: environment.makeCalDAVTransport(user, password))
+        do {
+            _ = try await client.collections(home: home)
+        } catch let error as CalDAVError {
+            return error
+        } catch {
+            return .invalidResponse
+        }
+        environment.secrets.setSecret(password, for: TaskSecrets.password(account: id))
+        caldavProviders[id] = nil
+        statuses[id]?.needsPassword = false
+        schedule(.mapping)
+        return nil
+    }
+
+    /// "Remove Account": its lists stop syncing and the links end; the tasks on the server and the to-dos in Porridge
+    /// both stay as they are. The password leaves the keychain; other devices follow through iCloud.
+    func removeAccount(_ id: String) {
+        guard id != SyncAccount.appleID, var account = settings.accounts.accounts[id] else { return }
+        let now = environment.now()
+        var mapping = settings.mapping
+        for row in mapping.rows.values where row.accountID == id && row.target != nil {
+            mapping = mapping.setting(account: id, list: row.listID, title: row.listTitle, target: nil, now: now)
+        }
+        settings.setMapping(mapping)
+        if let context {
+            let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
+            for note in notes where note.taskLink?.accountID == id { note.taskLink = nil }
+            try? context.save()
+        }
+        TaskLinkStore(folder: environment.linkFolder, account: id).remove()
+        environment.secrets.setSecret(nil, for: TaskSecrets.password(account: id))
+        settings.releaseLease(account: id, device: environment.deviceID)
+        account.isRemoved = true
+        account.changedAt = now
+        var accounts = settings.accounts
+        accounts.accounts[id] = account
+        settings.setAccounts(accounts)
+        caldavProviders[id] = nil
+        statuses[id] = nil
     }
 
     // MARK: Review
@@ -520,10 +660,24 @@ extension TaskSyncCoordinator.Environment {
             backend.add(title: "\(title) B", list: "R-work")
         }
         TaskSyncCoordinator.memoryBackend = backend
-        return Self(
+        var environment = Self(
             isEnabled: true, settings: settings, deviceID: "test-device", deviceName: deviceName, linkFolder: folder,
             makeAppleBackend: { backend }, appleAccessStatus: { backend.access }, storeError: { AppContainer.storeError }
         )
+        // Never the keychain in a test run.
+        environment.secrets = MemorySecretStore()
+        // `-taskSyncFakeCalDAV YES`: a CalDAV server in memory at caldav.test (user "test", password "test") with the
+        // to-do calendars "Tasks" (one task in it) and "Work", and "Events" with appointments only.
+        if UserDefaults.standard.bool(forKey: "taskSyncFakeCalDAV") {
+            let server = MemoryCalDAVServer()
+            server.addCollection("tasks", name: "Tasks", color: "#1BADF8")
+            server.addCollection("work", name: "Work", components: ["VTODO", "VEVENT"])
+            server.addCollection("events", name: "Events", components: ["VEVENT"])
+            server.put("tasks", "seed.ics", "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VTODO\r\nUID:seed-1\r\nSUMMARY:From CalDAV\r\nDESCRIPTION:☐ first step\r\nSTATUS:NEEDS-ACTION\r\nX-OTHER-APP:keep me\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
+            TaskSyncCoordinator.memoryCalDAV = server
+            environment.makeCalDAVTransport = { server.session(username: $0, password: $1) }
+        }
+        return environment
     }
     #endif
 }
@@ -532,5 +686,7 @@ extension TaskSyncCoordinator.Environment {
 extension TaskSyncCoordinator {
     /// The Reminders in memory of a `-taskSyncFake` run (the Mac's debug driver changes them).
     @MainActor static var memoryBackend: MemoryReminderBackend?
+    /// The CalDAV server in memory of a `-taskSyncFakeCalDAV` run.
+    @MainActor static var memoryCalDAV: MemoryCalDAVServer?
 }
 #endif
