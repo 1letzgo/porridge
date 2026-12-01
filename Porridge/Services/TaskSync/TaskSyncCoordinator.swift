@@ -11,7 +11,7 @@ import AppKit
 // Starts the to-do sync: when, for which account, on which device, and what Settings shows of it (status, pauses with
 // Review, the preview of a list before its first run). Runs only while at least one list goes into a bowl or the
 // Inbox; without one, Reminders is never touched and never asked for. Never on a store that failed to open, never in
-// a test run (unless a debug build runs it against Reminders in memory, `-taskSyncFake YES`).
+// a test run (`isTestRun`; unless a debug build runs it against Reminders in memory, `-taskSyncFake YES`).
 
 /// What a list would bring before its first run: to-dos and tasks linked, tasks brought in, to-dos sent.
 struct ListPreview: Hashable, Sendable {
@@ -120,6 +120,19 @@ final class TaskSyncCoordinator {
     }
 
     static let shared = TaskSyncCoordinator(environment: .live())
+
+    /// Test runs never touch the real Reminders: test data, an empty store, unit tests, and (Debug) UI tests, which
+    /// start the app with settings as launch arguments (`-onboardingDone`).
+    nonisolated static let isTestRun: Bool = {
+        if DataLocation.testFolder != nil || UserDefaults.standard.bool(forKey: "emptyStore")
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            return true
+        }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-onboardingDone") { return true }
+        #endif
+        return false
+    }()
 
     private(set) var statuses: [String: TaskSyncStatus] = [:]
     /// Apple's Reminders access as last seen (`ReminderAccess`); `.notDetermined` before anything asked.
@@ -345,6 +358,32 @@ final class TaskSyncCoordinator {
         return backend.access == .granted
     }
 
+    /// "Allow Access…" in Settings: asks for full access to Reminders now (the user's tap), without choosing a list.
+    @discardableResult
+    func requestRemindersAccess() async -> Bool {
+        let backend = self.backend ?? environment.makeAppleBackend()
+        self.backend = backend
+        if backend.access == .notDetermined, let eventKit = backend as? EventKitReminderBackend {
+            _ = await eventKit.requestAccess()
+        }
+        appleAccess = backend.access
+        return backend.access == .granted
+    }
+
+    /// Reminders' access as it stands, without asking and without making a store.
+    var remindersAccess: ReminderAccess {
+        backend?.access ?? environment.appleAccessStatus()
+    }
+
+    /// Whether this run is against Reminders in memory (`-taskSyncFake`).
+    var isFake: Bool {
+        #if DEBUG
+        Self.memoryBackend != nil
+        #else
+        false
+        #endif
+    }
+
     /// The lists of an account for Settings; nil without access (nothing is asked here).
     func lists(account: String) async -> [RemoteList]? {
         guard account == SyncAccount.appleID else { return nil }
@@ -445,11 +484,11 @@ extension TaskSyncCoordinator.Environment {
     @MainActor
     static func live() -> Self {
         #if DEBUG
-        if ReminderImporter.isHardDisabled, UserDefaults.standard.bool(forKey: "taskSyncFake") { return fake() }
+        if TaskSyncCoordinator.isTestRun, UserDefaults.standard.bool(forKey: "taskSyncFake") { return fake() }
         #endif
         return Self(
-            isEnabled: !ReminderImporter.isHardDisabled,
-            settings: TaskSyncSettingsStore(defaults: .standard, cloud: ReminderImporter.isHardDisabled ? nil : CloudKeyValue.store),
+            isEnabled: !TaskSyncCoordinator.isTestRun,
+            settings: TaskSyncSettingsStore(defaults: .standard, cloud: TaskSyncCoordinator.isTestRun ? nil : CloudKeyValue.store),
             deviceID: deviceID(),
             deviceName: deviceName,
             linkFolder: DataLocation.applicationSupport.appendingPathComponent("TaskSync", isDirectory: true),
@@ -460,7 +499,8 @@ extension TaskSyncCoordinator.Environment {
 
     #if DEBUG
     /// Reminders in memory, for test runs (`-taskSyncFake YES`): its own settings and link folder, emptied at every
-    /// launch; `-taskSyncSeed <prefix>` maps "Reminders" to the Inbox and adds the reminder "<prefix> from Reminders".
+    /// launch; `-taskSyncSeed <prefix>` maps "Reminders" to the Inbox and adds the reminder "<prefix> from Reminders";
+    /// `-taskSyncSeedWork <title>` adds two reminders to "Work".
     @MainActor
     static func fake() -> Self {
         let suite = "de.letzgo.porridge.taskSyncFake"
@@ -473,6 +513,11 @@ extension TaskSyncCoordinator.Environment {
         if let prefix = UserDefaults.standard.string(forKey: "taskSyncSeed"), !prefix.isEmpty {
             settings.setMapping(ListMapping().setting(account: SyncAccount.appleID, list: "R-inbox", title: "Reminders", target: TaskSyncBowl.inbox))
             backend.add(title: "\(prefix) from Reminders", notes: "☐ first step")
+        }
+        // `-taskSyncSeedWork <title>`: two reminders in "Work", "<title> A" and "<title> B", no list chosen yet.
+        if let title = UserDefaults.standard.string(forKey: "taskSyncSeedWork"), !title.isEmpty {
+            backend.add(title: "\(title) A", list: "R-work")
+            backend.add(title: "\(title) B", list: "R-work")
         }
         TaskSyncCoordinator.memoryBackend = backend
         return Self(

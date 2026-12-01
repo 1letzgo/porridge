@@ -36,8 +36,6 @@ final class Library {
         CloudFiles.start(container, processing: processing)
         // Shared bowls: follows the zones of the bowls this person shares and of those shared with them.
         BowlSharing.shared.start(container)
-        // "Import from Reminders" in Settings › General makes its to-dos in this store.
-        ReminderImporter.shared.attach(container)
 
         let center = NotificationCenter.default
         center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] _ in

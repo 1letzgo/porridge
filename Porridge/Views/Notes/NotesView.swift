@@ -1069,6 +1069,8 @@ struct NotesView: View {
             VoicesView()
         case .acknowledgements:
             AcknowledgementsView()
+        case .calendarAccount:
+            CalendarAccountView()
         }
     }
 
@@ -1651,7 +1653,7 @@ struct NotesView: View {
                 }
                 .menuStyle(.button)
             }
-        case .archive, .weeklyReview, .logbook, .settings, .voices, .acknowledgements:
+        case .archive, .weeklyReview, .logbook, .settings, .voices, .acknowledgements, .calendarAccount:
             EmptyView()
         }
     }

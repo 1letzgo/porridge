@@ -67,7 +67,6 @@ struct PorridgeApp: App {
         // Shared bowls: follows the zones of the bowls this person shares and of those shared with them.
         MainActor.assumeIsolated { diagnostics.step("launch_bowl_sharing_start") { BowlSharing.shared.start(container) } }
         // "Import from Reminders" in Settings › General makes its to-dos in this store.
-        MainActor.assumeIsolated { diagnostics.step("launch_reminder_import_attach") { ReminderImporter.shared.attach(container) } }
         // The to-dos' reminders ring from this store; their notification actions change it (`TodoReminderScheduler`).
         MainActor.assumeIsolated { TodoReminderScheduler.shared.attach(container.mainContext) }
         // "Add To-do" and "Complete To-do" of the Shortcuts app and Siri write to this store, also when they launch the

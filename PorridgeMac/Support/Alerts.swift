@@ -49,6 +49,50 @@ enum Alerts {
         }
     }
 
+    /// A question with two answers and Cancel: `primary` is the default button, `destructive` (red, never the
+    /// default) the other. `then` hears true for `destructive`, false for `primary`; Cancel calls `cancelled`.
+    static func choose(
+        _ title: String, message: String, primary: String, destructive: String, in window: NSWindow?,
+        cancelled: @escaping () -> Void = {}, then: @escaping (_ destructive: Bool) -> Void
+    ) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: primary)
+        let danger = alert.addButton(withTitle: destructive)
+        danger.hasDestructiveAction = true
+        danger.keyEquivalent = ""
+        let cancel = alert.addButton(withTitle: "Cancel")
+        cancel.keyEquivalent = "\u{1b}"
+        run(alert, in: window) { response in
+            switch response {
+            case .alertFirstButtonReturn: then(false)
+            case .alertSecondButtonReturn: then(true)
+            default: cancelled()
+            }
+        }
+    }
+
+    /// `confirm` that also hears Cancel.
+    static func confirm(
+        _ title: String, message: String, action: String, isDestructive: Bool, in window: NSWindow?,
+        cancelled: @escaping () -> Void, then: @escaping () -> Void
+    ) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = title
+        alert.informativeText = message
+        let button = alert.addButton(withTitle: action)
+        button.hasDestructiveAction = isDestructive
+        let cancel = alert.addButton(withTitle: "Cancel")
+        cancel.keyEquivalent = "\u{1b}"
+        if isDestructive { button.keyEquivalent = "" }
+        run(alert, in: window) { response in
+            if response == .alertFirstButtonReturn { then() } else { cancelled() }
+        }
+    }
+
     static func inform(_ title: String, message: String, in window: NSWindow?) {
         let alert = NSAlert()
         alert.alertStyle = .warning

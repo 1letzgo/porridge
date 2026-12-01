@@ -54,7 +54,8 @@ struct MeetingAlertsCard: View {
 
     private func reload() {
         access = CalendarAccess.status
-        calendars = CalendarAccess.eventCalendars()
+        // Only the calendars that show (Settings › Calendars & To-dos): a hidden one is not read, so it never alerts.
+        calendars = CalendarAccess.eventCalendars().filter { CalendarVisibilityStore.shared.isVisible($0.id) }
         excluded = MeetingAlerts.excludedCalendars
     }
 }

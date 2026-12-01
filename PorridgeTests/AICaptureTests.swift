@@ -292,7 +292,7 @@ final class AICaptureTests: XCTestCase {
         XCTAssertNil(InboxBundler.suggestion(inbox: notes, vectors: [:], dismissed: []))
     }
 
-    /// To-dos just imported from Reminders (`@fromReminder`, `@unoffered`), close in their vectors (as one-word to-dos
+    /// To-dos just brought in from Reminders by the sync (`@task`, `@unoffered`), close in their vectors (as one-word to-dos
     /// whose passage is mostly "To-do, open: …" can be) but sharing no tag or title word: no "New Bowl" suggestion.
     func testFreshlyImportedTodosWithNothingInCommonGetNoSuggestion() throws {
         let context = try TestStore.context()
@@ -300,12 +300,9 @@ final class AICaptureTests: XCTestCase {
         var notes: [Note] = []
         var vectors: [UUID: [Float]] = [:]
         for (i, title) in ["Tedi", "Bargeld", "Spülmaschine", "Furby", "Acrylstifte", "Musicalkarten", "Lego Weltraum", "Mikroskop"].enumerated() {
-            let note = ReminderImport.makeTodo(
-                from: ReminderItem(
-                    localID: "loc-\(i)", externalID: "ext-\(i)", listID: "L", title: title, notes: "", isDone: false,
-                    due: nil, url: nil, created: now, repeatRule: nil
-                ),
-                now: now
+            let note = NoteTaskLocalSide.makeTodo(
+                id: UUID(), fields: TaskFields(title: title), bowl: TaskSyncBowl.inbox, createdAt: now,
+                link: TaskLinkMark(accountID: "apple", listID: "L", taskID: "ext-\(i)"), now: now
             )
             context.insert(note)
             notes.append(note)
@@ -315,7 +312,7 @@ final class AICaptureTests: XCTestCase {
             if i < 4 { v[1] = 2; v[2 + i] = 0.1 } else { v[2 + i] = 3 }
             vectors[note.id] = vector(v)
         }
-        XCTAssertNotNil(notes[0].fromReminder)
+        XCTAssertNotNil(notes[0].taskLink)
         XCTAssertEqual(Set(InboxBundler.clusters(vectors).flatMap { $0 }), Set(notes[0...3].map(\.id)))
         XCTAssertNil(InboxBundler.suggestion(inbox: notes, vectors: vectors, dismissed: []))
     }

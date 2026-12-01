@@ -90,6 +90,8 @@ enum ListPage: Hashable {
     case settings
     case voices
     case acknowledgements
+    /// Settings › Calendars & To-dos › Reminders & Calendar (`CalendarAccountView`).
+    case calendarAccount
 
     /// The stack a page is pushed onto when it is opened from elsewhere.
     var place: Place {
@@ -97,7 +99,7 @@ enum ListPage: Hashable {
         case .today, .weeklyReview: .today
         case .inbox: .inbox
         case .todos, .logbook: .todos
-        case .search, .settings, .voices, .acknowledgements: .search
+        case .search, .settings, .voices, .acknowledgements, .calendarAccount: .search
         case .bowls, .project, .smartFilter, .archive, .trash: .bowls
         }
     }
@@ -119,6 +121,7 @@ enum ListPage: Hashable {
         case .settings: .settings
         case .voices: .voices
         case .acknowledgements: .acknowledgements
+        case .calendarAccount: .calendarAccount
         }
     }
 
@@ -128,7 +131,7 @@ enum ListPage: Hashable {
 
     var isSettings: Bool {
         switch self {
-        case .settings, .voices, .acknowledgements: true
+        case .settings, .voices, .acknowledgements, .calendarAccount: true
         default: false
         }
     }

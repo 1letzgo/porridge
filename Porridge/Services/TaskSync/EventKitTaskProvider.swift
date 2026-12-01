@@ -5,6 +5,13 @@ import Foundation
 // accounts added in the system's settings), read and written through EventKit. Behind `ReminderBackend`, so that the
 // tests use a stand-in and never the real Reminders; nothing creates this provider at runtime yet.
 
+/// Whether Porridge may read and write Reminders.
+enum ReminderAccess: Equatable, Sendable {
+    case granted
+    case denied
+    case notDetermined
+}
+
 /// A list of Reminders.
 struct ReminderListInfo: Hashable, Sendable {
     var id: String

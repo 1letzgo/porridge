@@ -7,7 +7,7 @@ import Foundation
 /// interface's own.
 enum PageKind: Equatable, CaseIterable {
     case today, inbox, todos, logbook, bowls, project, smartFilter, search, chat, archive, trash, weeklyReview
-    case settings, voices, acknowledgements
+    case settings, voices, acknowledgements, calendarAccount
 
     /// The color of the square before a page's title; the interfaces map it to their brand colors.
     enum Tint: Equatable {
@@ -41,6 +41,7 @@ enum PageKind: Equatable, CaseIterable {
         case .settings: "gearshape.fill"
         case .voices: "person.2.fill"
         case .acknowledgements: "heart.text.square.fill"
+        case .calendarAccount: "calendar"
         }
     }
 
@@ -49,7 +50,7 @@ enum PageKind: Equatable, CaseIterable {
     var tint: Tint {
         switch self {
         case .today, .search, .chat, .smartFilter, .archive, .weeklyReview: .navy
-        case .inbox, .settings, .voices, .acknowledgements: .sky
+        case .inbox, .settings, .voices, .acknowledgements, .calendarAccount: .sky
         case .todos, .logbook: .task
         case .bowls, .project: .bowl
         case .trash: .danger
@@ -75,6 +76,7 @@ enum PageKind: Equatable, CaseIterable {
         case .settings: "Settings"
         case .voices: "Known Voices"
         case .acknowledgements: "Acknowledgements"
+        case .calendarAccount: "Reminders & Calendar"
         }
     }
 

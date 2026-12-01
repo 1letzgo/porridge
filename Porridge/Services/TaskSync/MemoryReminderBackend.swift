@@ -66,6 +66,11 @@ final class MemoryReminderBackend: ReminderBackend {
         records[record.localID] = nil
     }
 
+    /// Deletes every reminder of a list (as the user would in Reminders, several at once).
+    func deleteAll(inList list: String) {
+        records = records.filter { $0.value.listID != list }
+    }
+
     /// "title [done] (list)" per reminder, sorted.
     var summary: [String] {
         records.values.sorted { $0.title < $1.title }.map { "\($0.title)\($0.isDone ? " [done]" : "") (\($0.listID))" }

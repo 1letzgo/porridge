@@ -161,11 +161,12 @@ final class SyncReviewTests: XCTestCase {
         presets.save("Shorter, please")
         XCTAssertNotNil(storage.data(forKey: RewritePresetStore.key), "written under the same key")
 
-        let imported = ImportedReminders(defaults: nil, cloud: storage)
-        imported.remember(["here"])
-        XCTAssertEqual(storage.array(forKey: ImportedReminders.storageKey) as? [String], ["here"])
-        storage.changeExternally(ImportedReminders.storageKey, ["here", "there"])
-        XCTAssertTrue(imported.contains("there"), "another device's list is followed")
+        let mapping = TaskSyncSettingsStore(defaults: UserDefaults(suiteName: "SyncReviewTests-\(UUID().uuidString)")!, cloud: storage)
+        mapping.setMapping(ListMapping().setting(account: "apple", list: "L", title: "L", target: "inbox"))
+        XCTAssertNotNil(storage.data(forKey: TaskSyncSettingsStore.mappingKey))
+        let other = ListMapping().setting(account: "apple", list: "M", title: "M", target: "inbox")
+        storage.changeExternally(TaskSyncSettingsStore.mappingKey, try! JSONEncoder().encode(other))
+        XCTAssertEqual(mapping.mapping.target(account: "apple", list: "M"), "inbox", "another device's mapping is followed")
     }
 
     // MARK: - One care at launch for both apps

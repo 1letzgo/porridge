@@ -5,11 +5,12 @@ import UniformTypeIdentifiers
 
 /// The areas the settings are split into; one shows at a time, chosen with the pills on top.
 enum SettingsArea: String, CaseIterable {
-    case general, recording, ai
+    case general, calendarsTodos, recording, ai
 
     var title: LocalizedStringKey {
         switch self {
         case .general: "General"
+        case .calendarsTodos: "Calendars & To-dos"
         case .recording: "Recording"
         case .ai: "AI"
         }
@@ -185,17 +186,18 @@ struct SettingsView: View {
     private var cards: some View {
         switch area {
         case .general:
-            // The order of the Mac's General pane: who you are, sync, Reminders, to-dos, how bowls are sorted, note
-            // templates, hints, export, about.
+            // The order of the Mac's General pane: who you are, sync, how bowls are sorted, note templates, hints,
+            // export, about.
             youCard
             SyncCard()
-            RemindersCard()
-            TodoRemindersCard()
             BowlsCard()
             NoteTemplatesCard()
             HintCard()
             ExportCard()
             aboutCard
+        case .calendarsTodos:
+            // The accounts with their lists and calendars, the to-do sync, the to-dos' own settings.
+            CalendarsTodosCards()
         case .recording:
             transcriptionCard
             speakersCard
@@ -490,51 +492,11 @@ private struct SyncCard: View {
     }
 }
 
-/// "Import from Reminders" (`ReminderImporter`): one press brings the open reminders Porridge does not have into the
-/// Inbox as to-dos, once; under it how the last run went (or the progress, or why it cannot run). Many ask first.
-private struct RemindersCard: View {
-    private let importer = ReminderImporter.shared
-    /// "Import N Reminders?" is up.
-    @State private var asking: Int?
-
-    var body: some View {
-        SettingsCard(title: "Reminders") {
-            SettingsActionRow(title: "Import from Reminders", subtitle: "Open reminders become to-dos in the Inbox") {
-                Button {
-                    Task {
-                        if case .confirm(let count) = await importer.prepare() { asking = count }
-                    }
-                } label: {
-                    if importer.isRunning {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Text("Import")
-                    }
-                }
-                .disabled(!importer.canImport)
-            }
-            if let line = importer.statusLine {
-                SettingsFootnote(line, isError: importer.statusIsError)
-            }
-        }
-        .alert(
-            ReminderImporter.confirmTitle(asking ?? 0),
-            isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } }),
-            presenting: asking
-        ) { _ in
-            Button("Cancel", role: .cancel) { importer.cancel() }
-            Button("Import") { Task { await importer.confirm() } }
-        } message: { _ in
-            Text(ReminderImporter.confirmMessage)
-        }
-    }
-}
-
 /// "To-do Reminders": the notifications of to-dos with a reminder, on this device (on by default). Off plans none and
 /// keeps the times; on asks for notifications the first time when a reminder is set. Denied: where to allow them.
 /// Then Today's evening (`TodaySettings`, this device only): "Day Ends At" (18:00–23:30) and "Evening Review", the card
 /// "Still Open Today" from two hours before.
-private struct TodoRemindersCard: View {
+struct TodoRemindersCard: View {
     @AppStorage(TodoReminders.enabledKey) private var enabled = true
     @AppStorage(TodaySettings.dayEndsAtKey) private var dayEndsAt = TodaySettings.defaultDayEndsAt
     @AppStorage(TodaySettings.eveningReviewKey) private var eveningReview = true

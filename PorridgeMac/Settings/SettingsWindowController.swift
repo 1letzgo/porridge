@@ -1,6 +1,6 @@
 import AppKit
 
-/// The Settings window: a toolbar of tabs (General, Recording, AI, Keyboard, MCP Server), the areas of
+/// The Settings window: a toolbar of tabs (General, Calendars & To-dos, Recording, AI, Keyboard, MCP Server), the areas of
 /// `SettingsView`. The window takes the height of the tab that shows.
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     static let shared = SettingsWindowController()
@@ -25,7 +25,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// Opens the window on a tab: "general", "recording", "ai", "keyboard" (also "dictation", "shortcuts"), "mcp" (nil:
+    /// Opens the window on a tab: "general", "calendars", "recording", "ai", "keyboard" (also "dictation", "shortcuts"), "mcp" (nil:
     /// General when the window was closed, the tab that shows when it is open).
     func show(tab: String?) {
         startOnGeneralIfClosed()
@@ -66,6 +66,7 @@ final class SettingsTabController: NSTabViewController {
         tabStyle = .toolbar
         transitionOptions = [.crossfade, .allowUserInteraction]
         add(GeneralSettingsPane(), id: "general", label: "General", symbol: "gearshape")
+        add(CalendarsTodosSettingsPane(), id: "calendars", label: "Calendars & To-dos", symbol: "calendar")
         add(RecordingSettingsPane(), id: "recording", label: "Recording", symbol: "waveform")
         add(AISettingsPane(), id: "ai", label: "AI", symbol: "sparkles")
         add(KeyboardSettingsPane(), id: "keyboard", label: "Keyboard", symbol: "keyboard")

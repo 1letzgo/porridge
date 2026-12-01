@@ -60,11 +60,11 @@ final class TodoMarksTests: XCTestCase {
         context.insert(note)
         note.todoRepeat = .daily
         note.setMark(lasting, "kept")
-        note.todoSuggestionsRaw = TodoMarks.setting(TodoMark(ReminderImport.fromKey, todoOnly: false), to: "ABC", in: note.todoSuggestionsRaw)
+        note.todoSuggestionsRaw = TodoMarks.setting(TodoMark(ReminderLegacy.fromKey, todoOnly: false), to: "ABC", in: note.todoSuggestionsRaw)
         Todos.setTodo(false, note, in: context)
         XCTAssertNil(note.todoRepeat)
         XCTAssertEqual(note.mark(lasting), "kept")
-        XCTAssertEqual(TodoSuggestions.states(note.todoSuggestionsRaw)[ReminderImport.fromKey], "ABC", "where it came from stays")
+        XCTAssertEqual(TodoSuggestions.states(note.todoSuggestionsRaw)[ReminderLegacy.fromKey], "ABC", "where it came from stays")
         XCTAssertNil(TodoSuggestions.states(note.todoSuggestionsRaw)[TodoRepeat.storageKey])
 
         // Only a repeat rule: nothing is left.

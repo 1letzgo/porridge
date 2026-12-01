@@ -166,7 +166,8 @@ final class RecordingSettingsPane: SettingsPane {
         meetingAlerts.isOn = enabled
         countdown.isOn = MeetingAlerts.showsCountdown
         let access = CalendarAccess.status
-        let calendars = access == .granted ? CalendarAccess.eventCalendars() : []
+        // Only the calendars that show (Calendars & To-dos): a hidden one is not read, so it never alerts.
+        let calendars = access == .granted ? CalendarAccess.eventCalendars().filter { CalendarVisibilityStore.shared.isVisible($0.id) } : []
         if calendars.map(\.id) != calendarIDs {
             calendarIDs = calendars.map(\.id)
             calendarList.setViews(calendars.map { calendar in
