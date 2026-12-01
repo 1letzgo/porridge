@@ -51,11 +51,20 @@ struct AddAllEventsSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add to Calendar") { Task { await add() } }
-                        .disabled(chosen.isEmpty || isAdding || access == .denied)
-                        .accessibilityIdentifier("AddAllConfirm")
+            }
+            // At the bottom, full width: the title keeps its room, and the one button that writes stands apart.
+            .safeAreaInset(edge: .bottom) {
+                Button { Task { await add() } } label: {
+                    Text("Add to Calendar")
+                        .font(.body.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 50)
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(Color.brandNavy)
+                .disabled(chosen.isEmpty || isAdding || access == .denied)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
+                .accessibilityIdentifier("AddAllConfirm")
             }
             .disabled(isAdding)
             .onAppear(perform: loadCalendars)
