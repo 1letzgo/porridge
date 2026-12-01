@@ -147,6 +147,116 @@ final class WidgetDataTests: XCTestCase {
         XCTAssertEqual(GetOpenTodosIntent.titles(nil, pending: []), [])
     }
 
+    // MARK: Appointments in the Today widget
+
+    /// A fixed day in a fixed time zone: 2026-12-01 at `hour`:`minute` in Berlin.
+    private let berlin: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar
+    }()
+
+    private func at(_ hour: Int, _ minute: Int = 0, day: Int = 1) -> Date {
+        berlin.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    private func appointment(_ id: String, _ start: Date, _ end: Date, allDay: Bool = false) -> WidgetSnapshot.Appointment {
+        WidgetSnapshot.Appointment(id: id, title: id, start: start, end: end, isAllDay: allDay)
+    }
+
+    func testTheWidgetShowsTheRunningAppointmentFirstThenThoseToComeAndLeavesOutOverOnes() {
+        let snapshot = WidgetSnapshot(appointments: [
+            appointment("Holiday", at(0), at(0, day: 2), allDay: true),
+            appointment("Breakfast", at(8), at(9)),
+            appointment("Standup", at(9, 30), at(10, 15)),
+            appointment("Review", at(10), at(11)),
+            appointment("Lunch", at(12), at(13)),
+            appointment("Late call", at(23, 30), at(0, 30, day: 2)),
+            appointment("Tomorrow", at(9, day: 2), at(10, day: 2)),
+            appointment("Trip", at(0, day: 2), at(0, day: 4), allDay: true),
+        ])
+        let now = at(10, 5)
+        // Two on now (by start), then the rest of today, today's all-day one last; over and tomorrow's ones not.
+        XCTAssertEqual(snapshot.appointmentsShown(now: now, calendar: berlin).map(\.id), ["Standup", "Review", "Lunch", "Late call", "Holiday"])
+        XCTAssertTrue(WidgetSnapshot.isRunning(snapshot.appointments[2], now: now))
+        XCTAssertFalse(WidgetSnapshot.isRunning(snapshot.appointments[4], now: now))
+        XCTAssertFalse(WidgetSnapshot.isRunning(snapshot.appointments[0], now: now), "all-day ones are never on now")
+        // At its end an appointment leaves the list.
+        XCTAssertEqual(snapshot.appointmentsShown(now: at(10, 15), calendar: berlin).first?.id, "Review")
+        // After midnight: the call still on, then tomorrow's, which is today now, and the trip.
+        XCTAssertEqual(snapshot.appointmentsShown(now: at(0, 10, day: 2), calendar: berlin).map(\.id), ["Late call", "Tomorrow", "Trip"])
+        // Without appointments (no calendar access): nothing.
+        XCTAssertEqual(WidgetSnapshot().appointmentsShown(now: now, calendar: berlin), [])
+    }
+
+    func testTheTimelineHasAnEntryAtEachStartAndEndAndAtMidnight() {
+        let snapshot = WidgetSnapshot(appointments: [
+            appointment("Over", at(8), at(9)),
+            appointment("Standup", at(9, 30), at(10, 15)),
+            appointment("Lunch", at(12), at(13)),
+            appointment("Holiday", at(0), at(0, day: 2), allDay: true),
+            appointment("Tomorrow", at(9, day: 2), at(10, day: 2)),
+            appointment("Far", at(9, day: 3), at(10, day: 3)),
+        ])
+        let now = at(10)
+        XCTAssertEqual(snapshot.timelineDates(now: now, calendar: berlin), [
+            now, at(10, 15), at(12), at(13), at(0, day: 2), at(9, day: 2), at(10, day: 2), at(0, day: 3),
+        ])
+        // Without appointments: now and the next two midnights, as before plus one.
+        XCTAssertEqual(WidgetSnapshot().timelineDates(now: now, calendar: berlin), [now, at(0, day: 2), at(0, day: 3)])
+        XCTAssertEqual(snapshot.timelineDates(now: now, calendar: berlin, limit: 3).count, 3)
+    }
+
+    func testAppointmentsAndTodosShareTheRowsOfEachSize() {
+        // Small and medium: three rows. Small gives appointments one while there are to-dos, medium two.
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 4, todos: 5, budget: 3, appointmentCap: 1), .init(appointments: 1, todos: 2))
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 4, todos: 5, budget: 3, appointmentCap: 2), .init(appointments: 2, todos: 1))
+        // Room the to-dos leave goes to appointments; without to-dos they take every row.
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 4, todos: 1, budget: 3, appointmentCap: 1), .init(appointments: 2, todos: 1))
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 4, todos: 0, budget: 3, appointmentCap: 1), .init(appointments: 3, todos: 0))
+        // Fewer appointments than their rows: the to-dos get the rest.
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 1, todos: 12, budget: 9, appointmentCap: 4), .init(appointments: 1, todos: 8))
+        // Large: nine rows, at most four appointments while there are to-dos.
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 6, todos: 9, budget: 9, appointmentCap: 4), .init(appointments: 4, todos: 5))
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 0, todos: 12, budget: 9, appointmentCap: 4), .init(appointments: 0, todos: 9))
+        // To-dos always keep a row.
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 5, todos: 2, budget: 3, appointmentCap: 9), .init(appointments: 2, todos: 1))
+    }
+
+    func testTheSnapshotCarriesTheAppointmentsOnceWithoutDeclinedOnes() throws {
+        let context = try TestStore.context()
+        let standup = CalendarAppointment(id: "e1", title: "Standup", start: at(9, 30), end: at(10), isAllDay: false, calendarName: "Work", externalID: "S", calendarColor: "#1BADF8")
+        var declined = CalendarAppointment(id: "e2", title: "Declined", start: at(11), end: at(12), isAllDay: false, calendarName: "Work")
+        declined.isDeclined = true
+        let late = CalendarAppointment(id: "e3", title: "Late call", start: at(23, 30), end: at(0, 30, day: 2), isAllDay: false, calendarName: "Work")
+        let breakfast = CalendarAppointment(id: "e4", title: "Breakfast", start: at(8), end: at(9), isAllDay: false, calendarName: "Home")
+        // Today's reading and tomorrow's both carry the call that runs past midnight.
+        let snapshot = WidgetSync.snapshot([], appointments: [standup, declined, late, breakfast, late], isReadOnly: { _ in false }, now: at(7))
+        XCTAssertEqual(snapshot.appointments.map(\.title), ["Breakfast", "Standup", "Late call"])
+        XCTAssertEqual(snapshot.appointments[1].id, standup.key)
+        XCTAssertEqual(snapshot.appointments[1].start, at(9, 30))
+        // The calendar's color comes along (for the widget's square); unknown stays nil (navy there).
+        XCTAssertEqual(snapshot.appointments[1].calendarColor, "#1BADF8")
+        XCTAssertNil(snapshot.appointments[0].calendarColor)
+        XCTAssertNotNil(CalendarColorHex.rgb("#1BADF8"))
+        XCTAssertNil(CalendarColorHex.rgb("blue"))
+        // The widget says "Now · until …" in the app's words (`AppointmentTime`, also Today's timeline).
+        XCTAssertEqual(AppointmentTime.runningUntil(at(10)), String(localized: "Now · until \(AppointmentTime.time(at(10)))"))
+        XCTAssertEqual(TodayPlan.time(at(10)), AppointmentTime.time(at(10)))
+        // Without appointments (no calendar access) the snapshot has none, as before.
+        XCTAssertEqual(WidgetSync.snapshot(try context.fetch(FetchDescriptor<Note>()), isReadOnly: { _ in false }).appointments, [])
+    }
+
+    func testASnapshotWrittenBeforeTheAppointmentsStillReads() throws {
+        let old = #"{"generatedAt":0,"inbox":[],"inboxCount":3,"openTodoCount":1,"todos":[{"id":"A","title":"Once","isRepeating":false,"isReadOnly":false}]}"#
+        let snapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: Data(old.utf8))
+        XCTAssertEqual(snapshot.inboxCount, 3)
+        XCTAssertEqual(snapshot.appointments, [])
+        // And one with them goes there and back.
+        let withAppointments = WidgetSnapshot(appointments: [appointment("Standup", at(9), at(10))])
+        XCTAssertEqual(try JSONDecoder().decode(WidgetSnapshot.self, from: JSONEncoder().encode(withAppointments)), withAppointments)
+    }
+
     // MARK: The files in the app group
 
     func testSnapshotIsOnlyWrittenWhenItChanged() {

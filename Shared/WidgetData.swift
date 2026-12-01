@@ -63,6 +63,20 @@ struct WidgetSnapshot: Codable, Equatable {
         }
     }
 
+    /// One appointment of today or tomorrow, as the Today widget lists it. The widget extension never reads the
+    /// calendar: the app copies what the Today page knows (`TodayCalendar`, declined ones left out, nothing without
+    /// calendar access).
+    struct Appointment: Codable, Equatable, Identifiable {
+        /// The occurrence (`CalendarAppointment.key`).
+        var id: String
+        var title: String
+        var start: Date
+        var end: Date
+        var isAllDay = false
+        /// Its calendar's color ("#1BADF8", `CalendarAppointment.calendarColor`); nil when unknown (the widget's navy).
+        var calendarColor: String? = nil
+    }
+
     var generatedAt = Date()
     /// Everything that waits in the inbox.
     var inboxCount = 0
@@ -72,10 +86,14 @@ struct WidgetSnapshot: Codable, Equatable {
     var openTodoCount = 0
     /// Open to-dos by due day, earliest first, those without a due day last (capped).
     var todos: [Todo] = []
+    /// Today's and tomorrow's appointments by start (tomorrow's so the widget is not empty after midnight before the
+    /// app runs again); empty without calendar access.
+    var appointments: [Appointment] = []
 
     /// How many inbox entries and to-dos the snapshot carries at most.
     static let inboxLimit = 8
     static let todoLimit = 60
+    static let appointmentLimit = 40
 
     /// The day as it is stored in `Note.todoDueDay`: "yyyy-MM-dd" in the calendar's time zone.
     static func dayKey(_ date: Date, calendar: Calendar = .current) -> String {
@@ -135,6 +153,75 @@ struct WidgetSnapshot: Codable, Equatable {
         formatter.locale = locale
         formatter.setLocalizedDateFormatFromTemplate(calendar.component(.year, from: due) == calendar.component(.year, from: now) ? "dMMM" : "dMMMy")
         return formatter.string(from: due)
+    }
+
+    // MARK: Appointments
+
+    /// The appointments the Today widget shows at `now`: those running (by start), then those still to come today
+    /// (by start), then today's all-day ones. Over ones are left out, tomorrow's wait for tomorrow.
+    func appointmentsShown(now: Date = Date(), calendar: Calendar = .current) -> [Appointment] {
+        let dayStart = calendar.startOfDay(for: now)
+        guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return [] }
+        let byStart: ([Appointment]) -> [Appointment] = { list in
+            list.enumerated().sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }.map(\.element)
+        }
+        let timed = appointments.filter { !$0.isAllDay }
+        let running = timed.filter { $0.start <= now && $0.end > now }
+        let coming = timed.filter { $0.start > now && $0.start < dayEnd }
+        // All-day: touches today (one of several days too); its end is the start of the day after.
+        let allDay = appointments.filter { $0.isAllDay && $0.start < dayEnd && $0.end > dayStart }
+        return byStart(running) + byStart(coming) + byStart(allDay)
+    }
+
+    /// Whether the appointment is on now (all-day ones never count as "now").
+    static func isRunning(_ appointment: Appointment, now: Date = Date()) -> Bool {
+        !appointment.isAllDay && appointment.start <= now && appointment.end > now
+    }
+
+    /// When the widget's timeline needs an entry: now, each start and end of an appointment to come (until the end
+    /// of tomorrow, the last day the snapshot knows), and every midnight in between, earliest first, at most `limit`.
+    func timelineDates(now: Date = Date(), calendar: Calendar = .current, limit: Int = 48) -> [Date] {
+        let today = calendar.startOfDay(for: now)
+        let midnights = (1...2).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        let horizon = midnights.last ?? now
+        let moments = appointments.filter { !$0.isAllDay }.flatMap { [$0.start, $0.end] } + midnights
+        let later = Set(moments.filter { $0 > now && $0 <= horizon }).sorted()
+        return Array(([now] + later).prefix(limit))
+    }
+
+    /// How the rows of the Today widget are shared between appointments and to-dos.
+    struct TodayRows: Equatable {
+        var appointments: Int
+        var todos: Int
+    }
+
+    /// The Today widget's rows: `budget` in all (as many as the size showed to-dos before), appointments first but at
+    /// most `appointmentCap` of them while there are to-dos to show; room the to-dos leave free goes to appointments.
+    /// To-dos keep at least one row when there are any.
+    static func todayRows(appointments: Int, todos: Int, budget: Int, appointmentCap: Int) -> TodayRows {
+        let budget = max(budget, 1)
+        let cap = todos > 0 ? min(max(appointmentCap, 0), budget - 1) : budget
+        let a = min(appointments, max(cap, budget - todos))
+        return TodayRows(appointments: a, todos: min(todos, budget - a))
+    }
+}
+
+extension WidgetSnapshot {
+    private enum CodingKeys: String, CodingKey {
+        case generatedAt, inboxCount, inbox, openTodoCount, todos, appointments
+    }
+
+    /// A snapshot written before the appointments came still reads (without them).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            generatedAt: try c.decode(Date.self, forKey: .generatedAt),
+            inboxCount: try c.decode(Int.self, forKey: .inboxCount),
+            inbox: try c.decode([Entry].self, forKey: .inbox),
+            openTodoCount: try c.decode(Int.self, forKey: .openTodoCount),
+            todos: try c.decode([Todo].self, forKey: .todos),
+            appointments: try c.decodeIfPresent([Appointment].self, forKey: .appointments) ?? []
+        )
     }
 }
 

@@ -27,20 +27,26 @@ struct NotesProvider: TimelineProvider {
         completion(context.isPreview && entry.isEmptyStore ? .sample : entry)
     }
 
-    /// One entry now and one at midnight: what is due today and what is overdue moves on with the day.
+    /// One entry now, one at each midnight (what is due today and what is overdue moves on with the day), and one at
+    /// each start and end of an appointment (Today shows what is on now and what is still to come).
     func getTimeline(in context: Context, completion: @escaping (Timeline<NotesEntry>) -> Void) {
         let now = Date.now
-        let midnight = Calendar.current.startOfDay(for: now.addingTimeInterval(86_400))
-        completion(Timeline(entries: [now, midnight].map(load(at:)), policy: .atEnd))
+        let stored = WidgetStore.snapshot()
+        let dates = (stored ?? WidgetSnapshot()).timelineDates(now: now)
+        let waiting = ShareInbox.pending().count
+        let pending = WidgetStore.pendingCompletions()
+        completion(Timeline(entries: dates.map { load(at: $0, stored: stored, pending: pending, waiting: waiting) }, policy: .atEnd))
     }
 
     private func load(at date: Date) -> NotesEntry {
-        guard let stored = WidgetStore.snapshot() else {
-            return NotesEntry(date: date, snapshot: WidgetSnapshot(), waitingShares: ShareInbox.pending().count, isEmptyStore: true)
+        load(at: date, stored: WidgetStore.snapshot(), pending: WidgetStore.pendingCompletions(), waiting: ShareInbox.pending().count)
+    }
+
+    private func load(at date: Date, stored: WidgetSnapshot?, pending: [WidgetStore.Completion], waiting: Int) -> NotesEntry {
+        guard let stored else {
+            return NotesEntry(date: date, snapshot: WidgetSnapshot(), waitingShares: waiting, isEmptyStore: true)
         }
-        return NotesEntry(
-            date: date, snapshot: stored.applying(WidgetStore.pendingCompletions()), waitingShares: ShareInbox.pending().count
-        )
+        return NotesEntry(date: date, snapshot: stored.applying(pending), waitingShares: waiting)
     }
 }
 
@@ -62,6 +68,10 @@ extension NotesEntry {
                 .init(id: UUID().uuidString, title: "Send the invoice", due: yesterday),
                 .init(id: UUID().uuidString, title: "Call the plumber", due: today),
                 .init(id: UUID().uuidString, title: "Water the plants", due: today, isRepeating: true),
+            ],
+            appointments: [
+                .init(id: "sample-1", title: "Weekly sync", start: .now.addingTimeInterval(-15 * 60), end: .now.addingTimeInterval(30 * 60)),
+                .init(id: "sample-2", title: "Lunch with Anna", start: .now.addingTimeInterval(2 * 3600), end: .now.addingTimeInterval(3 * 3600)),
             ]
         ))
     }
@@ -77,7 +87,7 @@ private enum Palette {
     static let taskText = Color("BrandTaskText")
     static let danger = Color("BrandDangerText")
     static let onFill = Color("BrandOnFill")
-    /// The priority's marks: the app's dark accent (not red, which is late).
+    /// The priority's marks and the appointments' calendar square: the app's dark accent (not red, which is late).
     static let navy = Color("BrandNavy")
 }
 
@@ -168,7 +178,7 @@ struct TodosWidget: Widget {
             TodosWidgetView(entry: entry)
         }
         .configurationDisplayName("To-dos")
-        .description("Your to-dos due today and overdue. Tick them off right here.")
+        .description("Today's appointments and your to-dos due today or overdue. Tick them off right here.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -177,6 +187,7 @@ private struct TodosWidgetView: View {
     let entry: NotesEntry
     @Environment(\.widgetFamily) private var family
 
+    /// Rows in all (appointments and to-dos).
     private var limit: Int {
         switch family {
         case .systemLarge: 9
@@ -184,20 +195,79 @@ private struct TodosWidgetView: View {
         }
     }
 
+    /// Appointments get at most this many rows while there are to-dos (more when the to-dos leave room).
+    private var appointmentCap: Int {
+        switch family {
+        case .systemLarge: 4
+        case .systemMedium: 2
+        default: 1
+        }
+    }
+
     var body: some View {
         let todos = entry.snapshot.dueToday(now: entry.date)
         let overdue = entry.snapshot.overdueCount(now: entry.date)
-        VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
-            WidgetHeader(
-                title: String(localized: "Today"), systemImage: "checklist", tint: Palette.task, text: Palette.taskText,
-                detail: family == .systemSmall ? nil : detail(due: todos.count, overdue: overdue)
-            ) {
-                if family == .systemSmall, !todos.isEmpty {
-                    Text("\(todos.count)")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(overdue > 0 ? Palette.danger : .secondary)
+        let appointments = entry.snapshot.appointmentsShown(now: entry.date)
+        if appointments.isEmpty {
+            todosOnly(todos: todos, overdue: overdue)
+        } else {
+            withAppointments(appointments, todos: todos, overdue: overdue)
+        }
+    }
+
+    private func header(todos: [WidgetSnapshot.Todo], overdue: Int) -> some View {
+        WidgetHeader(
+            title: String(localized: "Today"), systemImage: "checklist", tint: Palette.task, text: Palette.taskText,
+            detail: family == .systemSmall ? nil : detail(due: todos.count, overdue: overdue)
+        ) {
+            if family == .systemSmall, !todos.isEmpty {
+                Text("\(todos.count)")
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(overdue > 0 ? Palette.danger : .secondary)
+            }
+        }
+    }
+
+    /// Appointments on top (the one on now first, then those to come), the to-dos under them; what does not fit is
+    /// counted. A tap on an appointment opens Today.
+    private func withAppointments(_ appointments: [WidgetSnapshot.Appointment], todos: [WidgetSnapshot.Todo], overdue: Int) -> some View {
+        let rows = WidgetSnapshot.todayRows(appointments: appointments.count, todos: todos.count, budget: limit, appointmentCap: appointmentCap)
+        let hidden = appointments.count - rows.appointments + todos.count - rows.todos
+        return VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
+            header(todos: todos, overdue: overdue)
+            VStack(alignment: .leading, spacing: family == .systemSmall ? 7 : 8) {
+                ForEach(appointments.prefix(rows.appointments)) { appointment in
+                    if family == .systemSmall {
+                        AppointmentWidgetRow(appointment: appointment, now: entry.date, isCompact: true)
+                    } else {
+                        Link(destination: QuickAction.openToday.url) {
+                            AppointmentWidgetRow(appointment: appointment, now: entry.date, isCompact: false)
+                        }
+                    }
+                }
+                ForEach(todos.prefix(rows.todos)) { todo in
+                    TodoRow(todo: todo, now: entry.date, isCompact: family == .systemSmall)
                 }
             }
+            Spacer(minLength: 0)
+            if hidden > 0 {
+                Text("\(hidden) more")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            } else if todos.isEmpty, family == .systemLarge {
+                Text("Nothing due today.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .containerBackground(for: .widget) { Color(.systemBackground) }
+        // The small widget opens as a whole: on Today when it shows only appointments.
+        .widgetURL(family == .systemSmall && rows.todos == 0 ? QuickAction.openToday.url : QuickAction.openTodos.url)
+    }
+
+    private func todosOnly(todos: [WidgetSnapshot.Todo], overdue: Int) -> some View {
+        VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
+            header(todos: todos, overdue: overdue)
             if todos.isEmpty {
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
@@ -232,6 +302,55 @@ private struct TodosWidgetView: View {
         let today = Text(due == 1 ? "1 to do" : "\(due) to do")
         guard overdue > 0 else { return today }
         return Text("\(today) · \(Text("\(overdue) overdue").foregroundStyle(Palette.danger).fontWeight(.semibold))")
+    }
+}
+
+/// An appointment in the Today widget: the calendar square in navy as in the app, the title, and when: "Now · until
+/// 15:30" while it is on, its start time while it is still to come, "All Day". Over ones are not listed.
+private struct AppointmentWidgetRow: View {
+    let appointment: WidgetSnapshot.Appointment
+    let now: Date
+    /// The small widget: smaller type, "Now" or the start time only.
+    let isCompact: Bool
+
+    var body: some View {
+        let running = WidgetSnapshot.isRunning(appointment, now: now)
+        HStack(spacing: isCompact ? 7 : 9) {
+            // The square washed and edged in its calendar's color (the color of its bar in Today's timeline), the
+            // symbol in navy so it reads on any color; navy all over when the color is unknown.
+            RowIcon(systemImage: "calendar", tint: calendarTint, text: Palette.navy, size: 20)
+            Text(appointment.title)
+                .font((isCompact ? Font.footnote : .subheadline).weight(.medium))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            // On now: navy and bold, as the app marks the running appointment.
+            Text(isCompact ? short(running: running) : when(running: running))
+                .font(.caption.weight(running ? .semibold : .regular).monospacedDigit())
+                .foregroundStyle(running ? Palette.navy : .secondary)
+                .lineLimit(1)
+                .layoutPriority(1)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(appointment.title), \(when(running: running))")
+    }
+
+    private var calendarTint: Color {
+        guard let hex = appointment.calendarColor, let rgb = CalendarColorHex.rgb(hex) else { return Palette.navy }
+        return Color(red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+
+    private func when(running: Bool) -> String {
+        if appointment.isAllDay { return String(localized: "All Day") }
+        if running { return AppointmentTime.runningUntil(appointment.end) }
+        return AppointmentTime.time(appointment.start)
+    }
+
+    private func short(running: Bool) -> String {
+        if appointment.isAllDay { return String(localized: "All Day") }
+        if running { return String(localized: "Now") }
+        return AppointmentTime.time(appointment.start)
     }
 }
 

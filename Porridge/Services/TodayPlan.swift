@@ -284,7 +284,7 @@ struct TodayPlan {
 
     /// "10:00" (or "10:00 AM"), as the device writes times.
     static func time(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+        AppointmentTime.time(date)
     }
 }
 

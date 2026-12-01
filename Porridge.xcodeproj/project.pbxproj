@@ -149,6 +149,7 @@
 		36B30FC20E90D4B7715DE90E /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8971203514F93451723E779A /* Keychain.swift */; };
 		36FC1F5B5ABA1450AA93C559 /* SummaryTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84ACD4E1ED51AA2311A08EC4 /* SummaryTextView.swift */; };
 		36FD98F4525C00F87F761EB3 /* ModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE2F58296E3FB7B2AA8C6D2F /* ModelManager.swift */; };
+		37265033F4C1E6FD1EC8C070 /* AppointmentDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0671E64AF152B88AA0472EE4 /* AppointmentDisplay.swift */; };
 		37EAF74F29E91CB0F42B0ECC /* TodoLogbook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E66CF72D6C0A9757527018 /* TodoLogbook.swift */; };
 		3871B242DEFA0F2B4367E661 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1CE0B6CCEDF3BFEB9D27B4 /* main.swift */; };
 		38B23287BF81DABBB03B2A36 /* SpeakerAssigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D6A4C0487D0D0E8668554D5 /* SpeakerAssigner.swift */; };
@@ -342,6 +343,7 @@
 		85BD9605320D0EAC7314A43B /* AppointmentLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDCFBC2E49FA7C52009F1E31 /* AppointmentLinkTests.swift */; };
 		85E6B23E43152A25B309EAA0 /* BrandContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B2A18F9D126F4EDB31CE827 /* BrandContrastTests.swift */; };
 		861B45A7070D11F6513926F4 /* Projects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E639258A983029655F3B803 /* Projects.swift */; };
+		86F8247B936433DC0D4ABF19 /* AppointmentDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0671E64AF152B88AA0472EE4 /* AppointmentDisplay.swift */; };
 		8841CC30D96B478ABE813C11 /* Acknowledgements.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD72827A43DFA3EBA4B8546F /* Acknowledgements.swift */; };
 		897B01E43B820618B85B33F3 /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD64A62FDE8417BAD912CC6E /* Attachment.swift */; };
 		89E9492C0C2B76AE7BED580E /* LineTodoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6245EBD37630BA81987DE20 /* LineTodoTests.swift */; };
@@ -382,6 +384,7 @@
 		95F5875400FE14916172B013 /* BowlSharingDeletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0762B11392FADC43B22F532 /* BowlSharingDeletionTests.swift */; };
 		960F80116CCB3F30A0084E05 /* WidgetSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9A8EB36415B274BB114A672 /* WidgetSync.swift */; };
 		9618C75B3C4857EE2B9C4581 /* NoteStockTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20B7301A9F2CBC9CB5B763A3 /* NoteStockTests.swift */; };
+		964D47AF249271F6132E5377 /* AppointmentDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0671E64AF152B88AA0472EE4 /* AppointmentDisplay.swift */; };
 		969EB5FC13B05D5C4C2E7400 /* AppointmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A15AF950BAA1312379247AC /* AppointmentViews.swift */; };
 		96C09862A72DBA2FFAD9C724 /* EntrySnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0658A7C04C9307918DC0152B /* EntrySnapshotTests.swift */; };
 		96EE3621CBC49AA8BFF6B318 /* Paragraphs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 247726A150A883574F9E6CC5 /* Paragraphs.swift */; };
@@ -741,6 +744,7 @@
 		060D4608E7335F781D010754 /* UXFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UXFeaturesTests.swift; sourceTree = "<group>"; };
 		06256EB296D7E31830725EB4 /* ChatViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatViewController.swift; sourceTree = "<group>"; };
 		0658A7C04C9307918DC0152B /* EntrySnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntrySnapshotTests.swift; sourceTree = "<group>"; };
+		0671E64AF152B88AA0472EE4 /* AppointmentDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppointmentDisplay.swift; sourceTree = "<group>"; };
 		0761F9B0499DCE47CEF53E66 /* Inbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Inbox.swift; sourceTree = "<group>"; };
 		07AAE9F8DA020CCDB79635EF /* SummaryTemplateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTemplateTests.swift; sourceTree = "<group>"; };
 		07FDF58B6FB80F0BA8223760 /* LiveRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveRecording.swift; sourceTree = "<group>"; };
@@ -2023,6 +2027,7 @@
 		FE2022BA30D8F4B44682222B /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				0671E64AF152B88AA0472EE4 /* AppointmentDisplay.swift */,
 				732021E208DD2E806C19A57B /* EntryLinkRouter.swift */,
 				BE6FAD6923A33CEED95AFCE0 /* QuickActions.swift */,
 				DB98837989AF1EAA4CFBA892 /* RecordingActivity.swift */,
@@ -2278,6 +2283,7 @@
 				DE3F69E86587FE94B028F914 /* AppSettings.swift in Sources */,
 				C0C41D93BDBF920CBA42AB71 /* AppleLLM.swift in Sources */,
 				69E9D4C789E4953C569CB68F /* AppleSpeech.swift in Sources */,
+				964D47AF249271F6132E5377 /* AppointmentDisplay.swift in Sources */,
 				94CAC0B3AB374DEE2947117C /* AppointmentLinks.swift in Sources */,
 				969EB5FC13B05D5C4C2E7400 /* AppointmentViews.swift in Sources */,
 				77E6A499C727E1CEDE7B0DAF /* Attachment.swift in Sources */,
@@ -2566,6 +2572,7 @@
 				C7AB1B933FD3CA7B65591D62 /* AppleLLM.swift in Sources */,
 				6383679114584EAB9E25C603 /* AppleSpeech.swift in Sources */,
 				11ECAD0A7849118E93F8FF4B /* AppointmentCellView.swift in Sources */,
+				86F8247B936433DC0D4ABF19 /* AppointmentDisplay.swift in Sources */,
 				D7E45FAA3F81A409EB39D806 /* AppointmentLinks.swift in Sources */,
 				897B01E43B820618B85B33F3 /* Attachment.swift in Sources */,
 				5072848A39E192D57D71910A /* AttachmentStore.swift in Sources */,
@@ -2831,6 +2838,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				37265033F4C1E6FD1EC8C070 /* AppointmentDisplay.swift in Sources */,
 				2F6A4987D90CFFB979B7AA2A /* EntryLinkRouter.swift in Sources */,
 				444869C86B140B3AE2F9C507 /* NoteWidgets.swift in Sources */,
 				FFE9495B5AF83269E252DAE3 /* PorridgeWidgets.swift in Sources */,

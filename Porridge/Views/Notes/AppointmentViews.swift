@@ -159,7 +159,7 @@ struct AppointmentRow: View {
     }
 
     private var time: String {
-        if let runningUntil { return String(localized: "Now · until \(TodayPlan.time(runningUntil))") }
+        if let runningUntil { return AppointmentTime.runningUntil(runningUntil) }
         return AppointmentSheet.time(appointment, showsDay: showsDay)
     }
 

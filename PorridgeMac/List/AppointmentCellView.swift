@@ -157,7 +157,7 @@ final class AppointmentCellView: NSTableCellView {
         let running = slot?.isRunning == true
         timeLabel.textColor = running ? NSColor.brandNavy.readable : over ? .tertiaryLabelColor : .secondaryLabelColor
         layer?.backgroundColor = running ? NSColor.brandNavy.withAlphaComponent(0.1).cgColor : nil
-        let time = running ? String(localized: "Now · until \(TodayPlan.time(appointment.end))") : AppointmentActions.time(appointment, showsDay: showsDay)
+        let time = running ? AppointmentTime.runningUntil(appointment.end) : AppointmentActions.time(appointment, showsDay: showsDay)
         var parts = [time + (appointment.isRecurring ? " ↻" : "")]
         timeText.stringValue = parts[0]
         bowlText.stringValue = ""

@@ -127,10 +127,7 @@ enum TimelineTrack {
 
     /// "#1BADF8" as red, green and blue from 0 to 1; nil for anything else.
     static func rgb(_ hex: String) -> (red: Double, green: Double, blue: Double)? {
-        var text = hex.trimmingCharacters(in: .whitespaces)
-        if text.hasPrefix("#") { text.removeFirst() }
-        guard text.count == 6, let value = UInt32(text, radix: 16) else { return nil }
-        return (Double((value >> 16) & 0xFF) / 255, Double((value >> 8) & 0xFF) / 255, Double(value & 0xFF) / 255)
+        CalendarColorHex.rgb(hex)
     }
 
     /// Red, green and blue from 0 to 1 as "#1BADF8".

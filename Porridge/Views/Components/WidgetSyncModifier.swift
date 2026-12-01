@@ -36,13 +36,21 @@ struct WidgetSyncModifier: ViewModifier {
                 guard !Task.isCancelled else { return }
                 StripDiagnostics.shared.measure(.widgetSyncPublish) { WidgetSync.publish(notes) }
             }
+            // The Today widget lists today's appointments: each new reading of the calendar (a change, the day turning,
+            // the app coming back to Today) writes them again; nothing is written when they stayed the same.
+            .onChange(of: TodayCalendar.shared.windowToken) {
+                WidgetSync.publish(notes)
+            }
             .onAppear {
                 WidgetStore.observeWidgetActionsOnce()
                 WidgetBridge.complete = { [context] completion in WidgetSync.apply(completion, in: context) }
                 takeInWidgetActions()
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { takeInWidgetActions() }
+                guard phase == .active else { return }
+                takeInWidgetActions()
+                // Calendar access may have been changed in Settings meanwhile (taken away: the widget's go).
+                TodayCalendar.shared.refresh()
             }
             .onReceive(NotificationCenter.default.publisher(for: .porridgeWidgetAction)) { _ in takeInWidgetActions() }
             .onReceive(NotificationCenter.default.publisher(for: .porridgeShareInboxChanged)) { _ in

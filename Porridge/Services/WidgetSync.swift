@@ -8,9 +8,9 @@ import WidgetKit
 /// (`WidgetStore.pendingCompletions`).
 @MainActor
 enum WidgetSync {
-    /// What the widgets show, made from every note.
+    /// What the widgets show, made from every note, and the appointments of today and tomorrow (`appointments`).
     static func snapshot(
-        _ notes: [Note], isReadOnly custom: ((Note) -> Bool)? = nil, now: Date = Date()
+        _ notes: [Note], appointments: [CalendarAppointment] = [], isReadOnly custom: ((Note) -> Bool)? = nil, now: Date = Date()
     ) -> WidgetSnapshot {
         let isReadOnly = custom ?? { BowlSharing.shared.isReadOnly($0) }
         let live = notes.filter { !$0.isDeleted }
@@ -27,8 +27,28 @@ enum WidgetSync {
                     isRepeating: $0.todoRepeat != nil, isReadOnly: isReadOnly($0),
                     priority: $0.todoPriority?.rawValue, remind: $0.todoReminder?.raw
                 )
-            }
+            },
+            appointments: widgetAppointments(appointments)
         )
+    }
+
+    /// The appointments as the widget keeps them: declined ones left out, each occurrence once (one running past
+    /// midnight is read for both days), by start, capped.
+    static func widgetAppointments(_ appointments: [CalendarAppointment]) -> [WidgetSnapshot.Appointment] {
+        var seen = Set<String>()
+        let unique = appointments.filter { !$0.isDeclined && seen.insert($0.key).inserted }
+        return unique.sorted { ($0.start, $0.end) < ($1.start, $1.end) }
+            .prefix(WidgetSnapshot.appointmentLimit)
+            .map { WidgetSnapshot.Appointment(id: $0.key, title: $0.title, start: $0.start, end: $0.end, isAllDay: $0.isAllDay,
+                                              calendarColor: $0.calendarColor) }
+    }
+
+    /// Today's and tomorrow's appointments as the app knows them (`TodayCalendar`); none without calendar access.
+    static func calendarAppointments() -> [CalendarAppointment] {
+        let calendar = TodayCalendar.shared
+        guard calendar.status == .granted else { return [] }
+        let tomorrow = TodayDay.step(calendar.today, by: 1)
+        return calendar.appointments + calendar.appointments(on: tomorrow)
     }
 
     private static func entry(_ note: Note) -> WidgetSnapshot.Entry {
@@ -37,7 +57,7 @@ enum WidgetSync {
 
     /// Writes the snapshot and reloads the widgets when it changed.
     static func publish(_ notes: [Note]) {
-        guard WidgetStore.write(snapshot(notes)) else { return }
+        guard WidgetStore.write(snapshot(notes, appointments: calendarAppointments())) else { return }
         #if os(iOS)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
