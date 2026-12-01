@@ -274,10 +274,13 @@ struct TodayPage: View {
                 cardSection(card, now: now, names: names)
             }
             // The day by kind, each heading only over rows: the timeline under "Appointments" (without a heading when it
-            // holds only to-dos at a time), then the other to-dos.
+            // holds only to-dos at a time), then the other to-dos. The headed sections are `CardSection`s, as on Bowls:
+            // pinned, except at the largest text sizes, where a pinned heading that tall stood over the rows scrolling
+            // under it, their text readable beside its count ("Appointments 8 Wester-"; found by the test run on
+            // c9f83aa, 2026-12-01).
             if !plan.timeline.isEmpty {
                 if plan.appointmentCount > 0 {
-                    Section {
+                    CardSection {
                         ForEach(plan.timeline) { item in
                             timelineRows(item, plan: plan, now: now, names: names)
                         }
@@ -296,7 +299,7 @@ struct TodayPage: View {
                 }
             }
             if !plan.todos.isEmpty {
-                Section {
+                CardSection {
                     ForEach(plan.todos) { note in
                         NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
                             .lastInSection(note.id == plan.todos.last?.id)
@@ -311,7 +314,7 @@ struct TodayPage: View {
             // What was done on the day, the newest first: ticked to-dos (unticked, one goes back to its place) and the
             // rounds done of repeating ones (`LogbookRoundRow`, a tap opens the to-do).
             if !plan.done.isEmpty {
-                Section {
+                CardSection {
                     ForEach(plan.done) { entry in
                         let buckets = entry.note.projectIDs.compactMap { names[$0] }
                         Group {
@@ -332,7 +335,7 @@ struct TodayPage: View {
             }
             // What came in on the day, the newest first: five, then Show All.
             if !plan.captured.isEmpty {
-                Section {
+                CardSection {
                     ForEach(plan.captured) { note in
                         NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
                             .lastInSection(note.id == plan.captured.last?.id && plan.capturedTotal <= plan.captured.count)
