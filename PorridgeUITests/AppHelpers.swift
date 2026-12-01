@@ -88,6 +88,13 @@ extension XCUIApplication {
     /// Settings: the gear in Today's bar (iPhone, iPad of compact width), where the Weekly Review was (owner,
     /// 2026-12-01); it opens on Today's own stack.
     func openSettings() {
+        // An iPad of regular width: the gear in the sidebar's bottom bar (Settings as a sheet).
+        if usesSidebar() {
+            let gear = buttons["SidebarSettings"].firstMatch
+            XCTAssertTrue(gear.waitForExistence(timeout: 10), "the sidebar has no Settings gear")
+            gear.tap()
+            return
+        }
         openTab("Today")
         let gear = buttons["PlaceSettings"]
         XCTAssertTrue(gear.waitForExistence(timeout: 30), "Today has no Settings gear")
@@ -100,6 +107,13 @@ extension XCUIApplication {
     func openTab(_ name: String) {
         if name == "Chat" {
             openChat()
+            return
+        }
+        // An iPad of regular width has no tab bar: the places (the Inbox too) are rows of the sidebar.
+        if usesSidebar() {
+            let row = sidebarRow(name)
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "sidebar row \(name) missing")
+            row.tap()
             return
         }
         if name == "Inbox" {
@@ -240,6 +254,38 @@ extension XCUIApplication {
 
     func tab(_ name: String) -> XCUIElement {
         name == "Add" ? buttons["PlaceAdd"] : buttons["Tab" + name]
+    }
+
+    /// A place's row in the iPad's sidebar (regular width): SidebarToday, SidebarInbox, SidebarTodos, SidebarBowls,
+    /// SidebarSearch.
+    func sidebarRow(_ name: String) -> XCUIElement {
+        descendants(matching: .any)["Sidebar" + name.replacingOccurrences(of: "-", with: "").capitalized].firstMatch
+    }
+
+    /// Whether the places are the sidebar's rows (an iPad of regular width) rather than the app's tab bar: whichever
+    /// of the two shows first (at most `timeout`); false on a phone.
+    func usesSidebar(timeout: TimeInterval = 30) -> Bool {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { return false }
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if sidebarRow("Today").exists { return true }
+            if placeTabBar.exists { return false }
+            usleep(200_000)
+        } while Date() < deadline
+        return false
+    }
+
+    /// Search's field: the app's own (`SearchField`), on an iPad of regular width the system's in the navigation bar.
+    func searchField(timeout: TimeInterval = 10) -> XCUIElement {
+        let own = textFields["SearchField"]
+        let system = searchFields.firstMatch
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if own.exists { return own }
+            if system.exists { return system }
+            usleep(200_000)
+        } while Date() < deadline
+        return own
     }
 
     /// The chat: Search in its conversation state (owner, 2026-12-01: Chat and Search one page), here by
@@ -448,7 +494,7 @@ extension XCUIApplication {
 
     func search(for text: String) {
         openTab("Search")
-        let field = textFields["SearchField"]
+        let field = searchField()
         XCTAssertTrue(field.waitForExistence(timeout: 10), "search field missing")
         field.tap()
         typeChecked(text, into: field)

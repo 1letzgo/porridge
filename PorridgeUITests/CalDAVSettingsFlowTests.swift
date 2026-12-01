@@ -26,14 +26,14 @@ final class CalDAVSettingsFlowTests: XCTestCase {
     private func type(_ text: String, into identifier: String, of app: XCUIApplication) {
         let field = app.textFields[identifier].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5), "no field \(identifier)")
-        // The previous field's keyboard may still be settling: typed again until the field holds the text.
-        for _ in 0..<3 {
+        // The previous field's keyboard may still be settling: the field is tapped until it has the keyboard, then
+        // the text is typed and checked letter for letter (a doubled or early key is deleted and typed again; a
+        // check by "contains" let a mistyped field through, found by the test run on c8e8742).
+        for _ in 0..<3 where !((field.value(forKey: "hasKeyboardFocus") as? Bool) ?? false) {
             field.tap()
             usleep(600_000)
-            field.typeText(text)
-            if (field.value as? String)?.contains(text) == true { return }
         }
-        XCTFail("could not type into \(identifier)")
+        app.typeChecked(text, into: field, replacing: true)
     }
 
     func testAddAccountChooseAListAndTickBack() throws {
@@ -59,8 +59,15 @@ final class CalDAVSettingsFlowTests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 10))
         XCTAssertTrue(result.label.contains("not accepted"), "wrong password: \(result.label)")
         XCTAssertFalse(app.buttons["CalDAVAdd"].isEnabled, "Add waits for a working connection")
-        // Again with the right password.
+        // The answer is not under the keyboard (Check Connection puts it away; a 375 pt phone, test run on c8e8742).
+        XCTAssertFalse(app.keyboardCovers(result), "the keyboard covers the answer of Check Connection")
+        XCTAssertTrue(result.isHittable, "the answer of Check Connection is not on the screen")
+        shoot("caldav-check-refused")
+        // Again with the right password. Cancel offers no "Save Password?" for the refused password (test run on
+        // c8e8742: iOS put it over Settings, and it took the next tap).
         app.buttons["Cancel"].firstMatch.tap()
+        sleep(2)
+        shoot("caldav-after-cancel")
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
         type("caldav.test", into: "CalDAVServer", of: app)

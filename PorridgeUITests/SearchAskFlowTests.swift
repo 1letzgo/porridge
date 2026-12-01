@@ -108,10 +108,16 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "no Settings row")
         settings.tap()
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5), "Settings did not open")
-        XCTAssertTrue(app.tab("Search").isSelected, "Settings did not open in the Search tab")
+        // Settings belongs to Today's stack (its bar has the gear since 2026-12-01), so Go To brings Today to the front.
+        XCTAssertTrue(app.tab("Today").isSelected, "Settings did not open on Today's stack")
+        // Back from Settings and over to Search: the search is still there as it was left.
+        app.goBack()
+        app.openTab("Search")
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search lost its field")
+        XCTAssertEqual(field.value as? String, "settings", "Search lost its text on the way to Settings and back")
+        XCTAssertTrue(settings.exists, "Search lost its results on the way to Settings and back")
 
         // What was searched for is kept: the empty field lists it under Recent, no chat about "kitchen".
-        app.openTab("Search")
         app.buttons["Clear Text"].tap()
         XCTAssertTrue(app.buttons.matching(identifier: "RecentSearch").firstMatch.waitForExistence(timeout: 5), "no recent searches")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier == 'RecentChat' AND label BEGINSWITH 'kitchen'")).firstMatch.exists,
