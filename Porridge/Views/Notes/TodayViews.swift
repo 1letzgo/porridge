@@ -232,11 +232,22 @@ struct TodayPage: View {
         let showsHint = isToday && plan.shows(DailyHints.shared.current) != nil
         let showsStrip = usesSystemBars && !typeSize.isAccessibilitySize
         return AnyView(ScrollViewReader { proxy in List(selection: $selection) {
-            // On top: the week strip (iPad; a phone has it above the list), the hint of the day.
+            // On top: the week strip (iPad; a phone has it above the list), the hint of the day. Without them (a phone
+            // on a day without a hint) an empty section of no height stands first, so the list puts the same room
+            // before the first section (a heading, the card, a timeline without heading) as between two sections,
+            // instead of none (owner, 2026-12-01: "Padding vor erster Kategorie ist zu klein. Abgleichen an abstand
+            // zwischen Kategorien").
             if showsStrip || showsHint {
                 Section {
                     if showsStrip { strip(shown).todayTopRow().id(Top.strip) }
                     if showsHint { hintBar(isToday: isToday, plan: plan).padding(.bottom, 4).keepsListRowHeight().todayTopRow().id(Top.hint) }
+                }
+            } else {
+                Section {
+                    Color.clear
+                        .frame(height: 0)
+                        .todayTopRow()
+                        .accessibilityHidden(true)
                 }
             }
             // After the update to the three places: what moved, once, on top of today.
@@ -271,7 +282,7 @@ struct TodayPage: View {
                     } header: {
                         ListHeader(
                             title: String(localized: "Appointments"), count: plan.appointmentCount,
-                            tint: .brandNavy, isFirst: plan.card == nil && calendar.status == .granted
+                            tint: .brandNavy
                         )
                     }
                 } else {
@@ -291,7 +302,7 @@ struct TodayPage: View {
                 } header: {
                     ListHeader(
                         title: isPast ? String(localized: "Still Open") : String(localized: "To-dos"), count: plan.todos.count,
-                        tint: isPast ? .red : .brandTask, isFirst: plan.timeline.isEmpty && plan.card == nil && calendar.status == .granted
+                        tint: isPast ? .red : .brandTask
                     )
                 }
             }

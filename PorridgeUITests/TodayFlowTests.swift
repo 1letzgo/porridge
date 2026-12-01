@@ -228,7 +228,13 @@ final class TodayFlowTests: XCTestCase {
     func testTickedTodoLeavesToday() throws {
         let prefix = unique("Tick")
         let app = XCUIApplication()
-        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-emptyStore", "YES", "-seedTodos", prefix]
+        // Today's clock at 10:00 of the real day: in the evening the card "Still Open Today" took the to-dos and the
+        // run depended on the hour.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'10:00"
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-emptyStore", "YES", "-seedTodos", prefix,
+                                "-todayNow", formatter.string(from: Date())]
         app.launch()
         app.openTab("Today")
 
