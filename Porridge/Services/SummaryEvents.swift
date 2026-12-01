@@ -509,7 +509,7 @@ enum SummaryEvents {
     }
 
     /// FNV-1a, the same on every launch (`hashValue` is not).
-    private static func stableHash(_ text: String) -> String {
+    static func stableHash(_ text: String) -> String {
         var hash: UInt64 = 0xcbf29ce484222325
         for byte in text.utf8 {
             hash ^= UInt64(byte)

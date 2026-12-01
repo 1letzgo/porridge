@@ -216,6 +216,26 @@ final class CalDAVClient: @unchecked Sendable {
 
     enum SyncTokenError: Error { case invalid }
 
+    /// The `VEVENT` resources of a collection overlapping a window (`calendar-query` with `time-range`), repeating
+    /// ones rolled out by the server where it can (`expand`; one that cannot sends the series, rolled out here).
+    func events(in collection: URL, from start: Date, to end: Date, expand: Bool = true) async throws -> [CalDAVResource] {
+        let range = "start=\"\(ICalendar.utcStamp(start))\" end=\"\(ICalendar.utcStamp(end))\""
+        let data = expand ? "<c:calendar-data><c:expand \(range)/></c:calendar-data>" : "<c:calendar-data/>"
+        let body = """
+        <?xml version="1.0" encoding="utf-8"?>
+        <c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+          <d:prop><d:getetag/>\(data)</d:prop>
+          <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range \(range)/></c:comp-filter></c:comp-filter></c:filter>
+        </c:calendar-query>
+        """
+        let response = try await xml("REPORT", collection, depth: "1", body)
+        if expand, (400..<500).contains(response.status), response.status != 401 {
+            // A server that refuses `expand`: the series, rolled out here.
+            return try await events(in: collection, from: start, to: end, expand: false)
+        }
+        return try multistatus(response).items.compactMap(Self.resource)
+    }
+
     /// Resources by their paths (`calendar-multiget`).
     func resources(_ hrefs: [String], in collection: URL) async throws -> [CalDAVResource] {
         guard !hrefs.isEmpty else { return [] }

@@ -102,6 +102,14 @@ final class CalendarVisibilityStore {
         set(visibility.setting(calendarID, hidden: !visible, now: now))
     }
 
+    /// Takes away the rows of calendars whose id starts so (a CalDAV account removed).
+    func removeRows(prefix: String) {
+        var new = visibility
+        new.rows = new.rows.filter { !$0.key.hasPrefix(prefix) }
+        guard new != visibility else { return }
+        set(new)
+    }
+
     func followCloud() {
         let merged = CalendarVisibility.merged(visibility, Self.decode(cloud?.data(forKey: CalendarVisibility.storageKey)))
         guard merged != visibility else { return }

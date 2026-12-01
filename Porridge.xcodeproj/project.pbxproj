@@ -22,6 +22,7 @@
 		036346A18A9FF93339990E82 /* InboxRailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D487E6385608C06371AEEF /* InboxRailTests.swift */; };
 		0399F246927B889E8AEBC98B /* MailImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA10EB1DEAF9F7CAE7D2BED6 /* MailImport.swift */; };
 		03DCEEDB98E0E488018ABD31 /* NoteBodyEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8931C85DA151D7EA0E959CA /* NoteBodyEditor.swift */; };
+		047F7FB9F6D2D8AA69504DBF /* CalDAVCalendarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74F5542A65FAB6564D57C81B /* CalDAVCalendarTests.swift */; };
 		047FC43377F644CCEFDCB572 /* DueDateMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D6B2367455E40FE33850B71 /* DueDateMenu.swift */; };
 		04F1B5AFB8AC04370C0C1467 /* LiveRecording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FDF58B6FB80F0BA8223760 /* LiveRecording.swift */; };
 		05268A212BBD1CC55049D441 /* EditorUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F913F3B1BAE4B7407FD8AD /* EditorUndoTests.swift */; };
@@ -70,6 +71,7 @@
 		13A9E674A98A1F5C9085E091 /* DocumentFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F79426F803EB3F6FC98E78B /* DocumentFiles.swift */; };
 		141B3481B411793690F13676 /* SummaryTemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60A0B43E6BF68BEF6D3BF395 /* SummaryTemplatesView.swift */; };
 		144287C9BB53DE9B18959FF2 /* ReminderLegacy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 997AB2C3DD41556634FF951A /* ReminderLegacy.swift */; };
+		145C914D150986CD9EEB3671 /* CalDAVEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75170DE0541F4D89DBDEA1C5 /* CalDAVEvents.swift */; };
 		149BFF8F95C7C4226985CB3D /* BowlSharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D92B57A40D8FECE3F3066A2 /* BowlSharing.swift */; };
 		14B0353F20DF9014086FCBEC /* DayDropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC5BC3B12A923738EFB3B89E /* DayDropTests.swift */; };
 		154A25B979BE88C83D17953E /* InboxTriage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AE34F32C7524EC285A893DB /* InboxTriage.swift */; };
@@ -130,6 +132,7 @@
 		293B3193E6A3C6643A7C903F /* ICloudDriveSettingsFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C328079F1EFE342F269A7F8 /* ICloudDriveSettingsFile.swift */; };
 		29FD8B8BEEFC2CBA5AA5A592 /* EntryToolbarMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DCA3EC277DCF0E3430AF722 /* EntryToolbarMenu.swift */; };
 		2A00F14C35FF20053B444E77 /* WebDAV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8F0770EA96730B9A551FC9 /* WebDAV.swift */; };
+		2A2EF549F25DFDB5E6CB70A6 /* CalDAVCalendarProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BE3D4ED013A781223A7B46 /* CalDAVCalendarProvider.swift */; };
 		2A914F7865FF5C7CBB9F87E0 /* TaskSyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AA9D1AD40C24AA1BA55BB3B /* TaskSyncCoordinator.swift */; };
 		2B19CBB9693541C3260B98EB /* RecordStoreConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 511BF546D859A5399A67C495 /* RecordStoreConfigurationTests.swift */; };
 		2B29F7D9FF09028AD4D0E659 /* ProofFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35F73B1032499A32F89CCB0 /* ProofFlowTests.swift */; };
@@ -250,6 +253,7 @@
 		53D0B8DFE2A1C3541DA950F3 /* SystemAudioMix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8938AD30A62950BFB2E15048 /* SystemAudioMix.swift */; };
 		54DD26A10B8AF22FA0D9F8ED /* NoteDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95ECCF408E170696A24132B0 /* NoteDetailViewController.swift */; };
 		54FF5168F7BC40DD5FD5D8F2 /* BrandMenuLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8DCA8F75243E96D40F6CE3A /* BrandMenuLabel.swift */; };
+		5502015FA4F72B2B75BD7CF5 /* CalDAVCalendarProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BE3D4ED013A781223A7B46 /* CalDAVCalendarProvider.swift */; };
 		55BD322552C76DB7E3EE3C58 /* VoiceProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DF66A6CA32B03260699EFDE /* VoiceProfiles.swift */; };
 		5665382ED1904A526F67FDF1 /* WebDAV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8F0770EA96730B9A551FC9 /* WebDAV.swift */; };
 		569C1F8DE96CC9CF8A19D936 /* AttachmentStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C45CD2DB08D047C44271F20 /* AttachmentStripView.swift */; };
@@ -303,6 +307,7 @@
 		67823DCB2E8810C92EEC1406 /* NoteTemplateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79CE7375CA240FA49A4B0266 /* NoteTemplateStore.swift */; };
 		67A311960EDC6B3C6E3C13A2 /* CalendarVisibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81B5621455A47091B27109CA /* CalendarVisibility.swift */; };
 		67D575C08B4EB315E7AE8D5B /* MeetingAlertController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D651EDEC03AE664C656B52F /* MeetingAlertController.swift */; };
+		68489B41290AD902DDFA7B98 /* CalendarHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4F04AD40B50C4E584FBA84B /* CalendarHub.swift */; };
 		69B9311A838E776130F8F516 /* TranscriptBubbles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F603062552FA679247B6D656 /* TranscriptBubbles.swift */; };
 		69E9D4C789E4953C569CB68F /* AppleSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 987A111F4ACA578E340E5A7E /* AppleSpeech.swift */; };
 		6A7D4659190062DFD616C7AA /* SmartFilterStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACA4500AB20688F1A1FE622B /* SmartFilterStore.swift */; };
@@ -489,6 +494,7 @@
 		A82761451E9F7DA554423BAF /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE58A880C5B9B6EC148CC29 /* AppContainer.swift */; };
 		A88E8AEEA760329950E7B501 /* FuzzyMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7145C5E50D1166216B227D45 /* FuzzyMatch.swift */; };
 		A8AC7A986DDEDB055D6D2854 /* MetaLineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFE957A75B04FE561EB3D69C /* MetaLineView.swift */; };
+		A95E58F5F9D7FC2EFB0E65F4 /* CalendarHub.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4F04AD40B50C4E584FBA84B /* CalendarHub.swift */; };
 		A960CBE9C4C443D4FE6B1927 /* TodoSuggestionsDateGuessTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7FF1452B4C9F52060E78DA1 /* TodoSuggestionsDateGuessTests.swift */; };
 		AAB43F4E07F1580829B4EAAD /* AudioStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7798D6E60F456BEF335E6F48 /* AudioStore.swift */; };
 		AAE6038930472F0AE363115A /* NoteLayoutFragment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 418CAB6897E0605143A6D80F /* NoteLayoutFragment.swift */; };
@@ -702,6 +708,7 @@
 		F4FB03DC578B474094F47FDB /* SearchAsk.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCCA51EB466CBD98B77E8DB2 /* SearchAsk.swift */; };
 		F50E44BD6BA4DDD2130815D8 /* KeyboardSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B247FB69D1F33A4625C5E77 /* KeyboardSettingsPane.swift */; };
 		F5173318AA00C5C8AA0F34CA /* ChatActionCardsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BC5ADD20923571634D3BECA /* ChatActionCardsView.swift */; };
+		F5698827099FF99141849ECB /* CalDAVEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75170DE0541F4D89DBDEA1C5 /* CalDAVEvents.swift */; };
 		F583097A52079F096B15E3CB /* FuzzyMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7145C5E50D1166216B227D45 /* FuzzyMatch.swift */; };
 		F5BB89112096A7184170BA5F /* TodoDateParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C3F8FBC8D5B778CA3154FB /* TodoDateParser.swift */; };
 		F618CA06F779C53FD359A9D9 /* Acknowledgements.json in Resources */ = {isa = PBXBuildFile; fileRef = 5F165597B4025A92862665A9 /* Acknowledgements.json */; };
@@ -987,6 +994,7 @@
 		6746BFDB942C865A62A7DE1E /* TodayFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayFlowTests.swift; sourceTree = "<group>"; };
 		674A12710423806688C9CCC9 /* EntryDetailsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryDetailsTests.swift; sourceTree = "<group>"; };
 		67A19440F8E960E6EF0ED1E0 /* RichPaste.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RichPaste.swift; sourceTree = "<group>"; };
+		67BE3D4ED013A781223A7B46 /* CalDAVCalendarProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalDAVCalendarProvider.swift; sourceTree = "<group>"; };
 		6848E581D6CDF374E8465B32 /* CalendarsTodosSettingsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarsTodosSettingsModel.swift; sourceTree = "<group>"; };
 		685CB853C76B7E1E4C7A1679 /* SmartFiltersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartFiltersTests.swift; sourceTree = "<group>"; };
 		6871CFCA72E66E31C0374260 /* TodoMarksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoMarksTests.swift; sourceTree = "<group>"; };
@@ -1013,7 +1021,9 @@
 		738A3A1A8ABAF08857B685C6 /* TaskDetection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDetection.swift; sourceTree = "<group>"; };
 		73BA30D18D36E40FE4C31BDA /* PorridgeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PorridgeApp.swift; sourceTree = "<group>"; };
 		74C1E402B8027F34C87067F4 /* NoteCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteCommand.swift; sourceTree = "<group>"; };
+		74F5542A65FAB6564D57C81B /* CalDAVCalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalDAVCalendarTests.swift; sourceTree = "<group>"; };
 		75133650D3341878711A7DE0 /* NoteWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteWindowController.swift; sourceTree = "<group>"; };
+		75170DE0541F4D89DBDEA1C5 /* CalDAVEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalDAVEvents.swift; sourceTree = "<group>"; };
 		752C9E3CC059EA6D924CAB16 /* NoteTextStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextStats.swift; sourceTree = "<group>"; };
 		75704F7FD804C59ED4192D68 /* SummaryLanguageSettingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryLanguageSettingTests.swift; sourceTree = "<group>"; };
 		759B9B2162AD27AE1121752E /* BowlGuessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlGuessTests.swift; sourceTree = "<group>"; };
@@ -1114,6 +1124,7 @@
 		A2EF8775CF439144C3EC58B2 /* NoteStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteStoreTests.swift; sourceTree = "<group>"; };
 		A2F71C61FDF13327EF337197 /* BowlSharingExtrasTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlSharingExtrasTests.swift; sourceTree = "<group>"; };
 		A4A27C57B3ED869FF1E87F8E /* AttachmentStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentStore.swift; sourceTree = "<group>"; };
+		A4F04AD40B50C4E584FBA84B /* CalendarHub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarHub.swift; sourceTree = "<group>"; };
 		A774E41E8B24EDEAF494FF5C /* NoteCellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteCellView.swift; sourceTree = "<group>"; };
 		A77652CA7E1DB76E348FCBF5 /* PlaceTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceTabBar.swift; sourceTree = "<group>"; };
 		A7825A3F61D5732826AD5E47 /* NoteEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditorView.swift; sourceTree = "<group>"; };
@@ -1611,6 +1622,7 @@
 				A2F71C61FDF13327EF337197 /* BowlSharingExtrasTests.swift */,
 				EAE5ADC45320E0B52DA9A95E /* BowlSharingTests.swift */,
 				3B2A18F9D126F4EDB31CE827 /* BrandContrastTests.swift */,
+				74F5542A65FAB6564D57C81B /* CalDAVCalendarTests.swift */,
 				5D85DD942ACFCFE49010495B /* CalDAVTests.swift */,
 				99DE06D54DF1D8D55AF2CDF7 /* CalendarAddingTests.swift */,
 				B63DD762A2D5ECCEFB9446C6 /* CalendarsTodosSettingsModelTests.swift */,
@@ -1802,7 +1814,9 @@
 		B08B13F751517AA008004409 /* CalDAV */ = {
 			isa = PBXGroup;
 			children = (
+				67BE3D4ED013A781223A7B46 /* CalDAVCalendarProvider.swift */,
 				9855BE33CC5E6C45DB80406B /* CalDAVClient.swift */,
+				75170DE0541F4D89DBDEA1C5 /* CalDAVEvents.swift */,
 				DC4997A0B4FDF0B1A77E80EC /* CalDAVTaskProvider.swift */,
 				1E2068361154E6FC98A9E2AE /* CalDAVTodo.swift */,
 				0EE0605738E207DF9CF57830 /* ICalendar.swift */,
@@ -1932,6 +1946,7 @@
 				DF2304789C824D54ED16B090 /* BowlGuess.swift */,
 				2291E7D9FBD16F3E4B079817 /* CalendarAccess.swift */,
 				B28A5660AB9715F79D581D14 /* CalendarAdding.swift */,
+				A4F04AD40B50C4E584FBA84B /* CalendarHub.swift */,
 				81B5621455A47091B27109CA /* CalendarVisibility.swift */,
 				8300DC273D8697A3CFE6EA33 /* ChatActions.swift */,
 				428E2CF8F372C3A78421D4F5 /* ChatDocument.swift */,
@@ -2436,11 +2451,14 @@
 				2F5DC453A5311255F19545EE /* BowlSharing.swift in Sources */,
 				E1A2F023F9048B974D8FCDD5 /* BowlsPlace.swift in Sources */,
 				54FF5168F7BC40DD5FD5D8F2 /* BrandMenuLabel.swift in Sources */,
+				5502015FA4F72B2B75BD7CF5 /* CalDAVCalendarProvider.swift in Sources */,
 				665F0670DC679D2DCE8734E4 /* CalDAVClient.swift in Sources */,
+				F5698827099FF99141849ECB /* CalDAVEvents.swift in Sources */,
 				5A47883DA712F73165B908A1 /* CalDAVTaskProvider.swift in Sources */,
 				2819F015CCD65E8EB826E991 /* CalDAVTodo.swift in Sources */,
 				8B2A6EB4962B9468AA35CD81 /* CalendarAccess.swift in Sources */,
 				5F200A86E3A43D36CA069C89 /* CalendarAdding.swift in Sources */,
+				A95E58F5F9D7FC2EFB0E65F4 /* CalendarHub.swift in Sources */,
 				67A311960EDC6B3C6E3C13A2 /* CalendarVisibility.swift in Sources */,
 				72841215638F7513B39FABC2 /* CalendarsTodosSettings.swift in Sources */,
 				C9349DE866AA62D9DD7221E3 /* CalendarsTodosSettingsModel.swift in Sources */,
@@ -2745,11 +2763,14 @@
 				EA6A1F01B404D63F409AF86F /* BowlShareMac.swift in Sources */,
 				149BFF8F95C7C4226985CB3D /* BowlSharing.swift in Sources */,
 				0F0A72C2739E1FF2C23137D3 /* Brand.swift in Sources */,
+				2A2EF549F25DFDB5E6CB70A6 /* CalDAVCalendarProvider.swift in Sources */,
 				8E0CF52422D71A2D17ACF309 /* CalDAVClient.swift in Sources */,
+				145C914D150986CD9EEB3671 /* CalDAVEvents.swift in Sources */,
 				7469D9952E10ECE528853511 /* CalDAVTaskProvider.swift in Sources */,
 				B4A965D70079651C4A7B31E2 /* CalDAVTodo.swift in Sources */,
 				C40DEB5C1AADA1AB8D0A6DBB /* CalendarAccess.swift in Sources */,
 				93D47C1389E3D13750785B7F /* CalendarAdding.swift in Sources */,
+				68489B41290AD902DDFA7B98 /* CalendarHub.swift in Sources */,
 				6D84A070B4B3B55F92218A5A /* CalendarVisibility.swift in Sources */,
 				7D2E7D55DC78F336A0AF7701 /* CalendarsTodosSettingsModel.swift in Sources */,
 				428B313468C2D1BD471AEF0C /* CalendarsTodosSettingsPane.swift in Sources */,
@@ -3050,6 +3071,7 @@
 				31BD4154FE7813B59868D489 /* BowlSharingExtrasTests.swift in Sources */,
 				7B31462F47C2BA18E448C852 /* BowlSharingTests.swift in Sources */,
 				85E6B23E43152A25B309EAA0 /* BrandContrastTests.swift in Sources */,
+				047F7FB9F6D2D8AA69504DBF /* CalDAVCalendarTests.swift in Sources */,
 				097E87805DD93BCE6D2D0DE6 /* CalDAVTests.swift in Sources */,
 				97DEAE54DAE8A33D9CE03E2D /* CalendarAddingTests.swift in Sources */,
 				0B4EB7CC2527C906B74CEBF7 /* CalendarVisibilityTests.swift in Sources */,

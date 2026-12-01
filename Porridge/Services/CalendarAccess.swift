@@ -74,8 +74,22 @@ enum CalendarAccess {
     @MainActor
     static func visibilityChanged() {
         MeetingLinks.forgetLookups()
-        NotificationCenter.default.post(name: changedNotification, object: store)
+        NotificationCenter.default.post(name: changedNotification, object: store, userInfo: [hubKey: true])
     }
+
+    /// Set in the change notice posted for Porridge's own calendar changes (the CalDAV cache, a calendar shown or
+    /// hidden): Reminders did not change (`TaskSyncCoordinator` leaves it alone).
+    static let hubKey = "porridgeCalendarHub"
+
+    /// The CalDAV calendars' cache changed (`CalendarHub`): everything that reads the calendar reads it again.
+    @MainActor
+    static func hubChanged() {
+        MeetingLinks.forgetLookups()
+        NotificationCenter.default.post(name: changedNotification, object: store, userInfo: [hubKey: true])
+    }
+
+    /// Appointments can be read: EventKit's access, or calendars of CalDAV accounts in the cache.
+    static var canRead: Bool { status == .granted || CalendarHub.hasCalendars }
 
     static func todaysAppointments() -> [CalendarAppointment] {
         appointments(on: Date())
@@ -89,8 +103,14 @@ enum CalendarAccess {
             .sorted { ($0.isAllDay ? 0 : 1, $0.start) < ($1.isAllDay ? 0 : 1, $1.start) }
     }
 
-    /// The appointments between two moments, not cancelled ones; empty without access.
+    /// The appointments between two moments, not cancelled ones: EventKit's (with its access) and the CalDAV
+    /// calendars' from their cache (`CalendarHub`), an appointment in both once (EventKit's).
     static func appointments(from start: Date, to end: Date) -> [CalendarAppointment] {
+        CalendarHub.merged(eventKit: eventKitAppointments(from: start, to: end), cached: CalendarHub.cachedAppointments(from: start, to: end))
+    }
+
+    /// EventKit's appointments alone; empty without access.
+    static func eventKitAppointments(from start: Date, to end: Date) -> [CalendarAppointment] {
         guard status == .granted else { return [] }
         // Timed for the strip's diagnostics when read on the main thread (`StripDiagnostics`).
         if Thread.isMainThread {
@@ -109,14 +129,20 @@ enum CalendarAccess {
             .map(appointment)
     }
 
-    /// The calendars with events, for the settings: identifier, title and the account they belong to.
+    /// The calendars with events, for the settings: identifier, title and the account they belong to (EventKit's,
+    /// then those of CalDAV accounts).
     static func eventCalendars() -> [(id: String, title: String, account: String)] {
         #if DEBUG
         // Test runs: the calendars of the appointments added for the test.
         if DataLocation.testFolder != nil || UserDefaults.standard.bool(forKey: "emptyStore") {
-            return MainActor.assumeIsolated { TodayCalendar.shared.testCalendars }
+            return MainActor.assumeIsolated { TodayCalendar.shared.testCalendars } + CalendarHub.cachedCalendars
         }
         #endif
+        return eventKitCalendars() + CalendarHub.cachedCalendars
+    }
+
+    /// EventKit's calendars with events.
+    static func eventKitCalendars() -> [(id: String, title: String, account: String)] {
         guard status == .granted else { return [] }
         return store.calendars(for: .event)
             .map { (id: $0.calendarIdentifier, title: $0.title, account: $0.source?.title ?? "") }

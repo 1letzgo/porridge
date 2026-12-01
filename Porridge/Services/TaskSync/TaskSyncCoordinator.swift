@@ -121,6 +121,10 @@ final class TaskSyncCoordinator {
         var observesApp = true
         /// Where the passwords of CalDAV accounts are kept (the keychain; test runs: memory).
         var secrets: SecretStore = KeychainSecretStore()
+        /// A CalDAV account was added or got its password: its calendars are read (`CalendarHub`).
+        var accountsChanged: () -> Void = {}
+        /// A CalDAV account was removed: its calendars' cache and "Show" rows go.
+        var accountRemoved: (String) -> Void = { _ in }
         /// A connection to a CalDAV server with an account's user name and password.
         var makeCalDAVTransport: (_ username: String, _ password: String) -> CalDAVTransport = {
             URLSessionCalDAVTransport(username: $0, password: $1)
@@ -198,7 +202,9 @@ final class TaskSyncCoordinator {
             Task { @MainActor in self?.schedule(.remote) }
         })
         // Reminders and the calendars post it alike; a change of a calendar makes a run that finds nothing new.
-        observers.append(center.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in
+        observers.append(center.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] note in
+            // Porridge's own calendar changes (the CalDAV cache, a calendar shown or hidden) are no change of Reminders.
+            guard note.userInfo?[CalendarAccess.hubKey] == nil else { return }
             MainActor.assumeIsolated { self?.remindersChanged() }
         })
         #if os(iOS)
@@ -470,6 +476,14 @@ final class TaskSyncCoordinator {
         environment.secrets.secret(TaskSecrets.password(account: id))?.isEmpty == false
     }
 
+    /// The calendars (`VEVENT`) of a CalDAV account, for `CalendarHub`; nil without its password on this device.
+    func calendarProvider(for account: SyncAccount) -> CalDAVCalendarProvider? {
+        guard account.kind == .caldav, !account.isRemoved, let home = account.serverURL, let user = account.username,
+              let password = environment.secrets.secret(TaskSecrets.password(account: account.id)), !password.isEmpty else { return nil }
+        return CalDAVCalendarProvider(accountID: account.id, accountName: account.name,
+                                      client: CalDAVClient(transport: environment.makeCalDAVTransport(user, password)), home: home, user: user)
+    }
+
     private func caldavProvider(_ id: String) -> CalDAVTaskProvider? {
         if let known = caldavProviders[id] { return known }
         guard let account = account(id), account.kind == .caldav, let home = account.serverURL, let user = account.username,
@@ -509,6 +523,7 @@ final class TaskSyncCoordinator {
             var accounts = settings.accounts
             accounts.accounts[account.id] = account
             settings.setAccounts(accounts)
+            environment.accountsChanged()
             return .success(account)
         }
     }
@@ -528,6 +543,7 @@ final class TaskSyncCoordinator {
         caldavProviders[id] = nil
         statuses[id]?.needsPassword = false
         schedule(.mapping)
+        environment.accountsChanged()
         return nil
     }
 
@@ -556,6 +572,7 @@ final class TaskSyncCoordinator {
         settings.setAccounts(accounts)
         caldavProviders[id] = nil
         statuses[id] = nil
+        environment.accountRemoved(id)
     }
 
     // MARK: Review
@@ -635,7 +652,9 @@ extension TaskSyncCoordinator.Environment {
             deviceName: deviceName,
             linkFolder: DataLocation.applicationSupport.appendingPathComponent("TaskSync", isDirectory: true),
             makeAppleBackend: { EventKitReminderBackend() },
-            storeError: { AppContainer.storeError }
+            storeError: { AppContainer.storeError },
+            accountsChanged: { Task { @MainActor in await CalendarHub.shared.refresh() } },
+            accountRemoved: { id in CalendarHub.shared.forget(id) }
         )
     }
 
@@ -669,13 +688,25 @@ extension TaskSyncCoordinator.Environment {
         )
         // Never the keychain in a test run.
         environment.secrets = MemorySecretStore()
+        environment.accountsChanged = { Task { @MainActor in await CalendarHub.shared.refresh() } }
+        environment.accountRemoved = { id in CalendarHub.shared.forget(id) }
         // `-taskSyncFakeCalDAV YES`: a CalDAV server in memory at caldav.test (user "test", password "test") with the
-        // to-do calendars "Tasks" (one task in it) and "Work", and "Events" with appointments only.
+        // to-do calendars "Tasks" (one task in it) and "Work" (with a daily "Code Review" at 15:00), and "Events" with
+        // appointments only ("CalDAV Standup" today at 10:00, weekly).
         if UserDefaults.standard.bool(forKey: "taskSyncFakeCalDAV") {
             let server = MemoryCalDAVServer()
             server.addCollection("tasks", name: "Tasks", color: "#1BADF8")
             server.addCollection("work", name: "Work", components: ["VTODO", "VEVENT"])
             server.addCollection("events", name: "Events", components: ["VEVENT"])
+            // An appointment today 10:00–11:00 in "Events", weekly, and one every day at 15:00 in "Work".
+            let today = Calendar.current.startOfDay(for: Date())
+            let stamp: (Int) -> String = { hour in
+                let date = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: today) ?? today
+                let c = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                return String(format: "%04d%02d%02dT%02d%02d00", c.year ?? 0, c.month ?? 0, c.day ?? 0, c.hour ?? 0, c.minute ?? 0)
+            }
+            server.put("events", "standup.ics", "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VEVENT\r\nUID:caldav-standup\r\nSUMMARY:CalDAV Standup\r\nDTSTART:\(stamp(10))\r\nDTEND:\(stamp(11))\r\nRRULE:FREQ=WEEKLY\r\nLOCATION:Room 4\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+            server.put("work", "review.ics", "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VEVENT\r\nUID:caldav-review\r\nSUMMARY:Code Review\r\nDTSTART:\(stamp(15))\r\nDURATION:PT30M\r\nRRULE:FREQ=DAILY;COUNT=10\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
             server.put("tasks", "seed.ics", "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VTODO\r\nUID:seed-1\r\nSUMMARY:From CalDAV\r\nDESCRIPTION:☐ first step\r\nSTATUS:NEEDS-ACTION\r\nX-OTHER-APP:keep me\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
             TaskSyncCoordinator.memoryCalDAV = server
             environment.makeCalDAVTransport = { server.session(username: $0, password: $1) }

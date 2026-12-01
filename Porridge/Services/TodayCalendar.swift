@@ -35,7 +35,7 @@ final class TodayCalendar {
         })
         refresh()
         // The strip's dots need the bowls' window: read in the background from the start.
-        if status == .granted { loadWindow() }
+        if CalendarAccess.canRead { loadWindow() }
     }
 
     func refresh() {
@@ -98,7 +98,7 @@ final class TodayCalendar {
         _ = version
         _ = windowStamp
         if let window, window.day == today, window.version == version { return window.items }
-        guard CalendarAccess.status == .granted else {
+        guard CalendarAccess.canRead else {
             // Without the calendars there is nothing to read (a debug build's test appointments only).
             return testingAppointments
         }
@@ -110,7 +110,7 @@ final class TodayCalendar {
     /// counted with the reading, in the background.
     func windowAppointmentsByDay() -> [String: Int] {
         let items = windowAppointments()
-        if CalendarAccess.status == .granted, let counts = window?.counts { return counts }
+        if CalendarAccess.canRead, let counts = window?.counts { return counts }
         return DayStrip.appointmentCounts(items)
     }
 

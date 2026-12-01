@@ -113,6 +113,8 @@ struct PorridgeApp: App {
                     _ = CalendarVisibilityStore.shared
                     // The to-do sync with Reminders: only while a list goes into a bowl or the Inbox (`TaskSyncCoordinator`).
                     diagnostics.step("task_todo_sync_start") { TaskSyncCoordinator.shared.start(context: container.mainContext) }
+                    // The calendars of CalDAV accounts, read into this device's cache (`CalendarHub`).
+                    if TaskSyncCoordinator.shared.environment.isEnabled { CalendarHub.shared.start() }
                     await diagnostics.step("task_resume_background_downloads") { await ModelManager.shared.resumeBackgroundDownloads() }
                     // Loading the model takes a while (Neural Engine compile): do it before the first dictation.
                     if TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {

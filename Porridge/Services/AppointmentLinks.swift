@@ -320,7 +320,7 @@ final class AppointmentLinks {
     /// again only when the calendar or a filing changed.
     func appointmentCounts() -> [String: Int] {
         let calendar = TodayCalendar.shared
-        guard calendar.status == .granted else { return [:] }
+        guard CalendarAccess.canRead else { return [:] }
         let window = calendar.windowAppointments()
         let token = calendar.windowToken
         if let cached = countsCache, cached.token == token, cached.bowls == ledger.bowls { return cached.counts }

@@ -206,8 +206,9 @@ final class MemoryCalDAVServer: CalDAVTransport, @unchecked Sendable {
             }
             return multistatus(responses)
         }
-        // calendar-query: the VTODOs.
-        let responses = c.items.sorted { $0.key < $1.key }.filter { $0.value.data.contains("BEGIN:VTODO") }.map { resourceXML(path + $0.key, $0.value) }
+        // calendar-query: the VTODOs, or the VEVENTs (whole: this server does not expand, the client rolls series out).
+        let kind = body.contains("name=\"VEVENT\"") ? "BEGIN:VEVENT" : "BEGIN:VTODO"
+        let responses = c.items.sorted { $0.key < $1.key }.filter { $0.value.data.contains(kind) }.map { resourceXML(path + $0.key, $0.value) }
         return multistatus(responses)
     }
 
