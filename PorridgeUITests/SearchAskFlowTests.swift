@@ -118,6 +118,22 @@ final class SearchAskFlowTests: XCTestCase {
                        "typing started a chat")
     }
 
+    /// iPad: All Chats at the top of the conversation answers the first tap. The system's search stayed presented with
+    /// its field emptied for asking and took the first tap only to end itself (test run on afc0fe8, 3 of 3).
+    func testAllChatsAnswersTheFirstTapOnTheIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "an iPad's system search field")
+        let app = launch()
+        app.search(for: "worktop colour")
+        app.tapAsk()
+        XCTAssertTrue(answerText(app).waitForExistence(timeout: 90), "no answer")
+        app.buttons["AnswerOpenChat"].tap()
+        let allChats = app.buttons["ConversationAllChats"]
+        XCTAssertTrue(allChats.waitForExistence(timeout: 5), "no All Chats in the conversation")
+        sleep(1)
+        allChats.tap()
+        XCTAssertTrue(app.headTitled("All Chats", timeout: 3), "All Chats did not answer the first tap")
+    }
+
     /// Ask: the answer as a card above the results, its sources a filter of the results, Follow-up asks on in the
     /// card (a change confirmed on one card, undone from the toast), Open Chat shows the whole conversation; the search
     /// text stays all the way.

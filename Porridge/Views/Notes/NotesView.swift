@@ -59,6 +59,8 @@ struct NotesView: View {
     @State private var showAddPopover = false
     /// iPad: the system search field of the Search place has the focus (⌘F).
     @FocusState private var searchFieldFocused: Bool
+    /// iPad: the system's search is presented (`SystemSearchField.isPresented`).
+    @State private var searchPresented = false
     @State private var search = ""
     /// Tags picked in the search field; a note must have all of them.
     @State private var tagTokens: [TagToken] = []
@@ -1158,13 +1160,21 @@ struct NotesView: View {
         // iPad: the system's search field at the top of the list column, the tags as its tokens.
         .modifier(SystemSearchField(
             isOn: usesSystemBars, text: text, tokens: nav.fieldAsks ? .constant([]) : $tagTokens, focused: $searchFieldFocused,
-            prompt: nav.fieldAsks ? (nav.askTarget == .newChat ? "Ask Porridge…" : "Ask a follow-up…") : "Search or Ask"
+            isPresented: $searchPresented, prompt: nav.fieldAsks ? (nav.askTarget == .newChat ? "Ask Porridge…" : "Ask a follow-up…") : "Search or Ask"
         ) {
             if !nav.fieldAsks { keepSearch() }
         })
         // Typing a search on All Chats goes back to the results.
         .onChange(of: search) { _, typed in
             if nav.showsList, !typed.isEmpty { nav.showsList = false }
+        }
+        // iPad: the conversation or All Chats takes the column; a search still presented (its field emptied for asking)
+        // would obscure it and take the first tap. It ends; a tap into the field (or Follow-up) presents it again.
+        .onChange(of: nav.showsConversation) { _, shows in
+            if shows, usesSystemBars, !searchFieldFocused { searchPresented = false }
+        }
+        .onChange(of: nav.showsList) { _, shows in
+            if shows, usesSystemBars { searchFieldFocused = false; searchPresented = false }
         }
     }
 

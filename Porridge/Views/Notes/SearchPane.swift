@@ -349,6 +349,10 @@ struct SystemSearchField: ViewModifier {
     @Binding var text: String
     @Binding var tokens: [TagToken]
     var focused: FocusState<Bool>.Binding
+    /// Whether the system's search is presented (active, with its Cancel). Ended when the page under it changes
+    /// (the conversation, All Chats): an active search with an empty field obscures the column, and the first tap on
+    /// it only ended the search (iPad, All Chats answered the second tap; test run on afc0fe8).
+    @Binding var isPresented: Bool
     /// "Search or Ask", or while the field asks (Follow-up, the conversation) "Ask a follow-up…" / "Ask Porridge…".
     var prompt: LocalizedStringKey = "Search or Ask"
     var onSubmit: () -> Void
@@ -357,7 +361,7 @@ struct SystemSearchField: ViewModifier {
         if isOn {
             content
                 .searchable(
-                    text: $text, tokens: $tokens, placement: .navigationBarDrawer(displayMode: .always),
+                    text: $text, tokens: $tokens, isPresented: $isPresented, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: Text(prompt)
                 ) { token in
                     Text("#\(token.name)")
