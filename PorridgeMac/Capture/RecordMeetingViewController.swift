@@ -66,14 +66,14 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
         for label in [systemAudioNote, message] { label.lineBreakMode = .byWordWrapping }
         let cancel = ActionButton(title: "Cancel") { [weak self] in self?.onCancel() }
         let record = ActionButton(title: "Record") { [weak self] in self?.startPicked() }
-        let buttons = NSStackView.horizontal([cancel, NSView(), record], spacing: 8)
+        let buttons = NSStackView.horizontal([cancel, NSView(), record], spacing: Space.s)
 
-        let stack = NSStackView.vertical([heading, newMeeting, today, scroll, message, spinner, openSettings, systemAudio, systemAudioNote, buttons], spacing: 12)
+        let stack = NSStackView.vertical([heading, newMeeting, today, scroll, message, spinner, openSettings, systemAudio, systemAudioNote, buttons], spacing: Space.m)
         stack.setCustomSpacing(18, after: newMeeting)
         stack.setCustomSpacing(2, after: systemAudio)
         let root = NSView()
         root.addSubview(stack)
-        stack.pinEdgesKeepingWindowSize(to: root, insets: NSEdgeInsets(top: 20, left: 20, bottom: 16, right: 20))
+        stack.pinEdgesKeepingWindowSize(to: root, insets: NSEdgeInsets(top: Space.macWindowMargin, left: Space.macWindowMargin, bottom: Space.macWindowMargin, right: Space.macWindowMargin))
         // The appointments take the height the column has.
         let filler = NSView()
         stack.insertArrangedSubview(filler, at: stack.arrangedSubviews.firstIndex(of: systemAudio) ?? 0)
@@ -134,7 +134,7 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
         let row = NSStackView.horizontal([text, NSView(), mic], spacing: 10)
         let cell = NSTableCellView()
         cell.addSubview(row)
-        row.pinEdges(to: cell, insets: NSEdgeInsets(top: 8, left: 6, bottom: 8, right: 6))
+        row.pinEdges(to: cell, insets: NSEdgeInsets(top: Space.s, left: 6, bottom: Space.s, right: 6))
         cell.setAccessibilityLabel("\(appointment.title), \(time)")
         return cell
     }

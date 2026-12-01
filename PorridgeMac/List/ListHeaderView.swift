@@ -107,7 +107,7 @@ final class ListHeaderView: NSView {
         dayStepper.setContentCompressionResistancePriority(.required, for: .horizontal)
         dayStepper.setAccessibilityIdentifier("TodayDayStepper")
         dayStepper.setAccessibilityLabel(String(localized: "Day"))
-        titleRow = NSStackView.horizontal([iconBox, title, NSView(), trailing], spacing: 8)
+        titleRow = NSStackView.horizontal([iconBox, title, NSView(), trailing], spacing: Space.s)
         triageKeys.stringValue = String(localized: "J / K  Next, Previous   ·   F  File   ·   D  Done   ·   ⌫  Delete   ·   Esc  End")
         triageKeys.lineBreakMode = .byTruncatingTail
         triageKeys.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -558,7 +558,7 @@ private final class WhatsNewPanel: NSView {
             text.isSelectable = false
             text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             labels.append(text)
-            let row = NSStackView.horizontal([icon, text], spacing: 8)
+            let row = NSStackView.horizontal([icon, text], spacing: Space.s)
             row.alignment = .top
             rows.append(row)
         }
@@ -573,8 +573,8 @@ private final class WhatsNewPanel: NSView {
         NSLayoutConstraint.activate([
             head.widthAnchor.constraint(equalTo: stack.widthAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Space.s),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: Space.s),
             stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
         ])
         setAccessibilityElement(true)
@@ -636,14 +636,14 @@ private final class DailyHintRow: NSView {
         close.contentTintColor = .secondaryLabelColor
         close.toolTip = String(localized: "Close Hint")
         close.setAccessibilityLabel(String(localized: "Close Hint"))
-        let row = NSStackView.horizontal([icon, text, NSView(), close], spacing: 8)
+        let row = NSStackView.horizontal([icon, text, NSView(), close], spacing: Space.s)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: Space.xs),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Space.xs),
         ])
         isHidden = true
     }

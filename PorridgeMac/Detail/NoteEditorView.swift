@@ -169,7 +169,7 @@ final class NoteEditorView: NSView {
             scroll.topAnchor.constraint(equalTo: formatBar.bottomAnchor, constant: 6),
             scroll.leadingAnchor.constraint(equalTo: leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: trailingAnchor),
-            footerStack.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 4),
+            footerStack.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: Space.xs),
             footerStack.leadingAnchor.constraint(equalTo: leadingAnchor),
             footerStack.bottomAnchor.constraint(equalTo: bottomAnchor),
             placeholder.topAnchor.constraint(equalTo: scroll.topAnchor, constant: 7),

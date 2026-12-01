@@ -29,7 +29,7 @@ final class AnswerCardView: NSView {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 8
-        stack.edgeInsets = NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
+        stack.edgeInsets = NSEdgeInsets(top: Space.macBoxPadding, left: Space.macBoxPadding, bottom: Space.macBoxPadding, right: Space.macBoxPadding)
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -82,7 +82,7 @@ final class AnswerCardView: NSView {
             spinner.controlSize = .small
             spinner.startAnimation(nil)
             let label = NSTextField.label(status.isEmpty ? String(localized: "Thinking…") : status, color: .secondaryLabelColor)
-            add(NSStackView.horizontal([spinner, label], spacing: 8))
+            add(NSStackView.horizontal([spinner, label], spacing: Space.s))
         } else if let answer {
             if answer.isError {
                 add(NSTextField.label("⚠︎ " + answer.text, color: .brandDangerText, lines: 0))
@@ -135,7 +135,7 @@ final class AnswerCardView: NSView {
             open.toolTip = String(localized: "Shows the whole conversation")
             open.setAccessibilityIdentifier("AnswerOpenChat")
             buttons.append(open)
-            add(NSStackView.horizontal(buttons + [NSView()], spacing: 8))
+            add(NSStackView.horizontal(buttons + [NSView()], spacing: Space.s))
         }
     }
 

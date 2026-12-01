@@ -68,7 +68,7 @@ final class KeyboardSettingsPane: SettingsPane {
             }
             clear.controlSize = .small
             clearButtons[action] = clear
-            form.row(action.title, NSStackView.horizontal([recorder, clear], spacing: 8))
+            form.row(action.title, NSStackView.horizontal([recorder, clear], spacing: Space.s))
             shortcutNotes[action] = form.note().label
         }
 

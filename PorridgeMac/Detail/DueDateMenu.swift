@@ -163,11 +163,11 @@ final class DueDatePickerController: NSViewController {
         cancel.keyEquivalent = "\u{1b}"
         let done = ActionButton(title: "Done") { [weak self] in self?.commit() }
         done.keyEquivalent = "\r"
-        let buttons = NSStackView.horizontal([cancel, NSView(), done], spacing: 8)
-        let stack = NSStackView.vertical([title, picker, buttons], spacing: 12, alignment: .leading)
+        let buttons = NSStackView.horizontal([cancel, NSView(), done], spacing: Space.s)
+        let stack = NSStackView.vertical([title, picker, buttons], spacing: Space.m, alignment: .leading)
         let root = NSView()
         root.addSubview(stack)
-        stack.pinEdges(to: root, insets: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
+        stack.pinEdges(to: root, insets: NSEdgeInsets(top: Space.macCardPadding, left: Space.macCardPadding, bottom: Space.macCardPadding, right: Space.macCardPadding))
         buttons.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         view = root
     }
@@ -254,12 +254,12 @@ final class ReminderPickerController: NSViewController {
             let none = ActionButton(title: String(localized: "No Reminder")) { [weak self] in self?.remove() }
             buttons.insert(none, at: 1)
         }
-        let buttonRow = NSStackView.horizontal(buttons, spacing: 8)
+        let buttonRow = NSStackView.horizontal(buttons, spacing: Space.s)
         rows.append(buttonRow)
         let stack = NSStackView.vertical(rows, spacing: 10, alignment: .leading)
         let root = NSView()
         root.addSubview(stack)
-        stack.pinEdges(to: root, insets: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
+        stack.pinEdges(to: root, insets: NSEdgeInsets(top: Space.macCardPadding, left: Space.macCardPadding, bottom: Space.macCardPadding, right: Space.macCardPadding))
         buttonRow.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         stack.widthAnchor.constraint(greaterThanOrEqualToConstant: 260).isActive = true
         view = root

@@ -43,7 +43,7 @@ final class ChatViewController: NSViewController {
         transcript.orientation = .vertical
         transcript.alignment = .leading
         transcript.spacing = 14
-        transcript.edgeInsets = NSEdgeInsets(top: 14, left: 24, bottom: 14, right: 24)
+        transcript.edgeInsets = NSEdgeInsets(top: 14, left: Space.macDetailMargin, bottom: 14, right: Space.macDetailMargin)
         transcript.translatesAutoresizingMaskIntoConstraints = false
         // The transcript keeps the height of what it holds: with the stack view's low default hugging it stretched to
         // the visible height, which met "centered" as well, and the intro stood at its top.
@@ -84,20 +84,20 @@ final class ChatViewController: NSViewController {
         root.addSubview(scroll)
         root.addSubview(inputRow)
         NSLayoutConstraint.activate([
-            scopeRow.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: 12),
-            scopeRow.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 24),
+            scopeRow.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: Space.m),
+            scopeRow.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Space.macDetailMargin),
             modelPopUp.centerYAnchor.constraint(equalTo: scopeRow.centerYAnchor),
-            modelPopUp.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
-            modelPopUp.leadingAnchor.constraint(greaterThanOrEqualTo: scopeRow.trailingAnchor, constant: 12),
-            hintLabel.topAnchor.constraint(equalTo: scopeRow.bottomAnchor, constant: 4),
-            hintLabel.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 24),
-            hintLabel.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -24),
-            scroll.topAnchor.constraint(equalTo: hintLabel.bottomAnchor, constant: 4),
+            modelPopUp.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -Space.macDetailMargin),
+            modelPopUp.leadingAnchor.constraint(greaterThanOrEqualTo: scopeRow.trailingAnchor, constant: Space.m),
+            hintLabel.topAnchor.constraint(equalTo: scopeRow.bottomAnchor, constant: Space.xs),
+            hintLabel.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Space.macDetailMargin),
+            hintLabel.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -Space.macDetailMargin),
+            scroll.topAnchor.constraint(equalTo: hintLabel.bottomAnchor, constant: Space.xs),
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            inputRow.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 8),
-            inputRow.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 20),
-            inputRow.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -20),
+            inputRow.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: Space.s),
+            inputRow.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Space.xl),
+            inputRow.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -Space.xl),
             inputRow.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -14),
             document.topAnchor.constraint(equalTo: scroll.contentView.topAnchor),
             document.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor),
@@ -317,7 +317,7 @@ final class ChatViewController: NSViewController {
                 })
                 parts.append(flow)
             }
-            let column = NSStackView.vertical(parts, spacing: 12)
+            let column = NSStackView.vertical(parts, spacing: Space.m)
             transcript.addArrangedSubview(column)
             column.widthAnchor.constraint(equalTo: transcript.widthAnchor, constant: -72).isActive = true
             for part in parts { part.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true }
@@ -364,7 +364,7 @@ final class BubbleView: NSView {
         layer?.cornerRadius = 14
         layer?.cornerCurve = .continuous
         addSubview(content)
-        content.pinEdges(to: self, insets: NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12))
+        content.pinEdges(to: self, insets: NSEdgeInsets(top: Space.macBoxPadding, left: Space.macBoxPadding, bottom: Space.macBoxPadding, right: Space.macBoxPadding))
     }
 
     @available(*, unavailable)

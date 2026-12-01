@@ -28,9 +28,9 @@ final class InboxBundleBanner: NSView {
         addSubview(panel)
         addSubview(close)
         NSLayoutConstraint.activate([
-            panel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+            panel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Space.m),
             panel.trailingAnchor.constraint(equalTo: close.leadingAnchor, constant: -6),
-            close.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            close.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Space.m),
             close.centerYAnchor.constraint(equalTo: panel.centerYAnchor),
         ])
         contentConstraints = [

@@ -65,9 +65,9 @@ class SheetViewController: NSViewController {
         buttons.spacing = 8
         buttons.translatesAutoresizingMaskIntoConstraints = false
         let root = NSView()
-        let all = NSStackView.vertical([heading, stack, buttons], spacing: 16)
+        let all = NSStackView.vertical([heading, stack, buttons], spacing: Space.l)
         root.addSubview(all)
-        all.pinEdges(to: root, insets: NSEdgeInsets(top: 20, left: 20, bottom: 16, right: 20))
+        all.pinEdges(to: root, insets: NSEdgeInsets(top: Space.macWindowMargin, left: Space.macWindowMargin, bottom: Space.macWindowMargin, right: Space.macWindowMargin))
         NSLayoutConstraint.activate([
             root.widthAnchor.constraint(equalToConstant: width),
             stack.widthAnchor.constraint(equalTo: all.widthAnchor),
@@ -318,7 +318,7 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
         let line = NSStackView.horizontal([box, text], spacing: 10)
         let cell = NSTableCellView()
         cell.addSubview(line)
-        line.pinEdges(to: cell, insets: NSEdgeInsets(top: 8, left: 4, bottom: 8, right: 4))
+        line.pinEdges(to: cell, insets: NSEdgeInsets(top: Space.s, left: Space.xs, bottom: Space.s, right: Space.xs))
         return cell
     }
 

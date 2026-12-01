@@ -162,7 +162,7 @@ final class MeetingAlertPanel: NSPanel {
         buttons.append(NSView())
         let dismiss = NSButton.symbolButton("xmark", label: String(localized: "Dismiss")) { [weak self] in self?.onClose?() }
         buttons.append(dismiss)
-        let row = NSStackView.horizontal(buttons, spacing: 8)
+        let row = NSStackView.horizontal(buttons, spacing: Space.s)
         lines.append(row)
 
         let stack = NSStackView.vertical(lines, spacing: 6)
@@ -170,8 +170,8 @@ final class MeetingAlertPanel: NSPanel {
         background.addSubview(stack)
         stack.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 16),
-            stack.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -12),
+            stack.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: Space.l),
+            stack.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -Space.m),
             stack.topAnchor.constraint(equalTo: background.topAnchor, constant: 22),
             stack.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -14),
             row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -4),

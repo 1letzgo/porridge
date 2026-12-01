@@ -93,7 +93,7 @@ final class AddModelSheetController: NSViewController {
         case .notReady:
             stack.addArrangedSubview(valueRow(LocalModel.apple.displayName, "System is preparing it", width: contentWidth))
         }
-        localList = NSStackView.vertical([], spacing: 12)
+        localList = NSStackView.vertical([], spacing: Space.m)
         localRows = [:]
         localIDs = []
         stack.addArrangedSubview(localList)

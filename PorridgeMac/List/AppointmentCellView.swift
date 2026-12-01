@@ -96,7 +96,7 @@ final class AppointmentCellView: NSTableCellView {
         barView.place(in: self)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            row.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -12),
+            row.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -Space.m),
             actions.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             // As wide as an entry's to-do box, so the boxes of the entries under it stand in its middle.
             actions.widthAnchor.constraint(equalToConstant: NoteCellView.boxSide),
@@ -249,9 +249,9 @@ enum AppointmentActions {
             popover?.close()
             controller?.addNote(for: appointment, todo: true)
         })
-        views.append(NSStackView.horizontal(buttons, spacing: 8))
+        views.append(NSStackView.horizontal(buttons, spacing: Space.s))
         let stack = NSStackView.vertical(views, spacing: 6)
-        stack.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
+        stack.edgeInsets = NSEdgeInsets(top: Space.macCardPadding, left: Space.macCardPadding, bottom: Space.macCardPadding, right: Space.macCardPadding)
         stack.setAccessibilityIdentifier("AppointmentPopover")
         let content = NSViewController()
         content.view = stack

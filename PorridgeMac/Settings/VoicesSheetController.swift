@@ -9,7 +9,7 @@ final class VoicesSheetController: NSViewController {
     private static let width = SettingsMetrics.sheetWidth.regular
 
     override func loadView() {
-        let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 12)
+        let (scroll, stack) = SettingsSheet.scrollingStack(spacing: Space.m)
         list = stack
         let done = SettingsSheet.defaultButton("Done") { [weak self] in self?.dismiss(nil) }
         view = SettingsSheet.page(
@@ -83,7 +83,7 @@ final class VoicesSheetController: NSViewController {
             mergeButton = merge
             buttons.append(merge)
         }
-        return SettingsSheet.listRow(text: [name, detail], trailing: buttons + [forget], width: width, spacing: 12)
+        return SettingsSheet.listRow(text: [name, detail], trailing: buttons + [forget], width: width, spacing: Space.m)
     }
 
     private func rename(_ voice: VoiceProfile) {
@@ -111,7 +111,7 @@ final class VoicesSheetController: NSViewController {
         text.setContentHuggingPriority(.init(1), for: .horizontal)
         let merge = NSButton.push("Merge") { [weak self] in self?.mergeAll(group) }
         merge.controlSize = .small
-        let row = NSStackView.horizontal([text, merge], spacing: 12)
+        let row = NSStackView.horizontal([text, merge], spacing: Space.m)
         row.widthAnchor.constraint(equalToConstant: width).isActive = true
         return row
     }

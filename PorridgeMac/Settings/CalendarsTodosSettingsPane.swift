@@ -8,7 +8,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     private let model = CalendarsTodosSettingsModel()
 
     private let remindersAccess = NSStackView.vertical([], spacing: 6)
-    private let listStack = NSStackView.vertical([], spacing: 8)
+    private let listStack = NSStackView.vertical([], spacing: Space.s)
     private var listsRow: NSGridRow?
     private let calendarStack = NSStackView.vertical([], spacing: 6)
     private var shownLists: [TodoListRow] = []
@@ -397,7 +397,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             pauseStack.setViews(pauses.map { item, row in
                 let label = SettingsForm.footnote(row.text, color: .brandDangerText)
                 let review = NSButton.push("Review…") { [weak self] in self?.review(row, in: item) }
-                return NSStackView.vertical([label, review], spacing: 4)
+                return NSStackView.vertical([label, review], spacing: Space.xs)
             }, in: .leading)
             pauseRow?.isHidden = pauses.isEmpty
             changed = true

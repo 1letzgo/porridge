@@ -27,7 +27,7 @@ final class ChatActionCardsView: NSStackView {
             confirm.keyEquivalent = "\r"
             confirm.keyEquivalentModifierMask = [.command]
             confirm.toolTip = "Confirm All (⌘Return)"
-            let row = NSStackView.horizontal([NSView(), cancel, confirm], spacing: 8)
+            let row = NSStackView.horizontal([NSView(), cancel, confirm], spacing: Space.s)
             addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
         }
@@ -44,7 +44,7 @@ final class ChatActionCardsView: NSStackView {
         if let subject = action.subject {
             texts.append(NSTextField.label("«\(subject)»", font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2))
         }
-        let column = NSStackView.vertical(texts, spacing: 2)
+        let column = NSStackView.vertical(texts, spacing: Space.xxs)
         column.setContentHuggingPriority(.defaultLow, for: .horizontal)
         var row: [NSView] = [icon, column]
         switch action.status {

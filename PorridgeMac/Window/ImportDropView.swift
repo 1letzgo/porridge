@@ -109,7 +109,7 @@ private final class DropHighlightView: NSView {
         let stack = NSStackView(views: [symbol, title, detail])
         stack.orientation = .vertical
         stack.spacing = 6
-        stack.edgeInsets = NSEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
+        stack.edgeInsets = NSEdgeInsets(top: Space.l, left: Space.xl, bottom: Space.l, right: Space.xl)
         stack.translatesAutoresizingMaskIntoConstraints = false
         label.translatesAutoresizingMaskIntoConstraints = false
         label.addSubview(stack)

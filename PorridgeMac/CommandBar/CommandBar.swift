@@ -412,12 +412,12 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         background.addSubview(field)
         background.addSubview(line)
         NSLayoutConstraint.activate([
-            icon.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 16),
+            icon.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: Space.l),
             icon.centerYAnchor.constraint(equalTo: field.centerYAnchor),
             field.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 10),
-            field.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -16),
+            field.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -Space.l),
             field.topAnchor.constraint(equalTo: background.topAnchor, constant: 14),
-            line.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 12),
+            line.topAnchor.constraint(equalTo: field.bottomAnchor, constant: Space.m),
             line.leadingAnchor.constraint(equalTo: background.leadingAnchor),
             line.trailingAnchor.constraint(equalTo: background.trailingAnchor),
             stackColumn.topAnchor.constraint(equalTo: line.bottomAnchor, constant: 6),
@@ -748,7 +748,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
             view.addSubview(label)
             NSLayoutConstraint.activate([
                 label.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
-                label.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -4),
+                label.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -Space.xs),
             ])
             return view
         case .item(let item):

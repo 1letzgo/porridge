@@ -57,7 +57,7 @@ private final class EntryView: NSStackView {
             [entry.version, entry.license].filter { !$0.isEmpty }.joined(separator: " · "),
             font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor
         )
-        let text = NSStackView.vertical([name, info], spacing: 2)
+        let text = NSStackView.vertical([name, info], spacing: Space.xxs)
         let head = NSStackView.horizontal([disclosure, text], spacing: 6, alignment: .top)
         // A click on the name opens it too.
         let click = NSClickGestureRecognizer(target: self, action: #selector(clickedHead))
@@ -111,8 +111,8 @@ private final class EntryView: NSStackView {
         panel.translatesAutoresizingMaskIntoConstraints = false
         panel.widthAnchor.constraint(equalToConstant: width - 24).isActive = true
         views.append(panel)
-        let stack = NSStackView.vertical(views, spacing: 8)
-        stack.edgeInsets = NSEdgeInsets(top: 0, left: 24, bottom: 0, right: 0)
+        let stack = NSStackView.vertical(views, spacing: Space.s)
+        stack.edgeInsets = NSEdgeInsets(top: 0, left: Space.xxl, bottom: 0, right: 0)
         return stack
     }
 }

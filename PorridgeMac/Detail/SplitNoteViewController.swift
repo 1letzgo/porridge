@@ -38,7 +38,7 @@ final class SplitNoteViewController: SheetViewController {
         nameField.cell?.sendsActionOnEndEditing = true
         nameField.setAccessibilityLabel("Bowl Name")
         let nameLabel = NSTextField.label("Bowl", font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
-        stack.addArrangedSubview(NSStackView.vertical([nameLabel, nameField], spacing: 4))
+        stack.addArrangedSubview(NSStackView.vertical([nameLabel, nameField], spacing: Space.xs))
         nameField.widthAnchor.constraint(equalToConstant: width - 40).isActive = true
 
         list.orientation = .vertical
@@ -63,7 +63,7 @@ final class SplitNoteViewController: SheetViewController {
             document.widthAnchor.constraint(equalTo: scroll.contentView.widthAnchor),
             list.topAnchor.constraint(equalTo: document.topAnchor),
             list.leadingAnchor.constraint(equalTo: document.leadingAnchor),
-            list.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -12),
+            list.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -Space.m),
             list.bottomAnchor.constraint(equalTo: document.bottomAnchor),
         ])
 
@@ -134,7 +134,7 @@ final class SplitNoteViewController: SheetViewController {
         }
         let text = NSStackView.vertical(views, spacing: 3)
         field.widthAnchor.constraint(equalToConstant: width - 100).isActive = true
-        return NSStackView.horizontal([box, text], spacing: 8, alignment: .top)
+        return NSStackView.horizontal([box, text], spacing: Space.s, alignment: .top)
     }
 
     @objc private func toggled(_ sender: NSButton) {

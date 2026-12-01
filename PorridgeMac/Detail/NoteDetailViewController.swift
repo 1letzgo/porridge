@@ -181,7 +181,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         fetchBar.alignment = .centerX
         fetchBar.spacing = 6
         playerBar.onDelete = { [weak self] in self?.confirmDeleteRecording() }
-        let bottom = NSStackView.vertical([playerBar, fetchBar], spacing: 8, alignment: .leading)
+        let bottom = NSStackView.vertical([playerBar, fetchBar], spacing: Space.s, alignment: .leading)
 
         page.addSubview(head)
         page.addSubview(content)
@@ -196,12 +196,12 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
 
         NSLayoutConstraint.activate([
             page.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: 14),
-            page.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -12),
+            page.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -Space.m),
             page.centerXAnchor.constraint(equalTo: root.centerXAnchor),
-            page.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: 24),
+            page.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: Space.macDetailMargin),
             page.widthAnchor.constraint(lessThanOrEqualToConstant: 820),
             {
-                let wide = page.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 24)
+                let wide = page.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Space.macDetailMargin)
                 wide.priority = .defaultHigh
                 return wide
             }(),
@@ -216,10 +216,10 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             readOnlyBanner.widthAnchor.constraint(equalTo: head.widthAnchor),
             todoBox.widthAnchor.constraint(equalToConstant: 28),
             todoBox.heightAnchor.constraint(equalToConstant: 28),
-            content.topAnchor.constraint(equalTo: head.bottomAnchor, constant: 12),
+            content.topAnchor.constraint(equalTo: head.bottomAnchor, constant: Space.m),
             content.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: page.trailingAnchor),
-            bottom.topAnchor.constraint(equalTo: content.bottomAnchor, constant: 8),
+            bottom.topAnchor.constraint(equalTo: content.bottomAnchor, constant: Space.s),
             bottom.leadingAnchor.constraint(equalTo: page.leadingAnchor),
             bottom.trailingAnchor.constraint(equalTo: page.trailingAnchor),
             bottom.bottomAnchor.constraint(equalTo: page.bottomAnchor),
@@ -271,7 +271,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             self?.editor.reloadIfChanged()
             self?.library.save()
         }
-        editor.footer = NSStackView.vertical([addSubtask, taskBar], spacing: 4)
+        editor.footer = NSStackView.vertical([addSubtask, taskBar], spacing: Space.xs)
 
         dictationPreview.isEditable = false
         dictationPreview.isSelectable = false
@@ -301,7 +301,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         menu.add("Copy", symbol: "doc.on.doc") { [weak self] in self?.perform(.copySummary) }
         menu.addItem(.separator())
         menu.add("Delete Summary…", symbol: "trash", isDestructive: true) { [weak self] in self?.perform(.deleteSummary) }
-        let summaryHead = NSStackView.horizontal([summaryText, summaryMenuButton], spacing: 12, alignment: .top)
+        let summaryHead = NSStackView.horizontal([summaryText, summaryMenuButton], spacing: Space.m, alignment: .top)
         summaryText.setContentHuggingPriority(.defaultLow, for: .horizontal)
         summaryText.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
@@ -313,7 +313,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         summaryEmpty.setViews([sparkles, summaryEmptyMessage, summarizeButton], in: .center)
         summaryEmpty.orientation = .vertical
         summaryEmpty.spacing = 14
-        summaryEmpty.edgeInsets = NSEdgeInsets(top: 24, left: 0, bottom: 24, right: 0)
+        summaryEmpty.edgeInsets = NSEdgeInsets(top: Space.xxl, left: 0, bottom: Space.xxl, right: 0)
 
         let spinner = NSProgressIndicator()
         spinner.style = .spinning
@@ -327,7 +327,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         summarizing.setViews([pulse, summarizingMessage, spinner, summarizingDetail], in: .center)
         summarizing.orientation = .vertical
         summarizing.spacing = 14
-        summarizing.edgeInsets = NSEdgeInsets(top: 24, left: 0, bottom: 24, right: 0)
+        summarizing.edgeInsets = NSEdgeInsets(top: Space.xxl, left: 0, bottom: Space.xxl, right: 0)
 
         madeTodos.onOpen = { [weak self] todo in self?.state.reveal(todo) }
         summaryStack.setViews([suggestedTodos, suggestedEvents, summaryHead, summaryModelLabel, madeTodos, summarizing, summaryEmpty], in: .top)
@@ -375,7 +375,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             summaryEditor.trailingAnchor.constraint(equalTo: summaryEditing.trailingAnchor),
             summaryButtons.topAnchor.constraint(equalTo: summaryEditor.bottomAnchor, constant: 10),
             summaryButtons.trailingAnchor.constraint(equalTo: summaryEditing.trailingAnchor),
-            summaryButtons.bottomAnchor.constraint(equalTo: summaryEditing.bottomAnchor, constant: -8),
+            summaryButtons.bottomAnchor.constraint(equalTo: summaryEditing.bottomAnchor, constant: -Space.s),
         ])
         summaryEditing.isHidden = true
 
@@ -419,11 +419,11 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         NSLayoutConstraint.activate([
             dictationStatus.topAnchor.constraint(equalTo: content.topAnchor),
             dictationStatus.leadingAnchor.constraint(equalTo: content.leadingAnchor),
-            dictationPreviewScroll.topAnchor.constraint(equalTo: dictationStatus.bottomAnchor, constant: 8),
+            dictationPreviewScroll.topAnchor.constraint(equalTo: dictationStatus.bottomAnchor, constant: Space.s),
             dictationPreviewScroll.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             dictationPreviewScroll.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             dictationPreviewScroll.bottomAnchor.constraint(equalTo: content.bottomAnchor),
-            articleMessage.topAnchor.constraint(equalTo: content.topAnchor, constant: 8),
+            articleMessage.topAnchor.constraint(equalTo: content.topAnchor, constant: Space.s),
             articleMessage.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             articleMessage.trailingAnchor.constraint(lessThanOrEqualTo: content.trailingAnchor),
             summaryDocument.topAnchor.constraint(equalTo: summaryScroll.contentView.topAnchor),
@@ -431,8 +431,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             summaryDocument.widthAnchor.constraint(equalTo: summaryScroll.contentView.widthAnchor),
             summaryStack.topAnchor.constraint(equalTo: summaryDocument.topAnchor),
             summaryStack.leadingAnchor.constraint(equalTo: summaryDocument.leadingAnchor),
-            summaryStack.trailingAnchor.constraint(equalTo: summaryDocument.trailingAnchor, constant: -4),
-            summaryStack.bottomAnchor.constraint(equalTo: summaryDocument.bottomAnchor, constant: -12),
+            summaryStack.trailingAnchor.constraint(equalTo: summaryDocument.trailingAnchor, constant: -Space.xs),
+            summaryStack.bottomAnchor.constraint(equalTo: summaryDocument.bottomAnchor, constant: -Space.m),
             summaryHead.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
             suggestedTodos.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
             suggestedEvents.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
@@ -1427,13 +1427,13 @@ final class PanelView: NSView {
         // Wrapping, not one truncated line (a truncating line break mode makes a text field single-line).
         label.lineBreakMode = .byWordWrapping
         detail.lineBreakMode = .byWordWrapping
-        let text = NSStackView.vertical([label, detail], spacing: 2)
+        let text = NSStackView.vertical([label, detail], spacing: Space.xxs)
         row = NSStackView.horizontal([icon, spinner, text, NSView(), button], spacing: 10)
         actionRow.orientation = .horizontal
         actionRow.isHidden = true
-        let column = NSStackView.vertical([row, actionRow], spacing: 8)
+        let column = NSStackView.vertical([row, actionRow], spacing: Space.s)
         addSubview(column)
-        column.pinEdges(to: self, insets: NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12))
+        column.pinEdges(to: self, insets: NSEdgeInsets(top: Space.macBoxPadding, left: Space.macBoxPadding, bottom: Space.macBoxPadding, right: Space.macBoxPadding))
         row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
     }
 

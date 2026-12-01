@@ -306,7 +306,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         cell.addSubview(field)
         cell.textField = field
         NSLayoutConstraint.activate([
-            field.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+            field.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: Space.xxs),
             field.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
         return cell
@@ -610,8 +610,8 @@ private final class SidebarCell: NSTableCellView {
             icon.widthAnchor.constraint(equalToConstant: 18),
             newDot.widthAnchor.constraint(equalToConstant: 7),
             newDot.heightAnchor.constraint(equalToConstant: 7),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Space.xxs),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Space.xs),
             row.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
     }

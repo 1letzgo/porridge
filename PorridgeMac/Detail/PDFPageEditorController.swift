@@ -99,9 +99,9 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
         save.keyEquivalent = "\r"
 
         let tools = NSStackView.horizontal([rotateLeft, rotateRight, moveUp, moveDown, delete, add, split], spacing: 6)
-        let bottom = NSStackView.horizontal([status, NSView(), cancel, save], spacing: 8)
-        let stack = NSStackView.vertical([tools, scroll, bottom], spacing: 12)
-        stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
+        let bottom = NSStackView.horizontal([status, NSView(), cancel, save], spacing: Space.s)
+        let stack = NSStackView.vertical([tools, scroll, bottom], spacing: Space.m)
+        stack.edgeInsets = NSEdgeInsets(top: Space.l, left: Space.l, bottom: Space.l, right: Space.l)
         let root = NSView()
         root.addSubview(stack)
         stack.pinEdges(to: root)

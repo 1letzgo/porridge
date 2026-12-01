@@ -26,9 +26,9 @@ final class TodayCardHeadCellView: NSTableCellView {
         addSubview(row)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Space.s),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: Space.s),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Space.xxs),
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
@@ -75,12 +75,12 @@ final class TodayCardActionsCellView: NSTableCellView {
         other.target = self
         other.action = #selector(otherClicked)
         other.setAccessibilityIdentifier("TodayCardOther")
-        let row = NSStackView.horizontal([main, other], spacing: 8, alignment: .centerY)
+        let row = NSStackView.horizontal([main, other], spacing: Space.s, alignment: .centerY)
         addSubview(row)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             row.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
-            row.topAnchor.constraint(equalTo: topAnchor, constant: 4),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: Space.xs),
             row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -10),
         ])
     }

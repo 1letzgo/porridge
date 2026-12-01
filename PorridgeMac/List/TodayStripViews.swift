@@ -411,11 +411,11 @@ final class TodayDayPickerController: NSViewController {
         show.keyEquivalent = "\r"
         show.setAccessibilityIdentifier("TodayPickerShow")
         let head = NSStackView.horizontal([title, NSView(), today, show], spacing: 6)
-        let stack = NSStackView.vertical([head, picker], spacing: 8, alignment: .leading)
+        let stack = NSStackView.vertical([head, picker], spacing: Space.s, alignment: .leading)
         head.widthAnchor.constraint(equalTo: picker.widthAnchor, constant: 8).isActive = true
         let root = NSView()
         root.addSubview(stack)
-        stack.pinEdges(to: root, insets: NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14))
+        stack.pinEdges(to: root, insets: NSEdgeInsets(top: Space.macCardPadding, left: Space.macCardPadding, bottom: Space.macCardPadding, right: Space.macCardPadding))
         view = root
     }
 

@@ -61,7 +61,7 @@ final class ChatListViewController: NSViewController, NSTableViewDataSource, NST
             header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             newChat.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 18),
             newChat.topAnchor.constraint(equalTo: header.bottomAnchor),
-            scroll.topAnchor.constraint(equalTo: newChat.bottomAnchor, constant: 8),
+            scroll.topAnchor.constraint(equalTo: newChat.bottomAnchor, constant: Space.s),
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -163,7 +163,7 @@ private final class ChatThreadCell: NSTableCellView {
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let text = NSStackView.vertical([title, detail], spacing: 3)
-        let row = NSStackView.horizontal([icon, text], spacing: 12, alignment: .top)
+        let row = NSStackView.horizontal([icon, text], spacing: Space.m, alignment: .top)
         addSubview(row)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),

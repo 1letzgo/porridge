@@ -100,7 +100,7 @@ private struct MacUndoToast: View {
                             .fontWeight(.semibold)
                             .foregroundStyle(.white)
                             .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
+                            .padding(.vertical, Space.xs)
                             .background(.white.opacity(0.16), in: Capsule())
                             .contentShape(Capsule())
                     }

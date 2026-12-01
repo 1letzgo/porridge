@@ -31,7 +31,7 @@ final class TaskDetectionBarView: NSView {
         close.toolTip = "Not To-dos"
         let row = NSStackView.horizontal([button, close], spacing: 6)
         addSubview(row)
-        row.pinEdges(to: self, insets: NSEdgeInsets(top: 6, left: 0, bottom: 2, right: 0))
+        row.pinEdges(to: self, insets: NSEdgeInsets(top: 6, left: 0, bottom: Space.xxs, right: 0))
         isHidden = true
     }
 

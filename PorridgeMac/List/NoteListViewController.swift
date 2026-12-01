@@ -945,14 +945,14 @@ private final class SectionHeaderCell: NSTableCellView {
     init() {
         super.init(frame: .zero)
         identifier = Self.identifier
-        let stack = NSStackView.vertical([NSStackView.horizontal([title, count], spacing: 6), footnote], spacing: 2)
+        let stack = NSStackView.vertical([NSStackView.horizontal([title, count], spacing: 6), footnote], spacing: Space.xxs)
         addSubview(stack)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
             footnote.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -20),
-            stack.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: Space.s),
+            stack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Space.xs),
         ])
         setAccessibilityRole(.staticText)
     }
@@ -1011,11 +1011,11 @@ final class LinkCellView: NSTableCellView {
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         count.setContentCompressionResistancePriority(.required, for: .horizontal)
         let text = NSStackView.vertical([name, summary], spacing: 3)
-        let row = NSStackView.horizontal([icon, text, NSView(), count, chevron], spacing: 12)
+        let row = NSStackView.horizontal([icon, text, NSView(), count, chevron], spacing: Space.m)
         addSubview(row)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Space.m),
             row.topAnchor.constraint(equalTo: topAnchor, constant: 9),
             row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -9),
         ])
@@ -1099,7 +1099,7 @@ final class BucketCellView: NSTableCellView {
         icon.symbol = "folder.fill"
         icon.tint = .brandProject
         let text = NSStackView.vertical([name, summary], spacing: 3)
-        let row = NSStackView.horizontal([icon, text], spacing: 12, alignment: .top)
+        let row = NSStackView.horizontal([icon, text], spacing: Space.m, alignment: .top)
         addSubview(row)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
@@ -1148,8 +1148,8 @@ final class DaySlotCellView: NSTableCellView {
             column.widthAnchor.constraint(lessThanOrEqualToConstant: AgendaSlot.columnWidth - 6),
             leading,
             place.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            place.topAnchor.constraint(equalTo: topAnchor, constant: 4),
-            place.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+            place.topAnchor.constraint(equalTo: topAnchor, constant: Space.xs),
+            place.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Space.xs),
             place.heightAnchor.constraint(equalToConstant: 30),
         ])
         setAccessibilityElement(false)

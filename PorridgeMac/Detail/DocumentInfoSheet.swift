@@ -56,8 +56,8 @@ enum DocumentInfoSheet {
         ])
         grid.column(at: 0).xPlacement = .trailing
         grid.rowAlignment = .firstBaseline
-        grid.rowSpacing = 8
-        grid.columnSpacing = 8
+        grid.rowSpacing = Space.s
+        grid.columnSpacing = Space.s
         sender.widthAnchor.constraint(equalToConstant: 240).isActive = true
         amount.widthAnchor.constraint(equalToConstant: 120).isActive = true
         grid.frame = NSRect(x: 0, y: 0, width: 330, height: grid.fittingSize.height)

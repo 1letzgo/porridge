@@ -32,7 +32,7 @@ final class OnboardingController: NSViewController {
     private var isDownloading = false
     private let lastStep = 3
 
-    private let progress = NSStackView.horizontal([], spacing: 8)
+    private let progress = NSStackView.horizontal([], spacing: Space.s)
     private let content = NSView()
     private lazy var mainButton = NSButton.push("Get Started") { [weak self] in self?.next() }
     private lazy var laterButton = NSButton.push("Later") { [weak self] in
@@ -81,18 +81,18 @@ final class OnboardingController: NSViewController {
         NSLayoutConstraint.activate([
             root.widthAnchor.constraint(equalToConstant: 520),
             root.heightAnchor.constraint(equalToConstant: 600),
-            progress.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
-            progress.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 24),
-            progress.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
-            content.topAnchor.constraint(equalTo: progress.bottomAnchor, constant: 12),
-            content.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 32),
-            content.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -32),
-            content.bottomAnchor.constraint(equalTo: mainButton.topAnchor, constant: -16),
+            progress.topAnchor.constraint(equalTo: root.topAnchor, constant: Space.xl),
+            progress.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Space.xxl),
+            progress.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -Space.xxl),
+            content.topAnchor.constraint(equalTo: progress.bottomAnchor, constant: Space.m),
+            content.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Space.xxxl),
+            content.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -Space.xxxl),
+            content.bottomAnchor.constraint(equalTo: mainButton.topAnchor, constant: -Space.l),
             mainButton.centerXAnchor.constraint(equalTo: root.centerXAnchor),
             mainButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 240),
             mainButton.bottomAnchor.constraint(equalTo: laterButton.topAnchor, constant: -6),
             laterButton.centerXAnchor.constraint(equalTo: root.centerXAnchor),
-            laterButton.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -16),
+            laterButton.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -Space.l),
         ])
         view = root
         showStep()
@@ -188,7 +188,7 @@ final class OnboardingController: NSViewController {
         body.alignment = .center
         body.preferredMaxLayoutWidth = 440
         body.isSelectable = false
-        let stack = NSStackView.vertical([image, titleLabel, body] + extra, spacing: 16, alignment: .centerX)
+        let stack = NSStackView.vertical([image, titleLabel, body] + extra, spacing: Space.l, alignment: .centerX)
         stack.setCustomSpacing(22, after: body)
         return stack
     }
@@ -203,7 +203,7 @@ final class OnboardingController: NSViewController {
         button.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         engineButtons[option] = button
         let detailLabel = NSTextField.label(detail, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
-        let stack = NSStackView.vertical([button, detailLabel], spacing: 2)
+        let stack = NSStackView.vertical([button, detailLabel], spacing: Space.xxs)
         stack.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
         detailLabel.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 22).isActive = true
         stack.widthAnchor.constraint(equalToConstant: 320).isActive = true

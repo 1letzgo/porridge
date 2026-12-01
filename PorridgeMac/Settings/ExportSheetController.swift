@@ -63,8 +63,8 @@ final class ExportSheetController: NSViewController {
         progress.maxValue = 1
         progress.style = .bar
         progress.translatesAutoresizingMaskIntoConstraints = false
-        let body = NSStackView.vertical([progress, status], spacing: 12)
-        body.edgeInsets = NSEdgeInsets(top: 4, left: SettingsMetrics.sheetInset, bottom: 8, right: SettingsMetrics.sheetInset)
+        let body = NSStackView.vertical([progress, status], spacing: Space.m)
+        body.edgeInsets = NSEdgeInsets(top: Space.xs, left: SettingsMetrics.sheetInset, bottom: Space.s, right: SettingsMetrics.sheetInset)
         revealButton.isHidden = true
         doneButton.isHidden = true
         let width = SettingsMetrics.sheetWidth.compact

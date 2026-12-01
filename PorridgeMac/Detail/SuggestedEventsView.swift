@@ -43,7 +43,7 @@ final class SuggestedEventsView: NSView {
 
         let stack = NSStackView.vertical([head, rows, showAllButton, buttons], spacing: 10)
         addSubview(stack)
-        stack.pinEdges(to: self, insets: NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14))
+        stack.pinEdges(to: self, insets: NSEdgeInsets(top: Space.macCardPadding, left: Space.macCardPadding, bottom: Space.macCardPadding, right: Space.macCardPadding))
         NSLayoutConstraint.activate([
             rows.widthAnchor.constraint(equalTo: stack.widthAnchor),
             buttons.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -185,12 +185,12 @@ private final class EventRow: NSButton {
         let detail = NSTextField.label([SummaryEvents.whenText(event), event.location].compactMap { $0 }.joined(separator: " · "),
                                        font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
         detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let text = NSStackView.vertical([name, detail], spacing: 2)
+        let text = NSStackView.vertical([name, detail], spacing: Space.xxs)
         let plus = NSImageView(image: .symbol("plus.circle", size: 15, weight: .regular))
         plus.contentTintColor = .brandNavy
-        let row = NSStackView.horizontal([icon, text, NSView(), plus], spacing: 8, alignment: .top)
+        let row = NSStackView.horizontal([icon, text, NSView(), plus], spacing: Space.s, alignment: .top)
         addSubview(row)
-        row.pinEdges(to: self, insets: NSEdgeInsets(top: 4, left: 0, bottom: 4, right: 0))
+        row.pinEdges(to: self, insets: NSEdgeInsets(top: Space.xs, left: 0, bottom: Space.xs, right: 0))
         heightAnchor.constraint(greaterThanOrEqualToConstant: 32).isActive = true
 
         let menu = NSMenu()

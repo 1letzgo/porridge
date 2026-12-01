@@ -59,7 +59,7 @@ final class TranscriptView: NSView, NSTableViewDataSource, NSTableViewDelegate, 
         addSubview(message)
         scroll.pinEdges(to: self)
         NSLayoutConstraint.activate([
-            message.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            message.topAnchor.constraint(equalTo: topAnchor, constant: Space.s),
             message.leadingAnchor.constraint(equalTo: leadingAnchor),
             message.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor),
         ])
@@ -235,7 +235,7 @@ private final class SegmentCell: NSTableCellView {
     init() {
         let spacer = NSView()
         spacer.translatesAutoresizingMaskIntoConstraints = false
-        head = NSStackView.horizontal([dot, name, me, spacer, time], spacing: 8)
+        head = NSStackView.horizontal([dot, name, me, spacer, time], spacing: Space.s)
         super.init(frame: .zero)
         identifier = Self.identifier
         wantsLayer = true
@@ -419,9 +419,9 @@ final class PlayerBarView: NSView {
         slider.action = #selector(seek)
         slider.isContinuous = true
         slider.setAccessibilityLabel("Position")
-        let row = NSStackView.horizontal([play, back, ahead, slider, time, delete], spacing: 12)
+        let row = NSStackView.horizontal([play, back, ahead, slider, time, delete], spacing: Space.m)
         addSubview(row)
-        row.pinEdges(to: self, insets: NSEdgeInsets(top: 8, left: 12, bottom: 8, right: 14))
+        row.pinEdges(to: self, insets: NSEdgeInsets(top: Space.s, left: Space.m, bottom: Space.s, right: 14))
         observing = Observing { [weak self] in self?.render() }
     }
 

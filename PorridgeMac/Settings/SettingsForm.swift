@@ -11,7 +11,7 @@ enum SettingsMetrics {
     static let inset: CGFloat = 30
     /// compact: a question or a progress; regular: a list or an editor; wide: long texts (licenses).
     static let sheetWidth = (compact: CGFloat(440), regular: CGFloat(520), wide: CGFloat(600))
-    static let sheetInset: CGFloat = 20
+    static let sheetInset: CGFloat = Space.macWindowMargin
     /// The label column of the forms in sheets (an editor's Name, Kind, API Key).
     static let sheetLabelWidth: CGFloat = 80
 }
@@ -25,7 +25,7 @@ final class SettingsForm {
         grid = NSGridView(numberOfColumns: 2, rows: 0)
         grid.translatesAutoresizingMaskIntoConstraints = false
         grid.rowSpacing = 10
-        grid.columnSpacing = 8
+        grid.columnSpacing = Space.s
         grid.rowAlignment = .firstBaseline
         grid.column(at: 0).xPlacement = .trailing
         grid.column(at: 0).width = SettingsMetrics.labelWidth
@@ -334,7 +334,7 @@ final class ModelStateRow: NSView {
         subtitleLabel.stringValue = subtitle
         errorLabel.maximumNumberOfLines = 3
         errorLabel.isHidden = true
-        let text = NSStackView.vertical([titleLabel, subtitleLabel, errorLabel], spacing: 2)
+        let text = NSStackView.vertical([titleLabel, subtitleLabel, errorLabel], spacing: Space.xxs)
         text.setContentHuggingPriority(.defaultLow, for: .horizontal)
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         subtitleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -480,8 +480,8 @@ enum SettingsSheet {
         let titleLabel = Self.title(title)
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         titleLabel.widthAnchor.constraint(lessThanOrEqualToConstant: width - inset * 2).isActive = true
-        let top = NSStackView.vertical([titleLabel] + header, spacing: 8)
-        top.edgeInsets = NSEdgeInsets(top: 16, left: inset, bottom: 10, right: inset)
+        let top = NSStackView.vertical([titleLabel] + header, spacing: Space.s)
+        top.edgeInsets = NSEdgeInsets(top: Space.l, left: inset, bottom: 10, right: inset)
         let page = NSStackView.vertical([top, content, footer], spacing: 0, alignment: .leading)
         page.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: page.widthAnchor).isActive = true }
         page.widthAnchor.constraint(equalToConstant: width).isActive = true
@@ -502,13 +502,13 @@ enum SettingsSheet {
         body.translatesAutoresizingMaskIntoConstraints = false
         body.addSubview(form.grid)
         // In a sheet of fixed height the form stays on top and the room below it stays empty.
-        let bottom = form.grid.bottomAnchor.constraint(equalTo: body.bottomAnchor, constant: -8)
+        let bottom = form.grid.bottomAnchor.constraint(equalTo: body.bottomAnchor, constant: -Space.s)
         bottom.priority = .defaultLow
         NSLayoutConstraint.activate([
             form.grid.topAnchor.constraint(equalTo: body.topAnchor),
             form.grid.leadingAnchor.constraint(equalTo: body.leadingAnchor, constant: inset),
             form.grid.trailingAnchor.constraint(lessThanOrEqualTo: body.trailingAnchor, constant: -inset),
-            form.grid.bottomAnchor.constraint(lessThanOrEqualTo: body.bottomAnchor, constant: -8),
+            form.grid.bottomAnchor.constraint(lessThanOrEqualTo: body.bottomAnchor, constant: -Space.s),
             bottom,
         ])
         return body
@@ -541,7 +541,7 @@ enum SettingsSheet {
     static func listRow(
         leading: [NSView] = [], text: [NSView], trailing: [NSView], width: CGFloat, spacing: CGFloat = 10
     ) -> NSStackView {
-        let lines = NSStackView.vertical(text, spacing: 2)
+        let lines = NSStackView.vertical(text, spacing: Space.xxs)
         text.forEach { $0.setContentCompressionResistancePriority(.defaultLow, for: .horizontal) }
         lines.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let spacer = NSView()
@@ -566,7 +566,7 @@ enum SettingsSheet {
     }
 
     /// A scroll view whose document is a vertical stack as wide as the view.
-    static func scrollingStack(spacing: CGFloat = 12, insets: NSEdgeInsets = NSEdgeInsets(top: 4, left: 20, bottom: 20, right: 20)) -> (NSScrollView, NSStackView) {
+    static func scrollingStack(spacing: CGFloat = 12, insets: NSEdgeInsets = NSEdgeInsets(top: Space.xs, left: Space.xl, bottom: Space.xl, right: Space.xl)) -> (NSScrollView, NSStackView) {
         let scroll = NSScrollView()
         scroll.translatesAutoresizingMaskIntoConstraints = false
         scroll.hasVerticalScroller = true
@@ -639,7 +639,7 @@ enum SettingsSheet {
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         let bar = NSStackView.horizontal(left + [spacer] + right, spacing: 10)
         let inset = SettingsMetrics.sheetInset
-        bar.edgeInsets = NSEdgeInsets(top: 12, left: inset, bottom: 16, right: inset)
+        bar.edgeInsets = NSEdgeInsets(top: Space.m, left: inset, bottom: Space.l, right: inset)
         return bar
     }
 }

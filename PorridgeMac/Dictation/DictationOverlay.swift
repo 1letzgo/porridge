@@ -80,7 +80,7 @@ private final class DictationOverlayView: NSView {
         title.maximumNumberOfLines = 3
         title.lineBreakMode = .byWordWrapping
         let text = NSStackView.vertical([title, meter], spacing: 5)
-        let row = NSStackView.horizontal([icon, spinner, text, NSView(), clock], spacing: 12)
+        let row = NSStackView.horizontal([icon, spinner, text, NSView(), clock], spacing: Space.m)
         capsule.addSubview(row)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: capsule.leadingAnchor, constant: 18),

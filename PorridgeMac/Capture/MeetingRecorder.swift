@@ -290,7 +290,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         addButton.isBordered = false
         addButton.contentTintColor = .brandSky
         addButton.toolTip = "Add Note"
-        let noteRow = NSStackView.horizontal([noteField, addButton], spacing: 8)
+        let noteRow = NSStackView.horizontal([noteField, addButton], spacing: Space.s)
 
         pauseButton.bezelStyle = .circular
         pauseButton.controlSize = .large
@@ -307,13 +307,13 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         stopButton.action = #selector(stop)
         stopButton.setAccessibilityLabel("Stop Recording")
         let discard = ActionButton(title: "Discard…") { [weak self] in self?.confirmDiscard() }
-        let buttons = NSStackView.horizontal([discard, NSView(), pauseButton, stopButton], spacing: 12)
+        let buttons = NSStackView.horizontal([discard, NSView(), pauseButton, stopButton], spacing: Space.m)
 
         let stack = NSStackView.vertical([heading, inputLabel, clock, meter, stereo, transcriptScroll, notesList, noteRow, hint, buttons], spacing: 14, alignment: .centerX)
         root.addSubview(stack)
         // Nothing in the column decides the window's height: a wrapping label laid out while the inspector opens (a
         // few pt wide) counts one character per line (the hint became some 2700 pt high and the window 2799).
-        stack.pinEdgesKeepingWindowSize(to: root, insets: NSEdgeInsets(top: 18, left: 20, bottom: 16, right: 20))
+        stack.pinEdgesKeepingWindowSize(to: root, insets: NSEdgeInsets(top: Space.macWindowMargin, left: Space.macWindowMargin, bottom: Space.macWindowMargin, right: Space.macWindowMargin))
         NSLayoutConstraint.activate([
             meter.widthAnchor.constraint(equalTo: stack.widthAnchor, multiplier: 0.7),
             heading.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor),

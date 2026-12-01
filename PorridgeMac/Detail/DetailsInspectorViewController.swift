@@ -58,7 +58,7 @@ final class DetailsInspectorViewController: NSViewController {
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 4
-        stack.edgeInsets = NSEdgeInsets(top: 12, left: 16, bottom: 20, right: 14)
+        stack.edgeInsets = NSEdgeInsets(top: Space.m, left: Space.l, bottom: Space.xl, right: 14)
         stack.translatesAutoresizingMaskIntoConstraints = false
         let document = FlippedView()
         document.translatesAutoresizingMaskIntoConstraints = false
@@ -254,7 +254,7 @@ final class DetailsInspectorViewController: NSViewController {
         }
         let row = NSStackView.horizontal(views, spacing: 6)
         let box = NSStackView.vertical([row], spacing: 0)
-        box.edgeInsets = NSEdgeInsets(top: first ? 4 : 16, left: 0, bottom: 4, right: 0)
+        box.edgeInsets = NSEdgeInsets(top: first ? 4 : 16, left: 0, bottom: Space.xs, right: 0)
         row.widthAnchor.constraint(equalTo: box.widthAnchor).isActive = true
         title.setAccessibilityRole(.staticText)
         box.setAccessibilityElement(false)
@@ -466,7 +466,7 @@ final class DetailsInspectorViewController: NSViewController {
             // Both lines wrap at the column's width (the summary is longer than the inspector is wide).
             let summary = WrappingLabel(stats.summary(), font: Self.valueFont, color: .labelColor, lines: 3)
             let plain = WrappingLabel(stats.withoutSpaces(), font: Self.valueFont, color: .secondaryLabelColor, lines: 2)
-            let box = NSStackView.vertical([summary, plain], spacing: 2, alignment: .width)
+            let box = NSStackView.vertical([summary, plain], spacing: Space.xxs, alignment: .width)
             box.setAccessibilityIdentifier("DetailsWords")
             wordsSummary = summary
             wordsPlain = plain
@@ -650,7 +650,7 @@ final class DetailsInspectorViewController: NSViewController {
         title.widthAnchor.constraint(equalToConstant: labelWidth).isActive = true
         title.setContentCompressionResistancePriority(.required, for: .horizontal)
         value.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let row = NSStackView.horizontal([title, value], spacing: 8, alignment: alignment)
+        let row = NSStackView.horizontal([title, value], spacing: Space.s, alignment: alignment)
         row.edgeInsets = NSEdgeInsets(top: 3, left: 0, bottom: 3, right: 0)
         row.heightAnchor.constraint(greaterThanOrEqualToConstant: 24).isActive = true
         if !(value is NSStackView) {
@@ -670,7 +670,7 @@ final class DetailsInspectorViewController: NSViewController {
         guard let symbol else { return field }
         let icon = NSImageView(image: .symbol(symbol, size: 11, weight: .semibold))
         icon.contentTintColor = color
-        return NSStackView.horizontal([icon, field], spacing: 4)
+        return NSStackView.horizontal([icon, field], spacing: Space.xs)
     }
 }
 

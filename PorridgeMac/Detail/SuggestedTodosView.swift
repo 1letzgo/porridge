@@ -54,9 +54,9 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
         dismiss.controlSize = .large
         let buttons = NSStackView.horizontal([addButton, addMenu, NSView(), dismiss], spacing: 6)
 
-        let stack = NSStackView.vertical([head, rows, buttons], spacing: 12)
+        let stack = NSStackView.vertical([head, rows, buttons], spacing: Space.m)
         addSubview(stack)
-        stack.pinEdges(to: self, insets: NSEdgeInsets(top: 14, left: 14, bottom: 14, right: 14))
+        stack.pinEdges(to: self, insets: NSEdgeInsets(top: Space.macCardPadding, left: Space.macCardPadding, bottom: Space.macCardPadding, right: Space.macCardPadding))
         NSLayoutConstraint.activate([
             rows.widthAnchor.constraint(equalTo: stack.widthAnchor),
             buttons.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -131,8 +131,8 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
             // Owner and due day side by side, at the start of the line.
             let metaRow = NSStackView.horizontal(meta + [NSView()], spacing: 10)
             metaRow.arrangedSubviews.last?.setContentHuggingPriority(.init(1), for: .horizontal)
-            let text = NSStackView.vertical(meta.isEmpty ? [field] : [field, metaRow], spacing: 2)
-            let row = NSStackView.horizontal([box, text], spacing: 8, alignment: .top)
+            let text = NSStackView.vertical(meta.isEmpty ? [field] : [field, metaRow], spacing: Space.xxs)
+            let row = NSStackView.horizontal([box, text], spacing: Space.s, alignment: .top)
             rows.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
             field.widthAnchor.constraint(equalTo: text.widthAnchor).isActive = true
@@ -239,7 +239,7 @@ final class MadeTodosView: NSView {
         rows.orientation = .vertical
         rows.alignment = .leading
         rows.spacing = 6
-        let stack = NSStackView.vertical([NSStackView.horizontal([icon, heading], spacing: 6), rows], spacing: 8)
+        let stack = NSStackView.vertical([NSStackView.horizontal([icon, heading], spacing: 6), rows], spacing: Space.s)
         addSubview(stack)
         stack.pinEdges(to: self)
         rows.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
@@ -286,7 +286,7 @@ final class MadeTodosView: NSView {
             let chevron = NSImageView(image: .symbol("chevron.right", size: 10, weight: .bold))
             chevron.contentTintColor = .tertiaryLabelColor
             parts.append(chevron)
-            let row = NSStackView.horizontal(parts, spacing: 8)
+            let row = NSStackView.horizontal(parts, spacing: Space.s)
             rows.addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
         }

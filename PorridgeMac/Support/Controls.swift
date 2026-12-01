@@ -233,9 +233,9 @@ final class EmptyMessageView: NSView {
         addSubview(stack)
         NSLayoutConstraint.activate([
             stack.centerXAnchor.constraint(equalTo: centerXAnchor),
-            stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 20),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -20),
-            stack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 8),
+            stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: Space.xl),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -Space.xl),
+            stack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: Space.s),
             title.widthAnchor.constraint(lessThanOrEqualToConstant: 280),
             message.widthAnchor.constraint(lessThanOrEqualToConstant: 280),
         ])
@@ -251,7 +251,7 @@ final class EmptyMessageView: NSView {
     /// The room reaches up over bars (a list's segment and filters) so the message stands at the same place on every
     /// page; it never goes up under them.
     func keepBelow(_ anchor: NSLayoutYAxisAnchor) {
-        stack.topAnchor.constraint(greaterThanOrEqualTo: anchor, constant: 8).isActive = true
+        stack.topAnchor.constraint(greaterThanOrEqualTo: anchor, constant: Space.s).isActive = true
     }
 
     /// Title and message wrap at the width the room gives (at most 280): with a fixed wrap width the labels asked for

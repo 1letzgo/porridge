@@ -80,7 +80,7 @@ final class RecordingSettingsPane: SettingsPane {
                 NSWorkspace.shared.open(url)
             }
         },
-    ], spacing: 8)
+    ], spacing: Space.s)
     private var meetingRows: [NSGridRow] = []
     private var accessRow: NSGridRow?
 
@@ -100,7 +100,7 @@ final class RecordingSettingsPane: SettingsPane {
         var rows: [NSView] = []
         if available.contains(.apple) { rows.append(appleRow) }
         rows.append(parakeetRow)
-        form.row("Models", NSStackView.vertical(rows, spacing: 12), top: true)
+        form.row("Models", NSStackView.vertical(rows, spacing: Space.m), top: true)
         form.row("Language", languagePopUp)
         form.row("Microphone", microphoneLabel)
         form.row("", recordsNewNotes)
@@ -109,7 +109,7 @@ final class RecordingSettingsPane: SettingsPane {
         form.row("Model", speakerRow, top: true)
         form.row("", detectSpeakers)
         voiceRows.append(form.row("", recognizeVoices))
-        voiceRows.append(form.row("Known Voices", NSStackView.horizontal([voiceCount, voicesButton], spacing: 12)))
+        voiceRows.append(form.row("Known Voices", NSStackView.horizontal([voiceCount, voicesButton], spacing: Space.m)))
 
         form.section("Meeting Alerts")
         form.row("", meetingAlerts)

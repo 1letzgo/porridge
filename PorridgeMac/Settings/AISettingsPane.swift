@@ -40,7 +40,7 @@ final class AISettingsPane: SettingsPane {
     }
     private var popUpRow: NSGridRow?
     private var noneRow: NSGridRow?
-    private let list = NSStackView.vertical([], spacing: 12)
+    private let list = NSStackView.vertical([], spacing: Space.m)
     /// Hidden while there is no model: the Default Model row says "None added" then.
     private var listRow: NSGridRow?
     private var rows: [String: ModelStateRow] = [:]

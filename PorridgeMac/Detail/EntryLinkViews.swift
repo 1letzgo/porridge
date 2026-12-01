@@ -54,9 +54,9 @@ final class EntryLinkSuggestionPanel {
         list.translatesAutoresizingMaskIntoConstraints = false
         background.addSubview(list)
         NSLayoutConstraint.activate([
-            list.topAnchor.constraint(equalTo: background.topAnchor, constant: 4),
-            list.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 4),
-            list.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -4),
+            list.topAnchor.constraint(equalTo: background.topAnchor, constant: Space.xs),
+            list.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: Space.xs),
+            list.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -Space.xs),
         ])
         panel.contentView = background
         panel.setAccessibilityLabel(String(localized: "Link to Entry"))
@@ -81,14 +81,14 @@ private final class SuggestionRow: NSView {
         let title = NSTextField.label(candidate.title, color: highlighted ? .white : .labelColor)
         title.lineBreakMode = .byTruncatingTail
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let row = NSStackView.horizontal([icon, title], spacing: 8)
+        let row = NSStackView.horizontal([icon, title], spacing: Space.s)
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
             widthAnchor.constraint(equalToConstant: EntryLinkSuggestionPanel.width - 8),
             heightAnchor.constraint(equalToConstant: EntryLinkSuggestionPanel.rowHeight),
-            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-            row.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -8),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Space.s),
+            row.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -Space.s),
             row.centerYAnchor.constraint(equalTo: centerYAnchor),
             icon.widthAnchor.constraint(equalToConstant: 16),
         ])
