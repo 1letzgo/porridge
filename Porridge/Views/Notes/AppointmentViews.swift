@@ -175,13 +175,16 @@ struct AppointmentRow: View {
     }
 }
 
-/// An appointment opened from Today or from its bowl, read only (the calendar is never changed): title, when, where,
-/// the calendar, its bowl (to change), the entries linked to it, and Record Meeting (today's and those to come:
-/// `TodayPlan.offersRecording`), New Note and New To-do. A page like an entry's (owner, 2026-12-01: "Today
-/// appointments auch als View öffnen nicht als popup genauso wie zb todos"): on a phone pushed onto the stack with the
-/// app's own bar and its back pill, on an iPad of regular width in the entry column under the system's bar
-/// (`EntryChrome`). What it opens (a linked entry, a new note or to-do, the recorder) comes on top of it; back
-/// returns to it.
+/// An appointment opened from Today or from its bowl, read only (the calendar is never changed), built like an entry's
+/// page (owner, 2026-12-01: "Today appointments auch als View öffnen nicht als popup genauso wie zb todos", then "Sie
+/// appointment view passt nicht zu den anderen, nehme todo als vergleich"): the same bar (`EntryChrome`: back pill,
+/// the navy calendar square and "Appointment" as a to-do's says "To-do"; Share and ⋯ More as pills), then on the page itself, without cards, the title where an entry has its title and in its font,
+/// the meta line under it as an entry's (`EntryMetaLine`'s form: when, repeats, place and calendar in grey, the bowl as
+/// a coloured value that opens the bowl menu), and "Linked Entries" in the rows of Details' "Same Appointment"
+/// (`RelatedEntryRows`) with Record Meeting, New Note and New To-do under them in the form of a to-do's "Add Subtask". Record Meeting
+/// (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do and Bowl are in ⋯ More too. On a
+/// phone pushed onto the stack, on an iPad of regular width in the entry column under the system's bar. What it opens
+/// (a linked entry, a new note or to-do, the recorder) comes on top of it; back returns to it.
 struct AppointmentPage: View {
     let appointment: CalendarAppointment
     let notes: [Note]
@@ -192,7 +195,6 @@ struct AppointmentPage: View {
     /// The back pill of the app's own bar (phone, an iPad window of compact width); nil in the iPad's entry column.
     var onBack: (() -> Void)?
     @Environment(\.modelContext) private var context
-    @Environment(\.openNote) private var openNote
     @Environment(\.usesSystemBars) private var usesSystemBars
 
     /// "18:00–22:00", "All Day"; with the day "Mon 24 Nov, 18:00–22:00" ("Today, …").
@@ -203,89 +205,145 @@ struct AppointmentPage: View {
         return appointment.isAllDay ? day : "\(day), \(hours)"
     }
 
+    /// The grey facts of the meta line, in its order: when, repeats, place, calendar.
+    static func facts(_ appointment: CalendarAppointment) -> [String] {
+        var facts = [time(appointment, showsDay: true)]
+        if appointment.isRecurring { facts.append(String(localized: "Repeats")) }
+        if let location = appointment.location, !location.isEmpty { facts.append(location) }
+        if !appointment.calendarName.isEmpty { facts.append(appointment.calendarName) }
+        return facts
+    }
+
+    /// What Share hands over: the title, when and where.
+    static func shareText(_ appointment: CalendarAppointment) -> String {
+        ([appointment.title] + facts(appointment)).joined(separator: "\n")
+    }
+
+    private var bowl: NoteFolder? {
+        let key = AppointmentLinks.shared.bowl(for: appointment)
+        return projects.first { Projects.key($0) == key }
+    }
+
+    private var offersRecording: Bool { TodayPlan.offersRecording(appointment, now: TodayClock.now) }
+
     var body: some View {
-        let links = AppointmentLinks.shared
-        let bowlKey = links.bowl(for: appointment)
-        let bowl = projects.first { Projects.key($0) == bowlKey }
-        let linked = links.notes(for: appointment, among: notes)
-        List {
-            Section {
+        let linked = AppointmentLinks.shared.notes(for: appointment, among: notes)
+        let isOver = appointment.end < TodayClock.now
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.m) {
+                // The head as an entry's: the title in its font and color, the meta line under it.
                 VStack(alignment: .leading, spacing: Space.s) {
                     Text(appointment.title)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(isOver ? Color.secondary : Color.brandNavy)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityAddTraits(.isHeader)
-                    Group {
-                        Label(Self.time(appointment, showsDay: true), systemImage: "clock")
-                        if appointment.isRecurring {
-                            Label("Repeats", systemImage: "repeat")
-                        }
-                        if let location = appointment.location {
-                            Label(location, systemImage: "mappin.and.ellipse")
-                        }
-                        if !appointment.calendarName.isEmpty {
-                            Label(appointment.calendarName, systemImage: "calendar")
-                        }
+                    metaLine
+                        .padding(.top, Space.xxs)
+                }
+
+                VStack(alignment: .leading, spacing: 0) {
+                    ListHeader(title: String(localized: "Linked Entries"), count: linked.isEmpty ? nil : linked.count, tint: .brandNavy)
+                    if linked.isEmpty {
+                        Text("Nothing linked yet")
+                            .font(.rowDetail)
+                            .foregroundStyle(.secondary)
+                            .padding(.vertical, Space.s)
+                    } else {
+                        RelatedEntryRows(notes: linked)
                     }
-                    .labelStyle(.tight)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                }
-                .padding(.vertical, Space.xs)
-            }
-            .listRowBackground(Color.appSecondaryBackground)
-            Section("Bowl") {
-                Label(bowl?.name ?? String(localized: "None"), systemImage: "folder.fill")
-                    .labelStyle(.tight)
-                    .foregroundStyle(bowl == nil ? Color.secondary : Color.brandProject)
-                AppointmentBowlMenu(projects: projects, current: bowl?.name) {
-                    links.setBowl($0.map(Projects.key), for: appointment, notes: notes, in: context)
-                }
-            }
-            .listRowBackground(Color.appSecondaryBackground)
-            Section("Linked Entries") {
-                if linked.isEmpty {
-                    Text("Nothing linked yet").foregroundStyle(.secondary)
-                }
-                ForEach(linked) { note in
-                    Button {
-                        openNote(note.id)
-                    } label: {
-                        Text(note.displayTitle).foregroundStyle(.primary).lineLimit(2)
+                    // Record Meeting, New Note and New To-do in the form of a to-do's "Add Subtask".
+                    WrapLayout(spacing: Space.l, lineSpacing: Space.xs) {
+                        if offersRecording {
+                            addButton("Record Meeting", systemImage: "mic", color: .brandNavy) { onRecord(appointment) }
+                                .accessibilityIdentifier("AppointmentRecordMeeting")
+                        }
+                        addButton("New Note", systemImage: "square.and.pencil", color: .brandNavy) { onNewNote(appointment) }
+                        addButton("New To-do", systemImage: "checklist", color: .brandTaskText) { onNewTodo(appointment) }
+                            .accessibilityIdentifier("AppointmentNewTodo")
                     }
+                    .padding(.top, Space.s)
                 }
             }
-            .listRowBackground(Color.appSecondaryBackground)
-            Section {
-                if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
-                    Button {
-                        onRecord(appointment)
-                    } label: { Label("Record Meeting", systemImage: "mic") }
-                }
-                Button {
-                    onNewNote(appointment)
-                } label: { Label("New Note", systemImage: "square.and.pencil") }
-                Button {
-                    onNewTodo(appointment)
-                } label: { Label("New To-do", systemImage: "checklist") }
-                .accessibilityIdentifier("AppointmentNewTodo")
-            }
-            .listRowBackground(Color.appSecondaryBackground)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.vertical, Space.l)
+            // A readable measure, as an entry's page.
+            .frame(maxWidth: 760)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .listStyle(.insetGrouped)
-        // The cards' edges on the page's margin, under the bar's back pill and title, as the entry's text; the page
-        // white as an entry's, the cards in the grouped grey on it, right below the bar.
-        .contentMargins(.horizontal, Space.pageMargin, for: .scrollContent)
-        .contentMargins(.top, 0, for: .scrollContent)
-        .environment(\.defaultMinListHeaderHeight, 0)
-        .scrollContentBackground(.hidden)
         .background(Color.appBackground)
         .inlineNavigationTitle()
         .modifier(EntryChrome(
             usesSystemBars: usesSystemBars, title: String(localized: "Appointment"), systemImage: "calendar",
             tint: .brandNavy, onBack: onBack
-        ) { EmptyView() })
+        ) { actions })
         .accessibilityIdentifier("AppointmentPage")
+    }
+
+    /// The meta line in `EntryMetaLine`'s form: the facts in grey, then the bowl as a coloured value (or "Bowl" in the
+    /// sky of "Details" while it has none), which opens the bowl menu.
+    private var metaLine: some View {
+        let facts = Self.facts(appointment)
+        return WrapLayout(spacing: Space.s, lineSpacing: Space.xs) {
+            ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
+                Text(index < facts.count - 1 ? fact + " ·" : fact)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Menu {
+                AppointmentBowlItems(projects: projects, current: bowl?.name, onChoose: setBowl)
+            } label: {
+                if let bowl {
+                    EntryMetaValueLabel(text: bowl.name, symbol: "folder.fill", color: EntryMetaLine.color(.bowl))
+                } else {
+                    EntryMetaValueLabel(text: String(localized: "Bowl"), symbol: "folder", color: .brandSkyText)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(bowl.map { String(localized: "Bowl: \($0.name)") } ?? String(localized: "Bowl: None"))
+            .accessibilityIdentifier("AppointmentBowl")
+        }
+        .font(.footnote)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func addButton(_ title: LocalizedStringKey, systemImage: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(color)
+        }
+        .buttonStyle(.plain)
+        .padding(.top, Space.xs)
+    }
+
+    private func setBowl(_ folder: NoteFolder?) {
+        AppointmentLinks.shared.setBowl(folder.map(Projects.key), for: appointment, notes: notes, in: context)
+    }
+
+    /// The bar's pills, where an entry has ✦ AI, Share and ⋯ More: Share and ⋯ More (two, so "Appointment" keeps its
+    /// room in the bar beside them, as "To-do" beside three).
+    @ViewBuilder
+    private var actions: some View {
+        ShareLink(item: Self.shareText(appointment)) { Label("Share", systemImage: "square.and.arrow.up") }
+            .brandToolbarButton()
+            .accessibilityLabel("Share")
+            .accessibilityIdentifier("entry.share")
+            .help("Share")
+        Menu {
+            if offersRecording {
+                Button { onRecord(appointment) } label: { Label("Record Meeting", systemImage: "mic") }
+            }
+            Button { onNewNote(appointment) } label: { Label("New Note", systemImage: "square.and.pencil") }
+            Button { onNewTodo(appointment) } label: { Label("New To-do", systemImage: "checklist") }
+            Divider()
+            AppointmentBowlMenu(projects: projects, current: bowl?.name, onChoose: setBowl)
+        } label: {
+            BrandMenuLabel(title: "More", systemImage: "ellipsis")
+        }
+        .accessibilityLabel("More")
+        .accessibilityIdentifier("entry.more")
+        .help("More")
     }
 }
 
@@ -297,16 +355,27 @@ struct AppointmentBowlMenu: View {
 
     var body: some View {
         Menu {
-            Button { onChoose(nil) } label: {
-                if current == nil { Label("None", systemImage: "checkmark") } else { Text("None") }
-            }
-            ForEach(projects.filter { !$0.isArchived && !BowlSharing.shared.isReadOnly($0.id) }) { project in
-                Button { onChoose(project) } label: {
-                    if project.name == current { Label(project.name, systemImage: "checkmark") } else { Text(project.name) }
-                }
-            }
+            AppointmentBowlItems(projects: projects, current: current, onChoose: onChoose)
         } label: {
             Label("Bowl", systemImage: "folder")
+        }
+    }
+}
+
+/// The bowl menu's items: None, then the active bowls I may change (the current one ticked).
+struct AppointmentBowlItems: View {
+    let projects: [NoteFolder]
+    let current: String?
+    var onChoose: (NoteFolder?) -> Void
+
+    var body: some View {
+        Button { onChoose(nil) } label: {
+            if current == nil { Label("None", systemImage: "checkmark") } else { Text("None") }
+        }
+        ForEach(projects.filter { !$0.isArchived && !BowlSharing.shared.isReadOnly($0.id) }) { project in
+            Button { onChoose(project) } label: {
+                if project.name == current { Label(project.name, systemImage: "checkmark") } else { Text(project.name) }
+            }
         }
     }
 }

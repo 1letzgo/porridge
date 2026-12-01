@@ -209,17 +209,30 @@ enum AppointmentActions {
     static func pageViews(for appointment: CalendarAppointment, controller: @escaping () -> MainWindowController?, onOpenNote: @escaping (Note) -> Void) -> [NSView] {
         let links = AppointmentLinks.shared
         var views: [NSView] = []
-        let title = NSTextField.label(appointment.title, font: MacType.font(.title1, weight: .bold), lines: 3)
+        // The head as an entry's (`NoteDetailViewController`): the title in its font and navy, the meta line under it
+        // (`MetaLineView`: when, repeats, place and calendar in grey, the bowl as a violet value; a click on it opens
+        // the bowl menu).
+        let isOver = appointment.end < TodayClock.now
+        let title = NSTextField.label(appointment.title, font: MacType.font(.title1, weight: .bold),
+                                      color: isOver ? .secondaryLabelColor : .brandNavy, lines: 3)
         title.setAccessibilityRole(.staticText)
         views.append(title)
         var facts = [time(appointment, showsDay: true)]
         if appointment.isRecurring { facts.append(String(localized: "Repeats")) }
-        if let location = appointment.location { facts.append(location) }
+        if let location = appointment.location, !location.isEmpty { facts.append(location) }
         if !appointment.calendarName.isEmpty { facts.append(appointment.calendarName) }
-        if let bowl = links.bowl(for: appointment), let project = Library.shared.project(key: bowl) {
-            facts.append(String(localized: "Bowl: \(project.name)"))
+        let bowl = links.bowl(for: appointment).flatMap { Library.shared.project(key: $0) }
+        let bowlValue = EntryMeta.Value(
+            kind: .bowl, text: bowl?.name ?? String(localized: "Bowl"), symbol: bowl == nil ? "folder" : "folder.fill",
+            tone: bowl == nil ? .secondary : .bowl, section: .organize
+        )
+        let meta = MetaLineView()
+        meta.show(facts: facts.joined(separator: " · "), values: [bowlValue], suggestion: nil)
+        meta.onOpen = { [weak meta] _ in
+            guard let meta else { return }
+            bowlMenu(for: appointment).popUp(positioning: nil, at: NSPoint(x: 0, y: meta.bounds.height + 4), in: meta)
         }
-        for fact in facts { views.append(NSTextField.label(fact, color: .secondaryLabelColor, lines: 2)) }
+        views.append(meta)
         let linked = links.notes(for: appointment, among: Library.shared.notes)
         if !linked.isEmpty {
             let heading = NSTextField.label(String(localized: "Linked Entries"), font: MacType.font(.callout, weight: .semibold), color: .secondaryLabelColor)
@@ -266,6 +279,15 @@ enum AppointmentActions {
             controller?.addNote(for: appointment, todo: true)
         })
         menu.addItem(.separator())
+        let bowlItem = NSMenuItem(title: String(localized: "Bowl"), action: nil, keyEquivalent: "")
+        bowlItem.image = .symbol("folder", size: 13, weight: .regular)
+        bowlItem.submenu = bowlMenu(for: appointment)
+        menu.addItem(bowlItem)
+        return menu
+    }
+
+    /// Bowl's items: None and the active bowls I may change, the current one ticked.
+    static func bowlMenu(for appointment: CalendarAppointment) -> NSMenu {
         let bowls = NSMenu()
         let current = AppointmentLinks.shared.bowl(for: appointment)
         let none = ActionMenuItem(String(localized: "None")) {
@@ -281,11 +303,7 @@ enum AppointmentActions {
             item.state = current == key ? .on : .off
             bowls.addItem(item)
         }
-        let bowlItem = NSMenuItem(title: String(localized: "Bowl"), action: nil, keyEquivalent: "")
-        bowlItem.image = .symbol("folder", size: 13, weight: .regular)
-        bowlItem.submenu = bowls
-        menu.addItem(bowlItem)
-        return menu
+        return bowls
     }
 
     /// The appointments to link an entry to: those of its own day, of today, and of the days around its day; the

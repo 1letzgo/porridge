@@ -206,7 +206,7 @@ final class TodayFlowTests: XCTestCase {
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.titleField.waitForNonExistence(timeout: 10), "the to-do did not close")
         XCTAssertTrue(newTodo.waitForExistence(timeout: 5), "back from the to-do did not return to the appointment")
-        XCTAssertTrue(app.buttons["Ask about the budget"].firstMatch.waitForExistence(timeout: 5), "the new to-do is not among the linked entries")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Ask about the budget'")).firstMatch.waitForExistence(timeout: 5), "the new to-do is not among the linked entries")
 
         // Back from the appointment lands on Today.
         app.buttons["Back"].firstMatch.tap()

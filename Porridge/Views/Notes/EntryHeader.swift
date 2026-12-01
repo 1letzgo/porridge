@@ -34,16 +34,10 @@ struct EntryMetaLine: View {
             }
             ForEach(values.prefix(shown)) { value in
                 Button { onOpen(value.section) } label: {
-                    HStack(spacing: Space.xs) {
-                        // A tag's "#" is its symbol already ("#bills", not "# #bills").
-                        if value.kind != .tag {
-                            Image(systemName: Self.symbol(of: value))
-                                .imageScale(.small)
-                        }
-                        Text(value.text).lineLimit(1)
-                    }
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Self.color(value.tone))
+                    // A tag's "#" is its symbol already ("#bills", not "# #bills").
+                    EntryMetaValueLabel(
+                        text: value.text, symbol: value.kind == .tag ? nil : Self.symbol(of: value), color: Self.color(value.tone)
+                    )
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(value.text)
@@ -155,6 +149,25 @@ struct EntryMetaLine: View {
         case .navy: .brandNavy
         case .secondary: .secondary
         }
+    }
+}
+
+/// A value of the meta line: a small symbol and a coloured word, semibold (`EntryMetaLine`; an appointment's page shows
+/// its bowl the same way, `AppointmentPage`).
+struct EntryMetaValueLabel: View {
+    let text: String
+    let symbol: String?
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            if let symbol {
+                Image(systemName: symbol).imageScale(.small)
+            }
+            Text(text).lineLimit(1)
+        }
+        .fontWeight(.semibold)
+        .foregroundStyle(color)
     }
 }
 
