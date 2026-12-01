@@ -52,6 +52,7 @@
 		0E48FBC0FB99272C61F9A7FA /* MemoryCalDAVServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92929FC488EF83C00E1911D2 /* MemoryCalDAVServer.swift */; };
 		0EEE5BCF1FE9AE0AAFC20327 /* ChatDataTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7266962A43ED5C714064E64 /* ChatDataTests.swift */; };
 		0F0A72C2739E1FF2C23137D3 /* Brand.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E94AD4FC0B51DF6A9B2680 /* Brand.swift */; };
+		0F0F76087323D6C45C5C3434 /* Spacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC9562E911CCB0E59C4BA45C /* Spacing.swift */; };
 		0F13853AD161BFB70A9A0F07 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB0384279FBB5C1A2424DD1B /* SettingsView.swift */; };
 		0F4084ADEDD5C23D3A4A651B /* NoteRichBlocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19A30A5C6B8D192399339E62 /* NoteRichBlocks.swift */; };
 		0F652CBB3FFDF79A7D27BF98 /* BowlGuess.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF2304789C824D54ED16B090 /* BowlGuess.swift */; };
@@ -201,6 +202,7 @@
 		4231FEBEAC3FA8C45ABCB989 /* EntryMetaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E182874C1D986C3770337E86 /* EntryMetaTests.swift */; };
 		42572ADF40DC2CE03400BA23 /* RollingRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0B07929BC2A88C738323E9 /* RollingRecognizer.swift */; };
 		428B313468C2D1BD471AEF0C /* CalendarsTodosSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37FFE73F5C948CDAB6D9317 /* CalendarsTodosSettingsPane.swift */; };
+		429C60F26CFE526AB8DE2305 /* Spacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC9562E911CCB0E59C4BA45C /* Spacing.swift */; };
 		42EC7C7C39B39319941AB516 /* MeetingExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5582F9A53CD62754BE769F6 /* MeetingExport.swift */; };
 		43A31E8EDAA99B1248E0275F /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = FD620C050B477DF07C977B9D /* FluidAudio */; };
 		43D4B81F3E6629675C482C8B /* Acknowledgements.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD72827A43DFA3EBA4B8546F /* Acknowledgements.swift */; };
@@ -595,6 +597,7 @@
 		D1A4B85B95D954CA274A904D /* SimilarEntries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B4DF3E12AF242D7D55F13C1 /* SimilarEntries.swift */; };
 		D1CF505D7CC8D9D7F35509D0 /* WidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBD2AC97D80DA996092A5A73 /* WidgetData.swift */; };
 		D1DEE11B1C583D3D4FA0E8C4 /* LocalLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108DEC7169C9E157AD66174F /* LocalLLM.swift */; };
+		D25F251C0614365B668B29D0 /* Spacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC9562E911CCB0E59C4BA45C /* Spacing.swift */; };
 		D30708235DEE990DB3C22209 /* EditorMarkdownHTMLTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9637BE38B7D2CEA82C1A7170 /* EditorMarkdownHTMLTests.swift */; };
 		D33A0D714AF0864A32698394 /* EntryModelFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9526EE583AF44FAF03AD2773 /* EntryModelFixtures.swift */; };
 		D39C7BC72C4F0FF0DA2509E1 /* CloudFilesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9EBB8024D359E26CCD8EC41 /* CloudFilesTests.swift */; };
@@ -1262,6 +1265,7 @@
 		EB00D9E8D2DADFADB9703BE4 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		EB0384279FBB5C1A2424DD1B /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		EBD2AC97D80DA996092A5A73 /* WidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetData.swift; sourceTree = "<group>"; };
+		EC9562E911CCB0E59C4BA45C /* Spacing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Spacing.swift; sourceTree = "<group>"; };
 		ED30CBF3DB820F0340769C1A /* NoteEditorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteEditorController.swift; sourceTree = "<group>"; };
 		EE2F58296E3FB7B2AA8C6D2F /* ModelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelManager.swift; sourceTree = "<group>"; };
 		EE4EB7B67D0F2ABCDDF7BF0D /* CodeHighlight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeHighlight.swift; sourceTree = "<group>"; };
@@ -2174,6 +2178,7 @@
 				BE6FAD6923A33CEED95AFCE0 /* QuickActions.swift */,
 				DB98837989AF1EAA4CFBA892 /* RecordingActivity.swift */,
 				79ECCCF65F69B116998795F1 /* ShareInbox.swift */,
+				EC9562E911CCB0E59C4BA45C /* Spacing.swift */,
 				EBD2AC97D80DA996092A5A73 /* WidgetData.swift */,
 			);
 			path = Shared;
@@ -2620,6 +2625,7 @@
 				6A7D4659190062DFD616C7AA /* SmartFilterStore.swift in Sources */,
 				EEBD13646703F575678336A6 /* SmartFilterViews.swift in Sources */,
 				DB88C7715DA0C7277F0E2D83 /* SmartFilters.swift in Sources */,
+				0F0F76087323D6C45C5C3434 /* Spacing.swift in Sources */,
 				38B23287BF81DABBB03B2A36 /* SpeakerAssigner.swift in Sources */,
 				8588151DD6B102FBC9A6951C /* SplitNoteSheet.swift in Sources */,
 				B5216DBDD400B1907ECD408B /* StoreMaintenance.swift in Sources */,
@@ -2947,6 +2953,7 @@
 				DF82F52010115346F5FA7B3B /* SmartFilterSheet.swift in Sources */,
 				186A9EF17AAE99E85898E619 /* SmartFilterStore.swift in Sources */,
 				2E93BDD36F6AD9EEAD669B4D /* SmartFilters.swift in Sources */,
+				D25F251C0614365B668B29D0 /* Spacing.swift in Sources */,
 				94412B0EBF6B5BAE3D163A85 /* SpeakerAssigner.swift in Sources */,
 				2E1546EDDABA58827F1C9F17 /* SpeakerMenu.swift in Sources */,
 				AEAE848B76D8557398F799BE /* SplitNoteViewController.swift in Sources */,
@@ -3032,6 +3039,7 @@
 				0A39A719F399E13587334A11 /* QuickActions.swift in Sources */,
 				9F0CAEC35F305D4614EBEF80 /* RecordingActivity.swift in Sources */,
 				11BCDB33C6A6B4BAEAE6E6D7 /* ShareInbox.swift in Sources */,
+				429C60F26CFE526AB8DE2305 /* Spacing.swift in Sources */,
 				744688299BB907A3650D324D /* WidgetData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

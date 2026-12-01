@@ -104,8 +104,23 @@ enum Look {
     static let outline: CGFloat = 1
     static let thinOutline: CGFloat = 1
     static let hairline = Color.primary.opacity(0.1)
-    /// Space below the bar of a list; the content below starts without its own top padding.
-    static let headerGap: CGFloat = 16
+    /// Space below the bar of a list; the content below starts without its own top padding (`Space.headerGap`).
+    static let headerGap: CGFloat = Space.headerGap
+}
+
+extension View {
+    /// A target a finger can press (`Space.minTarget`, 44 pt) around a smaller visible control (a pill 36 pt high, a
+    /// chip): the pressable shape grows to the target, what is drawn and the layout stay as they are.
+    func minimumTapTarget(width: CGFloat, height: CGFloat) -> some View {
+        let dx = max(0, (Space.minTarget - width) / 2)
+        let dy = max(0, (Space.minTarget - height) / 2)
+        return self
+            .padding(.horizontal, dx)
+            .padding(.vertical, dy)
+            .contentShape(Rectangle())
+            .padding(.horizontal, -dx)
+            .padding(.vertical, -dy)
+    }
 }
 
 extension View {
@@ -130,7 +145,7 @@ extension View {
 struct ChunkyButtonStyle: ButtonStyle {
     var fill: Color = .brandSky
     var foreground: Color = .brandNavy
-    var horizontalPadding: CGFloat = 24
+    var horizontalPadding: CGFloat = Space.xxl
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -141,7 +156,7 @@ struct ChunkyButtonStyle: ButtonStyle {
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .padding(.horizontal, horizontalPadding)
-            .padding(.vertical, 14)
+            .padding(.vertical, Space.buttonVertical)
             .frame(maxWidth: .infinity)
             .background(fill.opacity(pressed ? 0.26 : 0.16), in: RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous))
             .opacity(isEnabled ? 1 : 0.45)
@@ -152,7 +167,7 @@ struct ChunkyButtonStyle: ButtonStyle {
 /// Card that floats on the page.
 private struct ChunkyCard: ViewModifier {
     var fill: Color?
-    var padding: CGFloat = 16
+    var padding: CGFloat = Space.cardPadding
 
     func body(content: Content) -> some View {
         content
@@ -164,13 +179,13 @@ private struct ChunkyCard: ViewModifier {
 
 extension View {
     /// Wraps the content in a floating card.
-    func chunkyCard(fill: Color? = nil, padding: CGFloat = 16) -> some View {
+    func chunkyCard(fill: Color? = nil, padding: CGFloat = Space.cardPadding) -> some View {
         modifier(ChunkyCard(fill: fill, padding: padding))
     }
 
     /// Flat tinted panel for notices inside a page (status, errors): no shadow, so nothing gets cut off
     /// at the edges of a scroll view.
-    func flatPanel(_ tint: Color = .brandSky, padding: CGFloat = 16) -> some View {
+    func flatPanel(_ tint: Color = .brandSky, padding: CGFloat = Space.cardPadding) -> some View {
         self
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -182,14 +197,14 @@ extension View {
     /// `wash`: the ground of a block of rows (Today's card), drawn edge to edge between them.
     func cardListRow(highlighted: Bool = false, wash: Color? = nil) -> some View {
         self
-            .listRowInsets(EdgeInsets(top: 10, leading: 20, bottom: 10, trailing: 20))
+            .listRowInsets(EdgeInsets(top: Space.rowVertical, leading: Space.pageMargin, bottom: Space.rowVertical, trailing: Space.pageMargin))
             .listRowBackground(
                 ZStack {
-                    if let wash { Rectangle().fill(wash).padding(.horizontal, 8) }
+                    if let wash { Rectangle().fill(wash).padding(.horizontal, Space.s) }
                     RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
                         .fill(highlighted ? Color.brandSky.opacity(0.18) : Color.clear)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, Space.s)
+                        .padding(.vertical, Space.xxs)
                 }
             )
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + ThingsRowIcon.inset }
@@ -228,7 +243,7 @@ struct ThingsRowIcon: View {
     static let size: CGFloat = 30
     static let maxSize: CGFloat = 42
     /// From the tile to the row's title (entries' and appointments' rows).
-    static let spacing: CGFloat = 12
+    static let spacing: CGFloat = Space.iconGap
     /// Where the separator starts: icon + spacing.
     static let inset: CGFloat = size + spacing
 
@@ -307,11 +322,11 @@ struct SymbolImage: View {
     }
 }
 
-/// Symbol and words close together (3 pt, as the due day of a to-do): a `Label` in a list row otherwise keeps the
+/// Symbol and words close together (`Space.symbolGap`, as the due day of a to-do): a `Label` in a list row otherwise keeps the
 /// list's icon column, which leaves a wide gap between a small symbol and its words ("📁      Bowl").
 struct TightLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
+        HStack(spacing: Space.symbolGap) {
             configuration.icon
             configuration.title
         }
@@ -335,18 +350,18 @@ struct ListHeader: View {
     @Environment(\.usesSystemBars) private var usesSystemBars
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.headingSpacing) {
             // The largest text sizes: the quiet word goes under the title instead of squeezing it; the count stays
             // beside the title where both fit on the line, else it goes under it (2026-12-01: "Appointments 8" broke
             // the word as "Appoint-ments").
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))) {
+            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs)) : AnyLayout(HStackLayout(spacing: Space.headingSpacing))) {
                 if typeSize.isAccessibilitySize {
                     ViewThatFits(in: .horizontal) {
-                        titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
-                        titleAndCount(VStackLayout(alignment: .leading, spacing: 2))
+                        titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: Space.headingSpacing))
+                        titleAndCount(VStackLayout(alignment: .leading, spacing: Space.xxs))
                     }
                 } else {
-                    titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+                    titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: Space.headingSpacing))
                 }
                 if let detail {
                     Text(detail)
@@ -358,15 +373,15 @@ struct ListHeader: View {
             .foregroundStyle(tint.readable)
             Rectangle().fill(Look.hairline).frame(height: 0.5)
         }
-        .padding(.top, isFirst ? 0 : 4)
+        .padding(.top, isFirst ? 0 : Space.headingGap)
         // iPad: pinned at the top of the list, the header covers the rows that scroll under it (across its whole
         // row, its insets included) instead of letting them show through.
         .background {
             if usesSystemBars {
-                Color.appBackground.padding(EdgeInsets(top: 0, leading: -20, bottom: -4, trailing: -20))
+                Color.appBackground.padding(EdgeInsets(top: 0, leading: -Space.pageMargin, bottom: -Space.headingGap, trailing: -Space.pageMargin))
             }
         }
-        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 4, trailing: 20))
+        .listRowInsets(EdgeInsets(top: 0, leading: Space.pageMargin, bottom: Space.headingGap, trailing: Space.pageMargin))
         .textCase(nil)
     }
 
@@ -483,8 +498,8 @@ struct ChromeBar<Actions: View>: View {
         // An iPad window of compact width (the phone's layout): the row starts right of the window's controls. In
         // regular width the system's navigation bar keeps clear of them by itself.
         .avoidsWindowControls()
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.horizontal, Space.pageMargin)
+        .padding(.top, Space.s)
     }
 
     /// The bar's row; `compact` asks the pills for their short form, `wordless` leaves out the title's word (only
@@ -496,21 +511,21 @@ struct ChromeBar<Actions: View>: View {
         if typeSize.isAccessibilitySize {
             // The largest text sizes: the pills keep their row, the title gets one of its own below them and may
             // take two lines, so neither is cut to "Meeti…" or shrinks the pills.
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: Space.barSpacing) {
+                HStack(spacing: Space.barSpacing) {
                     backButton
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Space.controlGap)
                     pills.layoutPriority(1)
                 }
                 titleView(lineLimit: 2)
                     .frame(idealWidth: compact ? nil : 0, alignment: .leading)
             }
         } else {
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: Space.barSpacing) {
                 backButton
                 titleView(lineLimit: 1, wordless: wordless)
                     .frame(idealWidth: wordless || (compact && !titleIsKind) ? nil : smallestTitleWidth, alignment: .leading)
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.controlGap)
                 // The pills first: they keep their own width, the title takes what is left.
                 pills.layoutPriority(1)
             }
@@ -526,7 +541,7 @@ struct ChromeBar<Actions: View>: View {
         let size = min(titleSize, 52)
         let font = UIFont.systemFont(ofSize: size, weight: .bold)
         let textWidth = (title as NSString).size(withAttributes: [.font: font, .kern: -0.5]).width
-        return min(squareSize, 44) + 10 + (textWidth * minimumTitleScale).rounded(.up) + 1
+        return min(squareSize, 44) + Space.barSpacing + (textWidth * minimumTitleScale).rounded(.up) + 1
     }
 
     @ViewBuilder
@@ -544,7 +559,7 @@ struct ChromeBar<Actions: View>: View {
     }
 
     private func titleView(lineLimit: Int, wordless: Bool = false) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.barSpacing) {
             SymbolImage(systemImage, textStyle: .body)
                 .font(.body.weight(.bold))
                 .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -572,7 +587,7 @@ struct ChromeBar<Actions: View>: View {
     }
 
     private var pills: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.controlGap) {
             actions
         }
         .labelStyle(.iconOnly)
@@ -653,12 +668,14 @@ private struct ChromePill: View {
     var body: some View {
         configuration.label
             .foregroundStyle(fill.map { AnyShapeStyle($0.onFill) } ?? AnyShapeStyle(tint ?? .accentColor))
-            .frame(minWidth: typeSize.isAccessibilitySize ? 56 : 44, minHeight: typeSize.isAccessibilitySize ? 46 : 36)
+            .frame(minWidth: typeSize.isAccessibilitySize ? 56 : Space.minTarget, minHeight: typeSize.isAccessibilitySize ? 46 : 36)
             .background(
                 fill.map { $0.opacity(configuration.isPressed ? 0.8 : 1) } ?? (tint ?? .brandSky).opacity(configuration.isPressed ? 0.26 : 0.14),
                 in: Capsule()
             )
             .contentShape(Capsule())
+            // Drawn 36 pt high, pressed on 44 (`Space.minTarget`).
+            .minimumTapTarget(width: Space.minTarget, height: typeSize.isAccessibilitySize ? 46 : 36)
             .opacity(isEnabled ? 1 : 0.4)
             .animation(.snappy(duration: 0.12), value: configuration.isPressed)
     }
@@ -673,7 +690,7 @@ struct TabSwitcher<Value: Hashable>: View {
 
     var body: some View {
         if typeSize.isAccessibilitySize {
-            WrapLayout(spacing: 8, lineSpacing: 8) {
+            WrapLayout(spacing: Space.controlGap, lineSpacing: Space.controlGap) {
                 ForEach(options, id: \.value) { option in
                     let chosen = option.value == selection
                     Button {
@@ -682,8 +699,8 @@ struct TabSwitcher<Value: Hashable>: View {
                         Text(option.title)
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(chosen ? Color.brandOnNavy : .primary)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
+                            .padding(.horizontal, Space.l)
+                            .padding(.vertical, Space.s)
                             .background(chosen ? AnyShapeStyle(Color.brandNavy) : AnyShapeStyle(.quaternary), in: Capsule())
                     }
                     .buttonStyle(.plain)
@@ -754,7 +771,7 @@ struct StatusBadge: View {
     var spinning = false
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Space.symbolGap) {
             if spinning {
                 ProgressView().controlSize(.mini)
             }
@@ -838,11 +855,11 @@ extension View {
             if isShown {
                 Button("Done", action: action)
                     .font(.title3.weight(.semibold))
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, Space.xxl)
                     .frame(height: 52)
                     .modifier(BarBackground())
-                    .padding(.trailing, 12)
-                    .padding(.bottom, 6)
+                    .padding(.trailing, Space.floatingMargin)
+                    .padding(.bottom, Space.keyboardGap)
                     .transition(Motion.slide(.move(edge: .bottom).combined(with: .opacity)))
             }
         }

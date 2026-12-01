@@ -57,6 +57,25 @@ Sky, orange and green are for surfaces. As text or a symbol on a white page they
 - **Kinds:** to-dos, meetings, notes, links, images and files. Images and files are two kinds that behave alike. A bowl's filter pills show only the kinds it holds. One rule for every list, filter, count and color (owner, 2026-11-30: "To-do gewinnt"; `EntryKind`, iPhone, iPad and Mac): an entry that is a to-do counts as a to-do, whatever it holds (a recording, a link, a file, an image): in a bowl's content and its filter pills (`ProjectContent`, `ProjectFilter`, Mac `KindFilter`, the Mac Inbox rail's Filter), its color (green, `Note.kindColor`), its symbol and the head's kind word ("To-do"). Then a link, an image, a stored file and a recording are what they hold, everything else a note; a stored entry that is no image counts as a file. What an entry can do still follows what it holds (`EntryKind.content(of:)`): a to-do with a recording keeps its player, the Recording group of More, Summarize and Share as export; a link to-do Open in Browser and Share as its address; a file to-do its pages and Share as the file; the type row of Details names what it holds ("Meeting") beside the to-do switch. The search (iOS `SearchKind`, Mac search, smart filters; `EntryKind.searchKinds`) finds an entry under its kind and besides under what it holds: a to-do with a recording under Open To-dos and Meetings; a done to-do under Notes (its kind, as the search's to-dos are the open ones) and what it holds. A link becomes a to-do only when the user makes it one.
 - **Check boxes:** green squares for to-dos and for tasks inside summaries. Circles only for checklists you write in a note (the subtasks of a to-do are such a checklist).
 
+## Spacing
+
+One scale on the 4 pt grid and named roles, in `Shared/Spacing.swift` (`Space`), for iPhone, iPad, the Mac and the widgets (owner, 2026-12-01: "die paddings in der app sind nicht 100% konsequent"). **No bare numbers for spacing**: a padding, a stack's spacing, a row's insets or a margin names a role (`Space.pageMargin`) or, where no role fits, a step of the scale (`Space.s`); a value off the scale is a role of its own with the reason beside it.
+
+| Step | pt | Used for |
+| --- | --- | --- |
+| `xxs` | 2 | a second line under its title |
+| `xs` | 4 | a symbol and its words (`symbolGap`), a heading to its first row (`headingGap`) |
+| `s` | 8 | between pills, chips and small controls (`controlGap`) |
+| `m` | 12 | a row's tile to its title (`iconGap`), the inside of a small box (`boxPadding`), lines inside a card (`cardSpacing`), floating bars from the edge (`floatingMargin`) |
+| `l` | 16 | the inside of a card (`cardPadding`), below the page's bar (`headerGap`); the Mac's cards (`macCardPadding`); the Live Activity (`widgetMargin`) |
+| `xl` | 20 | the page's margin (`pageMargin`); the Mac's sheets and panes (`macWindowMargin`) |
+| `xxl` | 24 | around a page's message; the Mac's detail (`macDetailMargin`) |
+| `xxxl` | 32 | between the sections of a page that is no list (`sectionGap`) |
+
+- **One line from top to bottom** (Apple's HIG, Layout › Visual hierarchy: "Align elements to make them easier to scan"): on iPhone and an iPad of compact width the bar's square and title, a list's rows and section heads, the search field and its chips, an entry's title and text, the player and the settings start at `pageMargin`; a card that floats on the page (the answer card, What's New) has its edge there too and its text `cardPadding` further in. Today's card keeps its ground from 8 pt to the edges with its rows at the page's margin (deliberate). The system's own forms and grouped lists (Details, the Add sheet, settings sheets with `Form`) and the iPad's navigation bars keep the system's margins.
+- **Targets:** at least 44 × 44 pt on iPhone and iPad (HIG, Accessibility › Mobility); a control drawn smaller (the bar's pills 44 × 36, chips 34 pt high) keeps its look and is pressed on 44 pt (`minimumTapTarget`). The Mac: 28 pt.
+- **Off the grid on purpose:** a list row's 10 pt above and below (`rowVertical`: a row with its 30 pt tile 50 pt high), a chip's 12 × 7 (`chipVertical`), the bar's 10 pt (`barSpacing`, measured by the bar), a heading's 6 pt (`headingSpacing`), a main button's 14 pt (`buttonVertical`), 6 pt above the keyboard (`keyboardGap`). The tab bar (`TabBarLayout`), the week strip, the timeline (its 46 pt time column and 32 pt gaps) and the to-do box's 44 pt column keep their own measured constants.
+
 ## Controls
 
 - **Sheets:** "Cancel" on the left when closing throws work away, "Done" on the right when nothing is lost.
