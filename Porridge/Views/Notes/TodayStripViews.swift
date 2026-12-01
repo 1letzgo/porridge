@@ -134,7 +134,7 @@ struct TodayDayPicker: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Space.s) {
             HStack {
                 Text("Choose Day")
                     .font(.headline)
@@ -149,7 +149,7 @@ struct TodayDayPicker: View {
                 .tint(Color.brandSky)
                 .accessibilityIdentifier("TodayDatePicker")
         }
-        .padding(16)
+        .padding(Space.cardPadding)
         .frame(minWidth: 320)
         .onChange(of: selection) { _, new in onPick(Calendar.current.startOfDay(for: new)) }
     }

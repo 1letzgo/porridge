@@ -60,6 +60,11 @@ enum Space {
     /// same (`minimumTapTarget`).
     static let chipHorizontal: CGFloat = m
     static let chipVertical: CGFloat = 7
+    /// How far a chip's target reaches above and below it to be 44 pt high ((44 − 34) / 2); a row of chips in a
+    /// scroll view takes it inside, so the target is not cut at the scroll view's edge.
+    static let chipTapInset: CGFloat = 5
+    /// A chip as drawn at the default text size (subheadline, `chipVertical` above and below).
+    static let chipHeight: CGFloat = 34
     /// A section heading (`ListHeader`): its title to its count and to its hairline (6 pt, as drawn since stage 7).
     static let headingSpacing: CGFloat = 6
     /// The page's bar (`ChromeBar`): back pill, square, title and the row of pills (10 pt, as measured by the bar).

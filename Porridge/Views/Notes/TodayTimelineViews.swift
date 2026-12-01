@@ -89,7 +89,7 @@ private struct TimelineSlot: ViewModifier {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(width: TodayTimeline.timeWidth, alignment: .leading)
-                    .padding(.top, 2)
+                    .padding(.top, Space.xxs)
                     .opacity(column ? 1 : 0)
                 .accessibilityHidden(true)
             }
@@ -106,7 +106,7 @@ private struct TimelineSlot: ViewModifier {
             // aktuellen termins mit reinnehmen"): the time column keeps its place, so every time stays in one column.
             .background { runningWash }
             // The card list's insets, set again here: those of the row inside did not always reach the list.
-            .listRowInsets(EdgeInsets(top: TodayTimeline.rowInset, leading: 20, bottom: TodayTimeline.rowInset, trailing: 20))
+            .listRowInsets(EdgeInsets(top: TodayTimeline.rowInset, leading: Space.pageMargin, bottom: TodayTimeline.rowInset, trailing: Space.pageMargin))
             .listRowSeparator(.hidden)
     }
 
@@ -209,7 +209,7 @@ struct TimelineGapRow: View {
                 .frame(width: TodayTimeline.barWidth + 2 * TimelineBarView.slack)
                 .offset(x: TodayTimeline.barLeading - TimelineBarView.slack)
             }
-            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+            .listRowInsets(EdgeInsets(top: 0, leading: Space.pageMargin, bottom: 0, trailing: Space.pageMargin))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .accessibilityElement(children: .ignore)
@@ -228,7 +228,7 @@ struct TimelineTimeRow: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .keepsListRowHeight(insets: 8)
-            .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 0, trailing: 20))
+            .listRowInsets(EdgeInsets(top: Space.s, leading: Space.pageMargin, bottom: 0, trailing: Space.pageMargin))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .accessibilityHidden(true)

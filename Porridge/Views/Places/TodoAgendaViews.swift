@@ -93,7 +93,7 @@ private struct AgendaColumnModifier: ViewModifier {
             .frame(minHeight: column && style.title != nil ? height : 0, alignment: .topLeading)
             .padding(.leading, column ? shown + TodoAgendaColumn.gap : 0)
             .overlay(alignment: .topLeading) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(style.title ?? "")
                         .font(.footnote.weight(.heavy))
                         .foregroundStyle(tint)

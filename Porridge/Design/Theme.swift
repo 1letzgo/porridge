@@ -109,6 +109,17 @@ enum Look {
 }
 
 extension View {
+    /// A chip's target (`minimumTapTarget` for a chip `Space.chipHeight` high).
+    func chipTapTarget() -> some View {
+        minimumTapTarget(width: Space.minTarget, height: Space.chipHeight)
+    }
+
+    /// A row of chips in a horizontal scroll view: room inside it for the chips' 44 pt targets (`Space.chipTapInset`
+    /// above and below), which the row's neighbors give back (`chipRowOutside`).
+    func chipRowInside() -> some View {
+        padding(.vertical, Space.chipTapInset)
+    }
+
     /// A target a finger can press (`Space.minTarget`, 44 pt) around a smaller visible control (a pill 36 pt high, a
     /// chip): the pressable shape grows to the target, what is drawn and the layout stay as they are.
     func minimumTapTarget(width: CGFloat, height: CGFloat) -> some View {

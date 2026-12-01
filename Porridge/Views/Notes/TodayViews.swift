@@ -242,7 +242,7 @@ struct TodayPage: View {
             if showsStrip || showsHint {
                 Section {
                     if showsStrip { strip(shown).todayTopRow().id(Top.strip) }
-                    if showsHint { hintBar(isToday: isToday, plan: plan).padding(.bottom, 4).keepsListRowHeight().todayTopRow().id(Top.hint) }
+                    if showsHint { hintBar(isToday: isToday, plan: plan).padding(.bottom, Space.xs).keepsListRowHeight().todayTopRow().id(Top.hint) }
                 }
             } else {
                 Section {
@@ -256,7 +256,7 @@ struct TodayPage: View {
             if showsWhatsNew {
                 Section {
                     WhatsNewCard { withAnimation(.snappy) { whatsNewSeen = true } }
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 12, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: 0, leading: Space.pageMargin, bottom: Space.m, trailing: Space.pageMargin))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                         .id(Top.whatsNew)

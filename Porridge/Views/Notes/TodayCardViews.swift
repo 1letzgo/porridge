@@ -18,22 +18,22 @@ struct TodayCardHead: View {
                 // The largest text sizes: the title on lines of its own, whole words, the symbol, count and Hide under it
                 // (beside them the title broke inside its words, "Fro/m/Yes-/ter-/day").
                 // The symbol goes with them: beside it the line was too short for "from Earlier" ("Ear-/lier").
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.s) {
                     title
                         .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.s) {
                         symbol
                         count
-                        Spacer(minLength: 8)
+                        Spacer(minLength: Space.s)
                         hide
                     }
                 }
             } else {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
                     symbol
                     title
                     count
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Space.s)
                     hide
                 }
             }
@@ -46,7 +46,7 @@ struct TodayCardHead: View {
         .accessibilityAction(named: Text(card.mainTitle), onMain)
         .accessibilityAction(named: Text("Hide"), onHide)
         .accessibilityIdentifier("TodayCard")
-        .listRowInsets(EdgeInsets(top: 12, leading: 20, bottom: 4, trailing: 20))
+        .listRowInsets(EdgeInsets(top: Space.m, leading: Space.pageMargin, bottom: Space.xs, trailing: Space.pageMargin))
         .listRowSeparator(.hidden)
         .listRowBackground(TodayCardWash(kind: card.kind, edge: .top))
         .selectionDisabled()
@@ -91,12 +91,12 @@ struct TodayCardActions: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))) {
+        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.s))) {
             Button(action: onMain) {
                 Label(card.mainTitle, systemImage: "arrow.right")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.brandNavy.readable)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, Space.m)
                     .frame(minHeight: 34)
                     .background(Color.brandSky.opacity(0.24), in: Capsule())
             }
@@ -108,20 +108,20 @@ struct TodayCardActions: View {
                 }
                 Button(action: onPickDate) { Label("Pick Date…", systemImage: "calendar") }
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Space.xs) {
                     Text(card.otherTitle)
                     Image(systemName: "chevron.down").imageScale(.small)
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.brandNavy.readable)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, Space.m)
                 .frame(minHeight: 34)
                 .background(Color.secondary.opacity(0.12), in: Capsule())
             }
             .accessibilityIdentifier("TodayCardOther")
             Spacer(minLength: 0)
         }
-        .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 14, trailing: 20))
+        .listRowInsets(EdgeInsets(top: Space.s, leading: Space.pageMargin, bottom: Space.l, trailing: Space.pageMargin))
         .listRowSeparator(.hidden)
         .listRowBackground(TodayCardWash(kind: card.kind, edge: .bottom))
         .selectionDisabled()
@@ -145,7 +145,7 @@ struct TodayCardMoreRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("TodayCardMore")
-        .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+        .listRowInsets(EdgeInsets(top: Space.s, leading: Space.pageMargin, bottom: Space.s, trailing: Space.pageMargin))
         .listRowSeparator(.hidden)
         .listRowBackground(TodayCardWash(kind: kind, edge: .middle))
         .selectionDisabled()
@@ -172,9 +172,9 @@ struct TodayCardWash: View {
             style: .continuous
         )
         .fill(Self.color(kind))
-        .padding(.horizontal, 8)
-        .padding(.top, edge == .top ? 4 : 0)
-        .padding(.bottom, edge == .bottom ? 4 : 0)
+        .padding(.horizontal, Space.s)
+        .padding(.top, edge == .top ? Space.xs : 0)
+        .padding(.bottom, edge == .bottom ? Space.xs : 0)
     }
 }
 

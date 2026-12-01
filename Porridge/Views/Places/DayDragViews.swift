@@ -256,7 +256,7 @@ struct AgendaDropSlot: View {
         let column = !typeSize.isAccessibilitySize
         HStack(alignment: .top, spacing: TodoAgendaColumn.gap) {
             if column {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(block.title)
                         .font(.footnote.weight(.heavy))
                         .foregroundStyle(block.isToday ? Color.brandTaskStrongText : .primary)
@@ -280,7 +280,7 @@ struct AgendaDropSlot: View {
                     }
                 }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Space.xs)
         .accessibilityHidden(true)
     }
 }

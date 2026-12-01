@@ -7,12 +7,12 @@ struct WhatsNewCard: View {
     var onDismiss: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .firstTextBaseline) {
                 Label(WhatsNew.title, systemImage: "sparkles")
                     .font(.headline)
                     .foregroundStyle(Color.brandNavy)
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
                         .font(.subheadline.weight(.semibold))
@@ -21,18 +21,18 @@ struct WhatsNewCard: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.vertical, -12)
+                .padding(.vertical, -Space.m)
                 .accessibilityLabel("Close What’s New")
             }
             ForEach(WhatsNew.items(mac: false), id: \.self) { item in
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: Space.m) {
                     SymbolImage(item.symbol, textStyle: .subheadline)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.brandSkyText)
                         .frame(minWidth: 22)
                         .fixedSize()
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(item.title).font(.subheadline.weight(.semibold))
                         Text(item.text).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -43,7 +43,7 @@ struct WhatsNewCard: View {
                 .buttonStyle(ChunkyButtonStyle())
                 .accessibilityIdentifier("WhatsNewDone")
         }
-        .padding(14)
+        .padding(Space.cardPadding)
         .background(Color.brandSky.opacity(0.1), in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("WhatsNew")
