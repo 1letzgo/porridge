@@ -80,6 +80,25 @@ struct ListPause: Hashable, Sendable {
     var toTrash: Int
     /// Tasks that would be deleted.
     var toDelete: Int
+    /// What would be deleted, for Review: the to-dos first, then the tasks, each by title.
+    var items: [PausedItem] = []
+
+    /// Without the items (what tests and the status compare).
+    var counts: ListPause { ListPause(listID: listID, toTrash: toTrash, toDelete: toDelete) }
+}
+
+/// One deletion waiting in a paused list.
+struct PausedItem: Hashable, Sendable {
+    enum Side: Hashable, Sendable {
+        /// The to-do would go into Recently Deleted (its task was deleted in the list).
+        case todo
+        /// The task would be deleted (its to-do was deleted in Porridge, or moved out).
+        case task
+    }
+
+    var side: Side
+    var title: String
+    var noteID: UUID?
 }
 
 enum LocalOp: Hashable, Sendable {
@@ -519,7 +538,18 @@ enum TaskSyncPlanner {
         for (list, bucket) in deletions.sorted(by: { $0.key < $1.key }) {
             let count = bucket.trash.count + bucket.delete.count
             if input.brake.holds(count, linked: bucket.linked), !input.confirmed.contains(list) {
-                plan.pauses.append(ListPause(listID: list, toTrash: bucket.trash.count, toDelete: bucket.delete.count))
+                var items: [PausedItem] = []
+                for op in bucket.trash {
+                    let title = entries[op.noteID]?.fields?.title ?? input.file.links[op.noteID]?.base.title ?? ""
+                    items.append(PausedItem(side: .todo, title: title, noteID: op.noteID))
+                }
+                for op in bucket.delete {
+                    guard case .delete(let noteID, let taskID, _, _) = op else { continue }
+                    let title = remoteByID[taskID]?.fields.title ?? noteID.flatMap { input.file.links[$0]?.remoteBase.title }
+                        ?? noteID.flatMap { entries[$0]?.fields?.title } ?? ""
+                    items.append(PausedItem(side: .task, title: title, noteID: noteID))
+                }
+                plan.pauses.append(ListPause(listID: list, toTrash: bucket.trash.count, toDelete: bucket.delete.count, items: items))
                 let held = Set(bucket.trash.map(\.noteID) + bucket.delete.compactMap(\.noteID))
                 plan.local.removeAll { held.contains($0.noteID) }
                 for id in held { file.links[id] = input.file.links[id] }

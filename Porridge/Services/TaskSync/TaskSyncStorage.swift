@@ -125,14 +125,16 @@ struct SyncAccountList: Codable, Hashable, Sendable {
 struct TaskSyncLease: Codable, Hashable, Sendable {
     var device: String
     var until: Date
+    /// The device's name, for Settings ("Syncs on Mac").
+    var name: String?
 
     /// How long a lease holds after a run.
     static let length: TimeInterval = 30 * 60
 
     /// Whether `device` may sync now, and the lease it then writes.
-    static func claim(_ current: TaskSyncLease?, device: String, now: Date, length: TimeInterval = length) -> TaskSyncLease? {
+    static func claim(_ current: TaskSyncLease?, device: String, name: String? = nil, now: Date, length: TimeInterval = length) -> TaskSyncLease? {
         if let current, current.device != device, current.until > now { return nil }
-        return TaskSyncLease(device: device, until: now.addingTimeInterval(length))
+        return TaskSyncLease(device: device, until: now.addingTimeInterval(length), name: name)
     }
 }
 
@@ -181,13 +183,20 @@ final class TaskSyncSettingsStore {
     }
 
     /// Claims the lease of an account for this device; false: another device holds it.
-    func claimLease(account: String, device: String, now: Date = Date()) -> Bool {
-        let key = Self.leaseKey(account)
-        let current = Self.decode(TaskSyncLease.self, cloud?.data(forKey: key) ?? defaults.data(forKey: key))
-        guard let lease = TaskSyncLease.claim(current, device: device, now: now) else { return false }
-        write(lease, key)
+    func claimLease(account: String, device: String, name: String? = nil, now: Date = Date()) -> Bool {
+        guard let lease = TaskSyncLease.claim(lease(account: account), device: device, name: name, now: now) else { return false }
+        write(lease, Self.leaseKey(account))
         return true
     }
+
+    /// The lease of an account as it stands (another device's too).
+    func lease(account: String) -> TaskSyncLease? {
+        let key = Self.leaseKey(account)
+        return Self.decode(TaskSyncLease.self, cloud?.data(forKey: key) ?? defaults.data(forKey: key))
+    }
+
+    /// Called when another device changed the mapping or the accounts.
+    @ObservationIgnored var onExternalChange: (() -> Void)?
 
     /// Gives the lease up (sync turned off on this device).
     func releaseLease(account: String, device: String) {
@@ -198,18 +207,23 @@ final class TaskSyncSettingsStore {
         cloud?.set(nil, forKey: key)
     }
 
-    /// Takes on what other devices wrote (tests call it after changing the stand-in's values).
+    /// Takes on what other devices wrote (tests call it after changing the stand-in's values); `onExternalChange`
+    /// hears when the mapping or the accounts changed.
     func followCloud() {
+        var changed = false
         let mergedMapping = ListMapping.merged(mapping, Self.decode(ListMapping.self, cloud?.data(forKey: Self.mappingKey)))
         if mergedMapping != mapping {
             mapping = mergedMapping
             write(mapping, Self.mappingKey)
+            changed = true
         }
         let mergedAccounts = SyncAccountList.merged(accounts, Self.decode(SyncAccountList.self, cloud?.data(forKey: Self.accountsKey)))
         if mergedAccounts != accounts {
             accounts = mergedAccounts
             write(accounts, Self.accountsKey)
+            changed = true
         }
+        if changed { onExternalChange?() }
     }
 
     private func write<T: Encodable>(_ value: T, _ key: String) {

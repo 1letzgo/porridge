@@ -55,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DailyHintFeed.start()
         Task { @MainActor in
             await Library.shared.start()
+            // The to-do sync with Reminders: only while a list goes into a bowl or the Inbox (`TaskSyncCoordinator`).
+            TaskSyncCoordinator.shared.start(context: Library.shared.context)
             // Loading the speech model takes a moment; do it before the first dictation.
             if TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {
                 try? await ModelManager.shared.ensureASR()

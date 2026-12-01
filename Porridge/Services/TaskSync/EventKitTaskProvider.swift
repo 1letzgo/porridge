@@ -208,6 +208,17 @@ final class EventKitReminderBackend: ReminderBackend {
         self.store = store
     }
 
+    /// The store whose `EKEventStoreChanged` tells that Reminders changed.
+    var eventStore: EKEventStore { store }
+
+    /// Asks for full access to Reminders (only when a list is first chosen in Settings); a fresh store afterwards, as
+    /// one made before access may not see the lists.
+    func requestAccess() async -> Bool {
+        let granted = (try? await store.requestFullAccessToReminders()) ?? false
+        if granted { store = EKEventStore() }
+        return granted
+    }
+
     var access: ReminderAccess {
         switch EKEventStore.authorizationStatus(for: .reminder) {
         case .fullAccess: .granted

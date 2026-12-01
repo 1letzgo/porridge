@@ -260,7 +260,9 @@ final class TaskSyncRunTests: XCTestCase {
         await run()
         for task in provider.tasks.values where task.listID == "L-work" { provider.remove(task.id) }
         let report = await run()
-        XCTAssertEqual(report.pauses, [ListPause(listID: "L-work", toTrash: 6, toDelete: 0)])
+        XCTAssertEqual(report.pauses.map(\.counts), [ListPause(listID: "L-work", toTrash: 6, toDelete: 0)])
+        XCTAssertEqual(Set(report.pauses.first?.items.map(\.title) ?? []), Set((1...6).map { "Task \($0)" }), "Review names them")
+        XCTAssertTrue(report.pauses.first?.items.allSatisfy { $0.side == .todo } == true)
         XCTAssertTrue(notes().allSatisfy { $0.deletedAt == nil }, "nothing deleted while paused")
         // Still waiting on the next run.
         let again = await run()

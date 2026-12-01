@@ -1,0 +1,491 @@
+import EventKit
+import Foundation
+import Observation
+import SwiftData
+#if os(iOS)
+import UIKit
+#else
+import AppKit
+#endif
+
+// Starts the to-do sync: when, for which account, on which device, and what Settings shows of it (status, pauses with
+// Review, the preview of a list before its first run). Runs only while at least one list goes into a bowl or the
+// Inbox; without one, Reminders is never touched and never asked for. Never on a store that failed to open, never in
+// a test run (unless a debug build runs it against Reminders in memory, `-taskSyncFake YES`).
+
+/// What a list would bring before its first run: to-dos and tasks linked, tasks brought in, to-dos sent.
+struct ListPreview: Hashable, Sendable {
+    var link: Int
+    var importing: Int
+    var export: Int
+
+    /// From a plan for the list (`TaskSyncPlanner.plan` with the list mapped), against the links before it.
+    static func make(_ plan: TaskSyncPlan, before: TaskLinkFile, list: String) -> ListPreview {
+        var imported = Set<UUID>()
+        for op in plan.local {
+            if case .create(let id, _, _, _, let link) = op, link.listID == list { imported.insert(id) }
+        }
+        let exported = plan.remote.filter { if case .create(_, let target, _) = $0 { target == list } else { false } }.count
+        let linked = plan.file.links.values.filter { $0.listID == list && before.links[$0.noteID] == nil && !imported.contains($0.noteID) }.count
+        return ListPreview(link: linked, importing: imported.count, export: exported)
+    }
+}
+
+/// What Settings shows of an account's sync.
+struct TaskSyncStatus: Equatable, Sendable {
+    var lastSync: Date?
+    var outcome: TaskSyncReport.Outcome?
+    /// Synced lists of the account.
+    var lists = 0
+    /// Linked to-dos (on this device's knowledge).
+    var todos = 0
+    /// Another device syncs the account now (its name).
+    var heldBy: String?
+    var isRunning = false
+    /// Lists whose deletions wait for Review.
+    var pauses: [ListPause] = []
+    var missingLists: [String] = []
+    var waiting = 0
+
+    /// "Synced just now · 2 lists · 41 to-dos", "Syncs on Mac", "Syncing…"; nil before anything happened.
+    func line(now: Date = Date()) -> String? {
+        if isRunning { return String(localized: "Syncing…") }
+        if let heldBy { return String(localized: "Syncs on \(heldBy)") }
+        guard let lastSync else { return nil }
+        let when = now.timeIntervalSince(lastSync) < 60
+            ? String(localized: "just now")
+            : lastSync.formatted(.relative(presentation: .named))
+        let lists = lists == 1 ? String(localized: "1 list") : String(localized: "\(lists) lists")
+        let todos = todos == 1 ? String(localized: "1 to-do") : String(localized: "\(todos) to-dos")
+        return String(localized: "Synced \(when) · \(lists) · \(todos)")
+    }
+}
+
+@MainActor
+@Observable
+final class TaskSyncCoordinator {
+    /// Why a run is asked for; each has its delay (`Delays`).
+    enum Reason: String, Sendable {
+        case launch, active, save, remote, reminders, timer, mapping, confirmed, again
+    }
+
+    struct Delays: Sendable {
+        var launch: Duration = .seconds(2)
+        var active: Duration = .milliseconds(500)
+        var save: Duration = .seconds(3)
+        var remote: Duration = .seconds(3)
+        var reminders: Duration = .seconds(10)
+        var immediate: Duration = .milliseconds(100)
+        /// A burst of saves waits at most this long from its first one.
+        var maxWait: Duration = .seconds(30)
+        /// Reminders' change notices this long after a run of our own that wrote are its echo.
+        var echo: TimeInterval = 5
+        /// The Mac reads again this often while it runs.
+        var timer: TimeInterval = 600
+
+        func delay(_ reason: Reason) -> Duration {
+            switch reason {
+            case .launch: launch
+            case .active: active
+            case .save: save
+            case .remote: remote
+            case .reminders: reminders
+            case .timer, .mapping, .confirmed, .again: immediate
+            }
+        }
+    }
+
+    /// What the coordinator works with: live, a test's stand-ins, or (debug) Reminders in memory.
+    struct Environment {
+        var isEnabled: Bool
+        var settings: TaskSyncSettingsStore
+        var deviceID: String
+        var deviceName: String
+        var linkFolder: URL
+        /// Apple's Reminders, made only once a list is synced (no access before that).
+        var makeAppleBackend: () -> ReminderBackend
+        /// Reminders' access without making a store (EventKit's status).
+        var appleAccessStatus: () -> ReminderAccess = {
+            switch EKEventStore.authorizationStatus(for: .reminder) {
+            case .fullAccess: .granted
+            case .notDetermined: .notDetermined
+            default: .denied
+            }
+        }
+        var storeError: () -> String?
+        var delays = Delays()
+        var now: () -> Date = { Date() }
+        /// Watches the app (saves, the sync, coming to the front, Reminders, the Mac's timer); tests trigger by hand.
+        var observesApp = true
+    }
+
+    static let shared = TaskSyncCoordinator(environment: .live())
+
+    private(set) var statuses: [String: TaskSyncStatus] = [:]
+    /// Apple's Reminders access as last seen (`ReminderAccess`); `.notDetermined` before anything asked.
+    private(set) var appleAccess: ReminderAccess = .notDetermined
+
+    @ObservationIgnored let environment: Environment
+    @ObservationIgnored private var context: ModelContext?
+    @ObservationIgnored private var backend: ReminderBackend?
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var pending: Task<Void, Never>?
+    @ObservationIgnored private var pendingSince: Date?
+    @ObservationIgnored private var pendingDeadline: Date?
+    @ObservationIgnored private var running = false
+    @ObservationIgnored private var rerun = false
+    @ObservationIgnored private var lastOwnWrite: Date?
+    /// Lists whose paused deletions the user confirmed, by account; taken by the next run.
+    @ObservationIgnored private var confirmed: [String: Set<String>] = [:]
+    /// Runs made (tests).
+    @ObservationIgnored private(set) var runCount = 0
+    /// Reasons that were asked for and not run yet (tests).
+    @ObservationIgnored private(set) var scheduledReasons: [Reason] = []
+
+    init(environment: Environment) {
+        self.environment = environment
+        environment.settings.onExternalChange = { [weak self] in self?.schedule(.mapping) }
+    }
+
+    var settings: TaskSyncSettingsStore { environment.settings }
+
+    /// Lists of an account that are synced.
+    func syncedLists(account: String) -> [ListMapping.Row] { settings.mapping.syncedLists(account: account) }
+
+    /// The accounts with at least one synced list.
+    var activeAccounts: [String] {
+        Array(Set(settings.mapping.rows.values.filter { $0.target != nil }.map(\.accountID))).sorted()
+    }
+
+    // MARK: Starting
+
+    /// At launch (both apps), once the store is open: follows the app from now on and runs when lists are synced.
+    func start(context: ModelContext) {
+        guard environment.isEnabled, self.context == nil else { return }
+        self.context = context
+        if environment.observesApp { observe() }
+        schedule(.launch)
+    }
+
+    private func observe() {
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.localSaved() }
+        })
+        observers.append(AppContainer.records.observeRemoteChanges { [weak self] in
+            Task { @MainActor in self?.schedule(.remote) }
+        })
+        // Reminders and the calendars post it alike; a change of a calendar makes a run that finds nothing new.
+        observers.append(center.addObserver(forName: .EKEventStoreChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.remindersChanged() }
+        })
+        #if os(iOS)
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.schedule(.active) }
+        })
+        #else
+        observers.append(center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.schedule(.active) }
+        })
+        let timer = Timer(timeInterval: environment.delays.timer, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.schedule(.timer) }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+        #endif
+    }
+
+    /// A save of the store: not the run's own.
+    func localSaved() {
+        guard !running else { return }
+        schedule(.save)
+    }
+
+    /// Reminders changed (here or synced): not the echo of a run of our own.
+    func remindersChanged() {
+        if running { return }
+        if let lastOwnWrite, environment.now().timeIntervalSince(lastOwnWrite) < environment.delays.echo { return }
+        schedule(.reminders)
+    }
+
+    // MARK: Scheduling
+
+    /// Asks for a run after the reason's delay; a later ask moves it back (a burst of saves makes one run), but never
+    /// more than `maxWait` after the first. Nothing happens while no list is synced.
+    func schedule(_ reason: Reason) {
+        guard environment.isEnabled, context != nil, !activeAccounts.isEmpty else { return }
+        scheduledReasons.append(reason)
+        let now = environment.now()
+        let first = pendingSince ?? now
+        let delay = environment.delays.delay(reason)
+        var deadline = now.addingTimeInterval(delay.seconds)
+        deadline = min(deadline, first.addingTimeInterval(environment.delays.maxWait.seconds))
+        if let pendingDeadline, reason == .reminders || reason == .timer, pendingDeadline < deadline {
+            // A slow reason never puts back a run already due sooner.
+            deadline = pendingDeadline
+        }
+        pendingSince = first
+        pendingDeadline = deadline
+        pending?.cancel()
+        let wait = max(0, deadline.timeIntervalSince(now))
+        pending = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(wait))
+            guard !Task.isCancelled else { return }
+            await self?.fire()
+        }
+    }
+
+    private func fire() async {
+        pending = nil
+        pendingSince = nil
+        pendingDeadline = nil
+        scheduledReasons = []
+        await runAll()
+    }
+
+    /// Runs every account with synced lists now (Settings' "Sync Now", tests).
+    func runAll() async {
+        if running {
+            rerun = true
+            return
+        }
+        running = true
+        for account in activeAccounts { await run(account: account) }
+        running = false
+        if rerun {
+            rerun = false
+            schedule(.again)
+        }
+    }
+
+    // MARK: A run
+
+    private func provider(for account: String) -> TaskProvider? {
+        guard account == SyncAccount.appleID else { return nil } // CalDAV comes later.
+        guard let backend = appleBackend() else { return nil }
+        return EventKitTaskProvider(backend: backend)
+    }
+
+    private func appleBackend() -> ReminderBackend? {
+        if let backend { return backend }
+        // Only once a list is synced: before that, Reminders is not touched.
+        guard !syncedLists(account: SyncAccount.appleID).isEmpty else { return nil }
+        let made = environment.makeAppleBackend()
+        backend = made
+        return made
+    }
+
+    private func run(account: String) async {
+        guard let context else { return }
+        var status = statuses[account] ?? TaskSyncStatus()
+        status.lists = syncedLists(account: account).count
+        defer { statuses[account] = status }
+        guard environment.storeError() == nil else { return }
+        guard let provider = provider(for: account) else { return }
+        if account == SyncAccount.appleID, let backend {
+            appleAccess = backend.access
+            // Never asked here: only choosing a list in Settings asks (`setList`).
+            guard backend.access == .granted else {
+                status.outcome = .failed(.unauthorized)
+                return
+            }
+        }
+        let now = environment.now()
+        guard settings.claimLease(account: account, device: environment.deviceID, name: environment.deviceName, now: now) else {
+            status.heldBy = settings.lease(account: account)?.name ?? String(localized: "Another Device")
+            return
+        }
+        status.heldBy = nil
+        status.isRunning = true
+        statuses[account] = status
+        let links = TaskLinkStore(folder: environment.linkFolder, account: account)
+        let run = TaskSyncRun(provider: provider, local: NoteTaskLocalSide(context: context), links: links, mapping: settings.mapping)
+        let taken = confirmed[account] ?? []
+        let report = await run.run(now: now, confirmed: taken)
+        runCount += 1
+        // A confirmation holds for one run.
+        confirmed[account] = nil
+        if report.remoteChanges > 0 { lastOwnWrite = environment.now() }
+        status.isRunning = false
+        status.outcome = report.outcome
+        status.pauses = report.pauses
+        status.missingLists = report.missingLists
+        status.waiting = report.waiting
+        status.todos = links.load().links.count
+        if report.outcome == .done { status.lastSync = now }
+    }
+
+    // MARK: Settings
+
+    /// Sets where a list goes (nil: not synced). The first list of Apple's account asks for Reminders, once; refused,
+    /// the list stays chosen and the status says why nothing syncs. Returns whether the account can be read.
+    @discardableResult
+    func setList(account: String, list: String, title: String, target: String?, primary: Bool = false) async -> Bool {
+        settings.setMapping(settings.mapping.setting(account: account, list: list, title: title, target: target, primary: primary,
+                                                     now: environment.now()))
+        if target == nil, syncedLists(account: account).isEmpty {
+            settings.releaseLease(account: account, device: environment.deviceID)
+        }
+        guard target != nil else { return true }
+        let granted = await ensureAccess(account: account)
+        schedule(.mapping)
+        return granted
+    }
+
+    /// Asks for access where it was not asked yet (only for a synced account).
+    func ensureAccess(account: String) async -> Bool {
+        guard account == SyncAccount.appleID, let backend = appleBackend() else { return true }
+        if backend.access == .notDetermined {
+            if let eventKit = backend as? EventKitReminderBackend {
+                _ = await eventKit.requestAccess()
+            }
+        }
+        appleAccess = backend.access
+        return backend.access == .granted
+    }
+
+    /// The lists of an account for Settings; nil without access (nothing is asked here).
+    func lists(account: String) async -> [RemoteList]? {
+        guard account == SyncAccount.appleID else { return nil }
+        let backend = self.backend ?? (appleAccessIsGranted ? environment.makeAppleBackend() : nil)
+        guard let backend, backend.access == .granted else { return nil }
+        self.backend = backend
+        return try? await EventKitTaskProvider(backend: backend).lists()
+    }
+
+    /// Whether Reminders may be read now, without asking (and without making a store before a list is synced).
+    var appleAccessIsGranted: Bool {
+        if let backend { return backend.access == .granted }
+        return environment.appleAccessStatus() == .granted
+    }
+
+    /// What a list would bring if it went into `target` now, before its first run.
+    func preview(account: String, list: String, target: String) async -> ListPreview? {
+        guard let context, account == SyncAccount.appleID else { return nil }
+        guard appleAccessIsGranted else { return nil }
+        let backend = self.backend ?? environment.makeAppleBackend()
+        self.backend = backend
+        let provider = EventKitTaskProvider(backend: backend)
+        guard let changes = try? await provider.changes(in: list, since: .none) else { return nil }
+        let local = NoteTaskLocalSide(context: context).snapshot()
+        let mapping = ListMapping().setting(account: account, list: list, title: list, target: target, now: environment.now())
+        let file = TaskLinkStore(folder: environment.linkFolder, account: account).load()
+        let input = TaskSyncPlanner.Input(
+            accountID: account, capabilities: provider.capabilities, local: local.entries, bowls: local.bowls, mapping: mapping,
+            readings: [list: .read(changes)], file: file, today: Todos.dueKey(environment.now()), now: environment.now(),
+            brake: SyncBrake(minimum: Int.max), matchesLegacy: true
+        )
+        return ListPreview.make(TaskSyncPlanner.plan(input), before: file, list: list)
+    }
+
+    // MARK: Review
+
+    /// "Delete": the paused deletions of the list go ahead in the next run.
+    func confirmPause(account: String, list: String) {
+        confirmed[account, default: []].insert(list)
+        schedule(.confirmed)
+    }
+
+    /// "Keep": nothing of the paused list is deleted. To-dos whose tasks were deleted in the list are sent again;
+    /// to-dos deleted in Porridge come back from Recently Deleted (their tasks are still there).
+    func keepPaused(account: String, list: String) {
+        guard let context, let pause = statuses[account]?.pauses.first(where: { $0.listID == list }) else { return }
+        let store = TaskLinkStore(folder: environment.linkFolder, account: account)
+        var file = store.load()
+        let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
+        var byID: [UUID: Note] = [:]
+        for note in notes { byID[note.id] = note }
+        for item in pause.items {
+            guard let id = item.noteID, let note = byID[id] else { continue }
+            switch item.side {
+            case .todo:
+                file.links[id] = nil
+                if note.taskLink?.accountID == account { note.taskLink = nil }
+            case .task:
+                if note.isDeleted { NoteStore.restore(note, in: context) }
+            }
+        }
+        store.save(file)
+        try? context.save()
+        statuses[account]?.pauses.removeAll { $0.listID == list }
+        schedule(.confirmed)
+    }
+}
+
+private extension Duration {
+    var seconds: TimeInterval {
+        let parts = components
+        return TimeInterval(parts.seconds) + TimeInterval(parts.attoseconds) / 1e18
+    }
+}
+
+// MARK: - The live environment
+
+extension TaskSyncCoordinator.Environment {
+    static let deviceIDKey = "taskSyncDeviceID"
+
+    /// This device's id for leases: made once, kept in this device's settings (never synced).
+    static func deviceID(_ defaults: UserDefaults = .standard) -> String {
+        if let id = defaults.string(forKey: deviceIDKey), !id.isEmpty { return id }
+        let id = UUID().uuidString
+        defaults.set(id, forKey: deviceIDKey)
+        return id
+    }
+
+    @MainActor
+    static var deviceName: String {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        #else
+        Host.current().localizedName ?? "Mac"
+        #endif
+    }
+
+    @MainActor
+    static func live() -> Self {
+        #if DEBUG
+        if ReminderImporter.isHardDisabled, UserDefaults.standard.bool(forKey: "taskSyncFake") { return fake() }
+        #endif
+        return Self(
+            isEnabled: !ReminderImporter.isHardDisabled,
+            settings: TaskSyncSettingsStore(defaults: .standard, cloud: ReminderImporter.isHardDisabled ? nil : CloudKeyValue.store),
+            deviceID: deviceID(),
+            deviceName: deviceName,
+            linkFolder: DataLocation.applicationSupport.appendingPathComponent("TaskSync", isDirectory: true),
+            makeAppleBackend: { EventKitReminderBackend() },
+            storeError: { AppContainer.storeError }
+        )
+    }
+
+    #if DEBUG
+    /// Reminders in memory, for test runs (`-taskSyncFake YES`): its own settings and link folder, emptied at every
+    /// launch; `-taskSyncSeed <prefix>` maps "Reminders" to the Inbox and adds the reminder "<prefix> from Reminders".
+    @MainActor
+    static func fake() -> Self {
+        let suite = "de.letzgo.porridge.taskSyncFake"
+        UserDefaults().removePersistentDomain(forName: suite)
+        let defaults = UserDefaults(suiteName: suite) ?? .standard
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("TaskSyncFake", isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        let backend = MemoryReminderBackend()
+        let settings = TaskSyncSettingsStore(defaults: defaults, cloud: nil)
+        if let prefix = UserDefaults.standard.string(forKey: "taskSyncSeed"), !prefix.isEmpty {
+            settings.setMapping(ListMapping().setting(account: SyncAccount.appleID, list: "R-inbox", title: "Reminders", target: TaskSyncBowl.inbox))
+            backend.add(title: "\(prefix) from Reminders", notes: "☐ first step")
+        }
+        TaskSyncCoordinator.memoryBackend = backend
+        return Self(
+            isEnabled: true, settings: settings, deviceID: "test-device", deviceName: deviceName, linkFolder: folder,
+            makeAppleBackend: { backend }, appleAccessStatus: { backend.access }, storeError: { AppContainer.storeError }
+        )
+    }
+    #endif
+}
+
+#if DEBUG
+extension TaskSyncCoordinator {
+    /// The Reminders in memory of a `-taskSyncFake` run (the Mac's debug driver changes them).
+    @MainActor static var memoryBackend: MemoryReminderBackend?
+}
+#endif

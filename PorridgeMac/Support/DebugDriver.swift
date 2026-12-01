@@ -94,6 +94,49 @@ enum DebugDriver {
         return found
     }
 
+    /// The to-do sync against Reminders in memory (a run started with `-taskSyncFake YES`, test data only):
+    /// `tasksync map <list> inbox|none|<bowl name>`, `add <title>` (into "Reminders"), `add-work <title>`,
+    /// `done <title>`, `delete <title>`, `run`, `reminders` (what Reminders has), `status`, `confirm <list>`,
+    /// `keep <list>`.
+    static func taskSync(_ argument: String) {
+        let parts = argument.split(separator: " ", maxSplits: 1).map(String.init)
+        let rest = parts.count > 1 ? parts[1] : ""
+        let sync = TaskSyncCoordinator.shared
+        guard let backend = TaskSyncCoordinator.memoryBackend else { log("tasksync: not a -taskSyncFake run"); return }
+        let account = SyncAccount.appleID
+        switch parts.first ?? "" {
+        case "map":
+            let pieces = rest.split(separator: " ", maxSplits: 1).map(String.init)
+            guard pieces.count == 2 else { log("tasksync map <list> <target>"); return }
+            let target: String?
+            switch pieces[1] {
+            case "inbox": target = TaskSyncBowl.inbox
+            case "none": target = nil
+            default: target = Library.shared.projects.first { $0.name == pieces[1] }.map(Projects.key)
+            }
+            Task { @MainActor in
+                await sync.setList(account: account, list: pieces[0], title: pieces[0], target: target)
+                log("tasksync: \(pieces[0]) → \(target ?? "none")")
+            }
+        case "add": backend.add(title: rest); log("tasksync: added \(rest)")
+        case "add-work": backend.add(title: rest, list: "R-work"); log("tasksync: added \(rest) to Work")
+        case "done": backend.complete(rest); log("tasksync: done \(rest)")
+        case "delete": backend.delete(rest); log("tasksync: deleted \(rest)")
+        case "run":
+            Task { @MainActor in
+                await sync.runAll()
+                log("tasksync: ran; " + (sync.statuses[account]?.line() ?? "no status"))
+            }
+        case "reminders": log("tasksync reminders:\n" + backend.summary.joined(separator: "\n"))
+        case "status":
+            let status = sync.statuses[account]
+            log("tasksync status: \(status?.line() ?? "none"); pauses \(status?.pauses.map { "\($0.listID) \($0.toTrash)/\($0.toDelete)" } ?? [])")
+        case "confirm": sync.confirmPause(account: account, list: rest); log("tasksync: confirmed \(rest)")
+        case "keep": sync.keepPaused(account: account, list: rest); log("tasksync: kept \(rest)")
+        default: log("tasksync: unknown \(argument)")
+        }
+    }
+
     static func log(_ text: String) {
         let line = text + "\n"
         if let handle = try? FileHandle(forWritingTo: outputFile) {
@@ -171,6 +214,8 @@ enum DebugDriver {
             controller.split.detail.noteDetail?.debugSuggestions(argument)
         case "events":
             controller.split.detail.noteDetail?.debugEvents(argument)
+        case "tasksync":
+            taskSync(argument)
         case "seed-todos":
             // Four open to-dos as the iOS test seed makes them: long overdue (in a new bowl named like the
             // prefix), today, upcoming (in five days), no date.
