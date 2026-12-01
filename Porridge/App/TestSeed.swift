@@ -153,8 +153,8 @@ enum TestSeed {
     /// a personal one (green) and one of the council (violet) for the bars of the timeline; and three to-dos due today:
     /// "Pick up passport photos" with a reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber
     /// about the leak"
-    /// (due yesterday, for the card "From Yesterday"); for "3 done today" and "Captured Today" also "Book the venue"
-    /// (done today), the note "Gift ideas for Lena" and the link "Best induction hobs 2026", made today; for the week
+    /// (due yesterday, for the card "From Yesterday"); for the Logbook, today's ring and "Captured Today" also "Book the
+    /// venue" (done today), the note "Gift ideas for Lena" and the link "Best induction hobs 2026", made today; for the week
     /// strip "Return library books", due in two days.
     @MainActor
     static func seedTimeline(_ context: ModelContext, now: Date = TodayClock.now) {

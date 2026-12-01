@@ -190,43 +190,7 @@ extension EnvironmentValues {
     }
 }
 
-// MARK: - Done and Captured
-
-/// "3 done today" ("4 done on this day"): one quiet line, no done rows in Today; a tap opens the Logbook.
-struct TodayDoneRow: View {
-    let count: Int
-    let isToday: Bool
-    var onOpen: () -> Void
-
-    var body: some View {
-        Button(action: onOpen) {
-            HStack(spacing: 10) {
-                Image(systemName: "checkmark.circle")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.brandTask.readable)
-                Text(isToday ? String(localized: "\(count) done today") : String(localized: "\(count) done on this day"))
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
-                Spacer(minLength: 8)
-                Text("Logbook")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.tertiary)
-            }
-            // 44 pt with its insets, as before Today's list let rows be lower (`TimelineGapRow`).
-            .frame(minHeight: 24)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Opens the Logbook")
-        .accessibilityIdentifier("TodayDoneRow")
-        .cardListRow()
-        .lastInSection(true)
-        .selectionDisabled()
-    }
-}
+// MARK: - Captured
 
 /// "Show All 12" under "Captured Today".
 struct CapturedShowAllRow: View {

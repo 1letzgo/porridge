@@ -144,6 +144,29 @@ final class TodayFlowTests: XCTestCase {
                         .firstMatch.exists, "To-dos has no block for the day")
     }
 
+    /// Today names nothing done (owner, 2026-12-01, on the row "1 done today · Logbook": "Das wollen wir nicht
+    /// sehen"): with "Book the venue" done today, "Any Time" is followed by "Captured Today" and no line of what was
+    /// done; the Logbook is still the To-dos page's "Logbook" and lists the to-do.
+    func testTodayNamesNothingDoneAndTheLogbookStaysOnTodos() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-seedTimeline", "YES", "-todayNow", "2026-11-30T10:30"]
+        app.launch()
+        app.openTab("Today")
+        let captured = app.staticTexts["Captured Today"].firstMatch
+        for _ in 0..<8 where !(captured.exists && captured.isHittable) { app.swipeUp() }
+        XCTAssertTrue(captured.waitForExistence(timeout: 5), "Captured Today is missing")
+        XCTAssertFalse(app.buttons["TodayDoneRow"].exists, "Today still has the line of what was done")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'done today'")).firstMatch.exists,
+                       "Today still names what was done")
+        screenshot("today-nothing-done", app)
+        app.openTodos()
+        let logbook = app.buttons["TodosLogbook"]
+        XCTAssertTrue(logbook.waitForExistence(timeout: 5), "the To-dos page has no Logbook")
+        logbook.tap()
+        XCTAssertTrue(app.staticTexts["Book the venue"].firstMatch.waitForExistence(timeout: 5), "the to-do done today is not in the Logbook")
+    }
+
     /// Today shows only what is open: a to-do ticked there leaves the list with the undo toast, Undo brings it back,
     /// and no other day shows done to-dos either. The To-dos tab does not show it either (only open ones).
     func testTickedTodoLeavesToday() throws {

@@ -10,7 +10,8 @@ import SwiftUI
 /// reminder at a time of the day by their time, each appointment with what is linked to it (no now line, no guide
 /// line), every appointment a row of its own, also long after it ended (owner, 2026-11-30: "wir blenden jetzt earlyer
 /// appointments aus, das war nie angefordert. wollen alle sehen"); under it "Any Time", the other open to-dos due (on today the late ones too while the morning card is hidden); then
-/// "3 done today", one line to the Logbook, and "Captured Today", what came in that day (five, then Show All). No "Up
+/// "Captured Today", what came in that day (five, then Show All). Nothing about what was done (owner, 2026-12-01, on
+/// the row "1 done today · Logbook": "Das wollen wir nicht sehen"; the Logbook is on the To-dos page). No "Up
 /// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
 /// forward. Paged a day at a time (`TodayDay`). Only what is open: done to-dos never show, one ticked here leaves with
 /// the undo toast.
@@ -54,8 +55,6 @@ struct TodayPage: View {
     var onNewNote: (CalendarAppointment) -> Void
     /// The hint of the day was tapped.
     var onHint: (DailyHint) -> Void = { _ in }
-    /// "3 done today" was tapped: the Logbook opens.
-    var onLogbook: () -> Void = {}
 
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
@@ -287,13 +286,6 @@ struct TodayPage: View {
                     )
                 }
             }
-            // One quiet line for what was done, to the Logbook (no done rows in Today).
-            if plan.doneCount > 0 {
-                Section {
-                    TodayDoneRow(count: plan.doneCount, isToday: isToday, onOpen: onLogbook)
-                        .id(Top.done)
-                }
-            }
             // What came in on the day, the newest first: five, then Show All.
             if !plan.captured.isEmpty {
                 Section {
@@ -342,7 +334,6 @@ struct TodayPage: View {
         static let whatsNew = "today-top-whats-new"
         static let calendar = "today-top-calendar"
         static let card = "today-top-card"
-        static let done = "today-top-done"
 
         static func first(strip showsStrip: Bool, sentence hasSentence: Bool, hint showsHint: Bool, whatsNew showsWhatsNew: Bool,
                           calendar asksCalendar: Bool, plan: TodayPlan) -> AnyHashable? {
@@ -354,7 +345,6 @@ struct TodayPage: View {
             if plan.card != nil { return card }
             if let item = plan.timeline.first { return item.id }
             if let note = plan.anyTime.first { return note.id }
-            if plan.doneCount > 0 { return done }
             return plan.captured.first?.id
         }
     }

@@ -66,8 +66,6 @@ enum ListLink: Hashable {
     case logbookRound(UUID, Date)
     /// Today's card: "And 4 More" (how many are not shown yet).
     case todayCardMore(Int)
-    /// Today: "3 done today" ("on this day"); a click opens the To-dos' Logbook.
-    case doneToday(Int, isToday: Bool)
     /// "Captured Today": "Show All 12".
     case showAllCaptured(Int)
 }
@@ -310,7 +308,7 @@ enum NoteListContent {
     /// morning, "Still Open Today" in the evening), one timeline of the appointments, each with the entries linked to
     /// it, and the to-dos with a reminder at a time of the day, by their time, with a time column (no now line), every
     /// appointment a row of its own; then "Any Time", the other open to-dos due (on today those due before
-    /// too while the morning card is hidden), "3 done today" (to the Logbook) and "Captured Today". Done to-dos never
+    /// too while the morning card is hidden) and "Captured Today"; nothing about what was done (owner, 2026-12-01). Done to-dos never
     /// show in Today, and there is no "Up Next" (owner decision of 2026-11-27): later to-dos are under To-dos and on
     /// their day.
     static func today(_ notes: [Note], day: Date, opened: TodayOpened = TodayOpened()) -> Built {
@@ -380,10 +378,6 @@ enum NoteListContent {
                 id: "today-todos", title: isPast ? String(localized: "Still Open") : String(localized: "Any Time"),
                 tint: isPast ? .red : .task, count: plan.anyTime.count
             ), plan.anyTime.map { .note($0.id) }))
-        }
-        // One quiet line for what was done, to the Logbook (no done rows in Today).
-        if plan.doneCount > 0 {
-            sections.append((ListSection(id: "today-done", title: "", tint: .task), [.link(.doneToday(plan.doneCount, isToday: isToday))]))
         }
         // What came in on the day, the newest first: five, then Show All.
         if !plan.captured.isEmpty {

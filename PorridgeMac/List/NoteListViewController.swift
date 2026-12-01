@@ -865,10 +865,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .showAllCaptured:
             todayOpened.allCaptured = true
             reload()
-        // "3 done today": the To-dos' Logbook (its newest day first).
-        case .doneToday:
-            state.page = .todos
-            state.showsLogbook = true
         case .newBowl: controller?.newBucket(nil)
         case .newSmartFilter:
             let state = state
@@ -1081,9 +1077,6 @@ final class LinkCellView: NSTableCellView {
             set(String(localized: "New Bowl…"), symbol: "folder.badge.plus", tint: .brandProject)
         case .todayCardMore(let left):
             set(String(localized: "And \(left) More"), symbol: "ellipsis", tint: .brandNavy)
-        case .doneToday(let done, let isToday):
-            detail = String(localized: "Logbook")
-            set(isToday ? String(localized: "\(done) done today") : String(localized: "\(done) done on this day"), symbol: "checkmark.circle", tint: .brandTask)
         case .showAllCaptured(let total):
             set(String(localized: "Show All \(total)"), symbol: "ellipsis", tint: .brandNavy)
         }

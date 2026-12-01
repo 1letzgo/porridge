@@ -29,8 +29,9 @@ enum TodayClock {
 /// What the Today page shows of a day, free of views and of the shared calendar, so it can be tested: today a card on
 /// top (in the morning "From Yesterday", in the evening "Still Open Today", never both), one timeline of the day's
 /// appointments and the to-dos with a reminder at a time of that day, mixed by time (no now line and no guide line:
-/// owner, 2026-11-30, "Wir wollen auf den Uhrzeit Strich auf Today komplett verzichten!"), under it "Any Time": the other open to-dos of the day, then how many to-dos were done that day (a line to the
-/// Logbook) and "Captured Today", what came in that day. iPhone, iPad and Mac build their lists from it.
+/// owner, 2026-11-30, "Wir wollen auf den Uhrzeit Strich auf Today komplett verzichten!"), under it "Any Time": the other open to-dos of the day, then
+/// "Captured Today", what came in that day; nothing about what was done that day (owner, 2026-12-01, on the row "1 done
+/// today · Logbook": "Das wollen wir nicht sehen"). iPhone, iPad and Mac build their lists from it.
 struct TodayPlan {
     /// The two cards of today.
     enum CardKind: String {
@@ -113,17 +114,15 @@ struct TodayPlan {
     }
     /// Today's card, if one shows.
     var card: Card?
-    /// To-dos done on the day, the rounds of repeating ones included (as the Logbook counts them); never in the future.
-    var doneCount = 0
     /// What came in on the day and is not on the page already, the newest first: at most `capturedLimit` unless all
     /// are asked for. Never in the future.
     var captured: [Note] = []
     /// How many came in on the day (for "Show All 12").
     var capturedTotal = 0
 
-    /// Nothing on the day: no appointment, no to-do, no card, nothing done or captured.
+    /// Nothing on the day: no appointment, no open to-do, no card, nothing captured (what was done does not count).
     var isEmpty: Bool {
-        anyTime.isEmpty && card == nil && doneCount == 0 && captured.isEmpty && timeline.isEmpty
+        anyTime.isEmpty && card == nil && captured.isEmpty && timeline.isEmpty
     }
 
     /// The entries moved in under appointments.
@@ -226,11 +225,10 @@ struct TodayPlan {
             plan.recordKey = (running.max { $0.start < $1.start } ?? timedAppointments.first { $0.start > now })?.key
         }
 
-        // What was done and what came in on the day (not on a day still to come).
+        // What came in on the day (not on a day still to come).
         if !isFuture {
             let dayEnd = TodayDay.step(dayStart, by: 1, calendar: calendar)
             let onDay = { (date: Date) in date >= dayStart && date < dayEnd }
-            plan.doneCount = doneCount(notes, on: onDay)
             // Not what the page shows already (in the timeline, under an appointment, in the card or Any Time), and no
             // done to-do (Today shows only what is open).
             var shown = Set(plan.linkedNotes.map(\.id))
@@ -247,7 +245,8 @@ struct TodayPlan {
     }
 
     /// The to-dos done on a day, counted as the Logbook lists them (`Todos.logbookEntries`): each done to-do by its
-    /// day done, and each round done of a repeating one (`@doneLog`).
+    /// day done, and each round done of a repeating one (`@doneLog`). Only for today's ring in the week strip
+    /// (`DayStrip`); Today itself names nothing done.
     static func doneCount(_ notes: [Note], on day: (Date) -> Bool) -> Int {
         var count = 0
         for note in notes where note.isTodo && !note.isDeleted {

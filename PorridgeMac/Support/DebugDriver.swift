@@ -437,7 +437,6 @@ enum DebugDriver {
             }
             rows += plan.anyTime.map { "any time: \($0.displayTitle)" }
             if let card = plan.card { rows.insert("card \(card.title): " + card.notes.map(\.displayTitle).joined(separator: ", "), at: 0) }
-            if plan.doneCount > 0 { rows.append("\(plan.doneCount) done") }
             if plan.capturedTotal > 0 { rows.append("captured \(plan.capturedTotal): " + plan.captured.map(\.displayTitle).joined(separator: ", ")) }
             if let sentence = TodaySentence.make(plan: plan, day: state.todayShownDay, now: TodayClock.now) { rows.insert("sentence: " + sentence.text, at: 0) }
             // The week strip: each day with its dots (a appointments, d due, o overdue) and today's ring.

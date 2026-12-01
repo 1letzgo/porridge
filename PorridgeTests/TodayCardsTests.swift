@@ -2,7 +2,7 @@ import XCTest
 @testable import Porridge
 
 /// Today's cards and closing parts (`TodayPlan`, `TodaySettings`, `Undoable.moveDue`): "From Yesterday" in the morning,
-/// "Still Open Today" from two hours before "Day Ends At", Hide for the day, "3 done today" and "Captured Today".
+/// "Still Open Today" from two hours before "Day Ends At", Hide for the day and "Captured Today"; nothing done is named.
 @MainActor
 final class TodayCardsTests: XCTestCase {
     private var berlin: Calendar {
@@ -132,7 +132,9 @@ final class TodayCardsTests: XCTestCase {
 
     // MARK: Done and Captured
 
-    func testDoneCountsDoneTodosAndRounds() {
+    /// What was done that day is counted only for the week strip's ring (`TodayPlan.doneCount`); Today itself names
+    /// nothing done (owner, 2026-12-01, on the row "1 done today · Logbook": "Das wollen wir nicht sehen").
+    func testDoneCountsDoneTodosAndRoundsButTodayNamesNothingDone() {
         let done = todo("Done")
         done.todoState = .done
         done.todoDoneAt = monday(9)
@@ -148,10 +150,14 @@ final class TodayCardsTests: XCTestCase {
         deleted.todoDoneAt = monday(10)
         deleted.deletedAt = monday(11)
         let notes = [done, doneYesterday, repeating, deleted]
-        XCTAssertEqual(plan(notes, now: monday(20)).doneCount, 3)
-        XCTAssertEqual(plan(notes, day: date(2026, 11, 29, 0), now: monday(20)).doneCount, 2, "a past day counts its own")
-        XCTAssertEqual(plan(notes, day: date(2026, 12, 1, 0), now: monday(20)).doneCount, 0, "never in the future")
-        XCTAssertFalse(plan([done], now: monday(20)).isEmpty, "a day with only something done is not empty")
+        func onDay(_ day: Date) -> (Date) -> Bool {
+            let start = berlin.startOfDay(for: day)
+            let end = berlin.date(byAdding: .day, value: 1, to: start)!
+            return { $0 >= start && $0 < end }
+        }
+        XCTAssertEqual(TodayPlan.doneCount(notes, on: onDay(monday(20))), 3)
+        XCTAssertEqual(TodayPlan.doneCount(notes, on: onDay(date(2026, 11, 29, 12))), 2, "a past day counts its own")
+        XCTAssertTrue(plan([done], now: monday(20)).isEmpty, "a day with only something done is empty: Today names nothing done")
     }
 
     func testCapturedIsWhatCameInAndIsNotShownAlready() {
