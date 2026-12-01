@@ -92,6 +92,8 @@ struct EntryDetailsSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
+        // Opaque: at the medium height the glass let the tab bar's round button and badges show through as blurs.
+        .presentationBackground(Color(uiColor: .systemGroupedBackground))
         .environment(\.openNote) { id in open(id) }
         .task(id: EntryLinks.scanSignature(for: note, among: allNotes)) {
             guard !note.isDeleted, note.modelContext != nil else { return }
@@ -194,7 +196,7 @@ struct EntryDetailsSheet: View {
                     Menu { bowlChoices } label: {
                         HStack(spacing: 4) {
                             bowlLabel(state)
-                            Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Color.secondary)
                         }
                     }
                     .accessibilityLabel("Bowl")
@@ -252,7 +254,7 @@ struct EntryDetailsSheet: View {
                         }
                         .foregroundStyle(note.isOverdue ? Color.brandDangerText : Color.brandTaskText)
                     } else {
-                        Text("None").foregroundStyle(.secondary)
+                        Text("None").foregroundStyle(Color.secondary)
                     }
                 }
                 .disabled(locked)
@@ -269,6 +271,7 @@ struct EntryDetailsSheet: View {
                 }
                 .disabled(locked)
                 .accessibilityLabel("Repeat")
+                .accessibilityValue(note.todoRepeat?.title ?? String(localized: "Never"))
             }
         case .priority:
             DetailsRow(label: label, width: labelWidth) {
@@ -281,7 +284,7 @@ struct EntryDetailsSheet: View {
                             Text(priority.title).foregroundStyle(Color.brandNavy)
                         }
                     } else {
-                        Text("None").foregroundStyle(.secondary)
+                        Text("None").foregroundStyle(Color.secondary)
                     }
                 }
                 .disabled(locked)
@@ -320,7 +323,7 @@ struct EntryDetailsSheet: View {
                     .accessibilityValue("\(ref.title), \(ref.when)")
                     .accessibilityIdentifier("DetailsAppointment")
                 } else if locked {
-                    Text("None").foregroundStyle(.secondary)
+                    Text("None").foregroundStyle(Color.secondary)
                 } else {
                     Button { pickingAppointment = true } label: {
                         AddCapsule(text: String(localized: "Appointment"))
@@ -338,7 +341,7 @@ struct EntryDetailsSheet: View {
             let others = AppointmentLinks.shared.others(linkedWith: note, among: allNotes)
             DetailsRow(label: label, width: labelWidth) {
                 if others.isEmpty {
-                    Text("None").foregroundStyle(.secondary)
+                    Text("None").foregroundStyle(Color.secondary)
                 } else {
                     NavigationLink(value: Page.sameAppointment) {
                         Text(others.count == 1 ? String(localized: "1 more entry") : String(localized: "\(others.count) more entries"))
@@ -360,11 +363,12 @@ struct EntryDetailsSheet: View {
                     if let kind = info.kind {
                         IconText(text: kind.title, symbol: kind.symbol).foregroundStyle(Color.brandNavy)
                     } else {
-                        Text("None").foregroundStyle(.secondary)
+                        Text("None").foregroundStyle(Color.secondary)
                     }
                 }
                 .disabled(locked)
                 .accessibilityLabel("Document Kind")
+                .accessibilityValue(info.kind?.title ?? String(localized: "None"))
             }
         case .sender, .dated, .amount:
             let info = note.documentInfo ?? DocumentInfo()
@@ -415,7 +419,7 @@ struct EntryDetailsSheet: View {
         case .linkedFrom:
             DetailsRow(label: label, width: labelWidth) {
                 if linkedFrom.isEmpty, mentions.isEmpty {
-                    Text("None").foregroundStyle(.secondary)
+                    Text("None").foregroundStyle(Color.secondary)
                 } else {
                     NavigationLink(value: Page.linkedFrom) {
                         Text(linkedText)
@@ -425,7 +429,7 @@ struct EntryDetailsSheet: View {
         case .similar:
             DetailsRow(label: label, width: labelWidth) {
                 if similar.stillStored.isEmpty {
-                    Text("None").foregroundStyle(.secondary)
+                    Text("None").foregroundStyle(Color.secondary)
                 } else {
                     NavigationLink(value: Page.similar) {
                         Text(similar.stillStored.count == 1 ? String(localized: "1 entry") : String(localized: "\(similar.stillStored.count) entries"))
@@ -537,7 +541,7 @@ struct EntryDetailsSheet: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Add Tag")
             } else if note.tags.isEmpty {
-                Text("None").foregroundStyle(.secondary)
+                Text("None").foregroundStyle(Color.secondary)
             }
         }
         .padding(.vertical, 2)
@@ -584,23 +588,36 @@ struct EntryDetailsSheet: View {
     }
 }
 
-/// A row of Details: the label in its column, then the value or its control.
+/// A row of Details: the label in its column, then the value or its control. At the accessibility text sizes the
+/// label stands above the value, which then has the row's whole width (beside a label column grown that large the
+/// values broke after every letter: "Ne / ver").
 private struct DetailsRow<Content: View>: View {
     let label: String
     let width: CGFloat
     @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(label)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .frame(width: width, alignment: .leading)
-            HStack(spacing: 6) { content }
-                .frame(maxWidth: .infinity, alignment: .leading)
+        if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(label)
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, 2)
+        } else {
+            HStack(alignment: .center, spacing: 10) {
+                Text(label)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(width: width, alignment: .leading)
+                HStack(spacing: 6) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(minHeight: 30)
         }
-        .frame(minHeight: 30)
     }
 }
 
