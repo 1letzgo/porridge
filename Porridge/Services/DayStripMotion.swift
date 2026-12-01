@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import Synchronization
 
 /// Whether Today's week strip is being dragged or still gliding (iPhone, iPad; on the Mac it never moves), and the work
 /// that waits for it to stand still: nothing in SwiftUI is drawn again and no reading of the calendar, no planning of
@@ -19,7 +20,6 @@ final class DayStripMotion {
 
     @ObservationIgnored private var waiting: [String: @MainActor () -> Void] = [:]
     @ObservationIgnored private var order: [String] = []
-    @ObservationIgnored private var heldView = false
     /// Asks the strip whether it still moves (a drag whose end never reached it: the strip left the window).
     @ObservationIgnored private var probe: (() -> Bool)?
     @ObservationIgnored private var probeScheduled = false
@@ -31,6 +31,7 @@ final class DayStripMotion {
         probe = stillMoving
         guard !isMoving else { return }
         isMoving = true
+        StripHold.shared.began()
         scheduleProbe()
     }
 
@@ -43,8 +44,8 @@ final class DayStripMotion {
         let work = order.compactMap { waiting[$0] }
         waiting = [:]
         order = []
-        let drawsAgain = heldView
-        heldView = false
+        let drawsAgain = StripHold.shared.ended()
+        if drawsAgain { StripDiagnostics.shared.held("today-view") }
         guard !work.isEmpty || drawsAgain else { return }
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
@@ -72,12 +73,10 @@ final class DayStripMotion {
         }
     }
 
-    /// For Today's `==`: true while the strip moves (Today is not drawn again then; it is once the strip rests).
-    func holdsView() -> Bool {
-        guard isMoving else { return false }
-        if !heldView { StripDiagnostics.shared.held("today-view") }
-        heldView = true
-        return true
+    /// For Today's `==`: true while the strip moves (Today is not drawn again then; it is once the strip rests). Safe on
+    /// any thread (`StripHold`).
+    nonisolated func holdsView() -> Bool {
+        StripHold.shared.holdsView()
     }
 
     private func scheduleProbe() {
@@ -90,6 +89,45 @@ final class DayStripMotion {
                 guard motion.isMoving else { return }
                 if motion.probe?() ?? false { motion.scheduleProbe() } else { motion.ended() }
             }
+        }
+    }
+}
+
+/// Whether Today's drawing is held, for Today's `==` (`HeldTodayPage`): SwiftUI may compare views off the main thread
+/// (asynchronous rendering), so this is not on the main actor but behind a lock. The strip's start and rest
+/// (`DayStripMotion`, main thread) set it; a hold counts only while the strip moves, and its rest takes the hold back
+/// in the same step, so a comparison after the rest is never held and none during the motion is forgotten (a crash in
+/// the test session of 2026-12-01: `MainActor.assumeIsolated` in `TodayPage.==` on SwiftUI's render thread).
+final class StripHold: Sendable {
+    static let shared = StripHold()
+
+    private struct State {
+        var isMoving = false
+        var held = false
+    }
+
+    private let state = Mutex(State())
+
+    /// The strip began to move.
+    func began() {
+        state.withLock { $0.isMoving = true }
+    }
+
+    /// The strip came to rest: whether a drawing of Today was held meanwhile (then it is drawn now).
+    func ended() -> Bool {
+        state.withLock { state in
+            let held = state.held
+            state = State()
+            return held
+        }
+    }
+
+    /// True (and remembered) while the strip moves; on any thread.
+    func holdsView() -> Bool {
+        state.withLock { state in
+            guard state.isMoving else { return false }
+            state.held = true
+            return true
         }
     }
 }

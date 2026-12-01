@@ -29,18 +29,29 @@ struct TodayPageHost: View {
 
     var body: some View {
         let _ = DayStripMotion.shared.settled
-        page.equatable()
+        // What `==` compares is taken here, on the main thread, as plain values: SwiftUI may compare off it.
+        HeldTodayPage(page: page, returns: page.returns, day: page.day, selection: page.selection)
+            .equatable()
     }
 }
 
-extension TodayPage: Equatable {
-    /// Equal (not drawn again) only while the strip moves and nothing was pressed or chosen; otherwise always drawn
-    /// again, as before (its closures never compared equal).
-    nonisolated static func == (a: TodayPage, b: TodayPage) -> Bool {
-        MainActor.assumeIsolated {
-            guard a.returns == b.returns, a.day == b.day, a.selection == b.selection else { return false }
-            return DayStripMotion.shared.holdsView()
-        }
+/// `TodayPage` with what its `==` compares as plain values (`TodayPageHost`): equal (not drawn again) only while the
+/// strip moves and nothing was pressed or chosen; otherwise always drawn again, as before (its closures never compared
+/// equal). The `==` reads only these values and the lock of `StripHold`, never the main actor or a binding: SwiftUI may
+/// call it on its render thread (test session, 2026-12-01: a crash in `MainActor.assumeIsolated` there).
+struct HeldTodayPage: View {
+    let page: TodayPage
+    let returns: Int
+    let day: Date?
+    let selection: UUID?
+
+    var body: some View { page }
+}
+
+extension HeldTodayPage: Equatable {
+    nonisolated static func == (a: HeldTodayPage, b: HeldTodayPage) -> Bool {
+        guard a.returns == b.returns, a.day == b.day, a.selection == b.selection else { return false }
+        return StripHold.shared.holdsView()
     }
 }
 
