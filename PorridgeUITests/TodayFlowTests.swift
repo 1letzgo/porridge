@@ -232,10 +232,17 @@ final class TodayFlowTests: XCTestCase {
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: quick ? .fast : 250, thenHoldForDuration: quick ? 0 : 0.2)
             usleep(900_000)
         }
-        /// Whether the strip shows the week of the day `key` (only the week in sight is read).
+        /// Whether the strip shows the week of the day `key` (only the week in sight is read). Asked again for up to five
+        /// seconds: under load the strip was still settling after the fixed pause (red in a full run on afc0fe8, green
+        /// alone).
         func shows(_ key: String) -> Bool {
             let day = app.buttons["TodayStripDay-" + key]
-            return day.waitForExistence(timeout: 2) && day.isHittable
+            let deadline = Date().addingTimeInterval(5)
+            repeat {
+                if day.exists, day.isHittable { return true }
+                usleep(200_000)
+            } while Date() < deadline
+            return false
         }
         let nextWeek = "2026-12-07", weekAfter = "2026-12-14"
         drag(0.8, 0.2)
