@@ -470,7 +470,8 @@ enum TaskSyncPlanner {
             unlinkedTasks[matchKey(task.fields, bowl: listBowl[task.listID] ?? ""), default: []].append(task)
         }
         let unlinkedEntries = input.local
-            .filter { !pairedNotes.contains($0.noteID) && !droppedEntries.contains($0.noteID) && isActiveTodo($0) && $0.fields?.isDone == false }
+            .filter { !pairedNotes.contains($0.noteID) && !droppedEntries.contains($0.noteID) && isActiveTodo($0)
+                && ($0.fields?.isDone == false || input.file.resend?.contains($0.noteID) == true) }
             // Let go while it stays in the bowl it was let go in.
             .filter { entry in !(entry.link.map { $0.isReleased && $0.accountID == account && $0.taskID == entry.bowl } ?? false) }
             .sorted { ($0.createdAt, $0.noteID.uuidString) < ($1.createdAt, $1.noteID.uuidString) }

@@ -338,6 +338,8 @@ struct TaskLinkFile: Codable, Hashable, Sendable {
     var cursors: [String: SyncCursor] = [:]
     /// Tasks whose entry is being made (the task got the entry's mark first): made again if a run broke off.
     var importing: [String: UUID] = [:]
+    /// To-dos Review's Keep sends again, done ones too (a to-do never linked goes only while it is open).
+    var resend: Set<UUID>? = nil
 }
 
 /// The link file of an account in a folder of this device (the app's data folder; tests: a temporary one).

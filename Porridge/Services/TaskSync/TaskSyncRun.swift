@@ -244,6 +244,8 @@ final class TaskSyncRun {
                     let bowl = snapshot.entries.first { $0.noteID == noteID }?.bowl ?? TaskSyncBowl.inbox
                     file.links[noteID] = TaskLink(noteID: noteID, listID: list, taskID: task.id, etag: task.etag, base: fields,
                                                   remoteBase: task.fields.projected(provider.capabilities), baseBowl: bowl, syncedAt: now)
+                    file.resend?.remove(noteID)
+                    if file.resend?.isEmpty == true { file.resend = nil }
                     let mark = TaskLinkMark(accountID: account, listID: list, taskID: task.id)
                     let expected = snapshot.entries.first { $0.noteID == noteID }?.link
                     localOps.append(.setMark(noteID, mark, expected: expected))

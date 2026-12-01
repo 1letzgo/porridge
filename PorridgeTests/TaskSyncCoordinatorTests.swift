@@ -214,6 +214,25 @@ final class TaskSyncCoordinatorTests: XCTestCase {
         XCTAssertEqual(sync.statuses[SyncAccount.appleID]?.pauses, [])
     }
 
+    func testKeepSendsADoneTodoAgainToo() async {
+        let sync = coordinator()
+        mapInbox(sync)
+        sync.start(context: context)
+        let notes = (1...6).map { todo("Mixed \($0)") }
+        await sync.runAll()
+        notes[0].todoState = .done
+        notes[0].todoDoneAt = Date()
+        try? context.save()
+        await sync.runAll()
+        for record in backend.records.values { try? backend.remove(id: record.localID) }
+        await sync.runAll()
+        XCTAssertEqual(sync.statuses[SyncAccount.appleID]?.pauses.first?.toTrash, 6)
+        sync.keepPaused(account: SyncAccount.appleID, list: "R-inbox")
+        await wait(200)
+        XCTAssertEqual(backend.records.count, 6, "the done one comes back too (test run on afc0fe8)")
+        XCTAssertEqual(backend.records.values.filter(\.isDone).count, 1)
+    }
+
     func testKeepBringsTodosDeletedInPorridgeBack() async {
         let sync = coordinator()
         mapInbox(sync)

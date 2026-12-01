@@ -580,6 +580,8 @@ final class TaskSyncCoordinator {
             switch item.side {
             case .todo:
                 file.links[id] = nil
+                // Sent again, a done one too (it was in the list before; test run on afc0fe8).
+                file.resend = (file.resend ?? []).union([id])
                 if note.taskLink?.accountID == account { note.taskLink = nil }
             case .task:
                 if note.isDeleted { NoteStore.restore(note, in: context) }
@@ -656,7 +658,8 @@ extension TaskSyncCoordinator.Environment {
         }
         // `-taskSyncSeedWork <title>`: two reminders in "Work", "<title> A" and "<title> B", no list chosen yet.
         if let title = UserDefaults.standard.string(forKey: "taskSyncSeedWork"), !title.isEmpty {
-            backend.add(title: "\(title) A", list: "R-work")
+            backend.add(title: "\(title) A", list: "R-work", notes: "☐ first step")
+            backend.setDue("\(title) A", Todos.dueKey(Date().addingTimeInterval(86400)))
             backend.add(title: "\(title) B", list: "R-work")
         }
         TaskSyncCoordinator.memoryBackend = backend
