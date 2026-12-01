@@ -34,7 +34,7 @@ final class ListHeaderView: NSView {
 
     private let icon = NSImageView()
     private let iconBox = NSView()
-    private let title = NSTextField.label(font: .systemFont(ofSize: 17, weight: .bold))
+    private let title = NSTextField.label(font: MacType.font(.title2, weight: .bold))
     /// Today's date under its title.
     private let dateLine = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1), color: .secondaryLabelColor)
     private let filters = NSStackView()

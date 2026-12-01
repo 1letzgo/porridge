@@ -17,8 +17,8 @@ final class MetaLineView: NSView, NSTextViewDelegate {
     private var renderedWidth: CGFloat = -1
     private var height: CGFloat = 16
 
-    private static let font = NSFont.systemFont(ofSize: 12)
-    private static let bold = NSFont.systemFont(ofSize: 12, weight: .semibold)
+    private static let font = MacType.font(.callout)
+    private static let bold = MacType.font(.callout, weight: .semibold)
     private static let scheme = "porridge-meta"
 
     init() {

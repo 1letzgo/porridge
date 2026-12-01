@@ -126,7 +126,7 @@ class PillButton: NSButton {
             path.fill()
         }
         let color = (isFilled ? tint.onFill : labelColor ?? NSColor.brandNavy).withAlphaComponent(alpha)
-        let attributes: [NSAttributedString.Key: Any] = [.font: font ?? .systemFont(ofSize: 12), .foregroundColor: color]
+        let attributes: [NSAttributedString.Key: Any] = [.font: font ?? MacType.font(.callout), .foregroundColor: color]
         let text = NSAttributedString(string: title, attributes: attributes)
         let textSize = text.size()
         var symbolSize = NSSize.zero
@@ -217,7 +217,7 @@ final class EmptyMessageView: NSView {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         image.contentTintColor = .tertiaryLabelColor
-        title.font = .systemFont(ofSize: 17, weight: .semibold)
+        title.font = MacType.font(.title2, weight: .semibold)
         title.textColor = .secondaryLabelColor
         title.alignment = .center
         title.preferredMaxLayoutWidth = 280

@@ -27,7 +27,7 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
     required init?(coder: NSCoder) { fatalError() }
 
     override func loadView() {
-        let heading = NSTextField.label("Record Meeting", font: .systemFont(ofSize: 17, weight: .bold))
+        let heading = NSTextField.label("Record Meeting", font: MacType.font(.title2, weight: .bold))
         let newMeeting = PillButton(title: "New Meeting", symbol: "mic.fill", tint: .brandSky, target: self, action: #selector(startNew))
         newMeeting.isFilled = true
         newMeeting.setAccessibilityLabel("New Meeting")

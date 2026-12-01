@@ -62,8 +62,8 @@ final class AnswerCardView: NSView {
 
         let sparkles = NSImageView(image: .symbol("sparkles", size: 12, weight: .bold))
         sparkles.contentTintColor = .brandNavy.readable
-        let title = NSTextField.label(String(localized: "Porridge"), font: .systemFont(ofSize: 13, weight: .bold), color: .brandNavy.readable)
-        let scopeLabel = NSTextField.label(scope, font: .systemFont(ofSize: 12), color: .secondaryLabelColor)
+        let title = NSTextField.label(String(localized: "Porridge"), font: MacType.font(.body, weight: .bold), color: .brandNavy.readable)
+        let scopeLabel = NSTextField.label(scope, font: MacType.font(.callout), color: .secondaryLabelColor)
         let close = NSButton(image: .symbol("xmark.circle.fill", size: 13, weight: .regular, label: String(localized: "Close Answer")), target: self, action: #selector(closeTapped))
         close.isBordered = false
         close.contentTintColor = .secondaryLabelColor
@@ -73,7 +73,7 @@ final class AnswerCardView: NSView {
 
         let question = entries.last { $0.role == .user }
         if let question {
-            add(NSTextField.label(question.text, font: .systemFont(ofSize: 12, weight: .semibold), color: .secondaryLabelColor, lines: 3))
+            add(NSTextField.label(question.text, font: MacType.font(.callout, weight: .semibold), color: .secondaryLabelColor, lines: 3))
         }
         let answer = entries.last.flatMap { $0.role == .assistant ? $0 : nil }
         if thinking {

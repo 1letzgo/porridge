@@ -205,7 +205,7 @@ private final class SegmentCell: NSTableCellView {
     private let name = NSButton()
     /// A click on the name; nil: the name is plain text.
     var onName: ((NSView) -> Void)?
-    private let me = NSTextField.label(font: .systemFont(ofSize: 10, weight: .bold), color: .brandOnFill)
+    private let me = NSTextField.label(font: MacType.font(.footnote, weight: .bold), color: .brandOnFill)
     private let time = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
     private let text = NSTextField(wrappingLabelWithString: "")
     private let head: NSStackView

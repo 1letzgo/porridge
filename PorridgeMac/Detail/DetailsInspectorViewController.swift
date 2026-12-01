@@ -12,7 +12,7 @@ final class DetailsInspectorViewController: NSViewController {
     private let library = Library.shared
     private let scroll = NSScrollView()
     private let stack = NSStackView()
-    private let empty = NSTextField.label("No Entry Selected", font: .systemFont(ofSize: 13, weight: .semibold), color: .secondaryLabelColor)
+    private let empty = NSTextField.label("No Entry Selected", font: MacType.font(.body, weight: .semibold), color: .secondaryLabelColor)
     private var observers: [Observing] = []
     private var libraryToken: UUID?
     private var signature = ""
@@ -33,8 +33,8 @@ final class DetailsInspectorViewController: NSViewController {
     private var connectionsTask: Task<Void, Never>?
 
     static let labelWidth: CGFloat = 84
-    private static let rowFont = NSFont.systemFont(ofSize: 12.5)
-    private static let valueFont = NSFont.systemFont(ofSize: 12.5, weight: .medium)
+    private static let rowFont = MacType.font(.callout)
+    private static let valueFont = MacType.font(.callout, weight: .medium)
 
     /// Follows the selection of a main window.
     init(state: WindowState) {
@@ -243,7 +243,7 @@ final class DetailsInspectorViewController: NSViewController {
     }
 
     private func sectionHeader(_ section: EntryDetails.Section, note: Note, context: EntryContext, first: Bool) -> NSView {
-        let title = NSTextField.label(section.kind.title.uppercased(), font: .systemFont(ofSize: 11, weight: .bold), color: .secondaryLabelColor)
+        let title = NSTextField.label(section.kind.title.uppercased(), font: MacType.font(.subheadline, weight: .bold), color: .secondaryLabelColor)
         var views: [NSView] = [title, NSView()]
         if let action = section.action {
             let name: String = switch action {
@@ -580,7 +580,7 @@ final class DetailsInspectorViewController: NSViewController {
         empty.isHidden = true
         sectionViews = [:]
         let fields = EntryDetails.commonFields(for: notes)
-        let heading = NSTextField.label(String(localized: "\(notes.count) Entries Selected"), font: .systemFont(ofSize: 13, weight: .bold))
+        let heading = NSTextField.label(String(localized: "\(notes.count) Entries Selected"), font: MacType.font(.body, weight: .bold))
         var views: [NSView] = [heading]
         if fields.isEmpty {
             views.append(Self.value(String(localized: "Nothing of these can be changed here."), color: .secondaryLabelColor, lines: 3))
@@ -761,7 +761,7 @@ final class MenuValueButton: NSButton {
         }
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byTruncatingMiddle
-        text.addAttributes([.font: NSFont.systemFont(ofSize: 12.5, weight: .medium), .foregroundColor: color, .paragraphStyle: paragraph],
+        text.addAttributes([.font: MacType.font(.callout, weight: .medium), .foregroundColor: color, .paragraphStyle: paragraph],
                            range: NSRange(location: 0, length: text.length))
         attributedTitle = text
         alignment = .left
@@ -785,7 +785,7 @@ final class MenuValueButton: NSButton {
 final class LinkButton: NSButton {
     private let handler: (NSView) -> Void
 
-    init(title: String, color: NSColor = .brandSkyText, font: NSFont = .systemFont(ofSize: 12, weight: .semibold), handler: @escaping (NSView) -> Void) {
+    init(title: String, color: NSColor = .brandSkyText, font: NSFont = MacType.font(.callout, weight: .semibold), handler: @escaping (NSView) -> Void) {
         self.handler = handler
         super.init(frame: .zero)
         isBordered = false

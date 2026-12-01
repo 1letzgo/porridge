@@ -594,7 +594,7 @@ enum SettingsSheet {
 
     /// The bold title on top of a sheet.
     static func title(_ text: String) -> NSTextField {
-        let label = NSTextField.label(text, font: .systemFont(ofSize: 17, weight: .bold))
+        let label = NSTextField.label(text, font: MacType.font(.title2, weight: .bold))
         label.setAccessibilityRole(.staticText)
         return label
     }

@@ -376,7 +376,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     private func updateRecordingCounter() {
         let time = (MeetingRecorder.elapsed ?? 0).clockString
         recordingButton.attributedTitle = NSAttributedString(string: " " + time, attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold), .foregroundColor: NSColor.systemRed,
+            .font: MacType.digits(.callout, weight: .semibold), .foregroundColor: NSColor.systemRed,
         ])
         recordingButton.setAccessibilityValue(time)
     }

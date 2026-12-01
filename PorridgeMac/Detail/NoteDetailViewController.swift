@@ -113,7 +113,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         titleField.isBordered = false
         titleField.drawsBackground = false
         titleField.focusRingType = .none
-        titleField.font = .systemFont(ofSize: 22, weight: .bold)
+        titleField.font = MacType.font(.title1, weight: .bold)
         titleField.textColor = .brandNavy
         titleField.lineBreakMode = .byWordWrapping
         titleField.usesSingleLineMode = false

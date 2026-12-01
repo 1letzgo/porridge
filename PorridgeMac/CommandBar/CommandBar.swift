@@ -742,7 +742,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         switch rows[row] {
         case .header(let title):
-            let label = NSTextField.label(title, font: .systemFont(ofSize: 11, weight: .semibold), color: .secondaryLabelColor)
+            let label = NSTextField.label(title, font: MacType.font(.subheadline, weight: .semibold), color: .secondaryLabelColor)
             let view = NSView()
             label.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(label)
@@ -799,8 +799,8 @@ private final class CommandBarCell: NSTableCellView {
 
     private let icon = NSImageView()
     private let title = NSTextField.label(font: .systemFont(ofSize: 14))
-    private let subtitle = NSTextField.label(font: .systemFont(ofSize: 11), color: .secondaryLabelColor)
-    private let kind = NSTextField.label(font: .systemFont(ofSize: 11), color: .tertiaryLabelColor)
+    private let subtitle = NSTextField.label(font: MacType.font(.subheadline), color: .secondaryLabelColor)
+    private let kind = NSTextField.label(font: MacType.font(.subheadline), color: .tertiaryLabelColor)
 
     init() {
         super.init(frame: .zero)

@@ -252,7 +252,7 @@ final class RailViewController: NSViewController, NSTableViewDelegate, NSMenuDel
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byTruncatingTail
         headButton.attributedTitle = NSAttributedString(string: title + " ", attributes: [
-            .font: NSFont.systemFont(ofSize: 17, weight: .heavy), .foregroundColor: NSColor.labelColor, .paragraphStyle: style,
+            .font: MacType.font(.title2, weight: .heavy), .foregroundColor: NSColor.labelColor, .paragraphStyle: style,
         ])
         headButton.setAccessibilityLabel(String(localized: "Rail shows \(title)"))
         let filtered = state.railKind != nil

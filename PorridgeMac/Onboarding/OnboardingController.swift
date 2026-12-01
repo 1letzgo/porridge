@@ -181,7 +181,7 @@ final class OnboardingController: NSViewController {
     private func makePage(icon: String, title: String, text: String, extra: [NSView] = []) -> NSView {
         let image = NSImageView(image: .symbol(icon, size: 56))
         image.contentTintColor = .brandSkyText
-        let titleLabel = NSTextField.label(title, font: .systemFont(ofSize: 26, weight: .bold))
+        let titleLabel = NSTextField.label(title, font: MacType.font(.largeTitle, weight: .bold))
         titleLabel.alignment = .center
         let body = NSTextField(wrappingLabelWithString: text)
         body.textColor = .secondaryLabelColor

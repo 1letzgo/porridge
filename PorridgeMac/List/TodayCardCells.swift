@@ -107,7 +107,7 @@ final class TodayCardActionsCellView: NSTableCellView {
         if let clip = enclosingScrollView?.contentView {
             room = min(room, clip.bounds.maxX - convert(bounds, to: clip).minX - 10)
         }
-        let words = NSAttributedString(string: otherTitle + " ▾", attributes: [.font: other.font ?? .systemFont(ofSize: 12)]).size().width + 20
+        let words = NSAttributedString(string: otherTitle + " ▾", attributes: [.font: other.font ?? MacType.font(.callout)]).size().width + 20
         return 10 + main.intrinsicContentSize.width + 8 + words + 10 <= room
     }
 

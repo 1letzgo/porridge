@@ -199,7 +199,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
     private let pauseButton = NSButton()
     private let stopButton = NSButton()
 
-    private let heading = NSTextField.label(font: .systemFont(ofSize: 17, weight: .bold), lines: 2)
+    private let heading = NSTextField.label(font: MacType.font(.title2, weight: .bold), lines: 2)
 
     init(title: String?, continues: UUID?, onFinish: @escaping (Finished) -> Void) {
         meetingTitle = title

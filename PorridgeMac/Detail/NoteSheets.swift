@@ -52,7 +52,7 @@ enum NoteSheets {
 class SheetViewController: NSViewController {
     let stack = NSStackView()
     let buttons = NSStackView()
-    private let heading = NSTextField.label(font: .systemFont(ofSize: 17, weight: .bold))
+    private let heading = NSTextField.label(font: MacType.font(.title2, weight: .bold))
     var width: CGFloat = 440
 
     override func loadView() {
