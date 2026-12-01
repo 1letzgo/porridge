@@ -21,8 +21,10 @@ final class TodayFlowTests: XCTestCase {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd'T'19:00"
-        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedTodos", prefix, "-seedAppointment", prefix + " Board",
-                                "-todayNow", formatter.string(from: Date())]
+        // On a store of its own in memory: what earlier runs left on the simulator (their seeded to-dos and bowls, a
+        // test's notes) made Today long, and on a 375 pt phone the to-do looked for was never made in its list.
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-emptyStore", "YES",
+                                "-seedTodos", prefix, "-seedAppointment", prefix + " Board", "-todayNow", formatter.string(from: Date())]
         app.launch()
 
         // Today is the first tab: the timeline with the seeded appointment (`AppointmentRow`), then "Any Time" (from two

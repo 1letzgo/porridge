@@ -107,7 +107,85 @@ extension XCUIApplication {
         }
         let button = tab(name)
         XCTAssertTrue(button.waitForExistence(timeout: 30), "tab \(name) missing")
+        // On a phone the keyboard covers the tab bar: a tap there reached a key ("kitchen" became "kitchenN" on a
+        // 375 pt phone, found by the full test run on 7c39e3d, 2026-12-01). It is put away first, as a user would.
+        if keyboardCovers(button) {
+            XCTAssertTrue(dismissKeyboardByDragging(), "the keyboard stays over the tab bar")
+        }
         button.tap()
+    }
+
+    /// Whether the on-screen keyboard is up: an element of it on the screen. Gone, it can stay in the hierarchy for a
+    /// while below the screen's edge (seen on a 390 pt phone: "Keyboard at {{0, 888}, …}" on a screen 844 pt high).
+    var keyboardIsUp: Bool {
+        let keyboard = keyboards.firstMatch
+        return keyboard.exists && keyboard.frame.minY < windows.firstMatch.frame.maxY - 1
+    }
+
+    /// Waits until the keyboard is gone (`keyboardIsUp`); returns whether it went.
+    func waitForKeyboardGone(timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if !keyboardIsUp { return true }
+            usleep(200_000)
+        } while Date() < deadline
+        return !keyboardIsUp
+    }
+
+    /// Whether the on-screen keyboard is up and over `element`.
+    func keyboardCovers(_ element: XCUIElement) -> Bool {
+        guard keyboardIsUp, element.exists else { return false }
+        return keyboards.firstMatch.frame.intersects(element.frame)
+    }
+
+    /// Puts the keyboard away by dragging the page down into it (the app's lists and the chat let go of it
+    /// interactively); dragged again from further up, then once more slowly, while it stays: a single fast drag in the
+    /// simulator now and then ends before the list follows. Returns whether the keyboard is gone.
+    @discardableResult
+    func dismissKeyboardByDragging() -> Bool {
+        let keyboard = keyboards.firstMatch
+        guard keyboardIsUp else { return true }
+        // Into the middle of the keyboard (the lists let go of it as the finger reaches it), not to the screen's
+        // bottom edge, where the system takes the drag on a phone with a home indicator.
+        let origin = coordinate(withNormalizedOffset: .zero)
+        let width = windows.firstMatch.frame.width, height = windows.firstMatch.frame.height
+        for start in [0.35, 0.25, 0.45] as [CGFloat] {
+            let from = origin.withOffset(CGVector(dx: width / 2, dy: height * start))
+            let end = max(keyboard.frame.midY, height * start + 200)
+            from.press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: width / 2, dy: end)))
+            if waitForKeyboardGone(timeout: 3) { return true }
+        }
+        return !keyboardIsUp
+    }
+
+    /// Types `text` into `field` and checks what it holds afterwards: the simulator's keyboard now and then doubles
+    /// a key or takes a key early; what went wrong is deleted and typed again (three times at most). `replacing`: the
+    /// field's text before is removed first.
+    func typeChecked(_ text: String, into field: XCUIElement, replacing: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+        func value() -> String {
+            let current = field.value as? String ?? ""
+            return current == field.placeholderValue ? "" : current
+        }
+        let before = replacing ? "" : value()
+        if replacing, !value().isEmpty {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: value().count))
+        }
+        field.typeText(text)
+        // The field's value can lag behind the last keys for a moment.
+        func settled() -> Bool {
+            let deadline = Date().addingTimeInterval(2)
+            while Date() < deadline {
+                if value() == before + text { return true }
+                usleep(200_000)
+            }
+            return false
+        }
+        for _ in 0..<3 where !settled() {
+            let wrong = value().count - before.count
+            if wrong > 0 { field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: wrong)) }
+            field.typeText(text)
+        }
+        XCTAssertEqual(value(), before + text, "the field does not hold what was typed", file: file, line: line)
     }
 
     /// The app's tab bar (`PlaceTabBar`: drawn by the app since owner revision 6, not a system tab bar).
@@ -135,17 +213,27 @@ extension XCUIApplication {
         cell.tap()
     }
 
-    /// The Inbox: Bowls' tab (a tap on it in front takes its stack back to Bowls), then the Inbox's row on top of it.
+    /// The Inbox: Bowls' tab (a tap on it in front takes its stack back to Bowls), then the Inbox's row on top of it,
+    /// scrolled back to where Bowls was left further down (the Archive row at its end, a long list): the list keeps
+    /// where it was, and the row on top is then off the screen, or not made at all.
     func openInbox() {
         let bowls = tab("Bowls")
         XCTAssertTrue(bowls.waitForExistence(timeout: 30), "tab Bowls missing")
         bowls.tap()
         let row = buttons["BowlsInbox"]
-        if !row.waitForExistence(timeout: 5) {
+        // Bowls itself is in front once its Sort is (a page on its stack has none).
+        if !buttons["BowlSort"].waitForExistence(timeout: 5) {
             // Bowls came to the front with a page on its stack (the Inbox, a bowl): a second tap takes it back to Bowls.
             bowls.tap()
+            XCTAssertTrue(buttons["BowlSort"].waitForExistence(timeout: 10), "Bowls did not come back to its list")
         }
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "Bowls has no Inbox row")
+        for _ in 0..<15 where !(row.exists && row.isHittable) {
+            // Dragged down from the middle of the list, as a user scrolls back up.
+            let middle = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 350)))
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Bowls has no Inbox row")
+        XCTAssertTrue(row.isHittable, "the Inbox row is not on the screen")
         row.tap()
     }
 
@@ -158,12 +246,11 @@ extension XCUIApplication {
     /// With the keyboard up (something searched for) it covers the tab bar: the results are dragged down into it, which
     /// lets go of it (`.interactively`), as a user would.
     func openChat() {
-        openTab("Search")
-        if keyboards.firstMatch.exists {
-            let from = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
-            from.press(forDuration: 0.1, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)))
-            XCTAssertTrue(keyboards.firstMatch.waitForNonExistence(timeout: 5), "dragging the results down kept the keyboard")
+        // The results dragged down into the keyboard first (`openTab` does so when the keyboard covers the tab).
+        if keyboardIsUp {
+            XCTAssertTrue(dismissKeyboardByDragging(), "dragging the results down kept the keyboard")
         }
+        openTab("Search")
         let chat = buttons["PlaceOpenChat"]
         XCTAssertTrue(chat.waitForExistence(timeout: 30), "Search has no Chat button")
         chat.tap()
@@ -362,7 +449,7 @@ extension XCUIApplication {
         let field = textFields["SearchField"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "search field missing")
         field.tap()
-        field.typeText(text)
+        typeChecked(text, into: field)
     }
 
     /// Replaces the text in the open search.

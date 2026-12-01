@@ -10,6 +10,42 @@ final class NotesFeaturesTests: XCTestCase {
         usleep(350_000)
     }
 
+    /// Opens the editor's Insert menu: "Insert" pressed until its first item, Add Link… or Edit Link…, is there (a press
+    /// right after typing, while the keyboard's suggestions still change, may open nothing; a second press on an open
+    /// menu would close it, so it is pressed again only while no item shows).
+    private func openInsertMenu(_ app: XCUIApplication) {
+        let first = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@", "EditorAddLink", ["Add Link…", "Edit Link…"])).firstMatch
+        for _ in 0..<3 {
+            app.buttons["Insert"].tap()
+            if first.waitForExistence(timeout: 5) { return }
+        }
+        XCTFail("the Insert menu did not open")
+    }
+
+    /// An item of an open menu, scrolled to: a phone's menu over the keyboard is shorter than its items (Callout on a
+    /// 375 pt phone), and items past its visible part are not there until it is scrolled. The editor's menus open
+    /// upward from the bar, their first item lowest: what comes later is above, so the menu is dragged down first (it
+    /// was swiped up, which moved nothing there), then up.
+    private func menuItem(_ app: XCUIApplication, _ label: String, anchors: [String]) -> XCUIElement {
+        let item = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+        // On the screen whole, clear of its top edge (XCUITest may count an item under the status bar as not hittable).
+        func shown() -> Bool {
+            guard item.waitForExistence(timeout: 1.5) else { return false }
+            let frame = item.frame, screen = app.windows.firstMatch.frame
+            return item.isHittable || (frame.minY >= screen.minY + 20 && frame.maxY <= screen.maxY && frame.width > 0)
+        }
+        for attempt in 0..<6 where !shown() {
+            guard let anchor = (anchors + [label]).map({ app.buttons[$0] }).first(where: { $0.exists && $0.frame.minY > 0 }) else { break }
+            // Dragged slowly by a short way, so the menu does not fling past the item.
+            let start = anchor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let by: CGFloat = attempt < 3 ? 120 : -120
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: by)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        return item
+    }
+
+    private static let insertAnchors = ["Divider", "Image from Files", "Photo", "Table", "Heading", "Link to Entry [[", "Add Link…", "Edit Link…"]
+
     func testListsContinueInTheEditor() throws {
         let app = launchApp()
         app.newNote()
@@ -151,12 +187,10 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor missing")
         editor.tap()
         typeInBody(app, "Plan")
-        app.buttons["Insert"].tap()
-        let callout = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Callout'")).firstMatch
-        // A tap right after typing may not open the menu yet.
-        if !callout.waitForExistence(timeout: 3) { app.buttons["Insert"].tap() }
-        XCTAssertTrue(callout.waitForExistence(timeout: 5), "Callout missing in the Insert menu")
-        callout.tap()
+        openInsertMenu(app)
+        let callout = menuItem(app, "Callout", anchors: Self.insertAnchors)
+        XCTAssertTrue(callout.exists, "Callout missing in the Insert menu")
+        callout.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let tip = app.buttons["Tip"]
         XCTAssertTrue(tip.waitForExistence(timeout: 5), "Tip missing under Callout")
         XCTAssertTrue(app.buttons["Caution"].exists)
@@ -218,7 +252,7 @@ final class NotesFeaturesTests: XCTestCase {
         editor.tap()
         typeInBody(app, "Read [docs](https://x.y) and ")
         XCTAssertEqual(editor.value as? String, "Read docs and ", "the link's marks stayed")
-        app.buttons["Insert"].tap()
+        openInsertMenu(app)
         let add = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "EditorAddLink", "Add Link…")).firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5), "Add Link… missing in the Insert menu")
         add.tap()
@@ -233,11 +267,10 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertTrue(text.waitForNonExistence(timeout: 5), "link sheet stayed")
         XCTAssertEqual(editor.value as? String, "Read docs and Site")
         // The cursor is at the end of the new link: the Insert menu is about it.
-        app.buttons["Insert"].tap()
+        openInsertMenu(app)
         XCTAssertTrue(app.buttons["Edit Link…"].waitForExistence(timeout: 5), "Edit Link… missing in a link")
         // The menu is taller than a phone's screen since Callout: Remove Link may be further down.
-        if !app.buttons["Remove Link"].waitForExistence(timeout: 2) { app.buttons["Edit Link…"].swipeUp() }
-        XCTAssertTrue(app.buttons["Remove Link"].waitForExistence(timeout: 5), "Remove Link missing in a link")
+        XCTAssertTrue(menuItem(app, "Remove Link", anchors: ["Edit Link…", "Open Link", "Copy Link"]).exists, "Remove Link missing in a link")
         app.buttons["Remove Link"].tap()
         XCTAssertEqual(editor.value as? String, "Read docs and Site", "the text stays")
     }
@@ -392,4 +425,5 @@ final class NotesFeaturesTests: XCTestCase {
         app.confirmAlert("Delete Bowl")
         XCTAssertTrue(app.staticTexts[name].waitForNonExistence(timeout: 5), "deleted bowl still listed")
     }
+
 }

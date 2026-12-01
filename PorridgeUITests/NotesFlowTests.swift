@@ -261,12 +261,17 @@ final class NotesFlowTests: XCTestCase {
         for item in ["Note", "To-do", "Meeting", "Link", "Photo or File"] {
             XCTAssertTrue(app.buttons[item].exists, "Add sheet lacks \(item)")
         }
-        app.collectionViews.firstMatch.swipeUp()
+        // The sheet opens at half height: on a 375 pt phone the first swipe makes it large, the next scrolls to its
+        // end (one swipe left New Bowl… out of reach there).
         for item in ["Import Audio", "New Bowl…"] {
-            XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 3), "Add sheet lacks \(item)")
+            let button = app.buttons[item]
+            for _ in 0..<4 where !(button.waitForExistence(timeout: 1) && button.isHittable) { app.collectionViews.firstMatch.swipeUp() }
+            XCTAssertTrue(button.exists && button.isHittable, "Add sheet lacks \(item)")
         }
-        app.collectionViews.firstMatch.swipeDown()
-        app.buttons["Note"].tap()
+        // Back up to Note, only while it is out of reach (a swipe down on the sheet's top would close it).
+        let note = app.buttons["Note"]
+        for _ in 0..<3 where !(note.exists && note.isHittable) { app.collectionViews.firstMatch.swipeDown() }
+        note.tap()
         XCTAssertTrue(app.waitForTitleField(), "the note did not open")
         app.titleField.tap()
         app.titleField.typeText(unique("In bowl"))

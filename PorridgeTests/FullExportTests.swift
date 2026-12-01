@@ -223,17 +223,25 @@ final class FullExportTests: XCTestCase {
     }
 
     func testBillsAndRepeatingToDosKeepTheirState() {
+        // Fixed days, none of them near a day the test runs on: the entries' own dates (made, changed) are set as
+        // well, so a payment day that is left out is never found in them (it failed on 1 December 2026, the day it
+        // was made on, while the payment day was "2026-12-01"; found by the full test run on 7c39e3d, 2026-12-01).
+        let made = Date(timeIntervalSince1970: 1_500_000_000)  // 14 July 2017
         let paper = Note()
         paper.title = "Invoice"
         paper.source = .share
+        paper.createdAt = made
+        paper.updatedAt = made
         // Stored with the payment keys of before: the export leaves them out (documents keep no payment status).
         var info = DocumentInfo(kind: .invoice, correspondent: "Telekom")
-        (info.dueDay, info.isPaid, info.paidDay) = ("2026-12-01", true, "2026-11-20")
+        (info.dueDay, info.isPaid, info.paidDay) = ("2019-03-07", true, "2019-02-20")
         paper.attachments = [Attachment(fileName: "B.pdf", name: "B.pdf", kindRaw: "pdf", bytes: 5, document: info)]
         let todo = Note()
         todo.title = "Water plants"
+        todo.createdAt = made
+        todo.updatedAt = made
         todo.todoState = .open
-        todo.todoDueDay = "2026-11-23"
+        todo.todoDueDay = "2019-03-04"
         todo.todoRepeat = TodoRepeat(unit: .week, interval: 1, anchorDay: nil)
         let plan = FullExport.plan(.everything, notes: [paper, todo], bowls: [])
         let bill = plan.archive.entries.first { $0.title == "Invoice" }
@@ -245,7 +253,7 @@ final class FullExportTests: XCTestCase {
         if let bill {
             let markdown = FullExport.markdown(for: bill)
             XCTAssertTrue(markdown.contains("  kind: invoice"))
-            XCTAssertFalse(markdown.contains("2026-12-01"))
+            XCTAssertFalse(markdown.contains("2019-03-07"), "the payment day stays out")
             XCTAssertFalse(markdown.contains("paid"))
         }
         if let task { XCTAssertTrue(FullExport.markdown(for: task).contains("  repeats: ")) }

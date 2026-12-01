@@ -105,7 +105,7 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["SearchAsk"].exists, "the kept query shows no results")
         app.buttons["Clear Text"].tap()
         field.tap()
-        field.typeText("settings")
+        app.typeChecked("settings", into: field)
         let settings = app.buttons.matching(NSPredicate(format: "identifier == 'GoTo' AND label BEGINSWITH 'Settings'")).firstMatch
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "no Settings row")
         settings.tap()

@@ -212,8 +212,9 @@ final class TabBarFlowTests: XCTestCase {
         screenshot("inbox-empty", app)
     }
 
-    /// The chat's keyboard goes away: with a tap in the conversation, with a drag down through it, and after sending.
-    func testChatKeyboardCanBeDismissed() {
+    /// The chat's keyboard goes away: with a tap in the conversation, and after sending. (A drag down through it:
+    /// `testTheKeyboardGoesAwayWithADragDown`.)
+    func testChatKeyboardCanBeDismissed() throws {
         let app = launch(["-seedEntryKinds", "YES", "-chatStub", "YES"])
         app.openTab("Chat")
         let field = app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
@@ -224,46 +225,83 @@ final class TabBarFlowTests: XCTestCase {
 
         // A tap in the conversation.
         field.tap()
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "no keyboard")
+        try skipWithoutSoftwareKeyboard(app)
         screenshot("chat-keyboard-open", app)
         XCTAssertTrue(conversation.exists, "no conversation area")
         // In the conversation's margin, above the field: nothing there to press.
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 6, dy: field.frame.minY - 30)).tap()
-        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "a tap in the conversation left the keyboard up")
+        XCTAssertTrue(app.waitForKeyboardGone(), "a tap in the conversation left the keyboard up")
         screenshot("chat-keyboard-dismissed", app)
 
         // Sending: the answer is not covered by the keyboard.
         field.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
         let question = "worktop colour \(UUID().uuidString.prefix(4))"
-        field.typeText(question)
+        app.typeChecked(question, into: field)
         app.tapSendWhenAboveTheKeyboard()
-        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "sending left the keyboard over the answer")
+        XCTAssertTrue(app.waitForKeyboardGone(), "sending left the keyboard over the answer")
+        XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 10), "the question is not in the chat")
+    }
+
+    /// The keyboard goes away with a drag down: through the chat's conversation, and through the search's results
+    /// into the keyboard (both lists let go of it interactively). A gesture of the on-screen keyboard: skipped where the
+    /// simulator shows none (a hardware keyboard connected). The simulator now and then ends a fast drag before the list
+    /// follows it, so a drag that left the keyboard is made once more, the same way; a list that does not let go of
+    /// the keyboard at all still fails.
+    func testTheKeyboardGoesAwayWithADragDown() throws {
+        let app = launch(["-seedEntryKinds", "YES", "-chatStub", "YES"])
+        app.openTab("Chat")
+        let field = app.textFields["ChatField"].exists ? app.textFields["ChatField"] : app.textViews["ChatField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no chat field")
+        if app.buttons["New Chat"].firstMatch.exists { app.buttons["New Chat"].firstMatch.tap() }
+        let keyboard = app.keyboards.firstMatch
+        field.tap()
+        try skipWithoutSoftwareKeyboard(app)
+        let question = "worktop colour \(UUID().uuidString.prefix(4))"
+        app.typeChecked(question, into: field)
+        app.tapSendWhenAboveTheKeyboard()
         XCTAssertTrue(app.staticTexts[question].waitForExistence(timeout: 10), "the question is not in the chat")
         _ = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'From your notes' OR label BEGINSWITH 'I found nothing'")).firstMatch.waitForExistence(timeout: 90)
 
         // A drag down through the conversation.
         field.tap()
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
-        let top = app.staticTexts[question].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 400)))
-        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "a drag down through the conversation left the keyboard up")
+        for _ in 0..<2 where app.keyboardIsUp {
+            // Down into the keyboard, as the conversation lets go of it interactively (400 pt from the question stayed
+            // above it on a large iPhone).
+            let text = app.staticTexts[question]
+            let top = text.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: max(400, keyboard.frame.midY - text.frame.midY))))
+            _ = app.waitForKeyboardGone(timeout: 4)
+        }
+        XCTAssertFalse(app.keyboardIsUp, "a drag down through the conversation left the keyboard up")
 
         // Back to Search: a drag through the results.
         app.openTab("Search")
         let search = app.textFields["SearchField"]
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
-        search.typeText("kitchen")
+        app.typeChecked("kitchen", into: search, replacing: true)
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5))
         let ask = app.buttons["SearchAsk"]
         XCTAssertTrue(ask.waitForExistence(timeout: 10))
         // The phone lets go of the keyboard interactively: the drag goes down into the keyboard (300 pt from the Ask
         // row stayed above it on a large iPhone).
-        let below = ask.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let into = max(300, keyboard.frame.midY - ask.frame.midY)
-        below.press(forDuration: 0.05, thenDragTo: below.withOffset(CGVector(dx: 0, dy: into)))
-        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "a drag through the search results left the keyboard up")
+        for _ in 0..<2 where app.keyboardIsUp {
+            let below = ask.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let into = max(300, keyboard.frame.midY - ask.frame.midY)
+            below.press(forDuration: 0.05, thenDragTo: below.withOffset(CGVector(dx: 0, dy: into)))
+            _ = app.waitForKeyboardGone(timeout: 4)
+        }
+        XCTAssertFalse(app.keyboardIsUp, "a drag through the search results left the keyboard up")
         app.buttons["Clear Text"].tap()
+    }
+
+    /// Skips a test about the on-screen keyboard where a tap in a field brings none (the simulator with a hardware
+    /// keyboard connected).
+    private func skipWithoutSoftwareKeyboard(_ app: XCUIApplication) throws {
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) {
+            throw XCTSkip("No on-screen keyboard: the simulator has a hardware keyboard connected (I/O › Keyboard › Connect Hardware Keyboard).")
+        }
     }
 }
