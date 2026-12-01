@@ -22,7 +22,7 @@ enum WhatsNew {
                 symbol: "square.grid.2x2", title: String(localized: "Three Places"),
                 text: mac
                     ? String(localized: "Today, Inbox, To-dos and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5).")
-                    : String(localized: "Today, Bowls, To-dos and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Search’s bar.")
+                    : String(localized: "Today, Bowls, To-dos and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Today’s bar.")
             ),
             Item(
                 symbol: "info.circle", title: String(localized: "Details"),
@@ -57,8 +57,8 @@ enum WhatsNew {
             Item(
                 symbol: "calendar", title: String(localized: "Today Shows What Is Open"),
                 text: mac
-                    ? String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is in To-dos, the row after the Inbox; the Weekly Review is a button in Today’s head.")
-                    : String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is in the To-dos tab; the Weekly Review opens from Today’s bar.")
+                    ? String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is in To-dos, the row after the Inbox.")
+                    : String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. Every open to-do is in the To-dos tab.")
             ),
             Item(
                 symbol: "arrow.triangle.2.circlepath", title: String(localized: "To-dos with Reminders"),

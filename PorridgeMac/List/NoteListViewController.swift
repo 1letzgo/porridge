@@ -830,7 +830,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         step(1)
     }
 
-    /// A click on a fixed row (Open To-dos, Weekly Review, a smart filter, Archive, Recently Deleted, New Smart Filter…).
+    /// A click on a fixed row (Open To-dos, a smart filter, Archive, Recently Deleted, New Smart Filter…).
     @objc private func rowClicked(_ sender: Any?) {
         let row = table.clickedRow
         guard row >= 0 else { return }

@@ -45,7 +45,7 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertTrue(app.headTitled("Search"), "the Search page's head is not titled Search")
         let plus = app.buttons["PlaceAdd"]
         XCTAssertTrue(plus.waitForExistence(timeout: 5), "Search has no +")
-        XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Search has no gear")
+        XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Search still has the gear (it is in Today's bar)")
         XCTAssertTrue(app.staticTexts["Try Asking"].exists, "the empty Search does not offer questions")
         screenshot("search-empty", app)
         app.openChat()

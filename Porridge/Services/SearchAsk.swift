@@ -82,7 +82,7 @@ enum SearchAsk {
     /// Somewhere to go: a place or fixed view, a smart filter or a bowl.
     struct Target: Hashable, Identifiable, Sendable {
         enum Destination: Hashable, Sendable {
-            case today, inbox, bowls, openTodos, weeklyReview, triage, archive, trash, settings, allChats
+            case today, inbox, bowls, openTodos, triage, archive, trash, settings, allChats
             case smartFilter(UUID)
             case bowl(UUID)
         }
@@ -114,7 +114,7 @@ enum SearchAsk {
     }
 
     /// The places and fixed views (iPhone: Go To rows; the Mac has them as commands): Today, Inbox, To-dos (owner
-    /// revision 13: a place; before "Open To-dos", a view), Bowls, Weekly Review, Triage Inbox (a command), Archive, Recently Deleted, Settings, All Chats.
+    /// revision 13: a place; before "Open To-dos", a view), Bowls, Triage Inbox (a command), Archive, Recently Deleted, Settings, All Chats.
     static func places() -> [Target] {
         let place = String(localized: "Place"), view = String(localized: "View")
         return [
@@ -122,7 +122,6 @@ enum SearchAsk {
             Target(destination: .inbox, title: String(localized: "Inbox"), subtitle: place, symbol: "tray.fill", keywords: "new unfiled"),
             Target(destination: .openTodos, title: String(localized: "To-dos"), subtitle: place, symbol: "checklist", keywords: "open tasks todo"),
             Target(destination: .bowls, title: String(localized: "Bowls"), subtitle: place, symbol: Places.bowlsSymbol, keywords: "all"),
-            Target(destination: .weeklyReview, title: String(localized: "Weekly Review"), subtitle: view, symbol: "calendar.badge.checkmark", keywords: "week summary"),
             Target(destination: .triage, title: String(localized: "Triage Inbox"), subtitle: String(localized: "Command"), symbol: "bolt.fill", keywords: "file sort one by one"),
             Target(destination: .archive, title: String(localized: "Archive"), subtitle: view, symbol: "archivebox.fill", keywords: "archived bowls"),
             Target(destination: .trash, title: String(localized: "Recently Deleted"), subtitle: view, symbol: "trash.fill", keywords: "trash bin"),

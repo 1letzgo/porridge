@@ -58,9 +58,9 @@ final class SearchAskTests: XCTestCase {
     }
 
     func testAMatchInTheNameBeatsOneInTheKeywords() {
-        // "Weekly Review" has "summary" among its words; a bowl named "Summary" matches by its name.
-        let targets = SearchAsk.targets(bowls: [bowl("Summary")], filters: [], notes: [])
-        XCTAssertEqual(SearchAsk.goTo("summary", in: targets).first?.title, "Summary")
+        // Settings has "options" among its words; a bowl named "Options" matches by its name.
+        let targets = SearchAsk.targets(bowls: [bowl("Options")], filters: [], notes: [])
+        XCTAssertEqual(SearchAsk.goTo("options", in: targets).first?.title, "Options")
     }
 
     func testEqualMatchesPutPlacesBeforeSmartFiltersBeforeBowlsAndArchivedLast() {

@@ -18,7 +18,6 @@ final class PageKindTests: XCTestCase {
             (.chat, "Chat", Places.chatSymbol, .navy),
             (.archive, "Archive", "archivebox.fill", .navy),
             (.trash, "Recently Deleted", "trash.fill", .danger),
-            (.weeklyReview, "Weekly Review", "calendar.badge.checkmark", .navy),
             (.settings, "Settings", "gearshape.fill", .sky),
             (.voices, "Known Voices", "person.2.fill", .sky),
             (.acknowledgements, "Acknowledgements", "heart.text.square.fill", .sky),
@@ -43,7 +42,7 @@ final class PageKindTests: XCTestCase {
         XCTAssertEqual(Place.allCases.map(\.tabSymbol), ["calendar", "tray.fill", "checklist", Places.bowlsSymbol, "magnifyingglass"])
         XCTAssertEqual(Place.allCases.map(\.root.kind), [.today, .inbox, .todos, .bowls, .search])
         let pages: [ListPage] = [.today, .inbox, .todos, .logbook, .bowls, .search, .project(UUID()), .smartFilter(UUID()), .archive,
-                                 .trash, .weeklyReview, .settings, .voices, .acknowledgements, .calendarAccount]
+                                 .trash, .settings, .voices, .acknowledgements, .calendarAccount]
         // Chat is no page on the iPhone and the iPad any more (owner, 2026-12-01: Search's conversation); its kind is the Mac's.
         XCTAssertEqual(Set(pages.map { "\($0.kind)" }).count, PageKind.allCases.count - 1, "every page kind but the Mac's Chat is reached")
     }

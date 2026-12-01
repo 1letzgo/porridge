@@ -171,7 +171,6 @@ enum AppMenu {
         item(menu, "Archive", #selector(MainWindowController.showArchive(_:)), "6", symbol: "archivebox")
         item(menu, "Recently Deleted", #selector(MainWindowController.showTrash(_:)), "7", symbol: "trash")
         menu.addItem(.separator())
-        item(menu, "Weekly Review", #selector(MainWindowController.showWeeklyReview(_:)), "", symbol: "calendar.badge.checkmark")
         // Today a week back or on (only while Today shows; in text ⌥← and ⌥→ still move by words).
         item(menu, "Previous Week", #selector(MainWindowController.previousWeek(_:)), String(UnicodeScalar(NSLeftArrowFunctionKey)!), [.option])
         item(menu, "Next Week", #selector(MainWindowController.nextWeek(_:)), String(UnicodeScalar(NSRightArrowFunctionKey)!), [.option])

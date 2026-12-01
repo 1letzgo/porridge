@@ -31,7 +31,7 @@ final class NotesFlowTests: XCTestCase {
     /// Settings and its subpages open in place; afterwards the list still answers as before.
     func testRecordNewNotesSwitchInSettings() throws {
         let app = launchApp()
-        // Settings is the gear in the Search bar.
+        // Settings is the gear in Today's bar.
         app.openSettings()
         XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 10), "settings did not open")
         // The settings are split into areas; the switch is in "Recording".
@@ -51,7 +51,7 @@ final class NotesFlowTests: XCTestCase {
         recording.tap()
         XCTAssertTrue(recording.isSelected, "Recording was not chosen")
         app.goBack()
-        XCTAssertTrue(app.buttons["PlaceSettings"].waitForExistence(timeout: 10), "Search missing after going back")
+        XCTAssertTrue(app.buttons["PlaceSettings"].waitForExistence(timeout: 10), "Today missing after going back")
         app.openSettings()
         XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 10), "settings did not open again")
         XCTAssertTrue(general.waitForExistence(timeout: 5), "General pill missing")
@@ -140,7 +140,7 @@ final class NotesFlowTests: XCTestCase {
 
     /// After an export from Settings and going back, the Bowls bar shows its sort menu right away. (Presented by UIKit
     /// over the root, the export sheet once left a menu of the bar without its label for seconds.) Settings is on
-    /// Search's stack now; the Bowls bar is checked after coming back to it.
+    /// Today's stack now; the Bowls bar is checked after coming back to it.
     func testBarMenuShowsAfterExport() throws {
         let app = launchApp()
         app.openTab("Bowls")
@@ -158,7 +158,7 @@ final class NotesFlowTests: XCTestCase {
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 10), "export sheet did not close")
         app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["PlaceSettings"].waitForExistence(timeout: 10), "Search missing after going back")
+        XCTAssertTrue(app.buttons["PlaceSettings"].waitForExistence(timeout: 10), "Today missing after going back")
         app.openTab("Bowls")
         XCTAssertTrue(trash.waitForExistence(timeout: 10), "Bowls missing after going back")
         // The button is in the tree all along; what went missing was its picture. Compared with the trash next to it.
@@ -189,7 +189,7 @@ final class NotesFlowTests: XCTestCase {
         return count
     }
 
-    /// The places and the search are four tabs with "+" right of them; neither Today nor Bowls has the gear, the Inbox
+    /// The places and the search are four tabs with "+" right of them; Today has the gear (Bowls not), the Inbox
     /// is the first row of Bowls (no tab, no switch), To-dos is a tab, Bowls ends in Smart Filters and the Archive row
     /// and has the trash pill (both open pages, also when empty); Search's chat button opens the chat page.
     func testThreePlacesAsTabs() throws {
@@ -202,7 +202,7 @@ final class NotesFlowTests: XCTestCase {
         app.openTab("Today")
         XCTAssertTrue(app.addButton.waitForExistence(timeout: 10), "the tab bar has no +")
         XCTAssertTrue(app.buttons["TodayChooseDay"].exists, "Today has no day picker")
-        XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Today still has the Settings gear")
+        XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Today has no Settings gear")
         app.openTab("Inbox")
         XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "Inbox has no Select")
         // The open to-dos are a tab of their own (owner revision of 2026-11-27; before, the Inbox tab's To-dos side).

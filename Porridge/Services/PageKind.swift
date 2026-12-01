@@ -6,7 +6,7 @@ import Foundation
 /// its line in each interface's mapping (`ListPage.kind`, `SidebarPage.kind`); what the page shows stays the
 /// interface's own.
 enum PageKind: Equatable, CaseIterable {
-    case today, inbox, todos, logbook, bowls, project, smartFilter, search, chat, archive, trash, weeklyReview
+    case today, inbox, todos, logbook, bowls, project, smartFilter, search, chat, archive, trash
     case settings, voices, acknowledgements, calendarAccount
 
     /// The color of the square before a page's title; the interfaces map it to their brand colors.
@@ -37,7 +37,6 @@ enum PageKind: Equatable, CaseIterable {
         case .chat: Places.chatSymbol
         case .archive: "archivebox.fill"
         case .trash: "trash.fill"
-        case .weeklyReview: "calendar.badge.checkmark"
         case .settings: "gearshape.fill"
         case .voices: "person.2.fill"
         case .acknowledgements: "heart.text.square.fill"
@@ -49,7 +48,7 @@ enum PageKind: Equatable, CaseIterable {
     /// bowl violet, Recently Deleted red, the other pages navy or sky.
     var tint: Tint {
         switch self {
-        case .today, .search, .chat, .smartFilter, .archive, .weeklyReview: .navy
+        case .today, .search, .chat, .smartFilter, .archive: .navy
         case .inbox, .settings, .voices, .acknowledgements, .calendarAccount: .sky
         case .todos, .logbook: .task
         case .bowls, .project: .bowl
@@ -72,7 +71,6 @@ enum PageKind: Equatable, CaseIterable {
         case .chat: "Chat"
         case .archive: "Archive"
         case .trash: "Recently Deleted"
-        case .weeklyReview: "Weekly Review"
         case .settings: "Settings"
         case .voices: "Known Voices"
         case .acknowledgements: "Acknowledgements"

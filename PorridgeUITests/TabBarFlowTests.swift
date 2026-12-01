@@ -1,7 +1,7 @@
 import XCTest
 
 /// Owner revision 5: "+" in the middle of the tab bar, Search | Chat in one tab, Open To-dos and the Weekly Review at
-/// the end of the Inbox, the gear (now in Search), the app always starting on Today, and a chat keyboard that goes away.
+/// the end of the Inbox, the gear (now in Today's bar), the app always starting on Today, and a chat keyboard that goes away.
 /// Owner revision 6: "+" raised and bigger, in a middle slot of its own (`PlaceTabBar`). Owner revision 13: the open
 /// to-dos are the Inbox tab's To-dos side. Owner revision of 2026-11-27: five tabs without switches (their order the
 /// owner's of 2026-11-27: Today · Inbox · Bowls · To-dos · Search), "+" a round button of its own right of the bar, Chat
@@ -165,17 +165,27 @@ final class TabBarFlowTests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Add"].exists, "the long press also opened the Add sheet")
     }
 
-    /// Search has the gear (Today and Bowls no longer): Settings opens on Search's own stack, and back is Search.
-    func testSearchHasTheSettingsGear() {
+    /// Today has the gear where the Weekly Review was (owner, 2026-12-01; Search no longer): Settings opens on
+    /// Today's own stack, and back is Today. The Weekly Review is gone.
+    func testTodayHasTheSettingsGear() {
         let app = launch()
+        app.openTab("Search")
+        XCTAssertTrue(app.headTitled("Search"), "Search did not open")
+        XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Search still has the gear")
         app.openTab("Today")
         XCTAssertTrue(app.buttons["TodayChooseDay"].waitForExistence(timeout: 30), "Today has no day picker")
-        XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Today still has the gear")
+        XCTAssertFalse(app.buttons["TodayWeeklyReview"].exists, "Today still has the Weekly Review")
+        let gear = app.buttons["PlaceSettings"]
+        XCTAssertTrue(gear.waitForExistence(timeout: 10), "Today has no gear")
+        XCTAssertEqual(gear.label, "Settings", "VoiceOver does not read Settings")
+        // The bar's pill, as the Weekly Review's was (`ChromePill`: 44 × 36 pt).
+        XCTAssertGreaterThanOrEqual(gear.frame.width, 44, "the gear is narrower than 44 pt")
+        XCTAssertGreaterThanOrEqual(gear.frame.height, 36, "the gear is lower than the bar's pills")
         app.openSettings()
         XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 5), "Settings did not open")
-        XCTAssertTrue(app.tab("Search").isSelected, "Settings did not open on Search")
+        XCTAssertTrue(app.tab("Today").isSelected, "Settings did not open on Today")
         app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["PlaceSettings"].waitForExistence(timeout: 5), "back is not Search")
+        XCTAssertTrue(app.buttons["TodayChooseDay"].waitForExistence(timeout: 5), "back is not Today")
     }
 
     /// Every launch starts on Today, whatever tab was used last.
@@ -200,8 +210,8 @@ final class TabBarFlowTests: XCTestCase {
     }
 
     /// The To-dos tab lists the open to-dos (owner revision of 2026-11-27: a tab of its own, no badge; before, the
-    /// Inbox tab's To-dos side), and the Weekly Review opens from Today's bar as a page with a back pill (no sheet).
-    func testToDosTabAndWeeklyReviewPageInToday() {
+    /// Inbox tab's To-dos side).
+    func testToDosTab() {
         let app = launch(["-seedTodos", unique("Card")])
         app.openTodos()
         XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 10), "the To-dos tab shows no open to-dos")
@@ -213,16 +223,6 @@ final class TabBarFlowTests: XCTestCase {
         app.openTab("Inbox")
         XCTAssertTrue(app.buttons["InboxTriage"].waitForExistence(timeout: 5), "the Inbox has no Triage")
         XCTAssertTrue(app.headTitled("Inbox"), "the head is not named Inbox")
-
-        app.openTab("Today")
-        let review = app.buttons["TodayWeeklyReview"]
-        XCTAssertTrue(review.waitForExistence(timeout: 10), "no Weekly Review in Today's bar")
-        review.tap()
-        XCTAssertTrue(app.staticTexts["This Week"].waitForExistence(timeout: 5), "the Weekly Review did not open")
-        XCTAssertTrue(app.tab("Today").isSelected, "the Weekly Review left Today")
-        XCTAssertFalse(app.buttons["Done"].exists, "the Weekly Review is still a sheet")
-        app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(review.waitForExistence(timeout: 5), "Back did not return to Today")
     }
 
     /// An empty Inbox says so and keeps its row on top of Bowls (so it is found); neither Bowls nor To-dos shows a "0".

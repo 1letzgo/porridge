@@ -34,7 +34,12 @@ enum StoreMaintenance {
         let planned = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("remind-") }
         if !planned.isEmpty { center.removePendingNotificationRequests(withIdentifiers: planned) }
         diagnostics.step("maintenance_nextcloud_leftovers") { removeNextcloudLeftovers() }
+        // The Weekly Review is gone (owner, 2026-12-01): the Mac's saved frame of its window goes too.
+        UserDefaults.standard.removeObject(forKey: weeklyReviewFrameKey)
     }
+
+    /// The frame AppKit kept for the Weekly Review's window on the Mac (`setFrameAutosaveName("PorridgeWeeklyReview")`).
+    static let weeklyReviewFrameKey = "NSWindow Frame PorridgeWeeklyReview"
 
     /// Lets the main thread draw before the next step (a frame), and waits while the week strip moves.
     private static func breather() async {

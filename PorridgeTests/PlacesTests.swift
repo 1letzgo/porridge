@@ -70,17 +70,18 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(QuickAction.openBowls.url.absoluteString, "porridge://bowls")
     }
 
-    /// Each page opened from elsewhere lands on its place's stack: the bowls' pages and Settings on Bowls. To-dos and
+    /// Each page opened from elsewhere lands on its place's stack: the bowls' pages on Bowls, Settings on Today. To-dos and
     /// the chat are places of their own (owner revision 13), on a phone shown by the Inbox and the Search tab.
     func testPagesBelongToTheirPlace() {
         XCTAssertEqual(ListPage.project(UUID()).place, .bowls)
         XCTAssertEqual(ListPage.smartFilter(UUID()).place, .bowls)
         XCTAssertEqual(ListPage.archive.place, .bowls)
         XCTAssertEqual(ListPage.trash.place, .bowls)
-        // Settings and its pages are on Search's stack (d2ea670).
-        XCTAssertEqual(ListPage.settings.place, .search)
-        XCTAssertEqual(ListPage.voices.place, .search)
-        XCTAssertEqual(ListPage.acknowledgements.place, .search)
+        // Settings and its pages are on Today's stack, its bar has the gear (owner, 2026-12-01; before, Search's).
+        XCTAssertEqual(ListPage.settings.place, .today)
+        XCTAssertEqual(ListPage.voices.place, .today)
+        XCTAssertEqual(ListPage.acknowledgements.place, .today)
+        XCTAssertEqual(ListPage.calendarAccount.place, .today)
         XCTAssertEqual(ListPage.todos.place, .todos)
         XCTAssertEqual(Place(root: .inbox), .inbox)
         XCTAssertEqual(Place(root: .todos), .todos)
@@ -123,7 +124,7 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(Place(root: .inbox), .inbox, "the Inbox is no place of its own on an iPad")
         XCTAssertEqual(ListPage.todos.place.tab, .todos)
         XCTAssertEqual(ListPage.search.place, .search)
-        XCTAssertEqual(ListPage.settings.place, .search, "Settings is not on Search's stack")
+        XCTAssertEqual(ListPage.settings.place, .today, "Settings is not on Today's stack")
         XCTAssertEqual(Place(root: .todos), .todos)
     }
 
@@ -165,14 +166,14 @@ final class PlacesTests: XCTestCase {
     }
 
     /// Bowls has no switch any more (owner revision 13); Archive and Recently Deleted are pages pushed onto the Bowls
-    /// stack, the Weekly Review a page of Today's.
+    /// stack, Settings a page of Today's.
     func testThePagesOfBowlsAndTodayHaveTheirStacks() {
         XCTAssertEqual(ListPage.archive.place, .bowls)
         XCTAssertEqual(ListPage.trash.place, .bowls)
-        XCTAssertEqual(ListPage.weeklyReview.place, .today)
+        XCTAssertEqual(ListPage.settings.place, .today)
         XCTAssertNil(Place(root: .archive), "Archive is no place of its own")
         XCTAssertNil(Place(root: .trash), "Recently Deleted is no place of its own")
-        XCTAssertNil(Place(root: .weeklyReview), "the Weekly Review is no place of its own")
+        XCTAssertNil(Place(root: .settings), "Settings is no place of its own")
     }
 
     /// The back pill on Search (owner, 2026-12-01: Chat and Search one page): from a chat picked in All Chats back to
@@ -241,11 +242,12 @@ final class PlacesTests: XCTestCase {
         XCTAssertFalse(phone.contains("Chat in Search’s bar") || phone.contains("Chat and the gear"), "a Chat button in Search's bar is still named")
         XCTAssertTrue(WhatsNew.places(mac: false)[3].text.contains("“✦ Ask” in its field"), "the onboarding's Search does not name ✦ Ask")
         XCTAssertTrue(phone.contains("“+” beside them"), "the + beside the tab bar is named")
-        XCTAssertTrue(phone.contains("gear for Settings"), "the gear in Search is named")
+        XCTAssertTrue(phone.contains("gear for Settings is in Today’s bar"), "the gear in Today is not named")
         XCTAssertTrue(phone.contains("To-dos tab"), "the To-dos tab is named")
         XCTAssertFalse(phone.contains("side of") || phone.contains("Switch"), "a switch's side is still named")
         XCTAssertFalse(phone.contains("in the middle"), "+ is still in the middle")
         let mac = WhatsNew.items(mac: true).map(\.text).joined(separator: " ")
+        XCTAssertFalse(phone.contains("Weekly Review") || mac.contains("Weekly Review"), "the Weekly Review is still named")
         XCTAssertTrue(mac.contains("Today, Inbox, To-dos and Bowls lead the sidebar (⌘1–4)"), "the Mac's sidebar keys are named")
         XCTAssertFalse(phone.contains("Chat tab"), "Chat has no tab of its own any more")
         // The onboarding's last page: the tab bar from left to right.

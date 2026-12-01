@@ -85,11 +85,12 @@ extension XCUIApplication {
         return navigationBars["Add"].waitForExistence(timeout: 5)
     }
 
-    /// Settings: the gear in Search's bar (iPhone, iPad of compact width); it opens on Search's own stack.
+    /// Settings: the gear in Today's bar (iPhone, iPad of compact width), where the Weekly Review was (owner,
+    /// 2026-12-01); it opens on Today's own stack.
     func openSettings() {
-        openTab("Search")
+        openTab("Today")
         let gear = buttons["PlaceSettings"]
-        XCTAssertTrue(gear.waitForExistence(timeout: 30), "Search has no Settings gear")
+        XCTAssertTrue(gear.waitForExistence(timeout: 30), "Today has no Settings gear")
         gear.tap()
     }
 

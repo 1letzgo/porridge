@@ -10,7 +10,6 @@ struct PlaceCommandActions {
     var showPlace: (Place) -> Void
     /// ⌘6: the chat, Search in its conversation state (owner, 2026-12-01: Chat and Search one page).
     var showChat: () -> Void
-    var weeklyReview: () -> Void
     var settings: () -> Void
     /// Moves the open entry to Recently Deleted; nil while none is open (or it is there already).
     var deleteEntry: (() -> Void)?
@@ -38,7 +37,7 @@ extension FocusedValues {
 /// The menus of the iPad's menu bar: File (New Note ⌘N, New To-do ⇧⌘N, Record Meeting ⌘R), the app's Settings… ⌘,,
 /// View (Show/Hide Sidebar ⌃⌘S, through the split view's column visibility, the five places Today ⌘1, Inbox ⌘2,
 /// To-dos ⌘3, Bowls ⌘4, Search ⌘5, then Chat ⌘6 (Search with the conversation: no place of its own since 2026-12-01),
-/// Search or Ask… ⌘F, Weekly Review) and Entry (Find in Note ⌥⌘F, the open note's find bar; Delete, without
+/// Search or Ask… ⌘F) and Entry (Find in Note ⌥⌘F, the open note's find bar; Delete, without
 /// a shortcut: ⌘⌫ belongs to the text being typed, it deletes to the line's start in a title, a text or the search field;
 /// a menu shortcut took that key from the text field and could cost an entry).
 struct PlaceCommands: Commands {
@@ -80,7 +79,6 @@ struct PlaceCommands: Commands {
             Divider()
             Button("Search or Ask…") { actions?.search() }
                 .keyboardShortcut("f")
-            Button("Weekly Review") { actions?.weeklyReview() }
             Divider()
         }
         CommandMenu("Entry") {

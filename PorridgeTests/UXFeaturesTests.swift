@@ -2,8 +2,8 @@ import SwiftData
 import XCTest
 @testable import Porridge
 
-/// The command bar's fuzzy matching, the throttling of the daily hint, the weekly review's numbers, the conflicts of
-/// global shortcuts and the undo of deleting, moving and clearing.
+/// The command bar's fuzzy matching, the throttling of the daily hint, the conflicts of global
+/// shortcuts and the undo of deleting, moving and clearing.
 @MainActor
 final class UXFeaturesTests: XCTestCase {
     // MARK: Fuzzy matching
@@ -116,71 +116,6 @@ final class UXFeaturesTests: XCTestCase {
         let kinds = DailyHint.candidates(notes: notes, now: now).map(\.kind)
         XCTAssertEqual(kinds, [.overdue, .inbox])
         XCTAssertTrue(DailyHint.candidates(notes: Array(notes.filter { !$0.isTodo }.prefix(3)), now: now).isEmpty)
-    }
-
-    // MARK: Weekly review
-
-    func testWeeklyReviewCountsWhatCameInThisWeek() throws {
-        let context = try TestStore.context()
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.firstWeekday = 2
-        calendar.timeZone = .current
-        let now = DocumentInfo.date(fromDay: "2026-11-20")!.addingTimeInterval(12 * 3600)  // a Friday
-        let week = WeeklyReview.week(containing: now, calendar: calendar)
-        let inWeek = week.start.addingTimeInterval(3600 * 30)
-        let before = week.start.addingTimeInterval(-3600 * 30)
-
-        let work = NoteFolder(name: "Work"), home = NoteFolder(name: "Home")
-        [work, home].forEach(context.insert)
-
-        let meeting = Note()
-        meeting.createdAt = inWeek
-        meeting.audioFileName = "a.m4a"
-        meeting.projectIDs = [Projects.key(work)]
-        meeting.filedAt = inWeek
-        let note = Note()
-        note.createdAt = inWeek
-        let link = Note()
-        link.createdAt = inWeek
-        link.url = "https://example.com"
-        link.projectIDs = [Projects.key(work)]
-        link.filedAt = inWeek
-        let old = Note()
-        old.createdAt = before
-        old.projectIDs = [Projects.key(home)]
-        old.filedAt = before
-        let deleted = Note()
-        deleted.createdAt = inWeek
-        deleted.deletedAt = inWeek
-        let dueTodo = Note()
-        dueTodo.createdAt = before
-        dueTodo.todoState = .open
-        dueTodo.todoDueDay = Todos.dueKey(week.start.addingTimeInterval(86_400 * 2), calendar: calendar)
-        let laterTodo = Note()
-        laterTodo.createdAt = before
-        laterTodo.todoState = .open
-        laterTodo.todoDueDay = Todos.dueKey(week.end.addingTimeInterval(86_400 * 3), calendar: calendar)
-        let done = Note()
-        done.createdAt = before
-        done.todoState = .done
-        done.todoDoneAt = inWeek
-        [meeting, note, link, old, deleted, dueTodo, laterTodo, done].forEach(context.insert)
-
-        let notes = try context.fetch(FetchDescriptor<Note>())
-        let review = WeeklyReview.make(notes: notes, bowls: [work, home], week: week, now: now, calendar: calendar)
-        XCTAssertEqual(review.total, 3)
-        XCTAssertEqual(Dictionary(uniqueKeysWithValues: review.counts.map { ($0.kind, $0.count) }), [.meetings: 1, .notes: 1, .links: 1])
-        XCTAssertEqual(review.meetings.map(\.id), [meeting.id])
-        XCTAssertEqual(review.openTodos.map(\.id), [dueTodo.id], "only to-dos due by the end of the week")
-        XCTAssertEqual(review.doneTodos, 1)
-        XCTAssertEqual(review.bowls.map(\.name), ["Work"])
-        XCTAssertEqual(review.bowls.first?.added, 2)
-        XCTAssertFalse(review.prompt(notes: notes).isEmpty)
-
-        // Last week holds only the old note.
-        let last = WeeklyReview.make(notes: notes, bowls: [work, home], week: WeeklyReview.week(containing: now, offset: -1, calendar: calendar), now: now, calendar: calendar)
-        XCTAssertEqual(last.total, 4, "the old note and the three to-dos made before this week")
-        XCTAssertEqual(last.bowls.map(\.name), ["Home"])
     }
 
     // MARK: Shortcut conflicts

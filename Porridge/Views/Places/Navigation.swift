@@ -74,8 +74,7 @@ enum ListPage: Hashable {
     /// Every bowl, the smart filters and the Archive row (`BowlsPlace`), on a phone with the Inbox's row on top. A place.
     case bowls
     /// Search & Ask, one page with the chat (owner, 2026-12-01): the search through everything, the places, smart
-    /// filters and bowls to go to, the answer card above them ("✦ Ask"), the conversation and All Chats. The last tab;
-    /// its bar has the gear.
+    /// filters and bowls to go to, the answer card above them ("✦ Ask"), the conversation and All Chats. The last tab.
     case search
     /// One project with everything in it.
     case project(UUID)
@@ -85,8 +84,7 @@ enum ListPage: Hashable {
     case archive
     /// Recently Deleted, pushed onto the Bowls stack from the trash pill of its bar.
     case trash
-    /// The weekly review (`WeeklyReviewView`), pushed onto Today's stack from the pill of its bar.
-    case weeklyReview
+    /// Settings, pushed onto Today's stack from the gear of its bar.
     case settings
     case voices
     case acknowledgements
@@ -98,10 +96,10 @@ enum ListPage: Hashable {
     /// The stack a page is pushed onto when it is opened from elsewhere.
     var place: Place {
         switch self {
-        case .today, .weeklyReview: .today
+        case .today, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount: .today
         case .inbox: .inbox
         case .todos, .logbook: .todos
-        case .search, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount: .search
+        case .search: .search
         case .bowls, .project, .smartFilter, .archive, .trash: .bowls
         }
     }
@@ -119,7 +117,6 @@ enum ListPage: Hashable {
         case .smartFilter: .smartFilter
         case .archive: .archive
         case .trash: .trash
-        case .weeklyReview: .weeklyReview
         case .settings: .settings
         case .voices: .voices
         case .acknowledgements: .acknowledgements

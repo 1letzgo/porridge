@@ -133,10 +133,10 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Try Asking"].waitForExistence(timeout: 5), "New Chat did not start an empty chat")
         XCTAssertFalse(app.buttons["ChatNewChat"].exists)
 
-        // Back from the chat's start: the results, with "+" and the gear.
+        // Back from the chat's start: the results, with "+" and without the gear (it is in Today's bar).
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.headTitled("Search"), "back from the chat's start did not return to Search")
         XCTAssertTrue(app.buttons["PlaceAdd"].exists, "Search has no +")
-        XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Search has no gear")
+        XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Search still has the gear")
     }
 }

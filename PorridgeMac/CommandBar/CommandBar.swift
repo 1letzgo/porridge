@@ -31,7 +31,7 @@ struct CommandItem {
     var keywords: String = ""
     /// Shown with an empty field.
     var isSuggested = false
-    /// A command that only goes somewhere (Go to Today, Settings, Weekly Review): Return may run it like a bowl.
+    /// A command that only goes somewhere (Go to Today, Settings): Return may run it like a bowl.
     var onlyGoes = false
     var run: @MainActor () -> Void
 }
@@ -43,7 +43,7 @@ struct CommandSection {
 }
 
 /// What Search or Ask offers for a window, in the order of `SearchAsk` (owner, 2026-12-01: no "Ask Porridge" row; ⌘↩
-/// asks and the answer stands as a card above these): the commands that fit (every place (To-dos one of them), Triage, Weekly Review, Import,
+/// asks and the answer stands as a card above these): the commands that fit (every place (To-dos one of them), Triage, Import,
 /// Export, the open bowl's actions, moving the selection), the bowls and smart filters (`SearchAsk.goTo`), the entries
 /// by date (`SearchAsk.entries`; with the card's "N Sources" exactly the answer's sources), and "Show All Results" (⇧↩,
 /// the search page). The empty field shows "Recent" (the searches of this Mac and the chats in one list, the latest
@@ -191,9 +191,6 @@ enum CommandBarItems {
             },
             CommandItem(kind: .command, title: String(localized: "Export Everything…"), symbol: "square.and.arrow.up", tint: .brandNavy, keywords: "backup markdown") { [weak controller] in
                 controller?.exportEverything(nil)
-            },
-            CommandItem(kind: .command, title: String(localized: "Weekly Review"), symbol: "calendar.badge.checkmark", tint: .brandNavy, keywords: "week summary", isSuggested: true, onlyGoes: true) { [weak controller] in
-                controller?.showWeeklyReview(nil)
             },
             CommandItem(kind: .command, title: String(localized: "Triage Inbox"), symbol: "keyboard", tint: .brandSky, keywords: "inbox file sort", onlyGoes: true) { [weak controller] in
                 controller?.triageInbox(nil)

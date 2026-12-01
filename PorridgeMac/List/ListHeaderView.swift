@@ -51,13 +51,13 @@ final class ListHeaderView: NSView {
     private let trailing = NSStackView()
     /// Today's day picker and "Today" in one compact control (owner, 2026-11-29: a date picker in place of ‹ ›): the
     /// calendar opens `TodayDayPickerController` in a popover, "Today" goes back to today. One control, as before: three
-    /// separate push buttons and the Weekly Review beside them left the title only "T…" at the list's usual width.
+    /// separate push buttons left the title only "T…" at the list's usual width.
     private let dayStepper = NSSegmentedControl()
     private var dayPopover: NSPopover?
     /// The day Today shows, for the picker.
     private var shownDay = Date()
-    /// The second row: Today's date, and the buttons that would crowd the title (Weekly Review, Delete All…, Save as
-    /// Smart Filter…), so a place's name stays readable at every width of the list column.
+    /// The second row: Today's date, and the buttons that would crowd the title (Delete All…, Save as Smart
+    /// Filter…), so a place's name stays readable at every width of the list column.
     private let secondRow = NSStackView()
     private let secondTrailing = NSStackView()
     private var iconTint: NSColor = .brandSky
@@ -200,17 +200,6 @@ final class ListHeaderView: NSView {
             dayStepper.setEnabled(state.todayDay != nil, forSegment: 1)
             shownDay = state.todayShownDay
             trailing.addArrangedSubview(dayStepper)
-            // The Weekly Review (owner revision 9; before, a row of the Inbox's top card), also View › Weekly Review;
-            // beside the date, so the title keeps its room.
-            let review = ActionButton(title: "", symbol: "calendar.badge.checkmark") { [weak self] in
-                (self?.window?.windowController as? MainWindowController)?.showWeeklyReview(nil)
-            }
-            review.controlSize = .small
-            review.bezelStyle = .push
-            review.toolTip = String(localized: "Weekly Review")
-            review.setAccessibilityLabel(String(localized: "Weekly Review"))
-            review.setAccessibilityIdentifier("TodayWeeklyReview")
-            secondTrailing.addArrangedSubview(review)
         }
         dateLine.stringValue = page == .today ? TodayDay.fullDate(state.todayShownDay) : ""
         dateLine.isHidden = page != .today
@@ -235,7 +224,7 @@ final class ListHeaderView: NSView {
         // To-dos: the Logbook of the done ones (owner, 2026-11-28), and back from it; the search of the open ones.
         if page == .todos {
             let showsLogbook = state.showsLogbook
-            // A symbol beside the title, as the bowl's ⋯ and Today's Weekly Review: the words left the title "To…".
+            // A symbol beside the title, as the bowl's ⋯: the words left the title "To…".
             let button = ActionButton(title: "", symbol: showsLogbook ? "chevron.backward" : "book.closed") { [weak self] in
                 self?.onLogbook?(!showsLogbook)
             }

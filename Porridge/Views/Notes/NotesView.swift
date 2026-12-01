@@ -423,7 +423,7 @@ struct NotesView: View {
 
     /// Goes to a page: a place's own page brings it to the front at its start (on a phone its tab, on an iPad its row
     /// of the sidebar); any other page is pushed onto the stack it belongs to (a bowl, a smart filter, Archive and
-    /// Recently Deleted onto Bowls; the Weekly Review onto Today; Settings onto Search), or the stack is taken back to
+    /// Recently Deleted onto Bowls; Settings onto Today), or the stack is taken back to
     /// it when it is on it already. The chat is no page: it is Search in its conversation state (`showChatPage`). On
     /// an iPad of regular width Settings opens as a sheet.
     private func go(_ target: ListPage) {
@@ -442,7 +442,7 @@ struct NotesView: View {
             showPadSettings = true
             return
         }
-        // Settings and its subpages belong to Search's stack (its bar has the gear).
+        // Settings and its subpages belong to Today's stack (its bar has the gear).
         let owner = currentPath.contains(.page(target)) ? place : target.place
         place = owner
         push(target, on: owner)
@@ -834,7 +834,7 @@ struct NotesView: View {
     }
 
     /// iPad: whether the page's title fits as a large title into the list column (the system cuts it with "…" where it
-    /// does not: "Weekly Revi…" with the largest text sizes); else the page has the inline title, whole. Measured with
+    /// does not: "Recently Dele…" with the largest text sizes); else the page has the inline title, whole. Measured with
     /// the large title's font at the text size in use against the narrowest list column.
     private func largeTitleFits(_ title: String) -> Bool {
         guard typeSize.isAccessibilitySize else { return true }
@@ -849,11 +849,9 @@ struct NotesView: View {
     /// the one prominent action (the system moves what does not fit into its overflow menu).
     /// "+" is an item of its own with the highest visibility priority (iOS 27), so the system never moves it into
     /// the overflow menu; Today's day pair ‹ › is one item (a toolbar item of its own, so the system cannot take one
-    /// chevron and leave the other) right below it, "Today" (another day) below that, the Weekly Review the lowest.
-    /// "Today" (another day) is always there, a symbol where the room is small (`todayBarRoom`); the Weekly Review
-    /// goes into the system's overflow menu ⋯ where it does not fit, never out of reach (in a window of 829 pt both
-    /// had been left out: only "‹ › +"); on another day in a narrow bar it leaves the bar so "Today" keeps its place
-    /// (`showsPadWeeklyReviewItem`). Before iOS 27 (no priorities) Today's bar still leaves them out by its room.
+    /// chevron and leave the other) right below it, "Today" (another day) below that. "Today" (another day) is always
+    /// there, a symbol where the room is small (`todayBarRoom`). Before iOS 27 (no priorities) Today's bar still
+    /// leaves it out by its room.
     @ToolbarContentBuilder
     private func pageToolbar(_ shown: ListPage) -> some ToolbarContent {
         // Search with its conversation or All Chats: back to the results (the system's bar has no back button there, it
@@ -882,12 +880,6 @@ struct NotesView: View {
                 }
                 .visibilityPriority(.high)
             }
-            if shown == .today, showsPadWeeklyReviewItem {
-                ToolbarItem(placement: .topBarTrailing) {
-                    weeklyReviewButton
-                }
-                .visibilityPriority(.low)
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 barAddButton(shown)
             }
@@ -906,11 +898,6 @@ struct NotesView: View {
                     padDayPair
                 }
             }
-            if shown == .today, showsPadWeeklyReview {
-                ToolbarItem(placement: .topBarTrailing) {
-                    weeklyReviewButton
-                }
-            }
             ToolbarItem(placement: .topBarTrailing) {
                 barAddButton(shown)
             }
@@ -921,9 +908,9 @@ struct NotesView: View {
     /// end. Where the list column is the window's first (the sidebar hidden), the sidebar button stands there (about
     /// 68 pt with its margin); in a window that does not fill the screen (Stage Manager, windowed apps) also the
     /// window's buttons (about 62 pt more: measured 122 pt with the sidebar button in a 916 pt window).
-    /// Measured with the system's own bar: full screen in landscape (sidebar shown) about 340 pt hold "Today ‹ › +"
-    /// and on today "‹ › Weekly Review +"; in portrait (325 pt column, sidebar button) 257 pt hold "↺ ‹ › +" and
-    /// "‹ › Weekly Review +"; in a window of 829 or 916 pt 212 pt held only three buttons ("‹ + ⋯").
+    /// Measured with the system's own bar: full screen in landscape (sidebar shown) about 340 pt hold "Today ‹ › +";
+    /// in portrait (325 pt column, sidebar button) 257 pt hold "↺ ‹ › +"; in a window of 829 or 916 pt 212 pt held
+    /// only three buttons ("‹ + ⋯").
     private var todayBarRoom: CGFloat {
         var leading: CGFloat = 0
         if columnVisibility != .all {
@@ -944,7 +931,7 @@ struct NotesView: View {
 
     /// iPad, Today on another day: "Today" brings back today. As the word from 300 pt of room, else as a symbol
     /// (about 44 pt), also with the largest text sizes (from xxxLarge). iOS 27: always in the bar (its priority is
-    /// between the day pair's and the Weekly Review's; a window of 829 pt has room for it left of ‹ ›). Before iOS 27
+    /// below the day pair's; a window of 829 pt has room for it left of ‹ ›). Before iOS 27
     /// only from 235 pt of room (today also comes back with ⌘1 or View › Today).
     private var showsPadTodayButton: Bool {
         guard todayDay != nil else { return false }
@@ -954,25 +941,6 @@ struct NotesView: View {
 
     private var todayButtonIsSymbol: Bool {
         todayDay != nil && (todayBarRoom < 300 || typeSize >= .xxxLarge)
-    }
-
-    /// iPad before iOS 27: the Weekly Review in Today's bar. On today from 235 pt of room; on another day ("Today"
-    /// there too) from 400 pt and without the largest text sizes. Else it is not in the bar (View › Weekly Review and
-    /// Search's Go To have it). From iOS 27 it is always an item, with the lowest priority (the overflow menu).
-    private var showsPadWeeklyReview: Bool {
-        guard listColumnWidth > 0 else { return true }
-        if todayDay == nil { return todayBarRoom >= 235 }
-        return todayBarRoom >= 400 && !typeSize.isAccessibilitySize
-    }
-
-    /// iPad, iOS 27: the Weekly Review as a bar item (lowest priority, into the overflow menu ⋯ where it does not
-    /// fit). On another day only from 280 pt of room: the bar's trailing end holds three glass items in a window of
-    /// 829–968 pt (about 218 pt: ‹ › 60 since round 9, "+" 45, a symbol or ⋯ 45, with their gaps), and the overflow menu is an item
-    /// itself, so with the Weekly Review in ⋯ "Today" went into ⋯ too ("‹ › + ⋯"). Below 280 pt the bar is
-    /// "↺ ‹ › +" and the Weekly Review is in View › Weekly Review, Search's Go To and in today's bar (the symbol
-    /// "Today" leads there). From 280 pt the four items fit ("Today ‹ › Weekly Review +" in landscape, 340 pt).
-    private var showsPadWeeklyReviewItem: Bool {
-        todayDay == nil || listColumnWidth == 0 || todayBarRoom >= 280
     }
 
     /// iPad: "Today", back from another day (the phone taps the title for it).
@@ -991,7 +959,7 @@ struct NotesView: View {
 
     /// iPad: the previous and the next day as one toolbar item (one glass capsule), so they stay together. No long
     /// press menu (round 10, N2: at the accessibility sizes the system gives a bar item's long press to the large
-    /// content viewer, so a hidden menu there never opened; "Today" and the Weekly Review are in the bar, the View
+    /// content viewer, so a hidden menu there never opened; "Today" is in the bar, the View
     /// menu and Search's Go To). The chevrons keep the size of the bar's other symbols
     /// (at most the `.large` text size). A custom view that does not fit the bar is not put into the overflow menu,
     /// it is left out, so the pair is narrow: 2 × 30 pt (the phone's halves are 38). In a window of 829 or 916 pt
@@ -1061,9 +1029,6 @@ struct NotesView: View {
             archive
         case .trash:
             trash
-        case .weeklyReview:
-            // A page of Today's stack with the back pill (owner revision 10; before, a sheet). An entry opens on top.
-            WeeklyReviewView(notes: notes, bowls: projects, onOpen: { openNote($0) })
         case .settings:
             SettingsView(isEmbedded: true)
                 .environment(\.openListPage, { go($0) })
@@ -1306,7 +1271,6 @@ struct NotesView: View {
         case .inbox: go(.inbox)
         case .bowls: go(.bowls)
         case .openTodos: goToTodos()
-        case .weeklyReview: go(.weeklyReview)
         case .triage:
             go(.inbox)
             showTriage = !Inbox.notes(notes).isEmpty
@@ -1499,7 +1463,7 @@ struct NotesView: View {
     private func tint(of target: SearchAsk.Target) -> Color {
         switch target.destination {
         case .bowl: .brandProject
-        case .smartFilter, .settings, .archive, .weeklyReview, .allChats: .brandNavy
+        case .smartFilter, .settings, .archive, .allChats: .brandNavy
         case .triage: .brandSky
         case .trash: .red
         case .openTodos: .brandTask
@@ -1529,14 +1493,14 @@ struct NotesView: View {
     private func listActions(_ shown: ListPage) -> some View {
         switch shown {
         case .today:
-            // Today pages a day back and on; a tap on the title (another day) goes back to today. The Weekly Review
-            // (owner revision 9; before, the card at the top of the Inbox). The gear is in Search's bar.
+            // Today pages a day back and on; a tap on the title (another day) goes back to today. The gear (Settings,
+            // pushed onto Today's stack) where the Weekly Review was (owner, 2026-12-01; before, in Search's bar).
             if usesSystemBars {
-                // iPad: "Today", the day pair and the Weekly Review are items of their own (`pageToolbar`).
+                // iPad: "Today" and the day pair are items of their own (`pageToolbar`); the sidebar has the gear.
                 EmptyView()
             } else {
                 todayPager
-                weeklyReviewButton
+                settingsButton
             }
         case .inbox:
             if isSelecting {
@@ -1648,8 +1612,6 @@ struct NotesView: View {
                 .help("Save as Smart Filter")
                 .accessibilityIdentifier("SaveAsSmartFilter")
             }
-            // The gear (Settings, pushed onto Search's stack).
-            settingsButton
         case .smartFilter(let id):
             if let filter = SmartFilterStore.shared.filter(id) {
                 Menu {
@@ -1665,7 +1627,7 @@ struct NotesView: View {
                 }
                 .menuStyle(.button)
             }
-        case .archive, .weeklyReview, .logbook, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount:
+        case .archive, .logbook, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount:
             EmptyView()
         }
     }
@@ -1694,7 +1656,6 @@ struct NotesView: View {
                 }
             },
             showChat: { showChatPage() },
-            weeklyReview: { go(.weeklyReview) },
             settings: { go(.settings) },
             deleteEntry: open.flatMap { note in
                 note.modelContext == nil || note.isDeleted ? nil : { remove(note) }
@@ -1820,27 +1781,15 @@ struct NotesView: View {
         }
     }
 
-    /// The Weekly Review, in Today's bar: the week's new entries, open to-dos and bowls (`WeeklyReviewView`), a page
-    /// pushed onto Today's stack (owner revision 10).
-    private var weeklyReviewButton: some View {
-        Button { go(.weeklyReview) } label: {
-            Label("Weekly Review", systemImage: "calendar.badge.checkmark")
-        }
-        .help("Weekly Review")
-        .accessibilityLabel("Weekly Review")
-        .accessibilityIdentifier("TodayWeeklyReview")
-    }
-
-    /// The gear: Settings (Search's bar). On an iPad of regular width the sidebar has it.
-    @ViewBuilder
+    /// The gear: Settings, in Today's bar (phone and an iPad of compact width), a page pushed onto Today's stack. On
+    /// an iPad of regular width the sidebar has it.
     private var settingsButton: some View {
-        if sizeClass == .compact {
-            Button { go(.settings) } label: {
-                Label("Settings", systemImage: "gearshape")
-            }
-            .help("Settings")
-            .accessibilityIdentifier("PlaceSettings")
+        Button { go(.settings) } label: {
+            Label("Settings", systemImage: "gearshape")
         }
+        .help("Settings")
+        .accessibilityLabel("Settings")
+        .accessibilityIdentifier("PlaceSettings")
     }
 
     @ViewBuilder
