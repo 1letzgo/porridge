@@ -58,7 +58,7 @@ final class TodayCardsTests: XCTestCase {
             XCTAssertEqual(evening.card?.kind, .evening)
             XCTAssertEqual(evening.card?.title, "Still Open Today")
             XCTAssertEqual(evening.card?.notes.map(\.title), ["Agenda"])
-            XCTAssertTrue(evening.todos.isEmpty, "the card takes the to-dos' place")
+            XCTAssertTrue(evening.todos.isEmpty, "the card takes To-dos' place")
         }
         // Past midnight the to-do is yesterday's: the morning card has it.
         let night = plan([agenda], now: date(2026, 12, 1, 0, 0))
@@ -77,8 +77,9 @@ final class TodayCardsTests: XCTestCase {
         let agenda = todo("Agenda")
         let old = todo("Plumber", due: "2026-11-29")
         let result = plan([agenda, late, photos, old], now: monday(20, 15))
-        XCTAssertEqual(result.card?.notes.map(\.title), ["Photos", "Plumber", "Agenda"], "the passed times first, then those without a time")
-        XCTAssertEqual(result.todos.map(\.title), ["Late call"], "a time still ahead stays under To-dos")
+        XCTAssertEqual(result.card?.notes.map(\.title), ["Photos", "Plumber", "Agenda"], "the passed times first, then To-dos'")
+        XCTAssertTrue(result.timeline.contains { $0.id == "todo-" + late.id.uuidString }, "a time still ahead stays in the timeline")
+        XCTAssertFalse(result.timeline.contains { $0.id == "todo-" + photos.id.uuidString })
         XCTAssertEqual(result.card?.mainKey(now: monday(20, 15), calendar: berlin), "2026-12-01")
         XCTAssertEqual(result.card?.otherChoices, [.thisWeekend, .nextWeek])
     }
@@ -121,7 +122,7 @@ final class TodayCardsTests: XCTestCase {
         XCTAssertEqual(hidden.todos.map(\.title), ["Plumber"], "hidden, the late one is red under To-dos")
         // The next morning it is back.
         XCTAssertEqual(plan([yesterday], now: date(2026, 12, 1, 9), cards: TodaySettings(hiddenLeftover: "2026-11-30")).card?.kind, .leftover)
-        // The evening card hidden: the to-dos again, and still no morning card in the evening.
+        // The evening card hidden: To-dos again, and still no morning card in the evening.
         let evening = plan([todo("Agenda"), yesterday], now: monday(20, 30), cards: TodaySettings(hiddenEvening: "2026-11-30"))
         XCTAssertNil(evening.card)
         XCTAssertEqual(evening.todos.count, 2)

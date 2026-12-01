@@ -305,9 +305,10 @@ enum NoteListContent {
     /// Today (or the day paged to) as on the iPhone (`TodayPlan`): today's card on top ("From Yesterday" in the
     /// morning, "Still Open Today" in the evening), then plain headings by kind (owner, 2026-12-01: "Statt der
     /// Begrüßung lieber klassische Kategorie Überschriften für appointments und todo wenn vorhanden"): "Appointments",
-    /// the timeline of the appointments, each with the entries linked to it, by their time, with a time column (no now
-    /// line), every appointment a row of its own; "To-dos", the open to-dos due (those with a reminder at a time of
-    /// the day first, by it; on today those due before too while the morning card is hidden); "Captured Today";
+    /// the timeline of the appointments, each with the entries linked to it, and the to-dos with a reminder at a time
+    /// of the day (owner, 2026-12-01: "Todos mit Uhrzeit in zeitstrahl"), by their time, with a time column (no now
+    /// line), every appointment a row of its own (a timeline of to-dos alone without the heading); "To-dos", the other
+    /// open to-dos due (on today those due before too while the morning card is hidden); "Captured Today";
     /// nothing about what was done (owner, 2026-12-01). Done to-dos never
     /// show in Today, and there is no "Up Next" (owner decision of 2026-11-27): later to-dos are under To-dos and on
     /// their day.
@@ -359,12 +360,19 @@ enum NoteListContent {
                 let tint = TimelineTrack.tint(calendarColor: entry.calendarColor, hasBowl: AppointmentLinks.shared.bowl(for: entry) != nil)
                 appointment(entry, linked: linked, slot: TimelineSlot(time: TodayPlan.time(entry.start), isOver: isOver, isRunning: isRunning),
                             bars: TimelineTrack.bars(for: item, mark: mark, tint: tint, now: now))
+            case .todo(let note, let at):
+                items.append(.note(note.id))
+                let bar = TimelineTrack.bars(for: item, mark: mark, tint: .kind(note.kindColor), now: now)?.first
+                built.slots[.note(note.id)] = TimelineSlot(time: TodayPlan.time(at), isOver: bar?.isOver == true, bar: bar)
             }
             // The free time before the next row: a quiet row of its own with the dashed line and "30m".
             if case .free(let minutes)? = mark?.below { items.append(.timelineGap(item.id, minutes: minutes)) }
         }
         if !items.isEmpty {
-            sections.append((ListSection(id: "today-timeline", title: String(localized: "Appointments"), tint: .navy, count: plan.timeline.count), items))
+            // "Appointments" over it, counting only the appointments; a timeline of to-dos alone has no heading.
+            let appointments = plan.appointmentCount
+            sections.append((ListSection(id: "today-timeline", title: appointments > 0 ? String(localized: "Appointments") : "",
+                                         tint: .navy, count: appointments > 0 ? appointments : nil), items))
         }
         // Only what is open: done to-dos never show in Today. A day gone by calls what is left of it "Still Open".
         if !plan.todos.isEmpty {

@@ -421,7 +421,7 @@ enum DebugDriver {
             // Appointments (in memory) and to-dos of a day for Today's timeline (`TestSeed.seedTimeline`).
             TestSeed.seedTimeline(library.context)
         case "today-dump":
-            // Today as built (`TodayPlan`): one line per appointment with its time, then the to-dos.
+            // Today as built (`TodayPlan`): one line per row of the timeline with its time and kind, then the to-dos.
             let plan = NoteListContent.todayPlan(library.notes, day: state.todayShownDay)
             var rows: [String] = []
             for item in plan.timeline {
@@ -432,6 +432,7 @@ enum DebugDriver {
                 case .appointment(let a, let linked, let running, let over):
                     rows.append("\(TodayPlan.time(a.start)) appointment \(a.title)" + (running ? " [running]" : "") + (over ? " [over]" : "") + (plan.recordKey == a.key ? " [record]" : ""))
                     rows += linked.map { "  linked \($0.displayTitle)" }
+                case .todo(let note, let at): rows.append("\(TodayPlan.time(at)) todo \(note.displayTitle)")
                 }
             }
             rows += plan.todos.map { "todo: \($0.displayTitle)" }

@@ -174,7 +174,7 @@ struct TimelineBarView: View {
 
     static var lineColor: Color { Color.secondary.opacity(0.45) }
 
-    /// The bar's color: the calendar's, the bowls' violet, or the appointments' navy.
+    /// The bar's color: the calendar's, the bowls' violet, the appointments' navy or the to-do's kind.
     static func color(_ tint: TimelineTrack.Tint) -> Color {
         switch tint {
         case .calendar(let hex):
@@ -182,6 +182,7 @@ struct TimelineBarView: View {
             return Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue)
         case .bowl: return .brandProject
         case .appointment: return .brandNavy
+        case .kind(let kind): return Color(kind)
         }
     }
 }

@@ -8,10 +8,12 @@ import SwiftUI
 /// two hours before "Day Ends At" "Still Open Today" with Move to Tomorrow and Other Day; Hide puts it away until
 /// tomorrow), then the day by kind under plain headings, each only when it has rows (owner, 2026-12-01: "Statt der
 /// Begrüßung lieber klassische Kategorie Überschriften für appointments und todo wenn vorhanden"; `TodayPlan`):
-/// "Appointments", all-day ones first, then the others by their time, each with what is linked to it (no now line, no
-/// guide line), every appointment a row of its own, also long after it ended (owner, 2026-11-30: "wir blenden jetzt
-/// earlyer appointments aus, das war nie angefordert. wollen alle sehen"); "To-dos", the open to-dos due (those with a
-/// reminder at a time of the day first, by it; on today the late ones too while the morning card is hidden); then
+/// "Appointments" over the timeline: all-day appointments, then appointments and the to-dos with a reminder at a time of
+/// the day by their time (owner, 2026-12-01: "Todos mit Uhrzeit in zeitstrahl"), each appointment with what is linked
+/// to it (no now line, no guide line), every appointment a row of its own, also long after it ended (owner, 2026-11-30:
+/// "wir blenden jetzt earlyer appointments aus, das war nie angefordert. wollen alle sehen"); a timeline of to-dos
+/// alone has no heading; "To-dos", the other open to-dos due (on today the late ones too while the morning card is
+/// hidden); then
 /// "Captured Today", what came in that day (five, then Show All). Nothing about what was done (owner, 2026-12-01, on
 /// the row "1 done today · Logbook": "Das wollen wir nicht sehen"; the Logbook is on the To-dos page). No "Up
 /// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
@@ -258,17 +260,26 @@ struct TodayPage: View {
             if let card = plan.card {
                 cardSection(card, now: now, names: names)
             }
-            // The day by kind, each heading only over rows: the appointments, then the to-dos.
+            // The day by kind, each heading only over rows: the timeline under "Appointments" (without a heading when it
+            // holds only to-dos at a time), then the other to-dos.
             if !plan.timeline.isEmpty {
-                Section {
-                    ForEach(plan.timeline) { item in
-                        timelineRows(item, plan: plan, now: now, names: names)
+                if plan.appointmentCount > 0 {
+                    Section {
+                        ForEach(plan.timeline) { item in
+                            timelineRows(item, plan: plan, now: now, names: names)
+                        }
+                    } header: {
+                        ListHeader(
+                            title: String(localized: "Appointments"), count: plan.appointmentCount,
+                            tint: .brandNavy, isFirst: plan.card == nil && calendar.status == .granted
+                        )
                     }
-                } header: {
-                    ListHeader(
-                        title: String(localized: "Appointments"), count: plan.timeline.count,
-                        tint: .brandNavy, isFirst: plan.card == nil && calendar.status == .granted
-                    )
+                } else {
+                    Section {
+                        ForEach(plan.timeline) { item in
+                            timelineRows(item, plan: plan, now: now, names: names)
+                        }
+                    }
                 }
             }
             if !plan.todos.isEmpty {
@@ -379,8 +390,8 @@ struct TodayPage: View {
         withAnimation(.snappy) { Undoable.moveDue(key, card.notes, in: context) }
     }
 
-    /// The rows of one item of the timeline: an appointment with the entries linked to it, with its bar
-    /// (`TimelineTrack`), then the free time before the next one, if any. With the largest text sizes the
+    /// The rows of one item of the timeline: an appointment with the entries linked to it, or a to-do at its time, each
+    /// with its bar (`TimelineTrack`), then the free time before the next one, if any. With the largest text sizes the
     /// time is a line of its own above the row (no bars, no free time there).
     @ViewBuilder
     private func timelineRows(_ item: TodayPlan.Item, plan: TodayPlan, now: Date, names: [String: String]) -> some View {
@@ -393,6 +404,10 @@ struct TodayPage: View {
             let tint = TimelineTrack.tint(calendarColor: appointment.calendarColor, hasBowl: AppointmentLinks.shared.bowl(for: appointment) != nil)
             appointmentRows(appointment, linked: linked, time: TodayPlan.time(appointment.start), isRunning: isRunning, isOver: isOver,
                             bars: TimelineTrack.bars(for: item, mark: mark, tint: tint, now: now), names: names, recordKey: plan.recordKey)
+        case .todo(let note, let at):
+            if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
+            NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
+                .entryTimelineSlot(time: TodayPlan.time(at), bar: TimelineTrack.bars(for: item, mark: mark, tint: .kind(note.kindColor), now: now)?.first)
         }
         if case .free(let minutes)? = mark?.below, !typeSize.isAccessibilitySize {
             TimelineGapRow(minutes: minutes)

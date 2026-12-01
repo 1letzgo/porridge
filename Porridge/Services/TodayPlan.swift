@@ -27,13 +27,14 @@ enum TodayClock {
 }
 
 /// What the Today page shows of a day, free of views and of the shared calendar, so it can be tested: today a card on
-/// top (in the morning "From Yesterday", in the evening "Still Open Today", never both), then the day by kind under
-/// plain headings (owner, 2026-12-01: "Statt der Begrüßung lieber klassische Kategorie Überschriften für appointments
-/// und todo wenn vorhanden"): "Appointments", the timeline of the day's appointments by time (no now line and no guide
-/// line: owner, 2026-11-30, "Wir wollen auf den Uhrzeit Strich auf Today komplett verzichten!"), "To-dos", the open
-/// to-dos of the day (those with a reminder at a time of that day first, by that time), then "Captured Today", what
-/// came in that day; nothing about what was done that day (owner, 2026-12-01, on the row "1 done today · Logbook":
-/// "Das wollen wir nicht sehen"). iPhone, iPad and Mac build their lists from it.
+/// top (in the morning "From Yesterday", in the evening "Still Open Today", never both), one timeline of the day's
+/// appointments and the to-dos with a reminder at a time of that day, mixed by time (no now line and no guide line:
+/// owner, 2026-11-30, "Wir wollen auf den Uhrzeit Strich auf Today komplett verzichten!"; owner, 2026-12-01: "Todos mit
+/// Uhrzeit in zeitstrahl"), headed "Appointments" when it has one, under it "To-dos" (before "Any Time"; owner,
+/// 2026-12-01: "Statt der Begrüßung lieber klassische Kategorie Überschriften für appointments und todo wenn
+/// vorhanden"): the other open to-dos of the day, then
+/// "Captured Today", what came in that day; nothing about what was done that day (owner, 2026-12-01, on the row "1 done
+/// today · Logbook": "Das wollen wir nicht sehen"). iPhone, iPad and Mac build their lists from it.
 struct TodayPlan {
     /// The two cards of today.
     enum CardKind: String {
@@ -86,21 +87,30 @@ struct TodayPlan {
         case allDay(CalendarAppointment, linked: [Note])
         /// An appointment at a time; `isRunning` today between its start and end, `isOver` once it ended.
         case appointment(CalendarAppointment, linked: [Note], isRunning: Bool, isOver: Bool)
+        /// An open to-do whose reminder rings at this time of the day.
+        case todo(Note, at: Date)
 
         var id: String {
             switch self {
             case .allDay(let appointment, _), .appointment(let appointment, _, _, _): "appointment-" + appointment.key
+            case .todo(let note, _): "todo-" + note.id.uuidString
             }
         }
     }
 
-    /// The appointments of the day ("Appointments"): all-day ones first, then the others by their time.
+    /// All-day appointments first, then appointments and to-dos with a time by their time (an appointment before a
+    /// to-do of the same minute).
     var timeline: [Item] = []
     /// The links between the timeline's rows at a time, by item id (`TimelineTrack`): joined, or the free time between.
     var track: [String: TimelineTrack.Mark] = [:]
-    /// The open to-dos of the day ("To-dos"): those with a reminder at a time of the day first, by that time, then the
-    /// others in the order of `Todos.byDue` (on today the late ones too while the morning card is hidden).
+    /// The open to-dos of the day without a time on it ("To-dos"), in the order of `Todos.byDue` (on today the late ones
+    /// too).
     var todos: [Note] = []
+
+    /// The appointments of the timeline (all-day ones included), for the count beside "Appointments".
+    var appointmentCount: Int {
+        timeline.filter { if case .todo = $0 { false } else { true } }.count
+    }
     /// The appointment a Record button stands at (the Mac's row, the iPhone's and iPad's mic in the row): today the one
     /// running (of several the one begun last), else the next one.
     var recordKey: String?
@@ -129,6 +139,7 @@ struct TodayPlan {
         timeline.flatMap { item -> [Note] in
             switch item {
             case .allDay(_, let linked), .appointment(_, let linked, _, _): linked
+            default: []
             }
         }
     }
@@ -152,8 +163,8 @@ struct TodayPlan {
         let dayKey = Todos.dueKey(day, calendar: calendar)
         let dayStart = calendar.startOfDay(for: day)
         let isFuture = dayStart > calendar.startOfDay(for: now)
-        // Today from two hours before the end of the day: the evening card takes the to-dos due by today, those
-        // without a time and those whose time has passed (unless it is off or hidden today).
+        // Today from two hours before the end of the day: the evening card takes the to-dos due by today, those of
+        // To-dos and those whose time has passed (unless it is off or hidden today).
         let inEvening = isToday && cards.map { now >= $0.eveningStart(of: dayStart, calendar: calendar) } ?? false
         let eveningCard = inEvening && cards.map { $0.eveningReview && !$0.isHidden(.evening, on: dayKey) } ?? false
         let shownAppointments = status == .granted ? appointments : []
@@ -169,8 +180,8 @@ struct TodayPlan {
             underAppointments.formUnion(list.map(\.id))
         }
 
-        // Appointments at a time: (when, order as given, item).
-        var timed: [(at: Date, order: Int, item: Item)] = []
+        // Things at a time: (when, appointment before to-do, order as given, item).
+        var timed: [(at: Date, rank: Int, order: Int, item: Item)] = []
         var allDay: [Item] = []
         for (index, appointment) in shownAppointments.enumerated() {
             let notes = linkedByKey[appointment.key] ?? []
@@ -179,47 +190,42 @@ struct TodayPlan {
                 continue
             }
             let isRunning = isToday && appointment.start <= now && now < appointment.end
-            timed.append((appointment.start, index,
+            timed.append((appointment.start, 0, index,
                           .appointment(appointment, linked: notes, isRunning: isRunning, isOver: appointment.end <= now)))
         }
-        // The to-dos: those with a reminder at a time of the day, by that time, then the others.
-        var atTime: [(at: Date, order: Int, note: Note)] = []
         var passed: [(at: Date, note: Note)] = []
-        var other: [Note] = []
         for (index, note) in open.enumerated() where !underAppointments.contains(note.id) {
-            // A reminder on another day than the one shown (a late to-do's) is no time of this day.
+            // A reminder on another day than the one shown (a late to-do's) puts it under To-dos.
             if let reminder = note.todoReminder, reminder.day == dayKey, let at = reminder.date(calendar: calendar) {
                 if eveningCard, at <= now {
                     passed.append((at, note))
                 } else {
-                    atTime.append((at, index, note))
+                    timed.append((at, 1, index, .todo(note, at: at)))
                 }
             } else {
-                other.append(note)
+                plan.todos.append(note)
             }
         }
         if eveningCard {
-            // "Still Open Today": the to-dos whose time has passed, by their time, then those without a time.
-            let still = passed.sorted { $0.at < $1.at }.map(\.note) + other
+            // "Still Open Today": the to-dos whose time has passed, by their time, then those of To-dos.
+            let still = passed.sorted { $0.at < $1.at }.map(\.note) + plan.todos
             if !still.isEmpty {
                 plan.card = Card(kind: .evening, notes: still)
-                other = []
+                plan.todos = []
             }
         } else if isToday, let cards, !inEvening, !cards.isHidden(.leftover, on: dayKey) {
             // "From Yesterday": the late ones, until the evening; hidden, they stay red under To-dos.
-            let late = other.filter { ($0.todoDue ?? dayKey) < dayKey }
+            let late = plan.todos.filter { ($0.todoDue ?? dayKey) < dayKey }
             if !late.isEmpty {
                 let yesterday = Todos.dueKey(TodayDay.step(dayStart, by: -1, calendar: calendar), calendar: calendar)
                 plan.card = Card(kind: .leftover, notes: late, isFromYesterday: late.allSatisfy { $0.todoDue == yesterday })
                 let lateIDs = Set(late.map(\.id))
-                other.removeAll { lateIDs.contains($0.id) }
+                plan.todos.removeAll { lateIDs.contains($0.id) }
             }
         }
-        timed.sort { ($0.at, $0.order) < ($1.at, $1.order) }
-        atTime.sort { ($0.at, $0.order) < ($1.at, $1.order) }
+        timed.sort { ($0.at, $0.rank, $0.order) < ($1.at, $1.rank, $1.order) }
 
         plan.timeline = allDay + timed.map(\.item)
-        plan.todos = atTime.map(\.note) + other
         plan.track = TimelineTrack.marks(plan.timeline)
 
         if isToday {
@@ -232,9 +238,10 @@ struct TodayPlan {
         if !isFuture {
             let dayEnd = TodayDay.step(dayStart, by: 1, calendar: calendar)
             let onDay = { (date: Date) in date >= dayStart && date < dayEnd }
-            // Not what the page shows already (under an appointment, in the card or under To-dos), and no done to-do
-            // (Today shows only what is open).
+            // Not what the page shows already (in the timeline, under an appointment, in the card or To-dos), and no
+            // done to-do (Today shows only what is open).
             var shown = Set(plan.linkedNotes.map(\.id))
+            for item in plan.timeline { if case .todo(let note, _) = item { shown.insert(note.id) } }
             shown.formUnion(plan.todos.map(\.id))
             shown.formUnion(plan.card?.notes.map(\.id) ?? [])
             let came = notes.filter { note in

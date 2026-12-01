@@ -146,7 +146,8 @@ final class TodayFlowTests: XCTestCase {
 
     /// Plain headings in place of the greeting (owner, 2026-12-01: "Statt der Begrüßung lieber klassische Kategorie
     /// Überschriften für appointments und todo wenn vorhanden"): no sentence of the day above the list, "Appointments"
-    /// over the day's appointments and "To-dos" under them over the to-dos, the one with a reminder at 17:00 among them.
+    /// over the timeline, the to-do with a reminder at 17:00 in it between the appointments (owner, 2026-12-01: "Todos
+    /// mit Uhrzeit in zeitstrahl"), and "To-dos" under it over the to-do without a time.
     func testTodayHasHeadingsInPlaceOfTheGreeting() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
@@ -160,15 +161,26 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Good ' OR label CONTAINS 'is on now'")).firstMatch.exists,
                        "Today still greets")
         screenshot("today-headings", app)
-        let todos = app.staticTexts.matching(NSPredicate(format: "label == 'To-dos'")).allElementsBoundByIndex
-            .first { $0.frame.minY > appointments.frame.minY }
         let photos = app.staticTexts["Pick up passport photos"].firstMatch
-        for _ in 0..<8 where !(photos.exists && photos.isHittable) { app.swipeUp() }
-        let heading = todos ?? app.staticTexts.matching(NSPredicate(format: "label == 'To-dos'")).allElementsBoundByIndex
-            .first { $0.isHittable && $0.frame.minY < photos.frame.minY }
-        XCTAssertNotNil(heading, "no heading To-dos over the to-dos")
-        XCTAssertTrue(photos.exists, "the to-do with a reminder is missing")
-        if let heading, heading.exists, heading.isHittable { XCTAssertLessThan(heading.frame.minY, photos.frame.minY, "To-dos is not over its to-dos") }
+        // Its title begins with its priority's marks ("!!! Send offsite agenda to Mia").
+        let agenda = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Send offsite agenda to Mia'")).firstMatch
+        let headings = app.staticTexts.matching(NSPredicate(format: "label == 'To-dos'"))
+        // Down to where the 17:00 to-do of the timeline and the heading To-dos under it are both in sight.
+        func heading() -> XCUIElement? {
+            headings.allElementsBoundByIndex.first { $0.isHittable && $0.frame.minY > appointments.frame.minY && $0.frame.minY < app.frame.maxY - 120 }
+        }
+        for _ in 0..<16 where !(photos.exists && photos.isHittable && heading() != nil) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(photos.exists && photos.isHittable, "the to-do at 17:00 is missing")
+        let found = heading()
+        XCTAssertNotNil(found, "no heading To-dos under the timeline")
+        if let found {
+            XCTAssertLessThan(photos.frame.minY, found.frame.minY, "the to-do at 17:00 is not in the timeline above To-dos")
+            XCTAssertTrue(agenda.exists, "the to-do without a time is missing")
+            if agenda.isHittable { XCTAssertGreaterThan(agenda.frame.minY, found.frame.minY, "the to-do without a time is not under To-dos") }
+        }
+        screenshot("today-headings-timeline", app)
     }
 
     /// Today names nothing done (owner, 2026-12-01, on the row "1 done today · Logbook": "Das wollen wir nicht
