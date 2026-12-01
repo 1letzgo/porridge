@@ -448,8 +448,8 @@ struct TodayPage: View {
             NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
                 .entryTimelineSlot(time: TodayPlan.time(at), bar: TimelineTrack.bars(for: item, mark: mark, tint: .kind(note.kindColor), now: now)?.first)
         }
-        if case .free(let minutes)? = mark?.below, !typeSize.isAccessibilitySize {
-            TimelineGapRow(minutes: minutes)
+        if case .free? = mark?.below, !typeSize.isAccessibilitySize {
+            TimelineGapRow()
                 .id("gap-" + item.id)
         }
     }

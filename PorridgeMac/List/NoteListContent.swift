@@ -16,7 +16,7 @@ enum ListItem: Hashable {
     /// The buttons of today's card: Move to Today / Move to Tomorrow, Pick a Day / Other Day.
     case todayCardActions
     /// The free time after a row of Today's timeline (`TimelineTrack`): by the id of the item before it, in minutes.
-    case timelineGap(String, minutes: Int)
+    case timelineGap(String)
 }
 
 /// The time column of a row of Today's timeline.
@@ -365,8 +365,9 @@ enum NoteListContent {
                 let bar = TimelineTrack.bars(for: item, mark: mark, tint: .kind(note.kindColor), now: now)?.first
                 built.slots[.note(note.id)] = TimelineSlot(time: TodayPlan.time(at), isOver: bar?.isOver == true, bar: bar)
             }
-            // The free time before the next row: a quiet row of its own with the dashed line and "30m".
-            if case .free(let minutes)? = mark?.below { items.append(.timelineGap(item.id, minutes: minutes)) }
+            // The free time before the next row: a quiet row of its own with the dashed line, without its length
+            // (owner, 2026-12-01: "Verzichte auf die Zeitangabe zwischen Terminen").
+            if case .free? = mark?.below { items.append(.timelineGap(item.id)) }
         }
         if !items.isEmpty {
             // "Appointments" over it, counting only the appointments; a timeline of to-dos alone has no heading.

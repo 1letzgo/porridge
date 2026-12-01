@@ -4,16 +4,16 @@ import Foundation
 /// Timeline Aufbau Markierung"): every row at a time (an appointment, a to-do with a reminder) has a rounded bar between
 /// its time and its content, over the whole height of the row and of the entries linked under an appointment. Between
 /// two of them a thin line in the bar's track: solid when the next begins as the earlier ones end (or before: they
-/// overlap; a gap under `joinTolerance` counts as joined), dashed with the free time ("30m", "2h 15m") when there is
-/// time between. No line before the first and after the last, no now line; all-day appointments and To-dos (those without a time) stay out.
+/// overlap; a gap under `joinTolerance` counts as joined), dashed when there is time between, without a word of how
+/// much (owner, 2026-12-01: "Verzichte auf die Zeitangabe zwischen Terminen"). No line before the first and after the last, no now line; all-day appointments and To-dos (those without a time) stay out.
 /// Only values here, worked out once with the plan (`TodayPlan.track`); iPhone, iPad and Mac draw them.
 enum TimelineTrack {
     /// How the bar of a row meets the one of the next row.
     enum Link: Hashable {
         /// The next begins as an earlier one ends, or before.
         case joined
-        /// Free time between them, in whole minutes.
-        case free(minutes: Int)
+        /// Free time between them.
+        case free
     }
 
     /// A gap shorter than this is drawn as joined (a meeting that starts two minutes later).
@@ -52,7 +52,7 @@ enum TimelineTrack {
     static func link(after end: Date, to start: Date) -> Link {
         let gap = start.timeIntervalSince(end)
         guard gap >= joinTolerance else { return .joined }
-        return .free(minutes: Int((gap / 60).rounded(.down)))
+        return .free
     }
 
     /// The marks of the timeline's rows at a time, by the item's id. A row's span: an appointment from its start to
@@ -109,20 +109,6 @@ enum TimelineTrack {
             bars.append(Bar(tint: tint, isOver: isOver, startsHere: false, endsHere: isLast, below: isLast ? mark?.below : nil))
         }
         return bars
-    }
-
-    /// The free time as the line says it: "30m", "2h 15m", "3h" (English, narrow units of the system's formatter).
-    static func freeText(minutes: Int, locale: Locale = Locale(identifier: "en_US")) -> String {
-        var style = Duration.UnitsFormatStyle(allowedUnits: [.hours, .minutes], width: .narrow)
-        style.locale = locale
-        return Duration.seconds(minutes * 60).formatted(style)
-    }
-
-    /// The free time for VoiceOver: "30 minutes free", "2 hours, 15 minutes free".
-    static func freeLabel(minutes: Int, locale: Locale = Locale(identifier: "en_US")) -> String {
-        var style = Duration.UnitsFormatStyle(allowedUnits: [.hours, .minutes], width: .wide)
-        style.locale = locale
-        return String(localized: "\(Duration.seconds(minutes * 60).formatted(style)) free")
     }
 
     /// "#1BADF8" as red, green and blue from 0 to 1; nil for anything else.

@@ -17,8 +17,7 @@ enum TodayTimeline {
     static var inset: CGFloat { barLeading + barWidth + gap }
     /// The list's room above and below a row of the timeline (`timelineSlot`): the lines between bars run through it.
     static let rowInset: CGFloat = 10
-    /// The row of free time between two rows (`TimelineGapRow`): from bar to bar 32 pt with the two rooms around it,
-    /// its time (a caption) reaching a little into them.
+    /// The row of free time between two rows (`TimelineGapRow`): from bar to bar 32 pt with the two rooms around it.
     static let gapHeight: CGFloat = 12
 }
 
@@ -187,23 +186,18 @@ struct TimelineBarView: View {
     }
 }
 
-/// The free time between two rows of Today's timeline: the dashed line on in the bar's track and the time beside it
-/// ("30m", "2h 15m"), quiet; VoiceOver reads "30 minutes free". Left out with the largest text sizes (no column there).
+/// The free time between two rows of Today's timeline: the dashed line on in the bar's track, without a word of how
+/// much (owner, 2026-12-01: "Verzichte auf die Zeitangabe zwischen Terminen"); nothing for VoiceOver. Left out with the
+/// largest text sizes (no column there).
 struct TimelineGapRow: View {
-    let minutes: Int
-
     var body: some View {
-        Text(TimelineTrack.freeText(minutes: minutes))
-            .font(.caption.weight(.medium).monospacedDigit())
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .padding(.leading, TodayTimeline.inset)
-            // A fixed, low row, not by the length of the free time (2026-11-30, after a look at the bars: "Lücken kompakt
-            // machen"), the time in the middle of the line, which runs through the whole row and the rooms around it.
-            .frame(maxWidth: .infinity, minHeight: TodayTimeline.gapHeight, maxHeight: TodayTimeline.gapHeight, alignment: .leading)
+        // A fixed, low row, the same for any length of free time (2026-11-30, after a look at the bars: "Lücken kompakt
+        // machen"); the line runs through the whole row and the rooms around it.
+        Color.clear
+            .frame(maxWidth: .infinity, minHeight: TodayTimeline.gapHeight, maxHeight: TodayTimeline.gapHeight)
             .background(alignment: .topLeading) {
                 Canvas { context, size in
-                    TimelineBarView.line(.free(minutes: minutes), from: 0, to: size.height, x: TimelineBarView.slack + TodayTimeline.barWidth / 2,
+                    TimelineBarView.line(.free, from: 0, to: size.height, x: TimelineBarView.slack + TodayTimeline.barWidth / 2,
                                          in: &context)
                 }
                 .frame(width: TodayTimeline.barWidth + 2 * TimelineBarView.slack)
@@ -212,9 +206,7 @@ struct TimelineGapRow: View {
             .listRowInsets(EdgeInsets(top: 0, leading: Space.pageMargin, bottom: 0, trailing: Space.pageMargin))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(TimelineTrack.freeLabel(minutes: minutes))
-            .accessibilityIdentifier("TimelineGap")
+            .accessibilityHidden(true)
     }
 }
 

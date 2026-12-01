@@ -362,7 +362,7 @@ enum DebugDriver {
                     case .daySlot: rows.append("empty day " + [built.agenda[item]?.title, built.agenda[item]?.detail].compactMap { $0 }.joined(separator: " "))
                     case .todayCardHead: rows.append("card head")
                     case .todayCardActions: rows.append("card actions")
-                    case .timelineGap(_, let minutes): rows.append("free " + TimelineTrack.freeText(minutes: minutes))
+                    case .timelineGap: rows.append("free")
                     }
                 }
             }

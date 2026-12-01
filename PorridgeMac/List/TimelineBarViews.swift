@@ -83,49 +83,37 @@ final class TimelineBarView: NSView {
     }
 }
 
-/// The free time between two rows of Today's timeline: the dashed line on in the bars' track and the time beside it
-/// ("30m", "2h 15m") in the icons' column, quiet; VoiceOver reads "30 minutes free".
+/// The free time between two rows of Today's timeline: the dashed line on in the bars' track, without a word of how
+/// much (owner, 2026-12-01: "Verzichte auf die Zeitangabe zwischen Terminen"); nothing for VoiceOver.
 final class TimelineGapCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("timelineGap")
-    private let label = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium), color: .secondaryLabelColor)
+    /// A fixed, low row, the same for any length of free time (2026-11-30: "Lücken kompakt machen"): as high as the line
+    /// of its time was, which it no longer shows.
+    static let height = ceil(NSLayoutManager().defaultLineHeight(for: .systemFont(ofSize: NSFont.smallSystemFontSize)))
     private let line = GapLineView()
 
     init() {
         super.init(frame: .zero)
         identifier = Self.identifier
-        label.translatesAutoresizingMaskIntoConstraints = false
         line.translatesAutoresizingMaskIntoConstraints = false
         addSubview(line)
-        addSubview(label)
         NSLayoutConstraint.activate([
             line.leadingAnchor.constraint(equalTo: leadingAnchor, constant: TimelineBarView.leading - 2),
             line.widthAnchor.constraint(equalToConstant: TimelineBarView.barWidth + 4),
             line.topAnchor.constraint(equalTo: topAnchor, constant: -1),
             line.bottomAnchor.constraint(equalTo: bottomAnchor, constant: 1),
-            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10 + TimelineSlot.columnWidth + TimelineBarView.columnGap),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -10),
-            // A fixed, low row, not by the length of the free time (2026-11-30, after a look at the bars: "Lücken
-            // kompakt machen"): the time in the middle of the line from bar to bar.
-            label.topAnchor.constraint(equalTo: topAnchor, constant: 0),
-            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: 0),
+            heightAnchor.constraint(equalToConstant: Self.height),
         ])
-        setAccessibilityElement(true)
-        setAccessibilityRole(.staticText)
-        setAccessibilityIdentifier("TimelineGap")
+        setAccessibilityElement(false)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func show(minutes: Int) {
-        label.stringValue = TimelineTrack.freeText(minutes: minutes)
-        setAccessibilityLabel(TimelineTrack.freeLabel(minutes: minutes))
-    }
-
     private final class GapLineView: NSView {
         override var isFlipped: Bool { true }
         override func draw(_ dirtyRect: NSRect) {
-            TimelineBarView.line(.free(minutes: 0), from: 0, to: bounds.height, x: 2 + TimelineBarView.barWidth / 2)
+            TimelineBarView.line(.free, from: 0, to: bounds.height, x: 2 + TimelineBarView.barWidth / 2)
         }
     }
 }

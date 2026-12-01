@@ -241,7 +241,7 @@ final class TodayPlanTests: XCTestCase {
 
     // MARK: The bars (`TimelineTrack`)
 
-    /// The links between the rows at a time, by title: "Standup>joined", "Sync>free 30".
+    /// The links between the rows at a time, by title: "Standup>joined", "Sync>free".
     private func links(_ plan: TodayPlan) -> [String] {
         plan.timeline.compactMap { item -> String? in
             let title: String
@@ -254,7 +254,7 @@ final class TodayPlanTests: XCTestCase {
             func text(_ link: TimelineTrack.Link?) -> String {
                 switch link {
                 case .joined?: "joined"
-                case .free(let minutes)?: "free \(minutes)"
+                case .free?: "free"
                 case nil: "-"
                 }
             }
@@ -263,7 +263,7 @@ final class TodayPlanTests: XCTestCase {
     }
 
     /// Owner, 2026-11-30, from a screenshot ("Und die Art der Timeline Aufbau Markierung"): one right after the other is
-    /// joined, free time is counted in minutes, a gap under five minutes counts as joined, overlapping ones are joined
+    /// joined, free time is a dashed line, a gap under five minutes counts as joined, overlapping ones are joined
     /// (by the latest end of all before), no line before the first and after the last, all-day ones stay out.
     func testBarsJoinFollowingAndOverlappingRowsAndCountFreeTime() {
         let appointments = [
@@ -278,7 +278,7 @@ final class TodayPlanTests: XCTestCase {
         let plan = plan([], appointments, now: monday(7))
         XCTAssertEqual(links(plan), [
             "- Standup joined", "joined Sync joined", "joined Planning joined", "joined Inside joined",
-            "joined Review free 135", "free 135 Lunch -",
+            "joined Review free", "free Lunch -",
         ])
         XCTAssertNil(plan.track[plan.timeline[0].id], "an all-day appointment has no bar")
     }
@@ -290,7 +290,7 @@ final class TodayPlanTests: XCTestCase {
         let photos = todo("Photos", remind: "2026-11-30T12:00")
         let appointments = [appointment("Sync", monday(9), minutes: 60), appointment("Lunch", monday(12, 30), minutes: 60)]
         let plan = plan([call, photos], appointments, now: monday(7))
-        XCTAssertEqual(links(plan), ["- Sync joined", "joined Call free 120", "free 120 Photos free 30", "free 30 Lunch -"])
+        XCTAssertEqual(links(plan), ["- Sync joined", "joined Call free", "free Photos free", "free Lunch -"])
     }
 
     /// A single row has no line; an appointment over midnight (begun the evening before) joins the first of the day.
@@ -299,7 +299,7 @@ final class TodayPlanTests: XCTestCase {
         let night = CalendarAppointment(id: "Night", title: "Night", start: date(2026, 11, 29, 22), end: monday(1), isAllDay: false, calendarName: "Test")
         let early = appointment("Early", monday(1), minutes: 30)
         let late = CalendarAppointment(id: "Late", title: "Late", start: monday(23, 30), end: date(2026, 12, 1, 0, 30), isAllDay: false, calendarName: "Test")
-        XCTAssertEqual(links(plan([], [night, early, late], now: monday(7))), ["- Night joined", "joined Early free 1320", "free 1320 Late -"])
+        XCTAssertEqual(links(plan([], [night, early, late], now: monday(7))), ["- Night joined", "joined Early free", "free Late -"])
     }
 
     /// The bars of an appointment run on through the entries linked under it and end in the last; the line to the next
@@ -312,7 +312,7 @@ final class TodayPlanTests: XCTestCase {
         let bars = TimelineTrack.bars(for: sync, mark: plan.track[sync.id], tint: .appointment, now: monday(10, 30)) ?? []
         XCTAssertEqual(bars.map { $0.startsHere }, [true, false, false])
         XCTAssertEqual(bars.map { $0.endsHere }, [false, false, true])
-        XCTAssertEqual(bars.map { $0.below }, [nil, nil, TimelineTrack.Link.free(minutes: 120)])
+        XCTAssertEqual(bars.map { $0.below }, [nil, nil, TimelineTrack.Link.free])
         XCTAssertEqual(bars.map { $0.isOver }, [true, true, true], "over at 10:30")
         let lunch = plan.timeline[1]
         XCTAssertEqual(TimelineTrack.bars(for: lunch, mark: plan.track[lunch.id], tint: .appointment, now: monday(10, 30))?.first?.isOver, false)
@@ -320,14 +320,6 @@ final class TodayPlanTests: XCTestCase {
         XCTAssertEqual(TimelineTrack.tint(calendarColor: "not a color", hasBowl: true), .bowl)
         XCTAssertEqual(TimelineTrack.tint(calendarColor: nil, hasBowl: false), .appointment)
         XCTAssertEqual(TimelineTrack.hex(red: 27 / 255, green: 173 / 255, blue: 248 / 255), "#1BADF8")
-    }
-
-    /// The free time as the line says it ("30m", "2h 15m", "3h") and as VoiceOver reads it.
-    func testFreeTimeText() {
-        XCTAssertEqual(TimelineTrack.freeText(minutes: 30), "30m")
-        XCTAssertEqual(TimelineTrack.freeText(minutes: 135), "2h 15m")
-        XCTAssertEqual(TimelineTrack.freeText(minutes: 180), "3h")
-        XCTAssertEqual(TimelineTrack.freeLabel(minutes: 30), "30 minutes free")
     }
 }
 

@@ -390,10 +390,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
                 }
             }
             return cell
-        case .timelineGap(_, let minutes):
-            let cell = table.makeView(withIdentifier: TimelineGapCellView.identifier, owner: nil) as? TimelineGapCellView ?? TimelineGapCellView()
-            cell.show(minutes: minutes)
-            return cell
+        case .timelineGap:
+            return table.makeView(withIdentifier: TimelineGapCellView.identifier, owner: nil) as? TimelineGapCellView ?? TimelineGapCellView()
         case .daySlot:
             let cell = table.makeView(withIdentifier: DaySlotCellView.identifier, owner: nil) as? DaySlotCellView ?? DaySlotCellView()
             cell.show(agendaSlots[item])
