@@ -5,9 +5,9 @@ import SwiftUI
 
 /// The appointments of a summary offered for the calendar (`SummaryEvents`), on the summary tab under the suggested
 /// to-dos. A tap on one opens the system's "New Event" sheet filled in; the user saves it there (no calendar access is
-/// asked for: the sheet runs outside the app). "Add All to Calendar…" opens that sheet for each of them in turn:
-/// Add goes on to the next, Cancel ends the run. Nothing is written to a calendar by the app. (The system's preview of
-/// an .ics lists the appointments but offers no way to add them from inside an app, so it is not used here.)
+/// asked for: the sheet runs outside the app). "Add All to Calendar…" opens the app's own sheet listing them
+/// (`AddAllEventsSheet`); only its "Add to Calendar" writes, after asking once for "add events only" access. Nothing
+/// is ever written by itself.
 struct SuggestedEventsCard: View {
     let note: Note
     let events: [EventSuggestion]
@@ -15,8 +15,7 @@ struct SuggestedEventsCard: View {
     @Environment(\.modelContext) private var context
     @State private var showsAll = false
     @State private var editing: EventSuggestion?
-    /// "Add All": the ones still to open, after the one on screen.
-    @State private var queue: [EventSuggestion] = []
+    @State private var addingAll = false
     @State private var confirmDismissAll = false
 
     /// Rows shown before "Show All": a date plan can have dozens.
@@ -79,16 +78,17 @@ struct SuggestedEventsCard: View {
         .padding(14)
         .background(Color.brandNavy.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.brandNavy.opacity(0.25), lineWidth: 1))
-        .sheet(item: $editing, onDismiss: openNext) { event in
+        .sheet(item: $editing) { event in
             EventEditSheet(event: event) { saved in
-                // Cancel ends an "Add All" run; Add goes on with the next once this sheet is gone.
-                if !saved { queue = [] }
                 editing = nil
                 if saved { withAnimation(.snappy) { SummaryEvents.mark([event], SummaryEvents.added, on: note, in: context) } }
             }
             .ignoresSafeArea()
-            // Only the sheet's own Cancel and Add close it, so a run of "Add All" knows how it ended.
+            // Only the sheet's own Cancel and Add close it, so the app knows whether it was added.
             .interactiveDismissDisabled()
+        }
+        .sheet(isPresented: $addingAll) {
+            AddAllEventsSheet(note: note, events: events)
         }
         .confirmationDialog("Dismiss \(events.count) Appointments?", isPresented: $confirmDismissAll, titleVisibility: .visible) {
             Button("Dismiss All", role: .destructive) {
@@ -141,13 +141,7 @@ struct SuggestedEventsCard: View {
     }
 
     private func addAll() {
-        queue = Array(events.dropFirst())
-        editing = events.first
-    }
-
-    private func openNext() {
-        guard !queue.isEmpty else { return }
-        editing = queue.removeFirst()
+        addingAll = true
     }
 }
 
