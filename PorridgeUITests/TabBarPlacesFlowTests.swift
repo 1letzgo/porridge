@@ -109,26 +109,33 @@ final class TabBarPlacesFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["SelectionMove"].exists)
     }
 
-    /// Search's round button goes to the chat (owner, 2026-11-28; Search's bar has no Chat pill any more); back on
-    /// Search it is Chat again, on the Inbox "+".
-    func testSearchButtonOpensTheChat() {
+    /// Search shows "+" again (owner, 2026-12-01: "Auf Search dann auch wieder "+" Button zeigen"), in the same place
+    /// as on the other tabs and doing the same: the Add sheet into the Inbox. With the keyboard up (something typed)
+    /// it is covered as on every tab and comes back when the keyboard goes; the field stays clear of it.
+    func testSearchShowsPlus() {
         let app = launchApp()
         let plus = app.buttons["PlaceAdd"]
         XCTAssertTrue(plus.waitForExistence(timeout: 30), "+ is not on screen")
         let plusFrame = plus.frame
         app.openTab("Search")
-        let openChat = app.buttons["PlaceOpenChat"]
-        XCTAssertTrue(waitHittable(openChat), "the round button is not Chat on Search")
-        XCTAssertEqual(openChat.label, "Chat")
-        XCTAssertFalse(plus.exists, "+ still stands on Search")
-        XCTAssertEqual(openChat.frame.midX, plusFrame.midX, accuracy: 1, "Chat is not where + was")
-        openChat.tap()
-        XCTAssertTrue(app.chatPageShown(), "the round button did not open the chat page")
-        XCTAssertFalse(openChat.exists, "the round button stays Chat on the chat page")
-        app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(waitHittable(openChat), "back on Search the button is not Chat")
-        app.openTab("Inbox")
-        XCTAssertTrue(waitHittable(plus), "+ did not come back on the Inbox")
+        XCTAssertTrue(waitHittable(plus), "+ is not on Search")
+        XCTAssertFalse(app.buttons["PlaceOpenChat"].exists, "the round button is still Chat on Search")
+        XCTAssertEqual(plus.label, "Add")
+        XCTAssertEqual(plus.frame.midX, plusFrame.midX, accuracy: 1, "+ is not where it is on the other tabs")
+        XCTAssertEqual(plus.frame.midY, plusFrame.midY, accuracy: 1, "+ is not where it is on the other tabs")
+        let field = app.textFields["SearchField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search has no field")
+        XCTAssertFalse(field.frame.intersects(plus.frame), "+ covers the search field")
+        // Typing: the keyboard covers the bar as on every tab, and "+" comes back when it goes.
+        field.tap()
+        field.typeText("kitchen")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard")
+        XCTAssertTrue(app.dismissKeyboardByDragging(), "dragging the results down kept the keyboard")
+        XCTAssertTrue(waitHittable(plus), "+ did not come back on Search after typing")
+        XCTAssertEqual(field.value as? String, "kitchen", "the search text did not stay")
+        // A tap: the Add sheet, as on the other tabs.
+        plus.tap()
+        XCTAssertTrue(app.navigationBars["Add"].waitForExistence(timeout: 5), "+ on Search did not open the Add sheet")
     }
 
     func testChatButtonStartsANewChat() {

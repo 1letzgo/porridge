@@ -93,8 +93,8 @@ extension XCUIApplication {
         gear.tap()
     }
 
-    /// One of the places' tabs: Today, Bowls, To-dos, Search. "Chat" is the chat page on Search's stack, from the
-    /// round button right of the tab bar on Search (`PlaceOpenChat`; no Search | Chat switch, no Chat pill); "Inbox"
+    /// One of the places' tabs: Today, Bowls, To-dos, Search. "Chat" is the chat page on Search's stack (`openChat`;
+    /// no Search | Chat switch, no Chat pill, and since 2026-12-01 Search's round button is "+" again); "Inbox"
     /// the Inbox page on Bowls' stack, from its row on top of Bowls (owner, 2026-11-30: no Inbox tab).
     func openTab(_ name: String) {
         if name == "Chat" {
@@ -241,27 +241,22 @@ extension XCUIApplication {
         name == "Add" ? buttons["PlaceAdd"] : buttons["Tab" + name]
     }
 
-    /// The chat page: the round button right of the tab bar on Search (`PlaceOpenChat`) pushes it onto Search's stack.
-    /// From the chat page itself (the Search tab in front with the chat on it) the tab takes it back to Search first.
-    /// With the keyboard up (something searched for) it covers the tab bar: the results are dragged down into it, which
-    /// lets go of it (`.interactively`), as a user would.
+    /// The chat page: `porridge://chat` pushes it onto Search's stack (as ⌘6, a widget or a shortcut; Search's round
+    /// button is "+" again since 2026-12-01, so the link is the one way there without asking something).
     func openChat() {
         // The results dragged down into the keyboard first (`openTab` does so when the keyboard covers the tab).
         if keyboardIsUp {
             XCTAssertTrue(dismissKeyboardByDragging(), "dragging the results down kept the keyboard")
         }
-        openTab("Search")
-        let chat = buttons["PlaceOpenChat"]
-        XCTAssertTrue(chat.waitForExistence(timeout: 30), "Search has no Chat button")
-        chat.tap()
-        XCTAssertTrue(chatPageShown(), "the chat page did not open")
+        open(URL(string: "porridge://chat")!)
+        XCTAssertTrue(chatPageShown(timeout: 10), "the chat page did not open")
     }
 
-    /// Whether the chat page is in front (phone): its head says Chat or All Chats, the round button is no longer Chat.
+    /// Whether the chat page is in front (phone): its head says Chat or All Chats.
     func chatPageShown(timeout: TimeInterval = 5) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
-            if !buttons["PlaceOpenChat"].exists, headTitled("Chat", timeout: 0) || headTitled("All Chats", timeout: 0) { return true }
+            if headTitled("Chat", timeout: 0) || headTitled("All Chats", timeout: 0) { return true }
             usleep(200_000)
         } while Date() < deadline
         return false
@@ -390,15 +385,15 @@ extension XCUIApplication {
     func goBack() {
         buttons["Back"].firstMatch.tap()
         // The list is back once the entry's title is gone and the round button is the place's own again (on the entry
-        // it is Record): "+", on Search Chat, on To-dos New To-do, on Today Record Meeting while one is near.
+        // it is Record): "+", on To-dos New To-do, on Today Record Meeting while one is near.
         _ = titleField.waitForNonExistence(timeout: 10)
         XCTAssertTrue(placeButton.waitForExistence(timeout: 10), "list missing after going back")
     }
 
-    /// The round button right of the tab bar as a place shows it (`TabBarAction`): "+" (`PlaceAdd`), Chat on Search
-    /// (`PlaceOpenChat`), New To-do on To-dos (`PlaceNewTodo`) or Record Meeting on Today; not the note's Record.
+    /// The round button right of the tab bar as a place shows it (`TabBarAction`): "+" (`PlaceAdd`, on Search too),
+    /// New To-do on To-dos (`PlaceNewTodo`) or Record Meeting on Today; not the note's Record.
     var placeButton: XCUIElement {
-        buttons.matching(NSPredicate(format: "identifier IN %@", ["PlaceAdd", "PlaceOpenChat", "PlaceNewTodo", "PlaceRecordMeeting"])).firstMatch
+        buttons.matching(NSPredicate(format: "identifier IN %@", ["PlaceAdd", "PlaceNewTodo", "PlaceRecordMeeting"])).firstMatch
     }
 
     /// Earlier runs leave notes behind, so a new row can be below the fold.

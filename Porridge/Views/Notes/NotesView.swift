@@ -4,7 +4,7 @@ import UserNotifications
 
 /// The app's root on iPhone and iPad: the places Today · Inbox · To-dos · Bowls · Search · Chat (`Place`). On a phone
 /// (and an iPad window of compact width) four tabs, Today · Bowls · To-dos · Search, with a stack each (an entry opens on top of it), one page per tab;
-/// Chat is a page pushed onto Search's stack from the round button right of the tab bar on Search (`TabBarAction.openChat`), the
+/// Chat is a page pushed onto Search's stack ("Ask Porridge: …", Go To All Chats, Ask About This Bowl, links), the
 /// Inbox one pushed onto Bowls' stack from its row on top of Bowls (owner, 2026-11-30). On an
 /// iPad of regular width a split view: the sidebar lists the six places
 /// (`PadSidebar`); right of it the place's own stack with
@@ -297,8 +297,8 @@ struct NotesView: View {
         // choosing several the selection bar takes its place; with the keyboard up the pages lose the room, and the
         // keyboard covers the bar.
         let layout = TabBarLayout(width: screenWidth)
-        // "+", New To-do, Record Meeting, New Chat, Chat (on Search), or record on a note being edited; nothing while choosing several
-        // (owner, 2026-11-28).
+        // "+" (on Search too: owner, 2026-12-01), New To-do, Record Meeting, New Chat, or record on a note being edited;
+        // nothing while choosing several (owner, 2026-11-28).
         let action = TabBarAction.for(tabBarSituation)
         let showsBar = action.showsBar
         let room = showsBar && !keyboardShown ? max(0, layout.contentInset - bottomSafeArea) : 0
@@ -476,7 +476,7 @@ struct NotesView: View {
     }
 
     /// Phone: the chat as a page right on Search (owner revision of 2026-11-27: no Chat tab, no Search | Chat
-    /// switch), from the round button on Search (`TabBarAction.openChat`), "Ask Porridge: …", Ask About This Bowl, Go To All Chats, the chat
+    /// switch), from "Ask Porridge: …", Ask About This Bowl, Go To All Chats, the chat
     /// link, a widget or ⌘6. Back leaves it for Search from where it opened.
     private func showChatPage() {
         place = .search
@@ -1633,8 +1633,6 @@ struct NotesView: View {
             guard !showRecorder else { return }
             startRecording(for: appointment)
         case .newChat: withAnimation(.snappy) { chatNavigation.startNew() }
-        // The chat page on Search's stack (`showChatPage`), nothing sent.
-        case .openChat: go(.chat)
         case .record, .stopRecording: recordSlot.perform()
         case .polishing, .hidden: break
         }

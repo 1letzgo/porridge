@@ -288,11 +288,11 @@ final class ProofFlowTests: XCTestCase {
         shoot("D-todos-dark")
         let todoInfo = "New To-do: \(newTodo.label) \(newTodo.frame)"
         app.openTab("Search")
-        let chat = app.buttons["PlaceOpenChat"]
-        XCTAssertTrue(chat.waitForExistence(timeout: 10), "no Chat button on Search")
+        let plus = app.buttons["PlaceAdd"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 10), "no + on Search")
         sleep(1)
         shoot("D-search-dark")
-        note("D-log", "\(todoInfo)\nChat: \(chat.label) \(chat.frame)")
+        note("D-log", "\(todoInfo)\n+: \(plus.label) \(plus.frame)")
     }
 
     // MARK: F. Record from a note without the microphone

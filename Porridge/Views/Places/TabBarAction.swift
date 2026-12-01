@@ -22,8 +22,8 @@ struct TabBarSituation: Equatable {
 
 /// The page in front, as far as the round button cares (owner, 2026-11-28).
 enum TabBarPlace: Equatable {
-    /// Any other page: the Inbox, a bowl ("+" adds into it), Bowls, Search, Settings, an entry that takes no
-    /// dictation, …
+    /// Any other page: the Inbox, a bowl ("+" adds into it), Bowls, Search (owner, 2026-12-01: "Auf Search dann auch
+    /// wieder "+" Button zeigen"; before, Chat), Settings, an entry that takes no dictation, …
     case page
     /// The To-dos page: "+" makes a to-do.
     case todos
@@ -31,9 +31,6 @@ enum TabBarPlace: Equatable {
     case meeting(CalendarAppointment)
     /// The chat page with a conversation open or All Chats: a new chat can begin.
     case chat
-    /// The Search page itself (not Settings or a page pushed on its stack): the button goes to the chat (owner,
-    /// 2026-11-28: "Nutze den "+" auf Search um zu Chat zu Wechseln").
-    case search
 
     /// `page` the page in front of the tab's stack; `entryInFront` an entry's page lies over it (its own offer to
     /// record is the note's, `TabBarSituation.note`); `showsToday` Today is not paged to another day; `meeting` the
@@ -49,7 +46,6 @@ enum TabBarPlace: Equatable {
             if showsToday, let meeting { return .meeting(meeting) }
             return .page
         case .chat: return chatHasConversation ? .chat : .page
-        case .search: return .search
         default: return .page
         }
     }
@@ -95,9 +91,6 @@ enum TabBarAction: Equatable {
     case recordMeeting(CalendarAppointment)
     /// The chat page: a new conversation (as the bar's New Chat).
     case newChat
-    /// Search: to the chat page (owner, 2026-11-28: in place of the Chat pill in Search's bar, which is gone); nothing is
-    /// sent, the search text stays in Search.
-    case openChat
     /// The open note's dictation (the editor bar's mic): starts it.
     case record
     /// Its dictation runs: stops it (as the floating stop button did before).
@@ -120,7 +113,6 @@ enum TabBarAction: Equatable {
         case .todos: return .newTodo
         case .meeting(let appointment): return .recordMeeting(appointment)
         case .chat: return .newChat
-        case .search: return .openChat
         }
     }
 
@@ -128,14 +120,13 @@ enum TabBarAction: Equatable {
     static let todoSymbol = UIImage(systemName: "checkmark.circle.badge.plus") != nil ? "checkmark.circle.badge.plus" : "checklist"
 
     /// The symbol: "+", a to-do with a plus, the app's record symbol (`mic.fill`, as the Meeting tile and the dictation
-    /// button), compose (as the bar's New Chat), the chat's (`Places.chatSymbol`), stop.
+    /// button), compose (as the bar's New Chat), stop.
     var symbol: String {
         switch self {
         case .add, .hidden: "plus"
         case .newTodo: Self.todoSymbol
         case .record, .polishing, .recordMeeting: "mic.fill"
         case .newChat: "square.and.pencil"
-        case .openChat: Places.chatSymbol
         case .stopRecording: "stop.fill"
         }
     }
@@ -146,7 +137,6 @@ enum TabBarAction: Equatable {
         case .newTodo: String(localized: "New To-do")
         case .recordMeeting: String(localized: "Record Meeting")
         case .newChat: String(localized: "New Chat")
-        case .openChat: String(localized: "Chat")
         case .record: String(localized: "Record")
         case .stopRecording: String(localized: "Stop Recording")
         case .polishing: String(localized: "Polishing")
@@ -159,7 +149,6 @@ enum TabBarAction: Equatable {
         case .newTodo: String(localized: "Adds a to-do to the Inbox")
         case .recordMeeting(let appointment): String(localized: "Records \(appointment.title)")
         case .newChat: String(localized: "Starts a new conversation")
-        case .openChat: String(localized: "Opens the chat")
         case .record: String(localized: "Dictates into this note")
         case .stopRecording: String(localized: "Stops and puts the text into the note")
         case .polishing: ""
@@ -173,7 +162,6 @@ enum TabBarAction: Equatable {
         case .newTodo: "PlaceNewTodo"
         case .recordMeeting: "PlaceRecordMeeting"
         case .newChat: "PlaceNewChat"
-        case .openChat: "PlaceOpenChat"
         case .record, .stopRecording, .polishing: "PlaceRecord"
         }
     }

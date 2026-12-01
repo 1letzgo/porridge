@@ -28,8 +28,9 @@ final class SearchAskFlowTests: XCTestCase {
     }
 
     /// The Search tab is one page: no Search | Chat switch, no Chat tab, no Chat pill in its bar (owner, 2026-11-28);
-    /// the round button right of the tab bar (`PlaceOpenChat`) pushes the chat page onto Search's stack, and its back pill returns to Search. The tab says Search all the way.
-    func testTheChatButtonInSearchOpensTheChatPage() throws {
+    /// its round button is "+" again (owner, 2026-12-01). The chat page is pushed onto Search's stack (here by
+    /// `porridge://chat`), and its back pill returns to Search. The tab says Search all the way.
+    func testTheChatPageLiesOnSearch() throws {
         let app = launch()
         let tabs = ["Today", "Bowls", "To-dos", "Search", "Add"]
         for tab in tabs {
@@ -40,15 +41,14 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
         app.openTab("Search")
         XCTAssertTrue(app.headTitled("Search"), "the Search page's head is not titled Search")
-        let chat = app.buttons["PlaceOpenChat"]
+        let plus = app.buttons["PlaceAdd"]
         let gear = app.buttons["PlaceSettings"]
-        XCTAssertTrue(chat.waitForExistence(timeout: 5), "Search has no Chat button")
+        XCTAssertTrue(plus.waitForExistence(timeout: 5), "Search has no +")
         XCTAssertTrue(gear.exists, "Search has no gear")
-        XCTAssertFalse(app.buttons["PlaceAdd"].exists, "+ still stands on Search")
-        XCTAssertEqual(chat.frame.midY, app.tab("Search").frame.midY, accuracy: 4, "Chat is not right of the tab bar")
-        screenshot("search-bar-chat-gear", app)
-        chat.tap()
-        XCTAssertTrue(app.chatPageShown(), "the chat page did not open")
+        XCTAssertFalse(app.buttons["PlaceOpenChat"].exists, "the round button is still Chat on Search")
+        XCTAssertEqual(plus.frame.midY, app.tab("Search").frame.midY, accuracy: 4, "+ is not right of the tab bar")
+        screenshot("search-bar-plus-gear", app)
+        app.openChat()
         XCTAssertTrue(app.buttons["Chat About"].waitForExistence(timeout: 5), "the chat page shows no chat")
         XCTAssertTrue(chatField(app).exists, "the chat page has no field")
         XCTAssertFalse(app.textFields["SearchField"].exists, "the chat page still shows the search field")
@@ -67,8 +67,7 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertFalse(chatField(app).exists, "Search still shows the chat")
         XCTAssertTrue(app.headTitled("Search"), "back on Search the head is not titled Search")
         // The tab in front takes the chat page off its stack too.
-        chat.tap()
-        XCTAssertTrue(app.chatPageShown())
+        app.openChat()
         app.tab("Search").tap()
         XCTAssertTrue(app.textFields["SearchField"].waitForExistence(timeout: 5), "the Search tab did not take the chat page off")
         // A new launch: an old "searchSide" kept by an earlier version changes nothing.
@@ -91,10 +90,6 @@ final class SearchAskFlowTests: XCTestCase {
         XCTAssertLessThan(ask.frame.minY, goTo.frame.minY, "Ask Porridge is not the first row")
         screenshot("search-ask-kitchen", app)
 
-        // Typing never asks by itself: the chat has no chat about "kitchen".
-        app.openChat()
-        XCTAssertFalse(app.staticTexts["kitchen"].exists, "typing started a chat")
-
         // The second door to Settings. Search kept its query, like every tab keeps its place.
         app.openTab("Inbox")
         app.openTab("Search")
@@ -116,6 +111,11 @@ final class SearchAskFlowTests: XCTestCase {
         app.openTab("Search")
         app.buttons["Clear Text"].tap()
         XCTAssertTrue(app.buttons.matching(identifier: "RecentSearch").firstMatch.waitForExistence(timeout: 5), "no recent searches")
+
+        // Typing never asks by itself: the chat has no chat about "kitchen" (last: the chat link may not keep Search's
+        // query).
+        app.openChat()
+        XCTAssertFalse(app.staticTexts["kitchen"].exists, "typing started a chat")
     }
 
     func testAskHandsTheQuestionToTheChatTabAndChangesAreConfirmedOnOneCard() throws {
