@@ -33,8 +33,8 @@ enum TodayClock {
 /// Uhrzeit in zeitstrahl"), headed "Appointments" when it has one, under it "To-dos" (before "Any Time"; owner,
 /// 2026-12-01: "Statt der Begrüßung lieber klassische Kategorie Überschriften für appointments und todo wenn
 /// vorhanden"): the other open to-dos of the day, then
-/// "Captured Today", what came in that day; nothing about what was done that day (owner, 2026-12-01, on the row "1 done
-/// today · Logbook": "Das wollen wir nicht sehen"). iPhone, iPad and Mac build their lists from it.
+/// "Done Today", the to-dos done that day (owner, 2026-12-01: "Erledigte todo sollen auch angezeigt werden, aber in
+/// Done Today"; not the earlier line "1 done today · Logbook"), then "Captured Today", what came in that day. iPhone, iPad and Mac build their lists from it.
 struct TodayPlan {
     /// The two cards of today.
     enum CardKind: String {
@@ -128,10 +128,15 @@ struct TodayPlan {
     var captured: [Note] = []
     /// How many came in on the day (for "Show All 12").
     var capturedTotal = 0
+    /// What was done on the day ("Done Today", "Done on This Day"; owner, 2026-12-01: "Erledigte todo sollen auch
+    /// angezeigt werden, aber in Done Today"), newest first, as the Logbook lists it (`Todos.logbookEntries`): each
+    /// done to-do by the moment it was done, and each round done of a repeating to-do (`@doneLog`; the to-do itself
+    /// is open again for its next round).
+    var done: [Todos.LogbookEntry] = []
 
-    /// Nothing on the day: no appointment, no open to-do, no card, nothing captured (what was done does not count).
+    /// Nothing on the day: no appointment, no open to-do, no card, nothing captured, nothing done.
     var isEmpty: Bool {
-        todos.isEmpty && card == nil && captured.isEmpty && timeline.isEmpty
+        todos.isEmpty && card == nil && captured.isEmpty && timeline.isEmpty && done.isEmpty
     }
 
     /// The entries moved in under appointments.
@@ -234,6 +239,10 @@ struct TodayPlan {
             plan.recordKey = (running.max { $0.start < $1.start } ?? timedAppointments.first { $0.start > now })?.key
         }
 
+        // What was done on the day, newest first.
+        let doneEnd = TodayDay.step(dayStart, by: 1, calendar: calendar)
+        plan.done = Todos.logbookEntries(notes).filter { $0.date >= dayStart && $0.date < doneEnd }
+
         // What came in on the day (not on a day still to come).
         if !isFuture {
             let dayEnd = TodayDay.step(dayStart, by: 1, calendar: calendar)
@@ -255,7 +264,7 @@ struct TodayPlan {
 
     /// The to-dos done on a day, counted as the Logbook lists them (`Todos.logbookEntries`): each done to-do by its
     /// day done, and each round done of a repeating one (`@doneLog`). Only for today's ring in the week strip
-    /// (`DayStrip`); Today itself names nothing done.
+    /// (`DayStrip`); Today lists them under "Done Today" (`done`).
     static func doneCount(_ notes: [Note], on day: (Date) -> Bool) -> Int {
         var count = 0
         for note in notes where note.isTodo && !note.isDeleted {

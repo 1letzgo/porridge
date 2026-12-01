@@ -183,22 +183,38 @@ final class TodayFlowTests: XCTestCase {
         screenshot("today-headings-timeline", app)
     }
 
-    /// Today names nothing done (owner, 2026-12-01, on the row "1 done today · Logbook": "Das wollen wir nicht
-    /// sehen"): with "Book the venue" done today, "To-dos" is followed by "Captured Today" and no line of what was
-    /// done; the Logbook is still the To-dos page's "Logbook" and lists the to-do.
-    func testTodayNamesNothingDoneAndTheLogbookStaysOnTodos() throws {
+    /// Done Today (owner, 2026-12-01: "Erledigte todo sollen auch angezeigt werden, aber in Done Today"): "Book the
+    /// venue", done today, stands ticked under "Done Today" after the to-dos and before "Captured Today", without the
+    /// old line "1 done today · Logbook"; unticked there it goes back to the to-dos with Undo, and the Logbook is still
+    /// the To-dos page's "Logbook" and lists the to-do.
+    func testDoneTodayShowsTheDoneTodoAndTheLogbookStaysOnTodos() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
                                 "-emptyStore", "YES", "-seedTimeline", "YES", "-todayNow", "2026-11-30T10:30"]
         app.launch()
         app.openTab("Today")
+        let doneToday = app.staticTexts["Done Today"].firstMatch
+        let venue = app.staticTexts["Book the venue"].firstMatch
         let captured = app.staticTexts["Captured Today"].firstMatch
-        for _ in 0..<8 where !(captured.exists && captured.isHittable) { app.swipeUp() }
-        XCTAssertTrue(captured.waitForExistence(timeout: 5), "Captured Today is missing")
-        XCTAssertFalse(app.buttons["TodayDoneRow"].exists, "Today still has the line of what was done")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'done today'")).firstMatch.exists,
-                       "Today still names what was done")
-        screenshot("today-nothing-done", app)
+        for _ in 0..<12 where !(venue.exists && venue.isHittable && captured.exists && captured.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(doneToday.exists, "Done Today is missing")
+        XCTAssertTrue(venue.exists && venue.isHittable, "the to-do done today is not on Today")
+        if doneToday.isHittable { XCTAssertLessThan(doneToday.frame.minY, venue.frame.minY, "the done to-do is not under Done Today") }
+        XCTAssertLessThan(venue.frame.minY, captured.frame.minY, "Done Today is not before Captured Today")
+        XCTAssertFalse(app.buttons["TodayDoneRow"].exists, "Today has the old line of what was done again")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '1 done today'")).firstMatch.exists,
+                       "Today has the old line of what was done again")
+        screenshot("today-done-today", app)
+        // Unticked there, it goes back to the to-dos, with Undo.
+        let box = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Done'")).firstMatch
+        XCTAssertTrue(box.exists, "the done to-do has no ticked box")
+        box.tap()
+        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5), "unticking in Done Today offers no Undo")
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.staticTexts["Done Today"].firstMatch)
+        waitForExpectations(timeout: 5)
+        XCTAssertTrue(app.staticTexts["Book the venue"].firstMatch.exists, "the unticked to-do left Today")
+        app.buttons["Undo"].tap()
+        XCTAssertTrue(app.staticTexts["Done Today"].firstMatch.waitForExistence(timeout: 5), "Undo did not bring it back under Done Today")
         app.openTodos()
         let logbook = app.buttons["TodosLogbook"]
         XCTAssertTrue(logbook.waitForExistence(timeout: 5), "the To-dos page has no Logbook")
@@ -206,8 +222,9 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Book the venue"].firstMatch.waitForExistence(timeout: 5), "the to-do done today is not in the Logbook")
     }
 
-    /// Today shows only what is open: a to-do ticked there leaves the list with the undo toast, Undo brings it back,
-    /// and no other day shows done to-dos either. The To-dos tab does not show it either (only open ones).
+    /// A to-do ticked on Today leaves its place with the undo toast and stands ticked under "Done Today" (owner,
+    /// 2026-12-01: "Erledigte todo sollen auch angezeigt werden, aber in Done Today"), Undo brings it back; another day
+    /// does not show it. The To-dos tab does not show it either (only open ones).
     func testTickedTodoLeavesToday() throws {
         let prefix = unique("Tick")
         let app = XCUIApplication()
@@ -226,12 +243,14 @@ final class TodayFlowTests: XCTestCase {
         let gone = NSPredicate(format: "count == %d", before - 1)
         expectation(for: gone, evaluatedWith: open)
         waitForExpectations(timeout: 5)
-        XCTAssertEqual(done.count, 0, "a done to-do is still shown in Today")
+        XCTAssertTrue(app.staticTexts["Done Today"].firstMatch.waitForExistence(timeout: 5), "the ticked to-do is not under Done Today")
+        XCTAssertEqual(done.count, 1, "the ticked to-do is not shown ticked under Done Today")
         screenshot("today-ticked", app)
 
         app.buttons["Undo"].tap()
         expectation(for: NSPredicate(format: "count == %d", before), evaluatedWith: open)
         waitForExpectations(timeout: 5)
+        XCTAssertEqual(done.count, 0, "after Undo it is still under Done Today")
 
         // Ticked again; no other day shows it (yesterday, tomorrow).
         open.firstMatch.tap()

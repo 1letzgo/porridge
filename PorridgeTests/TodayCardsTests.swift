@@ -132,9 +132,10 @@ final class TodayCardsTests: XCTestCase {
 
     // MARK: Done and Captured
 
-    /// What was done that day is counted only for the week strip's ring (`TodayPlan.doneCount`); Today itself names
-    /// nothing done (owner, 2026-12-01, on the row "1 done today · Logbook": "Das wollen wir nicht sehen").
-    func testDoneCountsDoneTodosAndRoundsButTodayNamesNothingDone() {
+    /// What was done that day counts for the week strip's ring (`TodayPlan.doneCount`) and stands under "Done Today"
+    /// (owner, 2026-12-01: "Erledigte todo sollen auch angezeigt werden, aber in Done Today"): the done to-dos and the
+    /// rounds done of repeating ones, newest first, each day its own; a day with only something done is not empty.
+    func testDoneTodayListsDoneTodosAndRoundsOfTheDay() {
         let done = todo("Done")
         done.todoState = .done
         done.todoDoneAt = monday(9)
@@ -157,7 +158,15 @@ final class TodayCardsTests: XCTestCase {
         }
         XCTAssertEqual(TodayPlan.doneCount(notes, on: onDay(monday(20))), 3)
         XCTAssertEqual(TodayPlan.doneCount(notes, on: onDay(date(2026, 11, 29, 12))), 2, "a past day counts its own")
-        XCTAssertTrue(plan([done], now: monday(20)).isEmpty, "a day with only something done is empty: Today names nothing done")
+        let today = plan(notes, now: monday(20), cards: nil)
+        XCTAssertEqual(today.done.map { $0.note.title + ($0.isRound ? " round" : "") }, ["Water plants round", "Done", "Water plants round"],
+                       "newest first, a deleted one left out, yesterday's not")
+        XCTAssertEqual(today.todos.map(\.title), ["Water plants"], "the repeating to-do is open again for its next round")
+        let yesterday = plan(notes, day: date(2026, 11, 29, 0), now: monday(20), cards: nil)
+        XCTAssertEqual(yesterday.done.map(\.note.title), ["Old", "Water plants"], "a past day lists its own")
+        XCTAssertFalse(plan([done], now: monday(20)).isEmpty, "a day with only something done is not empty")
+        XCTAssertEqual(plan([done], now: monday(20)).done.map(\.note.title), ["Done"])
+        XCTAssertTrue(plan([done], day: date(2026, 12, 1, 0), now: monday(20)).isEmpty, "another day without anything is empty")
     }
 
     func testCapturedIsWhatCameInAndIsNotShownAlready() {

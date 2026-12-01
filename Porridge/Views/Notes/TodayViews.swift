@@ -13,12 +13,12 @@ import SwiftUI
 /// to it (no now line, no guide line), every appointment a row of its own, also long after it ended (owner, 2026-11-30:
 /// "wir blenden jetzt earlyer appointments aus, das war nie angefordert. wollen alle sehen"); a timeline of to-dos
 /// alone has no heading; "To-dos", the other open to-dos due (on today the late ones too while the morning card is
-/// hidden); then
-/// "Captured Today", what came in that day (five, then Show All). Nothing about what was done (owner, 2026-12-01, on
-/// the row "1 done today · Logbook": "Das wollen wir nicht sehen"; the Logbook is on the To-dos page). No "Up
+/// hidden); "Done Today", the to-dos done that day, ticked (owner, 2026-12-01: "Erledigte todo sollen auch angezeigt
+/// werden, aber in Done Today"; no line "1 done today · Logbook", the Logbook is on the To-dos page); then
+/// "Captured Today", what came in that day (five, then Show All). No "Up
 /// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
-/// forward. Paged a day at a time (`TodayDay`). Only what is open: done to-dos never show, one ticked here leaves with
-/// the undo toast.
+/// forward. Paged a day at a time (`TodayDay`). A to-do ticked here leaves its place with the undo toast and stands
+/// under "Done Today"; unticked there, it goes back.
 /// Today as the places show it: `TodayPage`, not drawn again while the week strip is dragged or glides
 /// (`DayStripMotion`), and drawn with what came in meanwhile once it rests (owner, 2026-11-30, from the iPhone 17 Pro
 /// Max: "Das erste Scrollen der wochenliste direkt nach appstart ist immer noch langsam": the first rounds of Today after
@@ -295,6 +295,28 @@ struct TodayPage: View {
                     )
                 }
             }
+            // What was done on the day, the newest first: ticked to-dos (unticked, one goes back to its place) and the
+            // rounds done of repeating ones (`LogbookRoundRow`, a tap opens the to-do).
+            if !plan.done.isEmpty {
+                Section {
+                    ForEach(plan.done) { entry in
+                        let buckets = entry.note.projectIDs.compactMap { names[$0] }
+                        Group {
+                            if entry.isRound {
+                                LogbookRoundRow(note: entry.note, date: entry.date, buckets: buckets)
+                            } else {
+                                NoteListRow(note: entry.note, buckets: buckets) { onRemove(entry.note) }
+                            }
+                        }
+                        .lastInSection(entry.id == plan.done.last?.id)
+                    }
+                } header: {
+                    ListHeader(
+                        title: isToday ? String(localized: "Done Today") : String(localized: "Done on This Day"),
+                        count: plan.done.count, tint: .brandTask
+                    )
+                }
+            }
             // What came in on the day, the newest first: five, then Show All.
             if !plan.captured.isEmpty {
                 Section {
@@ -321,7 +343,7 @@ struct TodayPage: View {
         .environment(\.defaultMinListRowHeight, 0)
         // iPad: the week strip is a row of the list; a to-do dragged onto one of its days lands there (woday stage 5).
         .dayDropCatcher(space: DayDropSpace.today, context: context)
-        // A to-do ticked done leaves Today: the tick offers Undo.
+        // A to-do ticked done leaves its place for "Done Today" (and back when unticked there): the tick offers Undo.
         .environment(\.ticksLeaveList, true)
         .refreshable { calendar.refresh() }
         // A press on Today: the list goes back to its first row.
@@ -352,6 +374,7 @@ struct TodayPage: View {
             if plan.card != nil { return card }
             if let item = plan.timeline.first { return item.id }
             if let note = plan.todos.first { return note.id }
+            if let entry = plan.done.first { return entry.id }
             return plan.captured.first?.id
         }
     }

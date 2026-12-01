@@ -436,6 +436,7 @@ enum DebugDriver {
                 }
             }
             rows += plan.todos.map { "todo: \($0.displayTitle)" }
+            rows += plan.done.map { "done: \($0.note.displayTitle)" + ($0.isRound ? " [round]" : "") }
             if let card = plan.card { rows.insert("card \(card.title): " + card.notes.map(\.displayTitle).joined(separator: ", "), at: 0) }
             if plan.capturedTotal > 0 { rows.append("captured \(plan.capturedTotal): " + plan.captured.map(\.displayTitle).joined(separator: ", ")) }
             // The week strip: each day with its dots (a appointments, d due, o overdue) and today's ring.

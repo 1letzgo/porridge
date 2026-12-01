@@ -308,9 +308,9 @@ enum NoteListContent {
     /// the timeline of the appointments, each with the entries linked to it, and the to-dos with a reminder at a time
     /// of the day (owner, 2026-12-01: "Todos mit Uhrzeit in zeitstrahl"), by their time, with a time column (no now
     /// line), every appointment a row of its own (a timeline of to-dos alone without the heading); "To-dos", the other
-    /// open to-dos due (on today those due before too while the morning card is hidden); "Captured Today";
-    /// nothing about what was done (owner, 2026-12-01). Done to-dos never
-    /// show in Today, and there is no "Up Next" (owner decision of 2026-11-27): later to-dos are under To-dos and on
+    /// open to-dos due (on today those due before too while the morning card is hidden); "Done Today", the to-dos
+    /// done that day (owner, 2026-12-01); "Captured Today". Done to-dos show only
+    /// under "Done Today", and there is no "Up Next" (owner decision of 2026-11-27): later to-dos are under To-dos and on
     /// their day.
     static func today(_ notes: [Note], day: Date, opened: TodayOpened = TodayOpened()) -> Built {
         let calendar = TodayCalendar.shared
@@ -374,13 +374,21 @@ enum NoteListContent {
             sections.append((ListSection(id: "today-timeline", title: appointments > 0 ? String(localized: "Appointments") : "",
                                          tint: .navy, count: appointments > 0 ? appointments : nil), items))
         }
-        // Only what is open: done to-dos never show in Today. A day gone by calls what is left of it "Still Open".
+        // The open ones; done to-dos stand under "Done Today" below. A day gone by calls what is left of it "Still Open".
         if !plan.todos.isEmpty {
             let isPast = TodayDay.offset(of: day) < 0
             sections.append((ListSection(
                 id: "today-todos", title: isPast ? String(localized: "Still Open") : String(localized: "To-dos"),
                 tint: isPast ? .red : .task, count: plan.todos.count
             ), plan.todos.map { .note($0.id) }))
+        }
+        // What was done on the day, the newest first (owner, 2026-12-01: "Erledigte todo sollen auch angezeigt werden,
+        // aber in Done Today"): the done to-dos as rows, the rounds done of repeating ones as in the Logbook.
+        if !plan.done.isEmpty {
+            sections.append((ListSection(
+                id: "today-done", title: isToday ? String(localized: "Done Today") : String(localized: "Done on This Day"),
+                tint: .task, count: plan.done.count
+            ), plan.done.map { $0.isRound ? .link(.logbookRound($0.note.id, $0.date)) : .note($0.note.id) }))
         }
         // What came in on the day, the newest first: five, then Show All.
         if !plan.captured.isEmpty {
