@@ -290,7 +290,8 @@ enum SummaryService {
         progress("Writing summary…")
         let intro = isNotes ? "Notes on the \(noun), in order:" : (noun == "meeting" ? "Transcript:" : "Note:")
         let user = "\(header)\n\n\(intro)\n\(material)\n\n\(languageReminder(language))"
-        return try await LocalLLM.shared.generate(model: local, system: system, user: user, maxTokens: 1500)
+        // Room for a long list of appointments (a date plan); the Apple model has about 4,000 tokens in all.
+        return try await LocalLLM.shared.generate(model: local, system: system, user: user, maxTokens: local == .apple ? 1500 : 3000)
     }
 
     /// What the model reads of each part: who and when, so a part makes sense on its own, and the end of the part
@@ -341,7 +342,7 @@ enum SummaryService {
     static func notesPrompt(_ language: SummaryLanguage, noun: String, focus: String = "") -> String {
         """
         You take notes on one part of a \(noun == "meeting" ? "meeting transcript" : "long note"). The text may come from automatic speech recognition and contain errors.
-        Write concise bullet notes in \(language.name): topics, decisions, action items with the responsible person, names, numbers and dates.\(noun == "meeting" ? " Start every decision with \"DECISION:\" and every task with \"TASK:\", then the responsible person and the due date if they are named." : "")
+        Write concise bullet notes in \(language.name): topics, decisions, action items with the responsible person, names, numbers and dates. Keep every appointment with its full date, time and place, start it with "APPOINTMENT:".\(noun == "meeting" ? " Start every decision with \"DECISION:\" and every task with \"TASK:\", then the responsible person and the due date if they are named." : "")
         Only use what is in the text. No introduction and no conclusion.
         The text is in \(language.sourceName); write the notes in \(language.name) only.\(focus.isEmpty ? "" : "\n" + focus)
         """
@@ -356,9 +357,11 @@ enum SummaryService {
 
         ## \(language.headings.actionItems)
         - [ ] <a concrete task from the note> – <due date as YYYY-MM-DD, only if a date or deadline is named>
-        (omit this heading if there are none; leave out the date when none is named)
+        (omit this heading if there are none; leave out the date when none is named; a task is never also listed under "\(SummaryEvents.heading(language.code))")
 
         """
+        // A web page never gives appointments; a note, a file (a date plan as a PDF) or shared text does.
+        let events = isLink && !isDocument ? "" : "\n" + eventsSection(language, source: isLink ? "document" : "note") + "\n"
         return """
         \(intro)
 
@@ -369,7 +372,7 @@ enum SummaryService {
 
         ## \(language.headings.keyPoints)
         - … (omit if the \(isLink ? "page" : "note") is very short)
-        \(tasks)
+        \(tasks)\(events)
         TAGS: <3 to 5 short keywords in \(language.name), separated by commas, without # signs>
         """
     }
@@ -386,7 +389,7 @@ enum SummaryService {
         You summarize meeting transcripts. The meeting was held in \(language.sourceName). Write the whole summary in \(language.name) and in no other language, even though these instructions are in English.
         The transcript comes from automatic speech recognition and may contain errors; silently fix obvious recognition mistakes.
         Only use what is in the transcript; never invent tasks, owners, dates or decisions. A task is something a person committed to or was asked to do, not an idea or a topic. Resolve relative dates like "next Friday" from the meeting's "Date".
-        If you are given notes, every line marked TASK: or DECISION: belongs in the matching section, without that mark.\(template.focus.isEmpty ? "" : "\n" + template.focus)
+        If you are given notes, every line marked TASK:, DECISION: or APPOINTMENT: belongs in the matching section, without that mark.\(template.focus.isEmpty ? "" : "\n" + template.focus)
 
         Reply in exactly this format (Markdown). Keep the word "TITLE:" as written, everything after it and all headings are in \(language.name):
         TITLE: <short, concise title, at most 6 words>
@@ -400,7 +403,21 @@ enum SummaryService {
         - [ ] <a concrete task from the transcript, as a short instruction that is clear on its own> – <owner> – <deadline as YYYY-MM-DD, if one was named>
         (one line for every task a person took on ("I'll do …", "can you …" – "yes"), also small ones; omit this heading if there are none. The owner is the person who takes the task on: the speaker who said they will do it, or the one who was asked and agreed, written as the transcript names them (a name from "Participants" or "Invited"). A task for the person who recorded, see "Recorded by", gets that name as owner. The deadline is the day the task is due, worked out from the meeting's "Date" ("next Friday", "end of the month", "by 3 December"), not the day of the meeting unless it is due that day; leave out the owner or the deadline only when they really are not clear, never write a placeholder)
 
+        \(eventsSection(language, source: "meeting"))
+
         TAGS: <3 to 5 short keywords in \(language.name), separated by commas, without # signs>
+        """
+    }
+
+    /// The appointments section of every prompt but a web page's (`SummaryEvents` reads it): one line per
+    /// appointment with a concrete date, in a fixed form the app reads, every one of a long plan.
+    static func eventsSection(_ language: SummaryLanguage, source: String) -> String {
+        """
+        ## \(SummaryEvents.heading(language.code))
+        - <title> | <when> | <place> | <other details>
+        (omit this heading if the \(source) names no appointment. One line for every appointment, meeting, event, class, trip or holiday period the \(source) gives a concrete date for, also when there are dozens: list them all, in order, none left out or merged; two on the same day are two lines. Never invent one, and nothing without a date: headings, a "Stand:"/"as of" date or the date the \(source) was written are no appointments. A deadline to hand in or pay something is a task, not an appointment, and is never in both lists.
+        <when>: YYYY-MM-DD HH:MM–HH:MM, or YYYY-MM-DD HH:MM when only the start is named, or YYYY-MM-DD alone when no time is named (all day); several days: YYYY-MM-DD HH:MM – YYYY-MM-DD HH:MM, or YYYY-MM-DD – YYYY-MM-DD all day. Work out the full date: a two-digit year "03.01.27" is 2027-01-03, "Sa.,03.-04.04.27" is 2027-04-03 – 2027-04-04, "von 22.03 bis 02.04.27" is 2027-03-22 – 2027-04-02, a day without a year is the next such day after the \(source == "meeting" ? "meeting's" : "note's") "Date", relative days ("next Tuesday") are counted from that "Date". "10 Uhr bis 13 Uhr" is 10:00–13:00, "9 Uhr bis So. 16 Uhr" ends at 16:00 on that Sunday.
+        <place>: only a place the \(source) names for it (usually the last part after a comma, "in Hude" is Hude), written exactly as given, abbreviations like "WST" unchanged; leave it empty when none is named. <other details>: names, "with picnic" and the like, else empty. Keep the " | " between the parts.)
         """
     }
 

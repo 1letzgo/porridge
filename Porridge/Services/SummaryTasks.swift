@@ -16,6 +16,8 @@ enum SummaryTasks {
 
     private enum Section {
         case none, tasks, other
+        /// The appointments (`SummaryEvents`): never tasks, also when a line has a box.
+        case appointments
     }
 
     private static let taskHeadings = [
@@ -30,9 +32,11 @@ enum SummaryTasks {
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty else { continue }
             if line.hasPrefix("#") {
-                section = classify(line.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces))
+                let name = line.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)
+                section = SummaryEvents.isHeading(name) ? .appointments : classify(name)
                 continue
             }
+            guard section != .appointments else { continue }
             guard let bullet = bullet(of: line) else { continue }
             var body = String(line.dropFirst(bullet.count)).trimmingCharacters(in: .whitespaces)
             var done = false

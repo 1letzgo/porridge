@@ -223,7 +223,8 @@ enum TodoSuggestions {
     }
 
     static func state(of key: String, in states: [String: String]) -> String? {
-        states[key] ?? states.first { isSame($0.key, key) }?.value
+        // Marks and the appointments' states ("@…") are never a task.
+        states[key] ?? states.first { !$0.key.hasPrefix("@") && isSame($0.key, key) }?.value
     }
 
     /// Suggestions still waiting: not taken (also not made into a to-do some other way) and not dismissed.
@@ -283,7 +284,8 @@ extension Note {
     /// summary (copied, exported, in the chat) keeps all its tasks, and ticking a box still finds its line.
     func summaryShown(offered: [TaskSuggestion], made: [Note]) -> String? {
         guard let summary else { return nil }
-        guard !isSaved, !isTodo else { return summary }
+        // The appointments are on the card of suggested appointments, never in the text (`SummaryEvents`).
+        guard !isSaved, !isTodo else { return SummaryEvents.withoutSection(summary) }
         let lines = TodoSuggestions.linesShownElsewhere(
             in: summary,
             offered: offered,
@@ -291,7 +293,7 @@ extension Note {
             madeTitles: made.map(\.title),
             madeSubtasks: made.flatMap { Todos.subtasks(in: $0.text).map(\.text) }
         )
-        return SummaryTasks.hiding(lines, in: summary)
+        return SummaryEvents.withoutSection(SummaryTasks.hiding(lines, in: summary))
     }
 
     /// The suggestions waiting on this note, given the to-dos made from it.
@@ -323,7 +325,7 @@ extension TodoSuggestions {
         guard !note.isSaved else { return }
         // Asked for now: offered from here on, also when the object was only there for a "Later" (`@unoffered`).
         note.todoSuggestionsRaw = encode(InboxSnooze.pruned(states(note.todoSuggestionsRaw))
-            .filter { $0.value != dismissed && $0.key != InboxSnooze.unofferedKey })
+            .filter { ($0.value != dismissed || $0.key.hasPrefix("@")) && $0.key != InboxSnooze.unofferedKey })
         note.updatedAt = Date()
         try? context.save()
     }

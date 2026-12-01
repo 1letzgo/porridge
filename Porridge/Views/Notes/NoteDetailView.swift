@@ -1019,6 +1019,11 @@ struct NoteDetailView: View {
                     if !suggestions.isEmpty, !isReadOnly {
                         SuggestedTodosCard(note: note, suggestions: suggestions)
                     }
+                    // The appointments of the summary, each added through the system's own sheet; never from a web page.
+                    let events = isReadOnly ? [] : note.pendingEventSuggestions
+                    if !events.isEmpty {
+                        SuggestedEventsCard(note: note, events: events)
+                    }
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .top, spacing: 12) {
                             MarkdownText(
