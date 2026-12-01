@@ -75,7 +75,7 @@ struct SummaryTemplatesView: View {
 
     private func row(_ template: SummaryTemplate) -> some View {
         Button { editing = SummaryTemplateDraft(template: template, isNew: false) } label: {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(template.name)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -131,7 +131,7 @@ private struct TemplateEditor: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 32) {
+                VStack(spacing: Space.xxxl) {
                     SettingsCard(title: "Template") {
                         TextField("Name", text: $template.name)
                             .brandField()
@@ -145,19 +145,19 @@ private struct TemplateEditor: View {
                                 if template.focus.isEmpty {
                                     Text("What should the summary look at?")
                                         .foregroundStyle(.tertiary)
-                                        .padding(.top, 8)
-                                        .padding(.leading, 5)
+                                        .padding(.top, Space.s)
+                                        .padding(.leading, Space.xs)
                                         .allowsHitTesting(false)
                                 }
                             }
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, Space.s)
+                            .padding(.vertical, Space.xs)
                             .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         SettingsFootnote("Told to the model in your words, for example “Note every price that is mentioned”.")
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.vertical, Space.l)
                 .frame(maxWidth: 700)
                 .frame(maxWidth: .infinity)
             }

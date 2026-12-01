@@ -21,15 +21,15 @@ struct AcknowledgementsView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 32) {
+                LazyVStack(alignment: .leading, spacing: Space.xxxl) {
                     SettingsFootnote("Porridge is built with these open source packages and models. Thank you to everyone who made them.")
                     ForEach(list.sections) { section in
                         sectionView(section)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 4)
-                .padding(.bottom, 32)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.top, Space.xs)
+                .padding(.bottom, Space.xxxl)
                 .frame(maxWidth: 700)
                 .frame(maxWidth: .infinity)
             }
@@ -52,20 +52,20 @@ struct AcknowledgementsView: View {
 
     private func entryView(_ entry: Acknowledgements.Entry) -> some View {
         let isOpen = expanded.contains(entry.id)
-        return VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: Space.s) {
             Button {
                 withAnimation(.snappy(duration: 0.2)) {
                     if isOpen { expanded.remove(entry.id) } else { expanded.insert(entry.id) }
                 }
             } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: Space.m) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(entry.name).font(.body)
                         Text([entry.version, entry.license].filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Space.s)
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.tertiary)

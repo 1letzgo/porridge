@@ -120,7 +120,7 @@ struct AddCalDAVAccountSheet: View {
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: Space.xxxl) {
                     SettingsCard(title: "Server") {
                         LabeledField(title: "Server", text: $server, placeholder: "cloud.example.com", identifier: "CalDAVServer")
                             .textContentType(.URL)
@@ -135,7 +135,7 @@ struct AddCalDAVAccountSheet: View {
                     SettingsCard(title: "Name") {
                         LabeledField(title: "Name", text: $name, placeholder: "Optional", identifier: "CalDAVName")
                     }
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: Space.s) {
                         Button {
                             // The keyboard goes, so the answer under the button is not hidden behind it (a 375 pt
                             // phone, found by the test run on c8e8742).
@@ -154,7 +154,7 @@ struct AddCalDAVAccountSheet: View {
                         }
                     }
                 }
-                .padding(20)
+                .padding(Space.xl)
                 .frame(maxWidth: 700)
                 .frame(maxWidth: .infinity)
             }
@@ -286,7 +286,7 @@ struct TaskSyncReviewSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: Space.xxxl) {
                     SettingsFootnote("Several items of “\(row.listTitle)” were deleted at once, so the sync stopped before deleting their counterparts. Keep brings them back; Delete deletes them on the other side too.")
                     if !row.toTrash.isEmpty {
                         SettingsCard(title: "Deleted in Reminders") {
@@ -308,7 +308,7 @@ struct TaskSyncReviewSheet: View {
                             }
                         }
                     }
-                    VStack(spacing: 12) {
+                    VStack(spacing: Space.m) {
                         Button {
                             answer(false)
                             dismiss()
@@ -328,7 +328,7 @@ struct TaskSyncReviewSheet: View {
                         .accessibilityIdentifier("TaskSyncDelete")
                     }
                 }
-                .padding(20)
+                .padding(Space.xl)
                 .frame(maxWidth: 700)
                 .frame(maxWidth: .infinity)
             }
@@ -366,7 +366,7 @@ struct CalendarAccountView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 32) {
+            VStack(spacing: Space.xxxl) {
                 if model.isApple {
                     remindersCard
                     if model.remindersAccess == .granted { listsCard }
@@ -384,9 +384,9 @@ struct CalendarAccountView: View {
                 if model.sync.isFake, !model.isApple { FakeCalDAVCard() }
                 #endif
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 4)
-            .padding(.bottom, 32)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.top, Space.xs)
+            .padding(.bottom, Space.xxxl)
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }
@@ -558,7 +558,7 @@ private struct ListTargetRow: View {
     let choose: (String) -> Void
 
     var body: some View {
-        SettingsRowLayout(spacing: 8) {
+        SettingsRowLayout(spacing: Space.s) {
             SettingsRowTitle(title: row.list.title, subtitle: row.list.sourceTitle)
         } trailing: {
             Menu {
@@ -574,7 +574,7 @@ private struct ListTargetRow: View {
                     }
                 }
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
                     Text(options.first { $0.value == row.target }?.title ?? "")
                         .lineLimit(1)
                     Image(systemName: "chevron.up.chevron.down")
@@ -600,7 +600,7 @@ private struct LabeledMenuRow: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             MenuRow(title: title, selection: $selection, options: options)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 Text(title).font(.body)
                 MenuRow(title: "", selection: $selection, options: options)
             }

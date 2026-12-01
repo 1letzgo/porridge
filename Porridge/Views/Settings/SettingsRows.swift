@@ -10,9 +10,9 @@ struct SettingsCard<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.l) {
             // The same section head as in the list: bold title over a hairline.
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: Space.s) {
                 Text(title)
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(Color.accentColor)
@@ -20,7 +20,7 @@ struct SettingsCard<Content: View>: View {
             }
             .accessibilityAddTraits(.isHeader)
 
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: Space.l) {
                 content
             }
             .foregroundStyle(.primary)
@@ -47,7 +47,7 @@ struct SettingsRowLayout<Leading: View, Trailing: View>: View {
 
     var body: some View {
         if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.s) {
                 leading
                 trailing
             }
@@ -68,7 +68,7 @@ struct SettingsRowTitle: View {
     var subtitle: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
             Text(title).font(.body)
             if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
@@ -129,7 +129,7 @@ struct MenuRow<Value: Hashable>: View {
 
     /// The title stays outside the menu: a menu fades its whole label while it is open.
     var body: some View {
-        SettingsRowLayout(spacing: 8) {
+        SettingsRowLayout(spacing: Space.s) {
             Text(title).font(.body)
         } trailing: {
             Menu {
@@ -145,7 +145,7 @@ struct MenuRow<Value: Hashable>: View {
                     }
                 }
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
                     Text(options.first { $0.value == selection }?.title ?? "")
                         .lineLimit(1)
                     Image(systemName: "chevron.up.chevron.down")
@@ -166,17 +166,17 @@ struct SettingsLinkLabel: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             // With the accessibility text sizes the value goes under the title; the chevron stays at the end.
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(title).font(.body).foregroundStyle(.primary)
                     if let value { Text(value).font(.body).foregroundStyle(.secondary) }
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: Space.s)
             } else {
                 Text(title).font(.body).foregroundStyle(.primary)
-                Spacer(minLength: 12)
+                Spacer(minLength: Space.m)
                 if let value { Text(value).font(.body).foregroundStyle(.secondary) }
             }
             Image(systemName: "chevron.right")
@@ -254,8 +254,8 @@ struct ModelRow: View {
     }
 
     var body: some View {
-        SettingsRowLayout(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
+        SettingsRowLayout(spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(title).font(.body)
                 Text(canCancel ? "Press and hold to cancel" : subtitle)
                     .font(.caption)
@@ -268,7 +268,7 @@ struct ModelRow: View {
                 }
             }
         } trailing: {
-            HStack(spacing: 12) { controls }
+            HStack(spacing: Space.m) { controls }
         }
         .contentShape(Rectangle())
         .gesture(
@@ -327,8 +327,8 @@ struct PillButtonStyle: ButtonStyle {
         configuration.label
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(destructive ? Color.brandDangerText : Color.brandNavy)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.s)
             .background((destructive ? Color.red : fill).opacity(pressed ? 0.3 : 0.18), in: Capsule())
             .opacity(isEnabled ? 1 : 0.45)
             .animation(.snappy(duration: 0.12), value: pressed)
@@ -340,8 +340,8 @@ extension View {
     func brandField() -> some View {
         self
             .foregroundStyle(.primary)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.m)
             .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Look.hairline, lineWidth: Look.outline))
     }

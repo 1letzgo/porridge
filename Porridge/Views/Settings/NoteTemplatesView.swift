@@ -57,7 +57,7 @@ struct NoteTemplatesView: View {
             }
             .overlay(alignment: .bottom) {
                 // The sheet covers the app's toast: deleting here shows it here.
-                UndoToastView().padding(.bottom, 16)
+                UndoToastView().padding(.bottom, Space.l)
             }
             .brandNavigationTitle("Note Templates")
             .toolbar {
@@ -128,10 +128,10 @@ struct NoteTemplateRow: View {
     var bowlName: (String) -> String?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: Space.m) {
             ThingsRowIcon(systemImage: template.kind.symbol, tint: template.isTodo ? .brandTask : .brandSky)
-                .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 2) {
+                .padding(.top, Space.xxs)
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(template.name)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -173,7 +173,7 @@ struct NoteTemplateEditor: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 32) {
+                VStack(spacing: Space.xxxl) {
                     SettingsCard(title: "Template") {
                         TextField("Name", text: $template.name)
                             .brandField()
@@ -216,8 +216,8 @@ struct NoteTemplateEditor: View {
                         SettingsFootnote("Without a bowl the entry goes into the bowl you are in, or the Inbox.")
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.vertical, Space.l)
                 .frame(maxWidth: 700)
                 .frame(maxWidth: .infinity)
                 .animation(.snappy, value: template.isTodo)
@@ -250,13 +250,13 @@ struct NoteTemplateEditor: View {
                 if text.wrappedValue.isEmpty {
                     Text(placeholder)
                         .foregroundStyle(.tertiary)
-                        .padding(.top, 8)
-                        .padding(.leading, 5)
+                        .padding(.top, Space.s)
+                        .padding(.leading, Space.xs)
                         .allowsHitTesting(false)
                 }
             }
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
+            .padding(.horizontal, Space.s)
+            .padding(.vertical, Space.xs)
             .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 

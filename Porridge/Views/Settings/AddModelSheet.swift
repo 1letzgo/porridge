@@ -19,7 +19,7 @@ struct AddModelSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: Space.xxxl) {
                     SettingsCard(title: "On This Device") {
                         if notDownloaded.isEmpty, AppleLLM.availability == .available {
                             SettingsFootnote("All on-device models are added.")
@@ -53,8 +53,8 @@ struct AddModelSheet: View {
                         }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.vertical, Space.l)
                 .frame(maxWidth: 700)
                 .frame(maxWidth: .infinity)
             }
@@ -107,7 +107,7 @@ private struct AddCloudModelView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: Space.xxxl) {
                 SettingsCard(title: provider.label) {
                     if provider == .custom {
                         TextField("Server address, e.g. http://192.168.1.5:11434/v1", text: $customBaseURL)
@@ -133,8 +133,8 @@ private struct AddCloudModelView: View {
                     .buttonStyle(ChunkyButtonStyle())
                     .disabled(!canAdd)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.vertical, Space.l)
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
         }

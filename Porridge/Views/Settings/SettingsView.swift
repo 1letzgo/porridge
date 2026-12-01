@@ -105,17 +105,19 @@ struct SettingsView: View {
             Group {
                 if typeSize.isAccessibilitySize {
                     // The largest text sizes: the pills wrap, so "AI" is not hidden past the edge.
-                    FlowLayout(spacing: 8) {
+                    FlowLayout(spacing: Space.s) {
                         ForEach(SettingsArea.allCases, id: \.self) { areaPill($0) }
                     }
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, Space.pageMargin)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.s) {
                             ForEach(SettingsArea.allCases, id: \.self) { areaPill($0) }
                         }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, Space.pageMargin)
+                        .chipRowInside()
                     }
+                    .padding(.vertical, -Space.chipTapInset)
                 }
             }
             .padding(.top, settingsTopPadding)
@@ -123,10 +125,10 @@ struct SettingsView: View {
             .frame(maxWidth: 700)
             .frame(maxWidth: .infinity)
             ScrollView {
-                VStack(spacing: 32) { cards }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 32)
+                VStack(spacing: Space.sectionGap) { cards }
+                    .padding(.horizontal, Space.pageMargin)
+                    .padding(.top, Space.s)
+                    .padding(.bottom, Space.xxxl)
                     .frame(maxWidth: 700)
                     .frame(maxWidth: .infinity)
             }
@@ -222,9 +224,10 @@ struct SettingsView: View {
                 .multilineTextAlignment(.center)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(isOn ? Color.brandOnNavy : .primary)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.horizontal, Space.chipHorizontal)
+                .padding(.vertical, Space.chipVertical)
                 .background(isOn ? Color.brandNavy : Color.brandNavy.opacity(0.1), in: Capsule())
+                .chipTapTarget()
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])

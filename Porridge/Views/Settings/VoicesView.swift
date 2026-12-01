@@ -42,7 +42,7 @@ struct VoicesView: View {
                 EmptyStateView(title: "No Voices", message: "Naming a speaker in a meeting teaches Porridge the voice.", systemImage: "person.wave.2")
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: Space.l) {
                         ForEach(VoiceProfiles.sameNameGroups(voices), id: \.first?.persistentModelID) { group in
                             sameNameHint(group)
                         }
@@ -52,9 +52,9 @@ struct VoicesView: View {
                             CardDivider()
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 4)
-                    .padding(.bottom, 32)
+                    .padding(.horizontal, Space.pageMargin)
+                    .padding(.top, Space.xs)
+                    .padding(.bottom, Space.xxxl)
                     .frame(maxWidth: 700)
                     .frame(maxWidth: .infinity)
                 }
@@ -122,15 +122,15 @@ struct VoicesView: View {
 
     private func row(_ voice: VoiceProfile) -> some View {
         let isMe = voice.id.uuidString == myVoice
-        return HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) {
+        return HStack(spacing: Space.m) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 // The name alone: the line below tells voices of one name apart by their speech.
                 Text(isMe ? "\(voice.name) (me)" : voice.name).font(.body)
                 Text("\(voice.seconds.clockString) of speech")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.s)
             Button {
                 withAnimation(.snappy) { AppSettings.setMyVoice(isMe ? nil : voice) }
             } label: {

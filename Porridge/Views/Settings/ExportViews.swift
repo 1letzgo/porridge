@@ -79,7 +79,7 @@ struct ExportSheet: View {
     var onClose: () -> Void
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Space.l) {
             Text(run.title)
                 .font(.headline)
                 .lineLimit(1)
@@ -106,7 +106,7 @@ struct ExportSheet: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
-                HStack(spacing: 10) {
+                HStack(spacing: Space.m) {
                     Button("Save to Files…") { ExportPresenter.shared.save(url) }
                         .buttonStyle(PillButtonStyle())
                     Button("Share…") { ExportPresenter.shared.share(url) }
@@ -123,7 +123,7 @@ struct ExportSheet: View {
                     .fontWeight(.semibold)
             }
         }
-        .padding(24)
+        .padding(Space.xxl)
         .frame(maxWidth: 460)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
