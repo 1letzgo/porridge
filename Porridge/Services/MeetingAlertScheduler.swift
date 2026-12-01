@@ -62,7 +62,8 @@ final class MeetingAlertScheduler {
     /// Reads the meetings of the next hours and plans the alerts; nothing when alerts are off or the calendar is shut.
     func refresh() {
         lastRead = Date()
-        if MeetingAlerts.isEnabled, CalendarAccess.status == .granted {
+        // EventKit's access, or calendars of CalDAV accounts in the cache (`CalendarHub`).
+        if MeetingAlerts.isEnabled, CalendarAccess.canRead {
             let now = Date()
             let read = CalendarAccess.appointments(from: now.addingTimeInterval(-MeetingAlerts.grace), to: now.addingTimeInterval(Self.horizon))
             upcoming = MeetingAlerts.upcoming(read, excluded: MeetingAlerts.excludedCalendars, now: now)

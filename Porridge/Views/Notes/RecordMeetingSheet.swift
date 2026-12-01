@@ -79,6 +79,8 @@ struct RecordMeetingSheet: View {
             _ = await CalendarAccess.requestAccess()
             status = CalendarAccess.status
         }
+        // Calendars of CalDAV accounts are read without EventKit's access.
+        if CalendarHub.hasCalendars { status = .granted }
         if status == .granted {
             appointments = CalendarAccess.todaysAppointments()
         }

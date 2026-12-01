@@ -58,6 +58,8 @@ struct MeetingAlertsCard: View {
         // Test runs with seeded appointments: their calendars, as if allowed.
         if !TodayCalendar.shared.testCalendars.isEmpty { access = .granted }
         #endif
+        // Calendars of CalDAV accounts alert without EventKit's access (with their account as the second line).
+        if CalendarHub.hasCalendars { access = .granted }
         // Only the calendars that show (Settings › Calendars & To-dos): a hidden one is not read, so it never alerts.
         calendars = CalendarAccess.eventCalendars().filter { CalendarVisibilityStore.shared.isVisible($0.id) }
         excluded = MeetingAlerts.excludedCalendars

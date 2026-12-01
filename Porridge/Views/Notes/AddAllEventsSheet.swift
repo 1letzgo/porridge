@@ -61,7 +61,7 @@ struct AddAllEventsSheet: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Color.brandNavy)
-                .disabled(chosen.isEmpty || isAdding || access == .denied)
+                .disabled(chosen.isEmpty || isAdding || (access == .denied && !writesToCalDAV))
                 .padding(.horizontal, 16)
                 .padding(.bottom, 8)
                 .accessibilityIdentifier("AddAllConfirm")
@@ -83,8 +83,12 @@ struct AddAllEventsSheet: View {
 
     /// The calendar: a choice with full access, else a line saying where they go.
     @ViewBuilder private var calendarRow: some View {
-        if access.canChooseCalendar, !calendars.isEmpty {
+        if !calendars.isEmpty, access.canChooseCalendar || !CalendarHub.shared.writableCalendars.isEmpty {
             Picker("Calendar", selection: $calendarID) {
+                if !access.canChooseCalendar, access != .denied {
+                    // Without full access the system's calendar is its default one.
+                    Text("Default Calendar").tag(String?.none)
+                }
                 ForEach(calendars) { calendar in
                     Text(calendar.title).tag(Optional(calendar.id))
                 }
@@ -125,14 +129,37 @@ struct AddAllEventsSheet: View {
 
     private func loadCalendars() {
         access = CalendarAddAccess.current
-        guard access.canChooseCalendar, let list = EventStoreWriter().calendars() else { return }
-        calendars = list.all
-        calendarID = list.defaultID ?? list.all.first?.id
+        // The calendars of CalDAV accounts Porridge may write to come after the system's.
+        let caldav = CalendarHub.shared.writableCalendars
+        if access.canChooseCalendar, let list = EventStoreWriter().calendars() {
+            calendars = list.all + caldav
+            calendarID = list.defaultID ?? calendars.first?.id
+        } else if !caldav.isEmpty {
+            calendars = caldav
+            // Without any access to the system's calendars there is no "Default Calendar": the first CalDAV one.
+            calendarID = access == .denied ? caldav.first?.id : nil
+        }
     }
+
+    /// The chosen calendar is one of a CalDAV account.
+    private var writesToCalDAV: Bool { calendarID.map { CalDAVCalendarProvider.parse($0) != nil } ?? false }
 
     private func add() async {
         isAdding = true
         defer { isAdding = false }
+        if writesToCalDAV, let calendarID {
+            // A CalDAV calendar: written there (only now, after the user's OK in this sheet), one resource each.
+            do {
+                let already = try await CalendarHub.shared.add(chosen, to: calendarID, entryID: note.id)
+                let keys = Set(already.map(\.key))
+                let result = CalendarAdding.Outcome(added: chosen.filter { !keys.contains($0.key) }, alreadyThere: already)
+                CalendarAdding.mark(result, on: note, in: context)
+                outcome = result
+            } catch {
+                failure = CalendarAdding.Failure.writing(error.localizedDescription).localizedDescription
+            }
+            return
+        }
         let writer = EventStoreWriter()
         // Asked once, and only for adding events.
         if access == .notDetermined { access = await writer.requestWriteOnlyAccess() }

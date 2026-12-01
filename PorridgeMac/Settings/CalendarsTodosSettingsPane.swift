@@ -245,7 +245,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         }
         let signature = orderedCalDAV.map { caldav in
             ([caldav.account, caldav.accountName, caldav.serverLine ?? "", caldav.needsPassword ? "pw" : "", problems[caldav.account] ?? ""]
-                + caldav.listRows.map { "\($0.list.id)=\($0.target)" }).joined(separator: "|")
+                + caldav.listRows.map { "\($0.list.id)=\($0.target)" } + caldav.calendars.map { "\($0.id)=\($0.isVisible)" }).joined(separator: "|")
         }
         guard signature != shownCalDAV else { return false }
         shownCalDAV = signature
@@ -297,6 +297,19 @@ final class CalendarsTodosSettingsPane: SettingsPane {
                 }
                 popUp.set(primary.lists.map(\.title), selected: primary.lists.firstIndex { $0.id == primary.selected })
                 lines.append(NSStackView.horizontal([NSTextField.label(String(localized: "New to-dos in “\(primary.bowlName)” go to"), color: .secondaryLabelColor), popUp]))
+            }
+        }
+        if !caldav.needsPassword, !caldav.calendars.isEmpty {
+            lines.append(SettingsForm.footnote(String(localized: "Calendars")))
+            for calendar in caldav.calendars {
+                let box = SettingsCheckbox(calendar.title) { [weak self] on in
+                    caldav.setCalendar(calendar.id, visible: on)
+                    self?.shownCalDAV = []
+                    self?.render()
+                }
+                box.isOn = calendar.isVisible
+                box.setAccessibilityLabel(String(localized: "Show \(calendar.title)"))
+                lines.append(box)
             }
         }
         if let problem = problems[caldav.account] { lines.append(SettingsForm.footnote(problem, color: .brandDangerText)) }

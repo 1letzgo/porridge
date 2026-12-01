@@ -330,7 +330,10 @@ struct CalendarAccountView: View {
                     calendarsCard
                 } else {
                     caldavCard
-                    if !model.needsPassword { listsCard }
+                    if !model.needsPassword {
+                        listsCard
+                        if !model.calendars.isEmpty { calendarsCard }
+                    }
                     removeCard
                 }
                 #if DEBUG

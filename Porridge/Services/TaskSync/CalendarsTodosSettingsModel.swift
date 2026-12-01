@@ -164,6 +164,11 @@ final class CalendarsTodosSettingsModel {
             remindersAccess = .granted
             lists = sync.hasPassword(account) ? await sync.lists(account: account) ?? [] : []
             listsLoaded = true
+            // Its calendars as last read (`CalendarHub`), each with "Show"; a new one shows.
+            calendarAccess = .granted
+            calendars = CalendarHub.shared.calendars(of: account).map {
+                CalendarRow(id: $0.id, title: $0.title, account: "", isVisible: visibility.isVisible($0.id))
+            }
         }
     }
 
@@ -337,7 +342,11 @@ final class CalendarsTodosSettingsModel {
 
     func setCalendar(_ id: String, visible: Bool) {
         visibility.setVisible(visible, calendarID: id)
-        reloadCalendars()
+        if isApple {
+            reloadCalendars()
+        } else {
+            calendars = calendars.map { row in var row = row; if row.id == id { row.isVisible = visible }; return row }
+        }
     }
 
     // MARK: Status

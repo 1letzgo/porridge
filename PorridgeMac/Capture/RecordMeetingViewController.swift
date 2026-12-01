@@ -102,6 +102,8 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
             status = CalendarAccess.status
             spinner.stopAnimation(nil)
         }
+        // Calendars of CalDAV accounts are read without EventKit's access.
+        if CalendarHub.hasCalendars { status = .granted }
         switch status {
         case .granted:
             appointments = CalendarAccess.todaysAppointments()

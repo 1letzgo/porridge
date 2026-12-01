@@ -9,7 +9,9 @@ final class TodayCalendar {
     static let shared = TodayCalendar()
 
     private(set) var appointments: [CalendarAppointment] = []
-    private(set) var status = CalendarAccess.status
+    /// Whether appointments can be shown: EventKit's access, or calendars of CalDAV accounts in the cache (`granted`
+    /// then even without EventKit's).
+    private(set) var status: CalendarAccess.Status = CalendarAccess.canRead ? .granted : CalendarAccess.status
     /// The start of the current day; it moves when the day turns, and the Today page goes back to it then.
     private(set) var today = Calendar.current.startOfDay(for: TodayClock.now)
     /// Changes when a debug build's clock is set (`setClockForTesting`), so Today is drawn again for the new time.
@@ -44,7 +46,7 @@ final class TodayCalendar {
 
     private func read() {
         lastRefresh = (ProcessInfo.processInfo.systemUptime, CalendarAccess.status)
-        status = CalendarAccess.status
+        status = CalendarAccess.canRead ? .granted : CalendarAccess.status
         let day = Calendar.current.startOfDay(for: TodayClock.now)
         if day != today { today = day }
         var read = CalendarAccess.appointments(on: day).filter { !$0.isDeclined }

@@ -100,6 +100,8 @@ final class CalendarHub {
         lock.lock()
         let all = snapshot
         lock.unlock()
+        // No CalDAV calendar (the usual case): nothing more to do.
+        guard !all.isEmpty else { return [] }
         let hidden = CalendarVisibility.hiddenNow
         return all.filter { $0.start < end && max($0.end, $0.start.addingTimeInterval(1)) > start && !hidden.contains($0.calendarID) }
     }
