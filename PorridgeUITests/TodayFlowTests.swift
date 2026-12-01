@@ -38,14 +38,19 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].waitForExistence(timeout: 5), "an overdue to-do is missing")
         screenshot("today-page", app)
 
-        // A note is linked to an appointment from the Appointment section of Details ("Link…").
+        // A note is linked to an appointment from the row of Details' Appointment section ("+ Appointment" in its
+        // value column, as "+ Tag"; the section's header has no button).
         app.newNote(title: unique("Appointment note"))
         app.titleField.typeText("\n")
         app.openDetails()
-        let link = app.buttons["Link…"].firstMatch
+        let link = app.buttons["DetailsAppointment"].firstMatch
         let form = app.collectionViews.firstMatch
         for _ in 0..<4 where !(link.exists && link.isHittable) { form.swipeUp() }
-        XCTAssertTrue(link.waitForExistence(timeout: 5), "no Link… in the Appointment section of Details")
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "no + Appointment in the Linked row of Details")
+        XCTAssertEqual(link.label, "Link Appointment")
+        // 44 pt as laid out; the sheet at its medium height is drawn at 386/402 of its size (42 pt on screen).
+        XCTAssertGreaterThanOrEqual(link.frame.height, 42, "the Linked row's target is smaller than 44 pt")
+        XCTAssertFalse(app.buttons["Link…"].exists, "Link… is still in the Appointment section's header")
         link.tap()
         XCTAssertTrue(app.navigationBars["Appointment"].waitForExistence(timeout: 5), "the appointment picker did not open")
         screenshot("appointment-picker", app)

@@ -106,7 +106,9 @@ final class EntryDetailsTests: XCTestCase {
         viewOnly.isReadOnly = true
         XCTAssertTrue(allLocked(viewOnly))
         XCTAssertFalse(EntryDetails.canSwitchTodo(note, context: viewOnly))
+        // Linking is the Appointment row itself, never a header button (owner, 2026-12-01).
         XCTAssertNil(EntryDetails.sections(for: note, context: viewOnly).first { $0.kind == .appointment }?.action)
+        XCTAssertNil(EntryDetails.sections(for: note, context: EntryContext()).first { $0.kind == .appointment }?.action)
 
         NoteStore.trash(note, in: context)
         XCTAssertTrue(allLocked(EntryContext()))

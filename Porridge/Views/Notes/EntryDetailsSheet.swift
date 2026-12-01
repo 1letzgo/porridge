@@ -143,18 +143,16 @@ struct EntryDetailsSheet: View {
             Text(section.kind.title).fontWeight(.bold)
             Spacer(minLength: 8)
             if let action = section.action {
-                Button(actionTitle(action, state: state)) { run(action) }
+                Button(actionTitle(action)) { run(action) }
                     .font(.footnote.weight(.semibold))
                     .textCase(nil)
                     .buttonStyle(.borderless)
-                    .disabled(action == .changeAppointment && note.modelContext == nil)
             }
         }
     }
 
-    private func actionTitle(_ action: EntryDetails.Section.Action, state: EntryContext) -> String {
+    private func actionTitle(_ action: EntryDetails.Section.Action) -> String {
         switch action {
-        case .changeAppointment: state.appointment == nil ? String(localized: "Link…") : String(localized: "Change…")
         case .editPages: String(localized: "Edit Pages…")
         case .knownVoices: String(localized: "Known Voices…")
         }
@@ -162,7 +160,6 @@ struct EntryDetailsSheet: View {
 
     private func run(_ action: EntryDetails.Section.Action) {
         switch action {
-        case .changeAppointment: pickingAppointment = true
         case .editPages: showPages = true
         case .knownVoices: showVoices = true
         }
@@ -297,6 +294,8 @@ struct EntryDetailsSheet: View {
                 tagsView(locked: locked)
             }
         case .appointment:
+            // The row itself links (owner, 2026-12-01): "+ Appointment" as "+ Tag" while there is none, else the
+            // appointment, whose menu changes or removes it. The whole value column is the target (at least 44 pt).
             DetailsRow(label: label, width: labelWidth) {
                 if let ref = state.appointment {
                     Menu {
@@ -309,12 +308,30 @@ struct EntryDetailsSheet: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(ref.title).foregroundStyle(Color.brandNavy).lineLimit(2).multilineTextAlignment(.leading)
-                            Text(ref.when).font(.footnote).foregroundStyle(.secondary)
+                            Text(ref.when).font(.footnote).foregroundStyle(Color.secondary)
                         }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
                     }
+                    // The 44 pt target reaches into the row's own margins, so the row is as high as the others.
+                    .padding(.vertical, -7)
                     .disabled(locked)
-                } else {
+                    .accessibilityLabel("Appointment")
+                    .accessibilityValue("\(ref.title), \(ref.when)")
+                    .accessibilityIdentifier("DetailsAppointment")
+                } else if locked {
                     Text("None").foregroundStyle(.secondary)
+                } else {
+                    Button { pickingAppointment = true } label: {
+                        AddCapsule(text: String(localized: "Appointment"))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .padding(.vertical, -7)
+                    .disabled(note.modelContext == nil)
+                    .accessibilityLabel("Link Appointment")
+                    .accessibilityIdentifier("DetailsAppointment")
                 }
             }
         case .sameAppointment:
@@ -515,10 +532,7 @@ struct EntryDetailsSheet: View {
                     newTag = ""
                     addingTag = true
                 } label: {
-                    IconText(text: String(localized: "Tag"), symbol: "plus")
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.4), lineWidth: 1))
+                    AddCapsule(text: String(localized: "Tag"))
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Add Tag")
@@ -587,6 +601,18 @@ private struct DetailsRow<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: 30)
+    }
+}
+
+/// "+ Tag", "+ Appointment": what a row of Details adds while it has none, an outlined capsule.
+private struct AddCapsule: View {
+    let text: String
+
+    var body: some View {
+        IconText(text: text, symbol: "plus")
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.4), lineWidth: 1))
     }
 }
 

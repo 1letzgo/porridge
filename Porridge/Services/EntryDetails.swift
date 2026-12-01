@@ -64,10 +64,9 @@ enum EntryDetails {
             }
         }
 
-        /// The button in a section's header.
+        /// The button in a section's header: only for what belongs to no single row. Linking an appointment is the
+        /// Appointment section's row itself ("+ Appointment", else the linked one's menu), never a header button.
         enum Action: Equatable {
-            /// Appointment: link another one, or one at all ("Change…").
-            case changeAppointment
             /// Document of a PDF: the pages sheet.
             case editPages
             /// Speakers: the people the app knows by voice.
@@ -139,7 +138,7 @@ enum EntryDetails {
 
         var appointment: [Row.Kind] = [.appointment]
         if context.appointment != nil { appointment.append(.sameAppointment) }
-        result.append(Section(kind: .appointment, rows: rows(appointment), action: locked ? nil : .changeAppointment))
+        result.append(Section(kind: .appointment, rows: rows(appointment)))
 
         if note.isStored {
             var document: [Row.Kind] = [.documentKind, .sender, .dated]

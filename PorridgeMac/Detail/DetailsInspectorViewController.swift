@@ -247,13 +247,10 @@ final class DetailsInspectorViewController: NSViewController {
         var views: [NSView] = [title, NSView()]
         if let action = section.action {
             let name: String = switch action {
-            case .changeAppointment: context.appointment == nil ? String(localized: "Link…") : String(localized: "Change…")
             case .editPages: String(localized: "Edit Pages…")
             case .knownVoices: String(localized: "Known Voices…")
             }
-            let button = LinkButton(title: name) { [weak self] sender in self?.run(action, note: note, from: sender) }
-            button.isEnabled = action != .changeAppointment || note.modelContext != nil
-            views.append(button)
+            views.append(LinkButton(title: name) { [weak self] _ in self?.run(action, note: note) })
         }
         let row = NSStackView.horizontal(views, spacing: 6)
         let box = NSStackView.vertical([row], spacing: 0)
@@ -264,10 +261,8 @@ final class DetailsInspectorViewController: NSViewController {
         return box
     }
 
-    private func run(_ action: EntryDetails.Section.Action, note: Note, from sender: NSView) {
+    private func run(_ action: EntryDetails.Section.Action, note: Note) {
         switch action {
-        case .changeAppointment:
-            AppointmentActions.linkMenu(for: note).popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 2), in: sender)
         case .editPages:
             PDFPageEditorController.open(note, in: window)
         case .knownVoices:
@@ -375,8 +370,20 @@ final class DetailsInspectorViewController: NSViewController {
             flow.setViews(pills)
             return [Self.row(label, flow, alignment: .top)]
         case .appointment:
+            // The row itself links (owner, 2026-12-01): "+ Appointment" as "+ Tag" while there is none, else the
+            // appointment, whose menu ticks it among the others and removes it.
             guard let ref = context.appointment else {
-                return [Self.row(label, Self.value(String(localized: "None"), color: .secondaryLabelColor))]
+                if locked { return [Self.row(label, Self.value(String(localized: "None"), color: .secondaryLabelColor))] }
+                let add = PillButton(title: String(localized: "Appointment"), symbol: "plus", tint: .systemGray, target: nil, action: nil)
+                add.isOutlined = true
+                add.labelColor = .secondaryLabelColor
+                add.isEnabled = note.modelContext != nil
+                add.setAccessibilityLabel(String(localized: "Link Appointment"))
+                ClosureTarget.attach(to: add) { [weak add] in
+                    guard let add else { return }
+                    AppointmentActions.linkMenu(for: note).popUp(positioning: nil, at: NSPoint(x: 0, y: add.bounds.height + 2), in: add)
+                }
+                return [Self.row(label, add)]
             }
             let title = "\(ref.title) · \(ref.when)"
             if locked { return [Self.row(label, Self.value(title, color: .brandNavy, lines: 2))] }
