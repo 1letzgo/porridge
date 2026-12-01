@@ -27,11 +27,11 @@ final class TodayFlowTests: XCTestCase {
                                 "-seedTodos", prefix, "-seedAppointment", prefix + " Board", "-todayNow", formatter.string(from: Date())]
         app.launch()
 
-        // Today is the first tab: the timeline with the seeded appointment (`AppointmentRow`), then "Any Time" (from two
+        // Today is the first tab: "Appointments" with the seeded appointment (`AppointmentRow`), then "To-dos" (from two
         // hours before the day ends the card "Still Open Today" has them instead).
         app.openTab("Today")
         XCTAssertTrue(app.descendants(matching: .any)["AppointmentRow"].firstMatch.waitForExistence(timeout: 10), "no appointment on the Today page")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Any Time' OR label BEGINSWITH 'Still Open Today'")).firstMatch.exists,
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == 'To-dos' OR label == 'Still Open Today'")).firstMatch.exists,
                       "no to-dos due on the Today page")
         // The seeded to-do due today and the one long overdue are there (the late one in the card "Still Open from
         // Earlier" until the evening); the one due later is not.
@@ -125,7 +125,7 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["\(prefix) today"].waitForExistence(timeout: 10), "the to-do due today is missing")
         XCTAssertFalse(app.staticTexts["Up Next"].exists, "Today still shows Up Next")
         XCTAssertFalse(app.buttons["Up Next"].exists, "Today still shows Up Next")
-        // Made today, it may stand under "Captured Today" (woday stage 2), but not as due (timeline, Any Time, card).
+        // Made today, it may stand under "Captured Today" (woday stage 2), but not as due (Appointments, To-dos, card).
         let upcoming = app.staticTexts["\(prefix) upcoming"].firstMatch
         if upcoming.exists {
             let captured = app.staticTexts["Captured Today"].firstMatch
@@ -144,8 +144,35 @@ final class TodayFlowTests: XCTestCase {
                         .firstMatch.exists, "To-dos has no block for the day")
     }
 
+    /// Plain headings in place of the greeting (owner, 2026-12-01: "Statt der Begrüßung lieber klassische Kategorie
+    /// Überschriften für appointments und todo wenn vorhanden"): no sentence of the day above the list, "Appointments"
+    /// over the day's appointments and "To-dos" under them over the to-dos, the one with a reminder at 17:00 among them.
+    func testTodayHasHeadingsInPlaceOfTheGreeting() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-seedTimeline", "YES", "-todayNow", "2026-11-30T10:30"]
+        app.launch()
+        app.openTab("Today")
+        let appointments = app.staticTexts["Appointments"].firstMatch
+        XCTAssertTrue(appointments.waitForExistence(timeout: 10), "no heading Appointments")
+        XCTAssertTrue(app.descendants(matching: .any)["AppointmentRow"].firstMatch.exists, "no appointment under Appointments")
+        XCTAssertFalse(app.descendants(matching: .any)["TodaySentence"].exists, "the sentence of the day is still there")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Good ' OR label CONTAINS 'is on now'")).firstMatch.exists,
+                       "Today still greets")
+        screenshot("today-headings", app)
+        let todos = app.staticTexts.matching(NSPredicate(format: "label == 'To-dos'")).allElementsBoundByIndex
+            .first { $0.frame.minY > appointments.frame.minY }
+        let photos = app.staticTexts["Pick up passport photos"].firstMatch
+        for _ in 0..<8 where !(photos.exists && photos.isHittable) { app.swipeUp() }
+        let heading = todos ?? app.staticTexts.matching(NSPredicate(format: "label == 'To-dos'")).allElementsBoundByIndex
+            .first { $0.isHittable && $0.frame.minY < photos.frame.minY }
+        XCTAssertNotNil(heading, "no heading To-dos over the to-dos")
+        XCTAssertTrue(photos.exists, "the to-do with a reminder is missing")
+        if let heading, heading.exists, heading.isHittable { XCTAssertLessThan(heading.frame.minY, photos.frame.minY, "To-dos is not over its to-dos") }
+    }
+
     /// Today names nothing done (owner, 2026-12-01, on the row "1 done today · Logbook": "Das wollen wir nicht
-    /// sehen"): with "Book the venue" done today, "Any Time" is followed by "Captured Today" and no line of what was
+    /// sehen"): with "Book the venue" done today, "To-dos" is followed by "Captured Today" and no line of what was
     /// done; the Logbook is still the To-dos page's "Logbook" and lists the to-do.
     func testTodayNamesNothingDoneAndTheLogbookStaysOnTodos() throws {
         let app = XCUIApplication()

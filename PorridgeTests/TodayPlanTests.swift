@@ -1,8 +1,8 @@
 import XCTest
 @testable import Porridge
 
-/// Today's timeline (`TodayPlan`): appointments and to-dos with a time mixed by time (no now line), every
-/// appointment a row of its own, Any Time, and the days without anything or without the calendars.
+/// Today's plan (`TodayPlan`): the appointments by time (no now line), every appointment a row of its own, the to-dos
+/// (those at a time of the day first, by it), and the days without anything or without the calendars.
 @MainActor
 final class TodayPlanTests: XCTestCase {
     private var berlin: Calendar {
@@ -41,7 +41,7 @@ final class TodayPlanTests: XCTestCase {
                         calendar: berlin, linked: { linked[$0.title] ?? [] })
     }
 
-    /// The timeline as short words: "allDay:Title", "10:00 Title" (appointment), "todo 17:00 Title".
+    /// The timeline as short words: "allDay:Title", "10:00 Title" (appointment).
     private func words(_ plan: TodayPlan) -> [String] {
         func hhmm(_ date: Date) -> String {
             let c = berlin.dateComponents([.hour, .minute], from: date)
@@ -51,39 +51,35 @@ final class TodayPlanTests: XCTestCase {
             switch item {
             case .allDay(let a, _): "allDay:\(a.title)"
             case .appointment(let a, _, let running, let over): "\(hhmm(a.start)) \(a.title)" + (running ? " running" : "") + (over ? " over" : "")
-            case .todo(let note, let at): "todo \(hhmm(at)) \(note.title)"
             }
         }
     }
 
     // MARK: Order
 
-    func testAllDayFirstThenAppointmentsAndTimedTodosByTime() {
+    /// Owner, 2026-12-01: "Statt der Begrüßung lieber klassische Kategorie Überschriften für appointments und todo wenn
+    /// vorhanden": the appointments (all-day first, then by time) under "Appointments", the to-dos under "To-dos",
+    /// those with a time of the day first, by it, then the others.
+    func testAppointmentsAndTodosByKindTimedTodosFirst() {
         let photos = todo("Photos", remind: "2026-11-30T17:00")
         let early = todo("Early call", remind: "2026-11-30T09:15")
         let plain = todo("Agenda")
-        let result = plan([photos, early, plain], [
+        let result = plan([plain, photos, early], [
             appointment("Birthday", monday(0), minutes: 24 * 60, allDay: true),
             appointment("Sync", monday(10)),
             appointment("Lunch", monday(12, 30), minutes: 60),
         ], now: monday(8, 12))
-        XCTAssertEqual(words(result), ["allDay:Birthday", "todo 09:15 Early call", "10:00 Sync", "12:30 Lunch", "todo 17:00 Photos"])
-        XCTAssertEqual(result.anyTime.map(\.title), ["Agenda"])
+        XCTAssertEqual(words(result), ["allDay:Birthday", "10:00 Sync", "12:30 Lunch"])
+        XCTAssertEqual(result.todos.map(\.title), ["Early call", "Photos", "Agenda"])
         XCTAssertFalse(result.isEmpty)
     }
 
-    func testAnAppointmentComesBeforeATodoOfTheSameMinute() {
-        let call = todo("Call", remind: "2026-11-30T10:00")
-        let result = plan([call], [appointment("Sync", monday(10))], now: monday(9))
-        XCTAssertEqual(words(result), ["10:00 Sync", "todo 10:00 Call"])
-    }
-
-    func testAReminderOnAnotherDayPutsTheTodoUnderAnyTime() {
+    func testAReminderOnAnotherDayIsNoTimeOfTheDay() {
         // Late from yesterday, with yesterday's reminder: no time today.
         let late = todo("Late", due: "2026-11-29", remind: "2026-11-29T09:00")
         let result = plan([late], [appointment("Sync", monday(10))], now: monday(8))
         XCTAssertEqual(words(result), ["10:00 Sync"])
-        XCTAssertEqual(result.anyTime.map(\.title), ["Late"])
+        XCTAssertEqual(result.todos.map(\.title), ["Late"])
     }
 
     // MARK: No now line (owner, 2026-11-30: "Wir wollen auf den Uhrzeit Strich auf Today komplett verzichten!")
@@ -125,7 +121,8 @@ final class TodayPlanTests: XCTestCase {
     func testOtherDaysHaveNothingRunning() {
         let appointments = [appointment("Sync", date(2026, 12, 3, 10)), appointment("Call", date(2026, 12, 3, 16))]
         let future = plan([todo("Thing", due: "2026-12-03", remind: "2026-12-03T11:00")], appointments, day: date(2026, 12, 3, 0), now: monday(12))
-        XCTAssertEqual(words(future), ["10:00 Sync", "todo 11:00 Thing", "16:00 Call"])
+        XCTAssertEqual(words(future), ["10:00 Sync", "16:00 Call"])
+        XCTAssertEqual(future.todos.map(\.title), ["Thing"])
         XCTAssertNil(future.recordKey)
         // A past day: all over, each a row.
         let past = plan([], [appointment("Sync", date(2026, 11, 23, 9)), appointment("Call", date(2026, 11, 23, 10))], day: date(2026, 11, 23, 0), now: monday(12))
@@ -135,7 +132,7 @@ final class TodayPlanTests: XCTestCase {
     func testOnlyAllDayWithoutAnythingAtATime() {
         let result = plan([todo("Agenda")], [appointment("Birthday", monday(0), minutes: 24 * 60, allDay: true)], now: monday(9))
         XCTAssertEqual(words(result), ["allDay:Birthday"])
-        XCTAssertEqual(result.anyTime.count, 1)
+        XCTAssertEqual(result.todos.count, 1)
     }
 
     // MARK: Every appointment a row (owner, 2026-11-30: "wir blenden jetzt earlyer appointments aus, das war nie angefordert. wollen alle sehen")
@@ -147,9 +144,8 @@ final class TodayPlanTests: XCTestCase {
             appointment("Lunch", monday(12, 30), minutes: 60),
             appointment("Dentist", monday(15, 30), minutes: 45),
         ]
-        let call = todo("Call", remind: "2026-11-30T08:30")
-        XCTAssertEqual(words(plan([call], appointments, now: monday(10, 31))),
-                       ["08:00 Standup over", "todo 08:30 Call", "09:00 Sync over", "12:30 Lunch", "15:30 Dentist"])
+        XCTAssertEqual(words(plan([], appointments, now: monday(10, 31))),
+                       ["08:00 Standup over", "09:00 Sync over", "12:30 Lunch", "15:30 Dentist"])
         // Late in the evening all four, in their order.
         XCTAssertEqual(words(plan([], appointments, now: monday(23))),
                        ["08:00 Standup over", "09:00 Sync over", "12:30 Lunch over", "15:30 Dentist over"])
@@ -164,7 +160,7 @@ final class TodayPlanTests: XCTestCase {
         XCTAssertEqual(words(result), ["08:00 Standup over", "09:00 Sync over"])
         guard case .appointment(_, let linked, _, _)? = result.timeline.last else { return XCTFail("Sync is missing") }
         XCTAssertEqual(linked.map(\.title), ["Minutes", "Follow up"])
-        XCTAssertTrue(result.anyTime.isEmpty, "the to-do is under its appointment, not twice")
+        XCTAssertTrue(result.todos.isEmpty, "the to-do is under its appointment, not twice")
     }
 
     // MARK: Rows stay once everything is over (owner, 2026-11-29)
@@ -180,10 +176,10 @@ final class TodayPlanTests: XCTestCase {
     func testOnlyPassedThingsKeepTheirRows() {
         let photos = todo("Photos", remind: "2026-11-30T17:00")
         let agenda = todo("Agenda")
-        let result = plan([photos, agenda], [appointment("Birthday", monday(0), minutes: 24 * 60, allDay: true),
+        let result = plan([agenda, photos], [appointment("Birthday", monday(0), minutes: 24 * 60, allDay: true),
                                              appointment("Sync", monday(10))], now: monday(18))
-        XCTAssertEqual(words(result), ["allDay:Birthday", "10:00 Sync over", "todo 17:00 Photos"])
-        XCTAssertEqual(result.anyTime.map(\.title), ["Agenda"])
+        XCTAssertEqual(words(result), ["allDay:Birthday", "10:00 Sync over"])
+        XCTAssertEqual(result.todos.map(\.title), ["Photos", "Agenda"], "a passed time still first")
         XCTAssertTrue(plan([agenda], [], now: monday(18)).timeline.isEmpty)
     }
 
@@ -199,7 +195,7 @@ final class TodayPlanTests: XCTestCase {
                           linked: ["Sync": [agenda, done], "Review": [agenda]])
         XCTAssertEqual(words(result), ["10:00 Sync", "14:00 Review"])
         XCTAssertEqual(result.linkedNotes.map(\.title), ["Agenda"], "under the first appointment only, done ones left out")
-        XCTAssertEqual(result.anyTime.map(\.title), ["Other"])
+        XCTAssertEqual(result.todos.map(\.title), ["Other"])
     }
 
     // MARK: Edge cases
@@ -217,18 +213,20 @@ final class TodayPlanTests: XCTestCase {
         let agenda = todo("Agenda")
         for status in [CalendarAccess.Status.notDetermined, .denied] {
             let result = plan([photos, agenda], [appointment("Sync", monday(10))], now: monday(9, 5), status: status)
-            XCTAssertEqual(words(result), ["todo 17:00 Photos"])
-            XCTAssertEqual(result.anyTime.map(\.title), ["Agenda"])
+            XCTAssertTrue(result.timeline.isEmpty)
+            XCTAssertEqual(result.todos.map(\.title), ["Photos", "Agenda"])
             XCTAssertNil(result.recordKey)
         }
         XCTAssertTrue(plan([], [appointment("Sync", monday(10))], now: monday(9), status: .denied).isEmpty)
     }
 
     func testDaylightSavingDays() {
-        // 29 March 2026 has no 2:30: a reminder then rings at 3:30, after an appointment at 3:00.
+        // 29 March 2026 has no 2:30: a reminder then rings at 3:30, still a time of that day, before one at 4:00.
         let night = todo("Night", due: "2026-03-29", remind: "2026-03-29T02:30")
-        let spring = plan([night], [appointment("Early", date(2026, 3, 29, 3))], now: date(2026, 3, 29, 3, 10))
-        XCTAssertEqual(words(spring), ["03:00 Early running", "todo 03:30 Night"])
+        let four = todo("Four", due: "2026-03-29", remind: "2026-03-29T04:00")
+        let spring = plan([four, night], [appointment("Early", date(2026, 3, 29, 3))], now: date(2026, 3, 29, 3, 10))
+        XCTAssertEqual(words(spring), ["03:00 Early running"])
+        XCTAssertEqual(spring.todos.map(\.title), ["Night", "Four"])
         // 25 October 2026 has 25 hours: a late appointment is still that day's, and what is over goes by real time.
         let autumn = plan([], [appointment("A", date(2026, 10, 25, 1)), appointment("B", date(2026, 10, 25, 20)), appointment("C", date(2026, 10, 25, 23))],
                           now: date(2026, 10, 25, 23, 10))
@@ -244,7 +242,6 @@ final class TodayPlanTests: XCTestCase {
             switch item {
             case .allDay: return nil
             case .appointment(let a, _, _, _): title = a.title
-            case .todo(let note, _): title = note.title
             }
             let mark = plan.track[item.id]
             func text(_ link: TimelineTrack.Link?) -> String {
@@ -279,14 +276,14 @@ final class TodayPlanTests: XCTestCase {
         XCTAssertNil(plan.track[plan.timeline[0].id], "an all-day appointment has no bar")
     }
 
-    /// A to-do at a time is a moment between the appointments: joined inside one (the free time after it counts from that
-    /// appointment's end), free time around it otherwise.
-    func testATodoWithATimeIsAMomentBetweenTheAppointments() {
+    /// The to-dos are no rows of the timeline: a to-do with a time between two appointments leaves their free time whole.
+    func testATodoWithATimeIsNoRowOfTheTimeline() {
         let call = todo("Call", remind: "2026-11-30T09:15")
         let photos = todo("Photos", remind: "2026-11-30T12:00")
         let appointments = [appointment("Sync", monday(9), minutes: 60), appointment("Lunch", monday(12, 30), minutes: 60)]
         let plan = plan([call, photos], appointments, now: monday(7))
-        XCTAssertEqual(links(plan), ["- Sync joined", "joined Call free 120", "free 120 Photos free 30", "free 30 Lunch -"])
+        XCTAssertEqual(links(plan), ["- Sync free 150", "free 150 Lunch -"])
+        XCTAssertEqual(plan.todos.map(\.title), ["Call", "Photos"])
     }
 
     /// A single row has no line; an appointment over midnight (begun the evening before) joins the first of the day.

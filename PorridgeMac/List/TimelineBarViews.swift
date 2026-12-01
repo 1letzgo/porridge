@@ -70,7 +70,7 @@ final class TimelineBarView: NSView {
         path.stroke()
     }
 
-    /// The bar's color: the calendar's, the bowls' violet, the appointments' navy or the to-do's kind.
+    /// The bar's color: the calendar's, the bowls' violet, or the appointments' navy.
     static func color(_ tint: TimelineTrack.Tint) -> NSColor {
         switch tint {
         case .calendar(let hex):
@@ -78,7 +78,6 @@ final class TimelineBarView: NSView {
             return NSColor(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1)
         case .bowl: return .brandProject
         case .appointment: return .brandNavy
-        case .kind(let kind): return .kind(kind)
         }
     }
 }

@@ -141,7 +141,6 @@
 		2D6033E2E973A66FA5082B16 /* NoteLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72CE8ECEECD6B137541672B5 /* NoteLinks.swift */; };
 		2DA752320B4D4148CD6ED4C6 /* TodoDoneLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26874FB309EF16CB29410505 /* TodoDoneLog.swift */; };
 		2E1546EDDABA58827F1C9F17 /* SpeakerMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3E361DDBBBAB712EB5F824F /* SpeakerMenu.swift */; };
-		2E840D0B4A9CFE8F403E7BD1 /* TodaySentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81EA47755922BA6418F15644 /* TodaySentence.swift */; };
 		2E93BDD36F6AD9EEAD669B4D /* SmartFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3197A9B7198182A33C9D730 /* SmartFilters.swift */; };
 		2EB44AD41E076A6C5C08116D /* TodoPriority.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFC20BD0D51B827DC4A29CC6 /* TodoPriority.swift */; };
 		2F23397CE21D28344E5CC5A1 /* EventKitTaskProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BAE677883B514B273241D36 /* EventKitTaskProvider.swift */; };
@@ -338,7 +337,6 @@
 		767249F3EDEECDE2708369C8 /* TabBarAddButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51E6BB4517E4FE6449D7F24C /* TabBarAddButton.swift */; };
 		76A7289C24BCA1AA0270A707 /* EntryLinkEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37FEDBAF2D44A2CAB2E0CEE6 /* EntryLinkEditing.swift */; };
 		76E53876D9D637BF756DE011 /* TodaySettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE1EE27A504C7FCFDFAF8258 /* TodaySettings.swift */; };
-		76F589655F858B0FA7F2E2AB /* TodaySentenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63EA92CD69A67DA247790639 /* TodaySentenceTests.swift */; };
 		77407C26ECF859CA858E9F80 /* DailyHint.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3F610B34087FF4760075520 /* DailyHint.swift */; };
 		7740E9BA5268C7499C37ABBD /* PorridgeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73BA30D18D36E40FE4C31BDA /* PorridgeApp.swift */; };
 		77E6A499C727E1CEDE7B0DAF /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD64A62FDE8417BAD912CC6E /* Attachment.swift */; };
@@ -609,7 +607,6 @@
 		D56E7867554086EC9B367B37 /* ChatActionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DE4E413BE5BF9AB81A046E /* ChatActionViews.swift */; };
 		D58166EF17E59722AD07D6A6 /* TodayCardsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3E95F79485555996D6629E0 /* TodayCardsTests.swift */; };
 		D599ED151CECE7BE79603503 /* EntryDetails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 028A50E6D145806F859298E0 /* EntryDetails.swift */; };
-		D640BBEBF1AAAA6680401D78 /* TodaySentence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81EA47755922BA6418F15644 /* TodaySentence.swift */; };
 		D6421DB93E9D8ACF98C1F84C /* EditorTypedFormatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FC2AF4298027DB95F4D2070 /* EditorTypedFormatTests.swift */; };
 		D69162E3893FCFEB70E54031 /* UXFeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 060D4608E7335F781D010754 /* UXFeaturesTests.swift */; };
 		D693B7FD82C9E19217D34BBD /* InboxActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DEF86778268782DD30AAAF0 /* InboxActions.swift */; };
@@ -987,7 +984,6 @@
 		61C83E04FA0DB9A9049AD28D /* AIProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProvider.swift; sourceTree = "<group>"; };
 		61F609E05172519C59985E6F /* UndoToastPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoToastPanel.swift; sourceTree = "<group>"; };
 		626752232CFE16964C150FE6 /* DocumentTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentTextTests.swift; sourceTree = "<group>"; };
-		63EA92CD69A67DA247790639 /* TodaySentenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodaySentenceTests.swift; sourceTree = "<group>"; };
 		6443E508BCDB6798E2CC09F4 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		65384058F1AE29969158046C /* MCPTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MCPTests.swift; sourceTree = "<group>"; };
 		657C7AA7F776DC62FBDE5EEE /* TodayCardViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayCardViews.swift; sourceTree = "<group>"; };
@@ -1050,7 +1046,6 @@
 		81A704D1CADCD8534C411F3B /* Porridge.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Porridge.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		81B5621455A47091B27109CA /* CalendarVisibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarVisibility.swift; sourceTree = "<group>"; };
 		81E0001424169CACB4764CB4 /* MeetingAlertScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingAlertScheduler.swift; sourceTree = "<group>"; };
-		81EA47755922BA6418F15644 /* TodaySentence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodaySentence.swift; sourceTree = "<group>"; };
 		81F53FEEB65BA5EFEEE6A11F /* CalendarsTodosSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarsTodosSettings.swift; sourceTree = "<group>"; };
 		8300DC273D8697A3CFE6EA33 /* ChatActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatActions.swift; sourceTree = "<group>"; };
 		8349B8784801A4FEBFF4EB4D /* NoteOperations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteOperations.swift; sourceTree = "<group>"; };
@@ -1709,7 +1704,6 @@
 				B3E95F79485555996D6629E0 /* TodayCardsTests.swift */,
 				937957DBCBF155C63D4ABB3F /* TodayDayTests.swift */,
 				4D65FB196EC9692607E81E30 /* TodayPlanTests.swift */,
-				63EA92CD69A67DA247790639 /* TodaySentenceTests.swift */,
 				1C7AD5E2C4C40CD6825D28FD /* TodoAgendaTests.swift */,
 				B2C928360E3E5EDB9417FC86 /* TodoDateParserTests.swift */,
 				CF82EB51BF0EB76F378FB134 /* TodoLogbookTests.swift */,
@@ -2036,7 +2030,6 @@
 				8D0295C0FEA357E4AEE3AD9A /* TimelineTrack.swift */,
 				0D6E596C2531EF2B03389A36 /* TodayCalendar.swift */,
 				2C77F68F9B7B8951C3FA014E /* TodayPlan.swift */,
-				81EA47755922BA6418F15644 /* TodaySentence.swift */,
 				AE1EE27A504C7FCFDFAF8258 /* TodaySettings.swift */,
 				44BC9A57BFA954AB5143EF31 /* TodoAgenda.swift */,
 				56C3F8FBC8D5B778CA3154FB /* TodoDateParser.swift */,
@@ -2662,7 +2655,6 @@
 				00CACE66BAAA0D4C4BBCFE60 /* TodayCalendar.swift in Sources */,
 				56ABB619325680C5C406DDDD /* TodayCardViews.swift in Sources */,
 				00DB7E4D3E2A8737C4B5FA78 /* TodayPlan.swift in Sources */,
-				2E840D0B4A9CFE8F403E7BD1 /* TodaySentence.swift in Sources */,
 				76E53876D9D637BF756DE011 /* TodaySettings.swift in Sources */,
 				800F6B5B5025CF760F1DE1F3 /* TodayStripUIKit.swift in Sources */,
 				E6CE1103085FDE38A93DE75B /* TodayStripViews.swift in Sources */,
@@ -2994,7 +2986,6 @@
 				CD486818607A7E66F031E4AC /* TodayCalendar.swift in Sources */,
 				81E144FAAFB0AD2D5067256D /* TodayCardCells.swift in Sources */,
 				3432FE7D6CD0C2FC50F1DA66 /* TodayPlan.swift in Sources */,
-				D640BBEBF1AAAA6680401D78 /* TodaySentence.swift in Sources */,
 				6D33CB189067A41FF37F3F8B /* TodaySettings.swift in Sources */,
 				6747E96851FBAE192CBE030C /* TodayStripViews.swift in Sources */,
 				4FE91243B5DA8C297E12B0A5 /* TodoAgenda.swift in Sources */,
@@ -3158,7 +3149,6 @@
 				D58166EF17E59722AD07D6A6 /* TodayCardsTests.swift in Sources */,
 				B1C32999FC316EDC790C9137 /* TodayDayTests.swift in Sources */,
 				AFDDB36C1BB73421DCDE75BE /* TodayPlanTests.swift in Sources */,
-				76F589655F858B0FA7F2E2AB /* TodaySentenceTests.swift in Sources */,
 				459F85B765D2FABBDC4E9912 /* TodoAgendaTests.swift in Sources */,
 				8E2871ABED4F945E5EC923AF /* TodoDateParserTests.swift in Sources */,
 				B8F31288D47A7D37578E50C8 /* TodoLogbookTests.swift in Sources */,

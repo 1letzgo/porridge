@@ -421,7 +421,7 @@ enum DebugDriver {
             // Appointments (in memory) and to-dos of a day for Today's timeline (`TestSeed.seedTimeline`).
             TestSeed.seedTimeline(library.context)
         case "today-dump":
-            // Today's timeline as built (`TodayPlan`): one line per row with its time and kind.
+            // Today as built (`TodayPlan`): one line per appointment with its time, then the to-dos.
             let plan = NoteListContent.todayPlan(library.notes, day: state.todayShownDay)
             var rows: [String] = []
             for item in plan.timeline {
@@ -432,13 +432,11 @@ enum DebugDriver {
                 case .appointment(let a, let linked, let running, let over):
                     rows.append("\(TodayPlan.time(a.start)) appointment \(a.title)" + (running ? " [running]" : "") + (over ? " [over]" : "") + (plan.recordKey == a.key ? " [record]" : ""))
                     rows += linked.map { "  linked \($0.displayTitle)" }
-                case .todo(let note, let at): rows.append("\(TodayPlan.time(at)) todo \(note.displayTitle)")
                 }
             }
-            rows += plan.anyTime.map { "any time: \($0.displayTitle)" }
+            rows += plan.todos.map { "todo: \($0.displayTitle)" }
             if let card = plan.card { rows.insert("card \(card.title): " + card.notes.map(\.displayTitle).joined(separator: ", "), at: 0) }
             if plan.capturedTotal > 0 { rows.append("captured \(plan.capturedTotal): " + plan.captured.map(\.displayTitle).joined(separator: ", ")) }
-            if let sentence = TodaySentence.make(plan: plan, day: state.todayShownDay, now: TodayClock.now) { rows.insert("sentence: " + sentence.text, at: 0) }
             // The week strip: each day with its dots (a appointments, d due, o overdue) and today's ring.
             let calendar = TodayCalendar.shared
             let days = DayStrip.marks(for: DayStrip.week(containing: state.todayShownDay), notes: library.notes,

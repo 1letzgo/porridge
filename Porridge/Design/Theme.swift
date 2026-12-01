@@ -337,14 +337,16 @@ struct ListHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             // The largest text sizes: the quiet word goes under the title instead of squeezing it; the count stays
-            // beside the title.
+            // beside the title where both fit on the line, else it goes under it (2026-12-01: "Appointments 8" broke
+            // the word as "Appoint-ments").
             (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 6))) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(title)
-                    if let count {
-                        Text("\(count)").foregroundStyle(.secondary)
-                            .fixedSize()
+                if typeSize.isAccessibilitySize {
+                    ViewThatFits(in: .horizontal) {
+                        titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
+                        titleAndCount(VStackLayout(alignment: .leading, spacing: 2))
                     }
+                } else {
+                    titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: 6))
                 }
                 if let detail {
                     Text(detail)
@@ -366,6 +368,18 @@ struct ListHeader: View {
         }
         .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 4, trailing: 20))
         .textCase(nil)
+    }
+
+    /// The title, a heading for VoiceOver (its rotor's Headings) as the section it stands over, and its count in grey.
+    private func titleAndCount(_ layout: some Layout) -> some View {
+        AnyLayout(layout) {
+            Text(title)
+                .accessibilityAddTraits(.isHeader)
+            if let count {
+                Text("\(count)").foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+        }
     }
 }
 

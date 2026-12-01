@@ -4,12 +4,14 @@ import SwiftUI
 // MARK: - The Today page
 
 /// Today: the week strip (`DayStripView`: a tap shows a day, a swipe pages a week; not with the largest text sizes), the
-/// sentence of the day (`TodaySentence`, its chips scroll to their part), the hint of the day, today's card (in the morning "From Yesterday" with Move to Today and Pick a Day, from
+/// hint of the day, today's card (in the morning "From Yesterday" with Move to Today and Pick a Day, from
 /// two hours before "Day Ends At" "Still Open Today" with Move to Tomorrow and Other Day; Hide puts it away until
-/// tomorrow), then the day as one timeline (`TodayPlan`): all-day appointments, then appointments and the to-dos with a
-/// reminder at a time of the day by their time, each appointment with what is linked to it (no now line, no guide
-/// line), every appointment a row of its own, also long after it ended (owner, 2026-11-30: "wir blenden jetzt earlyer
-/// appointments aus, das war nie angefordert. wollen alle sehen"); under it "Any Time", the other open to-dos due (on today the late ones too while the morning card is hidden); then
+/// tomorrow), then the day by kind under plain headings, each only when it has rows (owner, 2026-12-01: "Statt der
+/// Begrüßung lieber klassische Kategorie Überschriften für appointments und todo wenn vorhanden"; `TodayPlan`):
+/// "Appointments", all-day ones first, then the others by their time, each with what is linked to it (no now line, no
+/// guide line), every appointment a row of its own, also long after it ended (owner, 2026-11-30: "wir blenden jetzt
+/// earlyer appointments aus, das war nie angefordert. wollen alle sehen"); "To-dos", the open to-dos due (those with a
+/// reminder at a time of the day first, by it; on today the late ones too while the morning card is hidden); then
 /// "Captured Today", what came in that day (five, then Show All). Nothing about what was done (owner, 2026-12-01, on
 /// the row "1 done today · Logbook": "Das wollen wir nicht sehen"; the Logbook is on the To-dos page). No "Up
 /// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
@@ -96,7 +98,7 @@ struct TodayPage: View {
             let plan = self.plan(shown, now: now)
             list(shown, plan: plan, isToday: isToday, now: now)
                 // Phone: the week strip above the list (and the hint of the day above an empty day; on a day with
-                // something it is a row under the sentence). iPad: the list's first rows, or above the page's empty view,
+                // something it is the list's first row). iPad: the list's first rows, or above the page's empty view,
                 // so the large title stays sharp.
                 .pageTopBar(onPad: .inList) {
                     if !usesSystemBars {
@@ -225,23 +227,13 @@ struct TodayPage: View {
                 }
             )
         }
-        let sentence = TodaySentence.make(plan: plan, day: shown, now: now)
         let showsHint = isToday && plan.shows(DailyHints.shared.current) != nil
         let showsStrip = usesSystemBars && !typeSize.isAccessibilitySize
         return AnyView(ScrollViewReader { proxy in List(selection: $selection) {
-            // On top: the week strip (iPad; a phone has it above the list), the sentence of the day, the hint of the day.
-            if showsStrip || sentence != nil || showsHint {
+            // On top: the week strip (iPad; a phone has it above the list), the hint of the day.
+            if showsStrip || showsHint {
                 Section {
                     if showsStrip { strip(shown).todayTopRow().id(Top.strip) }
-                    if let sentence {
-                        TodaySentenceView(sentence: sentence) { scroll(to: $0, with: proxy) }
-                            .padding(.horizontal, 20)
-                            .padding(.top, showsStrip || !usesSystemBars ? 0 : 6)
-                            .padding(.bottom, 6)
-                            .keepsListRowHeight()
-                            .todayTopRow()
-                            .id(Top.sentence)
-                    }
                     if showsHint { hintBar(isToday: isToday, plan: plan).padding(.bottom, 4).keepsListRowHeight().todayTopRow().id(Top.hint) }
                 }
             }
@@ -266,22 +258,28 @@ struct TodayPage: View {
             if let card = plan.card {
                 cardSection(card, now: now, names: names)
             }
+            // The day by kind, each heading only over rows: the appointments, then the to-dos.
             if !plan.timeline.isEmpty {
                 Section {
                     ForEach(plan.timeline) { item in
                         timelineRows(item, plan: plan, now: now, names: names)
                     }
+                } header: {
+                    ListHeader(
+                        title: String(localized: "Appointments"), count: plan.timeline.count,
+                        tint: .brandNavy, isFirst: plan.card == nil && calendar.status == .granted
+                    )
                 }
             }
-            if !plan.anyTime.isEmpty {
+            if !plan.todos.isEmpty {
                 Section {
-                    ForEach(plan.anyTime) { note in
+                    ForEach(plan.todos) { note in
                         NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                            .lastInSection(note.id == plan.anyTime.last?.id)
+                            .lastInSection(note.id == plan.todos.last?.id)
                     }
                 } header: {
                     ListHeader(
-                        title: isPast ? String(localized: "Still Open") : String(localized: "Any Time"), count: plan.anyTime.count,
+                        title: isPast ? String(localized: "Still Open") : String(localized: "To-dos"), count: plan.todos.count,
                         tint: isPast ? .red : .brandTask, isFirst: plan.timeline.isEmpty && plan.card == nil && calendar.status == .granted
                     )
                 }
@@ -318,7 +316,7 @@ struct TodayPage: View {
         // A press on Today: the list goes back to its first row.
         .onChange(of: returns) {
             let first = Top.first(
-                strip: showsStrip, sentence: sentence != nil, hint: showsHint, whatsNew: showsWhatsNew,
+                strip: showsStrip, hint: showsHint, whatsNew: showsWhatsNew,
                 calendar: calendar.status != .granted, plan: plan
             )
             guard let first else { return }
@@ -329,34 +327,21 @@ struct TodayPage: View {
     /// The ids of the list's rows that can stand first, in the list's order, for the way back to the top.
     private enum Top {
         static let strip = "today-top-strip"
-        static let sentence = "today-top-sentence"
         static let hint = "today-top-hint"
         static let whatsNew = "today-top-whats-new"
         static let calendar = "today-top-calendar"
         static let card = "today-top-card"
 
-        static func first(strip showsStrip: Bool, sentence hasSentence: Bool, hint showsHint: Bool, whatsNew showsWhatsNew: Bool,
+        static func first(strip showsStrip: Bool, hint showsHint: Bool, whatsNew showsWhatsNew: Bool,
                           calendar asksCalendar: Bool, plan: TodayPlan) -> AnyHashable? {
             if showsStrip { return strip }
-            if hasSentence { return sentence }
             if showsHint { return hint }
             if showsWhatsNew { return whatsNew }
             if asksCalendar { return calendar }
             if plan.card != nil { return card }
             if let item = plan.timeline.first { return item.id }
-            if let note = plan.anyTime.first { return note.id }
+            if let note = plan.todos.first { return note.id }
             return plan.captured.first?.id
-        }
-    }
-
-    /// A chip of the sentence: its part of the page scrolls to the top.
-    private func scroll(to target: TodaySentence.Target, with proxy: ScrollViewProxy) {
-        withAnimation(.snappy) {
-            switch target {
-            case .appointment(let key): proxy.scrollTo("appointment-" + key, anchor: .top)
-            case .timelineTodo(let id): proxy.scrollTo("todo-" + id.uuidString, anchor: .top)
-            case .note(let id): proxy.scrollTo(id, anchor: .top)
-            }
         }
     }
 
@@ -394,8 +379,8 @@ struct TodayPage: View {
         withAnimation(.snappy) { Undoable.moveDue(key, card.notes, in: context) }
     }
 
-    /// The rows of one item of the timeline: an appointment with the entries linked to it, or a to-do at its time, each
-    /// with its bar (`TimelineTrack`), then the free time before the next one, if any. With the largest text sizes the
+    /// The rows of one item of the timeline: an appointment with the entries linked to it, with its bar
+    /// (`TimelineTrack`), then the free time before the next one, if any. With the largest text sizes the
     /// time is a line of its own above the row (no bars, no free time there).
     @ViewBuilder
     private func timelineRows(_ item: TodayPlan.Item, plan: TodayPlan, now: Date, names: [String: String]) -> some View {
@@ -408,10 +393,6 @@ struct TodayPage: View {
             let tint = TimelineTrack.tint(calendarColor: appointment.calendarColor, hasBowl: AppointmentLinks.shared.bowl(for: appointment) != nil)
             appointmentRows(appointment, linked: linked, time: TodayPlan.time(appointment.start), isRunning: isRunning, isOver: isOver,
                             bars: TimelineTrack.bars(for: item, mark: mark, tint: tint, now: now), names: names, recordKey: plan.recordKey)
-        case .todo(let note, let at):
-            if typeSize.isAccessibilitySize { TimelineTimeRow(time: TodayPlan.time(at)) }
-            NoteListRow(note: note, buckets: note.projectIDs.compactMap { names[$0] }) { onRemove(note) }
-                .entryTimelineSlot(time: TodayPlan.time(at), bar: TimelineTrack.bars(for: item, mark: mark, tint: .kind(note.kindColor), now: now)?.first)
         }
         if case .free(let minutes)? = mark?.below, !typeSize.isAccessibilitySize {
             TimelineGapRow(minutes: minutes)

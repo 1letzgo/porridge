@@ -1,11 +1,11 @@
 import Foundation
 
 /// The bars of Today's timeline (owner, 2026-11-30, from a screenshot: "Die Markierung des aktiven Tages. Und die Art der
-/// Timeline Aufbau Markierung"): every row at a time (an appointment, a to-do with a reminder) has a rounded bar between
+/// Timeline Aufbau Markierung"): every appointment at a time has a rounded bar between
 /// its time and its content, over the whole height of the row and of the entries linked under an appointment. Between
 /// two of them a thin line in the bar's track: solid when the next begins as the earlier ones end (or before: they
 /// overlap; a gap under `joinTolerance` counts as joined), dashed with the free time ("30m", "2h 15m") when there is
-/// time between. No line before the first and after the last, no now line; all-day appointments and Any Time stay out.
+/// time between. No line before the first and after the last, no now line; all-day appointments and the to-dos stay out.
 /// Only values here, worked out once with the plan (`TodayPlan.track`); iPhone, iPad and Mac draw them.
 enum TimelineTrack {
     /// How the bar of a row meets the one of the next row.
@@ -33,8 +33,6 @@ enum TimelineTrack {
         case bowl
         /// An appointment of no bowl, its calendar's color unknown: the appointments' navy.
         case appointment
-        /// A to-do with a time: its kind's color.
-        case kind(EntryKindColor)
     }
 
     /// The bar of one row: its color, paler once over, whether it begins and ends in this row (an appointment with
@@ -56,15 +54,14 @@ enum TimelineTrack {
     }
 
     /// The marks of the timeline's rows at a time, by the item's id. A row's span: an appointment from its start to
-    /// its end, a to-do only its moment. A row is joined to the one before when it begins before the latest end of all
-    /// rows before it (an appointment from 9:00 to 12:00 holds a to-do at 10:00 and joins one at 11:30).
+    /// its end. A row is joined to the one before when it begins before the latest end of all rows before it (an
+    /// appointment from 9:00 to 12:00 holds one at 10:00 and joins one at 11:30).
     static func marks(_ items: [TodayPlan.Item]) -> [String: Mark] {
         var spans: [(id: String, start: Date, end: Date)] = []
         for item in items {
             switch item {
             case .allDay: continue
             case .appointment(let appointment, _, _, _): spans.append((item.id, appointment.start, max(appointment.start, appointment.end)))
-            case .todo(_, let at): spans.append((item.id, at, at))
             }
         }
         var marks: [String: Mark] = [:]
@@ -98,9 +95,6 @@ enum TimelineTrack {
         case .appointment(_, let linked, _, let over):
             isOver = over
             linkedCount = linked.count
-        case .todo(_, let at):
-            isOver = at < now
-            linkedCount = 0
         }
         var bars = [Bar(tint: tint, isOver: isOver, startsHere: true, endsHere: linkedCount == 0, above: mark?.above,
                         below: linkedCount == 0 ? mark?.below : nil)]
