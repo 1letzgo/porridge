@@ -89,7 +89,7 @@ struct AddSheet: View {
                             }
                         }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.s) {
                             Text("Into:")
                                 .foregroundStyle(.secondary)
                             Text(targetName)
@@ -106,7 +106,7 @@ struct AddSheet: View {
                     .accessibilityLabel("Into: \(targetName)")
                     .accessibilityIdentifier("AddInto")
                     // The four kinds side by side; with the largest text sizes two by two, so their words stay whole.
-                    Grid(horizontalSpacing: 10, verticalSpacing: 12) {
+                    Grid(horizontalSpacing: Space.s, verticalSpacing: Space.m) {
                         if typeSize.isAccessibilitySize {
                             GridRow(alignment: .top) {
                                 kind("Note", systemImage: "square.and.pencil", tint: .brandSky, choice: .note)
@@ -125,7 +125,7 @@ struct AddSheet: View {
                             }
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 12, trailing: 12))
+                    .listRowInsets(EdgeInsets(top: Space.s, leading: Space.m, bottom: Space.m, trailing: Space.m))
                 }
                 Section("Capture") {
                     if DocumentScanner.isAvailable {
@@ -261,7 +261,7 @@ struct AddSheet: View {
     /// One of the four kinds: a tile with its symbol in its color.
     private func kind(_ title: LocalizedStringKey, systemImage: String, tint: Color, choice: AddChoice) -> some View {
         Button { pick(choice) } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: Space.s) {
                 Image(systemName: systemImage)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(tint.readable)

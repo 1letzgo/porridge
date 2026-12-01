@@ -23,13 +23,13 @@ struct MeetingExportSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: Space.xl) {
                 VStack(spacing: 0) {
                     Toggle("Summary", isOn: $includeSummary).disabled(!hasSummary)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, Space.s)
                     Rectangle().fill(Look.hairline).frame(height: 0.5)
                     Toggle("Transcript", isOn: $includeTranscript).disabled(!hasTranscript)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, Space.s)
                 }
                 .tint(.brandSky)
 
@@ -56,7 +56,7 @@ struct MeetingExportSheet: View {
                     .disabled(true)
                 }
             }
-            .padding(20)
+            .padding(Space.xl)
             .background(Color.appBackground)
             .brandNavigationTitle("Export")
             .toolbar {

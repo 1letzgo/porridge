@@ -209,7 +209,7 @@ private struct PageRow: View {
     @State private var picture: UIImage?
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Space.m) {
             Group {
                 if let picture {
                     Image(uiImage: picture).resizable().scaledToFit()
@@ -225,7 +225,7 @@ private struct PageRow: View {
                 .font(.body)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Space.xs)
         .accessibilityElement(children: .combine)
         .task(id: version) { picture = page.thumbnail(of: CGSize(width: 128, height: 168), for: .mediaBox) }
     }

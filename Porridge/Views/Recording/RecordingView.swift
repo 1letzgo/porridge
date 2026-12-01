@@ -30,7 +30,7 @@ struct RecordingView: View {
         ZStack {
             Color.appBackground.ignoresSafeArea()
 
-            VStack(spacing: 20) {
+            VStack(spacing: Space.xl) {
                 header
 
                 Text(recorder.elapsed.clockString)
@@ -56,12 +56,12 @@ struct RecordingView: View {
                         .font(.footnote)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal)
+                        .padding(.horizontal, Space.pageMargin)
                 }
 
                 if !writingNote { recordingButtons }
             }
-            .padding()
+            .padding(Space.pageMargin)
             .animation(.snappy, value: writingNote)
         }
         .task { await start() }
@@ -109,8 +109,8 @@ struct RecordingView: View {
             Label(recorder.isPausedForCall ? "Paused for Call" : recorder.isPaused ? "Paused" : inputLabel, systemImage: recorder.isPaused ? "pause.fill" : recorder.isExternal ? "mic.badge.plus" : "mic")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.accentColor)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.horizontal, Space.l)
+                .padding(.vertical, Space.s)
                 .background(Color.brandSky.opacity(0.14), in: Capsule())
         }
     }
@@ -121,7 +121,7 @@ struct RecordingView: View {
         if !notes.isEmpty {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .trailing, spacing: 6) {
+                    VStack(alignment: .trailing, spacing: Space.s) {
                         ForEach(notes) { note in
                             noteBubble(note).id(note.id)
                         }
@@ -138,7 +138,7 @@ struct RecordingView: View {
     }
 
     private func noteBubble(_ note: RecordingNote) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
             Text(note.at.clockString)
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -146,8 +146,8 @@ struct RecordingView: View {
                 .font(.subheadline)
                 .foregroundStyle(.primary)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Space.m)
+        .padding(.vertical, Space.s)
         .background(Color.brandSky.opacity(0.16), in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
         .padding(.leading, 48)
         .contextMenu {
@@ -160,13 +160,13 @@ struct RecordingView: View {
     }
 
     private var noteField: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.m) {
             TextField("Add a note…", text: $noteDraft)
                 .focused($writingNote)
                 .submitLabel(.send)
                 .onSubmit(addNote)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(.horizontal, Space.l)
+                .padding(.vertical, Space.m)
                 .background(Color.appBackground, in: RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
@@ -219,9 +219,9 @@ struct RecordingView: View {
     @ViewBuilder
     private var meters: some View {
         if recorder.isSplitStereo {
-            VStack(spacing: 10) {
+            VStack(spacing: Space.s) {
                 ForEach(0..<2, id: \.self) { index in
-                    HStack(spacing: 12) {
+                    HStack(spacing: Space.m) {
                         Circle().fill(Color.speaker(index)).frame(width: 12, height: 12)
                         TextField("Name", text: $speakerNames[index])
                             .font(.headline)
@@ -230,7 +230,7 @@ struct RecordingView: View {
                         LevelBar(level: index < recorder.levels.count ? recorder.levels[index] : 0)
                             .frame(width: 110)
                     }
-                    .padding(12)
+                    .padding(Space.boxPadding)
                     .chunkyCard(padding: 0)
                 }
             }
@@ -253,11 +253,11 @@ struct RecordingView: View {
     }
 
     private var recordingButtons: some View {
-        HStack(spacing: 24) {
+        HStack(spacing: Space.xxl) {
             pauseButton
             stopButton
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, Space.s)
     }
 
     private var pauseButton: some View {
@@ -366,7 +366,7 @@ struct LiveTranscriptCard: View {
                     Color.clear.frame(height: 1).id("bottom")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
+                .padding(Space.boxPadding)
             }
             .frame(minHeight: minHeight)
             .chunkyCard(padding: 0)
@@ -407,27 +407,27 @@ struct LiveTranscriptCard: View {
         case .idle, .preparing:
             Label("Starting live transcription…", systemImage: "waveform")
                 .foregroundStyle(.secondary)
-                .padding(4)
+                .padding(Space.xs)
         case .downloading(let progress):
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.s) {
                 Text("Downloading speech model (one time)…")
                     .foregroundStyle(.secondary)
                 ProgressView(value: progress)
                     .tint(Color.brandSky)
             }
-            .padding(4)
+            .padding(Space.xs)
         case .unavailable:
             Label("Live transcription unavailable. The transcript is created after recording.", systemImage: "exclamationmark.circle")
                 .foregroundStyle(.secondary)
-                .padding(4)
+                .padding(Space.xs)
         case .running:
             if bubbles.isEmpty {
                 Label(isPaused ? "Paused" : "Listening…", systemImage: "waveform")
                     .foregroundStyle(.secondary)
                     .symbolEffect(.variableColor.iterative, isActive: !isPaused)
-                    .padding(4)
+                    .padding(Space.xs)
             } else {
-                LazyVStack(alignment: .leading, spacing: 6) {
+                LazyVStack(alignment: .leading, spacing: Space.s) {
                     ForEach(bubbles) { bubble in
                         LiveBubble(bubble: bubble)
                     }
@@ -444,13 +444,13 @@ private struct LiveBubble: View {
 
     var body: some View {
         let trailing = bubble.side == .trailing
-        VStack(alignment: trailing ? .trailing : .leading, spacing: 3) {
+        VStack(alignment: trailing ? .trailing : .leading, spacing: Space.xs) {
             if bubble.showsName, let speaker = bubble.speaker {
                 Text(speaker.name)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
-                    .padding(.top, 6)
+                    .padding(.horizontal, Space.xs)
+                    .padding(.top, Space.s)
             }
             BubbleRowLayout(trailing: trailing) {
                 bubble.parts.enumerated().reduce(Text("")) { result, item in
@@ -459,8 +459,8 @@ private struct LiveBubble: View {
                 }
                 .font(.body)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, Space.s)
                 .background(
                     (bubble.speaker.map { Color.speaker($0.colorIndex) } ?? .gray).opacity(0.14),
                     in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous)

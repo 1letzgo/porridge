@@ -17,15 +17,15 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 ForEach(0...lastStep, id: \.self) { index in
                     Capsule()
                         .fill(index <= step ? Color.brandSky : Look.hairline)
                         .frame(height: 6)
                 }
             }
-            .padding(.horizontal, 24)
-            .padding(.top, 20)
+            .padding(.horizontal, Space.xxl)
+            .padding(.top, Space.xl)
 
             Group {
                 switch step {
@@ -36,7 +36,7 @@ struct OnboardingView: View {
                 }
             }
             .frame(maxWidth: 520, maxHeight: .infinity)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, Space.xxl)
             .transition(Motion.slide(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading))))
             .id(step)
 
@@ -45,15 +45,15 @@ struct OnboardingView: View {
             }
             .buttonStyle(ChunkyButtonStyle())
             .disabled(isDownloading)
-            .padding(.horizontal, 24)
-            .padding(.bottom, canSkipModel ? 8 : 24)
+            .padding(.horizontal, Space.xxl)
+            .padding(.bottom, canSkipModel ? Space.s : Space.xxl)
             .frame(maxWidth: 520)
 
             // Never stuck here without a connection: the model can also come later, and a running download goes on.
             if canSkipModel {
                 Button("Later") { step = lastStep }
                     .frame(minHeight: 44)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, Space.m)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -91,13 +91,13 @@ struct OnboardingView: View {
     private var modelStep: some View {
         page(icon: "arrow.down.circle.fill", title: "Speech Model",
              text: "Choose the model that turns speech into text. It runs completely on your device and is downloaded once, preferably over Wi‑Fi.") {
-            VStack(spacing: 12) {
+            VStack(spacing: Space.m) {
                 if AppleSpeech.isSupported {
                     engineCard(.parakeet, title: "Parakeet v3", detail: "Most accurate · 25 languages · about 480 MB")
                     engineCard(.apple, title: "Apple (built in)", detail: "Built into iOS · small language pack")
                 }
                 Toggle("Detect speakers (about 30 MB)", isOn: $speakerDetection)
-                    .padding(14)
+                    .padding(Space.cardPadding)
                     .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 modelStatus
             }
@@ -109,15 +109,15 @@ struct OnboardingView: View {
     private var ready: some View {
         page(icon: "checkmark.seal.fill", title: "All Set",
              text: "Porridge has four tabs, with “+” beside them to add and Chat in Search:") {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 ForEach(WhatsNew.places(mac: false), id: \.self) { place in
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .top, spacing: Space.m) {
                         SymbolImage(place.symbol, textStyle: .body)
                             .font(.body.weight(.semibold))
                             .foregroundStyle(Color.brandSkyText)
                             .frame(width: 28)
                             .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(place.title).font(.headline)
                             Text(place.text).font(.subheadline).foregroundStyle(.secondary)
                         }
@@ -126,7 +126,7 @@ struct OnboardingView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(14)
+            .padding(Space.cardPadding)
             .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
@@ -136,7 +136,7 @@ struct OnboardingView: View {
     private func page<Content: View>(icon: String, title: String, text: String,
                                       @ViewBuilder extra: () -> Content) -> some View {
         // Centred while it fits; with large text it scrolls instead of being cut off.
-        let content = VStack(spacing: 18) {
+        let content = VStack(spacing: Space.l) {
             Image(systemName: icon)
                 .font(.system(size: 64))
                 .foregroundStyle(Color.brandSkyText)
@@ -152,7 +152,7 @@ struct OnboardingView: View {
                 .multilineTextAlignment(.center)
             extra()
         }
-        .padding(.vertical, 20)
+        .padding(.vertical, Space.xl)
         return ViewThatFits(in: .vertical) {
             VStack { Spacer(minLength: 0); content; Spacer(minLength: 0) }
             ScrollView { content }
@@ -165,7 +165,7 @@ struct OnboardingView: View {
             Task { await models.refreshASR() }
         } label: {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(title).font(.headline)
                     Text(detail).font(.caption).foregroundStyle(.secondary)
                 }
@@ -174,7 +174,7 @@ struct OnboardingView: View {
                     .foregroundStyle(engine == option ? Color.brandSkyText : .secondary)
                     .font(.title3)
             }
-            .padding(14)
+            .padding(Space.cardPadding)
             .background(.background, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -188,7 +188,7 @@ struct OnboardingView: View {
     private var modelStatus: some View {
         switch models.asr {
         case .downloading(let progress):
-            VStack(spacing: 6) {
+            VStack(spacing: Space.s) {
                 ProgressView(value: progress)
                 Text("Downloading… \(Int(progress * 100)) %").font(.caption).foregroundStyle(.secondary)
             }

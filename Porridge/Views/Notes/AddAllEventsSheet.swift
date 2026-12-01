@@ -28,7 +28,7 @@ struct AddAllEventsSheet: View {
                 Section {
                     calendarRow
                     if access == .denied {
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: Space.s) {
                             Text("Porridge may not add events to your calendar. You can allow it in Settings, or add each appointment with a tap on it.")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -62,8 +62,8 @@ struct AddAllEventsSheet: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Color.brandNavy)
                 .disabled(chosen.isEmpty || isAdding || (access == .denied && !writesToCalDAV))
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+                .padding(.horizontal, Space.l)
+                .padding(.bottom, Space.s)
                 .accessibilityIdentifier("AddAllConfirm")
             }
             .disabled(isAdding)
@@ -105,11 +105,11 @@ struct AddAllEventsSheet: View {
         return Button {
             if isOn { deselected.insert(event.key) } else { deselected.remove(event.key) }
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(isOn ? Color.brandNavy : .secondary)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(event.title)
                         .foregroundStyle(isOn ? .primary : .secondary)
                     Text([SummaryEvents.whenText(event), event.location].compactMap { $0 }.joined(separator: " · "))

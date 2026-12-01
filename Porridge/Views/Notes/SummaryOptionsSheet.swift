@@ -31,7 +31,7 @@ struct SummaryOptionsSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.l) {
                     MenuRow(title: "Model", selection: $model, options: options)
                     if let hint {
                         Text(hint).font(.footnote).foregroundStyle(.secondary)
@@ -48,14 +48,14 @@ struct SummaryOptionsSheet: View {
                             }
                         }
                         .buttonStyle(ChunkyButtonStyle())
-                        .padding(.top, 8)
+                        .padding(.top, Space.s)
                     } else {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Template")
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(Color.brandSkyText)
-                            .padding(.top, 8)
-                            .padding(.bottom, 6)
+                            .padding(.top, Space.s)
+                            .padding(.bottom, Space.s)
                         Rectangle().fill(Look.hairline).frame(height: 0.5)
                         ForEach(SummaryTemplate.all) { template in
                             Button {
@@ -66,7 +66,7 @@ struct SummaryOptionsSheet: View {
                                     .font(.body)
                                     .foregroundStyle(Color.brandNavy)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 12)
+                                    .padding(.vertical, Space.m)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -85,7 +85,7 @@ struct SummaryOptionsSheet: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding(20)
+                .padding(Space.xl)
             }
             .background(Color.appBackground)
             .brandNavigationTitle(enhances ? "Enhance" : replacesSummary ? "Summarize Again" : "Summarize")

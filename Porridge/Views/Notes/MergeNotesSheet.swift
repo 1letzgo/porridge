@@ -37,12 +37,12 @@ struct MergeNotesSheet: View {
                     EmptyStateView(title: "Nothing to Merge", message: "There are no other finished recordings.", systemImage: "person.2.wave.2")
                 } else {
                     ScrollView {
-                        LazyVStack(spacing: 16) {
+                        LazyVStack(spacing: Space.l) {
                             ForEach(candidates) { meeting in
                                 row(meeting)
                             }
                         }
-                        .padding()
+                        .padding(Space.pageMargin)
                     }
                 }
                 footer
@@ -70,17 +70,17 @@ struct MergeNotesSheet: View {
         return Button {
             if selected { selection.remove(meeting.id) } else { selection.insert(meeting.id) }
         } label: {
-            HStack(spacing: 14) {
+            HStack(spacing: Space.m) {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .font(.title2)
                     .foregroundStyle(selected ? Color.brandSkyText : Color.brandNavy.opacity(0.35))
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: Space.xs) {
                     Text(meeting.displayTitle)
                         .font(.headline)
                         .foregroundStyle(Color.brandNavy)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.s) {
                         Text(meeting.createdAt, format: .dateTime.day().month(.abbreviated).year().hour().minute())
                         Text("·")
                         Text(meeting.duration.durationText)
@@ -97,7 +97,7 @@ struct MergeNotesSheet: View {
     }
 
     private var footer: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Space.s) {
             if losesAudio {
                 Label("Some recordings are not on this device or in iCloud. The merged meeting will have no audio.", systemImage: "exclamationmark.triangle")
                     .font(.footnote)
@@ -121,9 +121,9 @@ struct MergeNotesSheet: View {
             .buttonStyle(ChunkyButtonStyle())
             .disabled(chosen.isEmpty || isMerging)
         }
-        .padding(.horizontal)
-        .padding(.top, 10)
-        .padding(.bottom, 16)
+        .padding(.horizontal, Space.pageMargin)
+        .padding(.top, Space.s)
+        .padding(.bottom, Space.l)
     }
 
     private func merge() async {

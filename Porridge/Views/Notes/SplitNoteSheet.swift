@@ -65,10 +65,10 @@ struct SplitNoteSheet: View {
                 Section {
                     Toggle("Move This Note into the Bowl", isOn: $moveSource)
                 } footer: {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
                         Text("The note itself stays as it is.")
                         if isAsking {
-                            HStack(spacing: 6) {
+                            HStack(spacing: Space.s) {
                                 ProgressView().controlSize(.small)
                                 Text("Asking the model for a better split…")
                             }
@@ -100,7 +100,7 @@ struct SplitNoteSheet: View {
 
     private func row(_ index: Int) -> some View {
         let entry = proposal.entries[index]
-        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+        return HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Button {
                 proposal.entries[index].isIncluded.toggle()
             } label: {
@@ -113,7 +113,7 @@ struct SplitNoteSheet: View {
             .accessibilityLabel(Text(entry.title))
             .accessibilityValue(entry.isIncluded ? "Selected" : "Not Selected")
             .accessibilityAddTraits(.isToggle)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: Space.xs) {
                 TextField(entry.isTodo ? "To-do" : "Title", text: $proposal.entries[index].title, axis: .vertical)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(entry.isIncluded ? .primary : .secondary)
