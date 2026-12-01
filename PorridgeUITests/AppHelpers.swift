@@ -91,6 +91,7 @@ extension XCUIApplication {
         // An iPad of regular width: the gear in the sidebar's bottom bar (Settings as a sheet).
         if usesSidebar() {
             let gear = buttons["SidebarSettings"].firstMatch
+            revealSidebar(showing: gear)
             XCTAssertTrue(gear.waitForExistence(timeout: 10), "the sidebar has no Settings gear")
             gear.tap()
             return
@@ -112,6 +113,7 @@ extension XCUIApplication {
         // An iPad of regular width has no tab bar: the places (the Inbox too) are rows of the sidebar.
         if usesSidebar() {
             let row = sidebarRow(name)
+            revealSidebar(showing: row)
             XCTAssertTrue(row.waitForExistence(timeout: 10), "sidebar row \(name) missing")
             row.tap()
             return
@@ -262,17 +264,38 @@ extension XCUIApplication {
         descendants(matching: .any)["Sidebar" + name.replacingOccurrences(of: "-", with: "").capitalized].firstMatch
     }
 
-    /// Whether the places are the sidebar's rows (an iPad of regular width) rather than the app's tab bar: whichever
-    /// of the two shows first (at most `timeout`); false on a phone.
-    func usesSidebar(timeout: TimeInterval = 30) -> Bool {
+    /// The system's button that brings the split view's sidebar in where it is put away (an iPad window narrower than
+    /// the three columns: portrait, a smaller window; its list column shows "Show Sidebar" in the bar).
+    var showSidebarButton: XCUIElement {
+        buttons.matching(NSPredicate(format: "label == 'Show Sidebar'")).firstMatch
+    }
+
+    /// Whether the places are the sidebar's rows (an iPad of regular width) rather than the app's tab bar; false on a
+    /// phone. Three states, whichever shows first (at most `timeout`): the sidebar's rows, the tab bar (an iPad window
+    /// of compact width), or the sidebar put away with only "Show Sidebar" (found by the test run on c9f83aa: the
+    /// simulator started the app as an 834 × 667 window, the wait for a row or the tab bar ran out after 30 s).
+    func usesSidebar(timeout: TimeInterval = 15) -> Bool {
         guard UIDevice.current.userInterfaceIdiom == .pad else { return false }
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
-            if sidebarRow("Today").exists { return true }
+            if sidebarRow("Today").exists || showSidebarButton.exists { return true }
             if placeTabBar.exists { return false }
             usleep(200_000)
         } while Date() < deadline
         return false
+    }
+
+    /// iPad of regular width: brings the sidebar in with "Show Sidebar" when `element` (a row, the gear) is not on the
+    /// screen because the sidebar is put away.
+    func revealSidebar(showing element: XCUIElement) {
+        if element.exists, element.isHittable { return }
+        let show = showSidebarButton
+        guard show.exists else { return }
+        show.tap()
+        _ = element.waitForExistence(timeout: 5)
+        // The sidebar slides in: the row is there before it can be tapped.
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline, !element.isHittable { usleep(200_000) }
     }
 
     /// Search's field: the app's own (`SearchField`), on an iPad of regular width the system's in the navigation bar.
