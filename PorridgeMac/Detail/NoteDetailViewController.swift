@@ -62,6 +62,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private let summaryStack = NSStackView()
     private let summaryText = SummaryTextView()
     private let suggestedTodos = SuggestedTodosView()
+    private let suggestedEvents = SuggestedEventsView()
     private let madeTodos = MadeTodosView()
     private let summaryModelLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
     private let summaryEmpty = NSStackView()
@@ -329,8 +330,9 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         summarizing.edgeInsets = NSEdgeInsets(top: 24, left: 0, bottom: 24, right: 0)
 
         madeTodos.onOpen = { [weak self] todo in self?.state.reveal(todo) }
-        summaryStack.setViews([suggestedTodos, summaryHead, summaryModelLabel, madeTodos, summarizing, summaryEmpty], in: .top)
+        summaryStack.setViews([suggestedTodos, suggestedEvents, summaryHead, summaryModelLabel, madeTodos, summarizing, summaryEmpty], in: .top)
         summaryStack.setCustomSpacing(16, after: suggestedTodos)
+        summaryStack.setCustomSpacing(16, after: suggestedEvents)
         summaryStack.setCustomSpacing(18, after: summaryModelLabel)
         summaryStack.orientation = .vertical
         summaryStack.alignment = .leading
@@ -433,6 +435,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             summaryStack.bottomAnchor.constraint(equalTo: summaryDocument.bottomAnchor, constant: -12),
             summaryHead.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
             suggestedTodos.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
+            suggestedEvents.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
             madeTodos.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
             summaryEmpty.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
             summarizing.widthAnchor.constraint(equalTo: summaryStack.widthAnchor),
@@ -780,6 +783,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         let summary = summarizingNow ? nil : note.summary
         if summary == nil {
             suggestedTodos.isHidden = true
+            suggestedEvents.isHidden = true
             madeTodos.isHidden = true
         }
         summaryText.superview?.isHidden = summary == nil
@@ -800,6 +804,10 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             let pending = isLocked ? [] : note.pendingTodoSuggestions(made: made)
             suggestedTodos.isHidden = pending.isEmpty
             if !pending.isEmpty { suggestedTodos.show(pending, of: note) }
+            // The appointments of the summary, opened with Calendar to add; never from a web page.
+            let events = isLocked ? [] : note.pendingEventSuggestions
+            suggestedEvents.isHidden = events.isEmpty
+            if !events.isEmpty { suggestedEvents.show(events, of: note) }
             madeTodos.isHidden = made.isEmpty
             if !made.isEmpty { madeTodos.show(made) }
             // The tasks the card above or the to-dos below show are left out of the summary: each once.
@@ -1362,6 +1370,10 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
 
     func debugSuggestions(_ command: String) {
         suggestedTodos.debug(command)
+    }
+
+    func debugEvents(_ command: String) {
+        suggestedEvents.debug(command)
     }
 
     /// ✦ of the format bar as a click on it does; what it showed (`DebugDriver`, `rewrite-bar`).

@@ -14,6 +14,30 @@ import UniformTypeIdentifiers
 /// two subtasks ticked, the ring) and "<prefix> repeating" (due today, daily), both due today.
 enum TestSeed {
     @MainActor
+    private static func seedAppointmentPlan(_ context: ModelContext) {
+        let plan = Note()
+        plan.title = "Club Plan 2027"
+        plan.titleIsCustom = true
+        plan.source = .share
+        plan.text = "Plan 2027 (as of 29.11.2026)"
+        plan.summary = """
+        ## Summary
+        The club's dates for 2027: training days, courses and a camp.
+
+        ## Appointments
+        - New Year Training | 2027-01-03 10:00–13:00 | Hall West |
+        - Starter Cup | 2027-02-06 | Nordenham |
+        - Easter Camp | 2027-04-03 09:00 – 2027-04-04 16:00 | Westerstede |
+        - Summer Course | 2027-07-10 09:00–19:00 | Hall West |
+        - Outing | 2027-07-04 10:00–13:00 | Remels | with picnic
+        """
+        plan.summaryModel = "Test"
+        plan.summarizedAt = Date()
+        context.insert(plan)
+        try? context.save()
+    }
+
+    @MainActor
     static func run(_ container: ModelContainer) {
         // `-resetWhatsNew YES`: the What's New card shows again (a launch argument would override what "Got It" sets).
         if UserDefaults.standard.bool(forKey: "resetWhatsNew") { UserDefaults.standard.removeObject(forKey: WhatsNew.seenKey) }
@@ -45,6 +69,11 @@ enum TestSeed {
                 container.mainContext.insert(note)
             }
             try? container.mainContext.save()
+        }
+        // `-seedAppointmentPlan YES` (with `-emptyStore YES`): shared text "Club Plan 2027" whose summary lists five
+        // appointments (`SummaryEvents`), as a date plan shared from a PDF gives them.
+        if UserDefaults.standard.bool(forKey: "seedAppointmentPlan"), UserDefaults.standard.bool(forKey: "emptyStore") {
+            seedAppointmentPlan(container.mainContext)
         }
         guard let title = UserDefaults.standard.string(forKey: "seedMeetingWithTasks"), !title.isEmpty else { return }
         let context = container.mainContext

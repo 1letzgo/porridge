@@ -1,13 +1,13 @@
 import EventKit
 import EventKitUI
-import QuickLook
 import SwiftData
 import SwiftUI
 
 /// The appointments of a summary offered for the calendar (`SummaryEvents`), on the summary tab under the suggested
 /// to-dos. A tap on one opens the system's "New Event" sheet filled in; the user saves it there (no calendar access is
-/// asked for: the sheet runs outside the app). "Add All to Calendar…" hands an .ics file of all of them to the
-/// system's preview, whose own "Add All" picks the calendar. Nothing is written to a calendar by the app.
+/// asked for: the sheet runs outside the app). "Add All to Calendar…" opens that sheet for each of them in turn:
+/// Add goes on to the next, Cancel ends the run. Nothing is written to a calendar by the app. (The system's preview of
+/// an .ics lists the appointments but offers no way to add them from inside an app, so it is not used here.)
 struct SuggestedEventsCard: View {
     let note: Note
     let events: [EventSuggestion]
@@ -15,8 +15,8 @@ struct SuggestedEventsCard: View {
     @Environment(\.modelContext) private var context
     @State private var showsAll = false
     @State private var editing: EventSuggestion?
-    /// The .ics preview closed: whether the user added them can only be asked.
-    @State private var askAddedAll: [EventSuggestion] = []
+    /// "Add All": the ones still to open, after the one on screen.
+    @State private var queue: [EventSuggestion] = []
     @State private var confirmDismissAll = false
 
     /// Rows shown before "Show All": a date plan can have dozens.
@@ -79,24 +79,16 @@ struct SuggestedEventsCard: View {
         .padding(14)
         .background(Color.brandNavy.opacity(0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.brandNavy.opacity(0.25), lineWidth: 1))
-        .sheet(item: $editing) { event in
+        .sheet(item: $editing, onDismiss: openNext) { event in
             EventEditSheet(event: event) { saved in
+                // Cancel ends an "Add All" run; Add goes on with the next once this sheet is gone.
+                if !saved { queue = [] }
                 editing = nil
                 if saved { withAnimation(.snappy) { SummaryEvents.mark([event], SummaryEvents.added, on: note, in: context) } }
             }
             .ignoresSafeArea()
-        }
-        .confirmationDialog(
-            askAddedAll.count == 1 ? "Did you add the appointment to your calendar?" : "Did you add the \(askAddedAll.count) appointments to your calendar?",
-            isPresented: Binding(get: { !askAddedAll.isEmpty }, set: { if !$0 { askAddedAll = [] } }),
-            titleVisibility: .visible
-        ) {
-            Button("Mark as Added") {
-                let added = askAddedAll
-                withAnimation(.snappy) { SummaryEvents.mark(added, SummaryEvents.added, on: note, in: context) }
-                askAddedAll = []
-            }
-            Button("Keep Suggestions", role: .cancel) { askAddedAll = [] }
+            // Only the sheet's own Cancel and Add close it, so a run of "Add All" knows how it ended.
+            .interactiveDismissDisabled()
         }
         .confirmationDialog("Dismiss \(events.count) Appointments?", isPresented: $confirmDismissAll, titleVisibility: .visible) {
             Button("Dismiss All", role: .destructive) {
@@ -149,10 +141,13 @@ struct SuggestedEventsCard: View {
     }
 
     private func addAll() {
-        let all = events
-        guard let url = try? SummaryEvents.icsFile(all, entryID: note.id, name: note.displayTitle.isEmpty ? "Appointments" : note.displayTitle) else { return }
-        // The preview says nothing about what the user did there: asked when it closes.
-        ICSPreview.present(url) { askAddedAll = all }
+        queue = Array(events.dropFirst())
+        editing = events.first
+    }
+
+    private func openNext() {
+        guard !queue.isEmpty else { return }
+        editing = queue.removeFirst()
     }
 }
 
@@ -189,43 +184,6 @@ struct EventEditSheet: UIViewControllerRepresentable {
 
         func eventEditViewController(_ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction) {
             done(action == .saved)
-        }
-    }
-}
-
-/// The .ics in the system's preview (Quick Look), which lists the appointments and adds them to a calendar the user
-/// picks. Presented by UIKit itself, so the preview has its own bar with Done and its buttons.
-@MainActor
-final class ICSPreview: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
-    private static var current: ICSPreview?
-    private let url: URL
-    private let closed: () -> Void
-
-    private init(url: URL, closed: @escaping () -> Void) {
-        self.url = url
-        self.closed = closed
-    }
-
-    static func present(_ url: URL, closed: @escaping () -> Void) {
-        guard let top = ExportPresenter.topViewController() else { return }
-        let presenter = ICSPreview(url: url, closed: closed)
-        current = presenter
-        let preview = QLPreviewController()
-        preview.dataSource = presenter
-        preview.delegate = presenter
-        top.present(preview, animated: true)
-    }
-
-    nonisolated func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
-
-    nonisolated func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
-        MainActor.assumeIsolated { url as NSURL }
-    }
-
-    nonisolated func previewControllerDidDismiss(_ controller: QLPreviewController) {
-        MainActor.assumeIsolated {
-            closed()
-            ICSPreview.current = nil
         }
     }
 }

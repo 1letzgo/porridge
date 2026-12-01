@@ -163,6 +163,8 @@ enum DebugDriver {
             if !NSApp.sendAction(Selector(argument), to: nil, from: nil) { _ = controller.perform(Selector(argument), with: nil) }
         case "suggest":
             controller.split.detail.noteDetail?.debugSuggestions(argument)
+        case "events":
+            controller.split.detail.noteDetail?.debugEvents(argument)
         case "seed-todos":
             // Four open to-dos as the iOS test seed makes them: long overdue (in a new bowl named like the
             // prefix), today, upcoming (in five days), no date.
