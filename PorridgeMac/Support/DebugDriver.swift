@@ -95,6 +95,7 @@ enum DebugDriver {
     }
 
     /// The to-do sync against Reminders in memory (a run started with `-taskSyncFake YES`, test data only):
+    /// `tasksync add-caldav [name]`, `map-caldav <collection> <target>` (with `-taskSyncFakeCalDAV YES`),
     /// `tasksync map <list> inbox|none|<bowl name>`, `add <title>` (into "Reminders"), `add-work <title>`,
     /// `done <title>`, `delete <title>`, `run`, `reminders` (what Reminders has), `status`, `confirm <list>`,
     /// `keep <list>`.
@@ -105,6 +106,25 @@ enum DebugDriver {
         guard let backend = TaskSyncCoordinator.memoryBackend else { log("tasksync: not a -taskSyncFake run"); return }
         let account = SyncAccount.appleID
         switch parts.first ?? "" {
+        case "add-caldav":
+            // The account of the CalDAV server in memory (`-taskSyncFakeCalDAV YES`).
+            Task { @MainActor in
+                let result = await sync.addCalDAVAccount(name: rest.isEmpty ? "Test Cloud" : rest, server: "caldav.test", username: "test", password: "test")
+                switch result {
+                case .success(let added): log("tasksync: added CalDAV account \(added.name) \(added.id)")
+                case .failure(let error): log("tasksync: CalDAV \(error)")
+                }
+            }
+        case "map-caldav":
+            // `map-caldav <collection> inbox|none|<bowl>` for the first CalDAV account.
+            let pieces = rest.split(separator: " ", maxSplits: 1).map(String.init)
+            guard pieces.count == 2, let caldav = sync.caldavAccounts.first else { log("tasksync map-caldav <collection> <target>"); return }
+            let target: String? = pieces[1] == "inbox" ? TaskSyncBowl.inbox : pieces[1] == "none" ? nil
+                : Library.shared.projects.first { $0.name == pieces[1] }.map(Projects.key)
+            Task { @MainActor in
+                await sync.setList(account: caldav.id, list: "/dav/calendars/test/\(pieces[0])/", title: pieces[0], target: target)
+                log("tasksync: CalDAV \(pieces[0]) → \(target ?? "none")")
+            }
         case "map":
             let pieces = rest.split(separator: " ", maxSplits: 1).map(String.init)
             guard pieces.count == 2 else { log("tasksync map <list> <target>"); return }

@@ -43,12 +43,32 @@ final class CalendarsTodosSettingsPane: SettingsPane {
 
     private var bowls: [BowlChoice] { BowlChoice.available(Library.shared.projects) }
 
+    /// The CalDAV accounts: each with its server, its lists and what can be done with it.
+    private let caldavStack = NSStackView.vertical([], spacing: 14)
+    private var caldavModels: [String: CalendarsTodosSettingsModel] = [:]
+    private var shownCalDAV: [String] = []
+    private var passwords: [String: String] = [:]
+    private var problems: [String: String] = [:]
+
+    private var orderedCalDAV: [CalendarsTodosSettingsModel] {
+        model.sync.caldavAccounts.compactMap { caldavModels[$0.id] }
+    }
+
+    /// Every account's model whose lists sync, Apple's first.
+    private var syncingModels: [CalendarsTodosSettingsModel] {
+        ([model] + orderedCalDAV).filter { !$0.sync.syncedLists(account: $0.account).isEmpty }
+    }
+
     override func build() {
         form.section("Reminders & Calendar")
         form.row("Reminders", remindersAccess, top: true)
         listsRow = form.row("To-do Lists", listStack, top: true)
         form.row("Calendars", calendarStack, top: true)
         form.note("Appointments of calendars turned off are not shown in Today, bowls, widgets and meeting alerts.")
+
+        form.section("CalDAV Accounts")
+        form.row("Accounts", caldavStack, top: true)
+        form.note("Servers such as Nextcloud or Fastmail. Only HTTPS addresses with a valid certificate work.")
 
         form.section("Sync")
         syncStatus = form.note()
@@ -71,7 +91,17 @@ final class CalendarsTodosSettingsPane: SettingsPane {
 
     override func viewWillAppear() {
         super.viewWillAppear()
-        Task { @MainActor [weak self] in await self?.model.reload() }
+        Task { @MainActor [weak self] in await self?.reloadAll() }
+    }
+
+    private func reloadAll() async {
+        for account in model.sync.caldavAccounts where caldavModels[account.id] == nil {
+            caldavModels[account.id] = CalendarsTodosSettingsModel(account: account.id)
+        }
+        await model.reload()
+        for caldav in orderedCalDAV { await caldav.reload() }
+        shownCalDAV = []
+        render()
     }
 
     override func render() {
@@ -79,6 +109,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         changed = renderReminders() || changed
         changed = renderLists() || changed
         changed = renderCalendars() || changed
+        changed = renderCalDAV() || changed
         changed = renderSync() || changed
         changed = renderTodos() || changed
         if changed { contentChanged() }
@@ -205,18 +236,139 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         return true
     }
 
+    // MARK: CalDAV
+
+    private func renderCalDAV() -> Bool {
+        let ids = model.sync.caldavAccounts.map(\.id)
+        if ids.contains(where: { caldavModels[$0] == nil }) {
+            Task { @MainActor [weak self] in await self?.reloadAll() }
+        }
+        let signature = orderedCalDAV.map { caldav in
+            ([caldav.account, caldav.accountName, caldav.serverLine ?? "", caldav.needsPassword ? "pw" : "", problems[caldav.account] ?? ""]
+                + caldav.listRows.map { "\($0.list.id)=\($0.target)" }).joined(separator: "|")
+        }
+        guard signature != shownCalDAV else { return false }
+        shownCalDAV = signature
+        var views: [NSView] = orderedCalDAV.map(accountBlock)
+        views.append(NSButton.push("Add CalDAV Account…") { [weak self] in
+            self?.presentSheet(AddCalDAVAccountSheetController { Task { @MainActor [weak self] in await self?.reloadAll() } })
+        })
+        caldavStack.setViews(views, in: .leading)
+        return true
+    }
+
+    private func accountBlock(_ caldav: CalendarsTodosSettingsModel) -> NSView {
+        let title = NSTextField.label(caldav.accountName)
+        title.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        var lines: [NSView] = [title]
+        if let server = caldav.serverLine { lines.append(SettingsForm.footnote(server)) }
+        if caldav.needsPassword {
+            lines.append(SettingsForm.footnote(String(localized: "This Mac has no password for \(caldav.accountName). Enter the app password to sync it here.")))
+            let field = SettingsSecureField(placeholder: "App Password", width: 220) { [weak self] in self?.passwords[caldav.account] = $0 }
+            let save = NSButton.push("Save Password") { [weak self] in
+                guard let self else { return }
+                let password = passwords[caldav.account] ?? ""
+                Task { @MainActor in
+                    self.problems[caldav.account] = await caldav.savePassword(password)
+                    self.shownCalDAV = []
+                    self.render()
+                }
+            }
+            lines.append(NSStackView.horizontal([field, save]))
+        } else {
+            let bowls = bowls
+            if caldav.listRows.isEmpty {
+                lines.append(SettingsForm.footnote(caldav.statusLine ?? String(localized: "No to-do lists found on the server.")))
+            }
+            for row in caldav.listRows {
+                let options = caldav.targetOptions(bowls: bowls, current: row.target)
+                let popUp = SettingsPopUp { [weak self] index in
+                    guard options.indices.contains(index) else { return }
+                    self?.choose(options[index].value, for: row.list, in: caldav)
+                }
+                popUp.set(options.map(\.title), selected: options.firstIndex { $0.value == row.target })
+                popUp.setAccessibilityLabel(row.list.title)
+                lines.append(NSStackView.horizontal([NSTextField.label(row.list.title), popUp]))
+            }
+            for primary in caldav.primaryRows(bowls: bowls) {
+                let popUp = SettingsPopUp { index in
+                    guard primary.lists.indices.contains(index) else { return }
+                    caldav.setPrimary(primary.lists[index].id, forBowl: primary.bowl)
+                }
+                popUp.set(primary.lists.map(\.title), selected: primary.lists.firstIndex { $0.id == primary.selected })
+                lines.append(NSStackView.horizontal([NSTextField.label(String(localized: "New to-dos in “\(primary.bowlName)” go to"), color: .secondaryLabelColor), popUp]))
+            }
+        }
+        if let problem = problems[caldav.account] { lines.append(SettingsForm.footnote(problem, color: .brandDangerText)) }
+        let check = NSButton.push("Check Connection") { [weak self] in
+            Task { @MainActor in
+                let result = await caldav.checkConnection()
+                self?.problems[caldav.account] = result
+                self?.shownCalDAV = []
+                self?.render()
+            }
+        }
+        let remove = NSButton.push("Remove Account…") { [weak self] in
+            Alerts.confirm(
+                String(localized: "Remove “\(caldav.accountName)”?"),
+                message: String(localized: "Its lists stop syncing. The tasks on the server and the to-dos in Porridge both stay as they are."),
+                action: String(localized: "Remove"), in: self?.view.window
+            ) {
+                caldav.removeAccount()
+                self?.caldavModels[caldav.account] = nil
+                self?.shownCalDAV = []
+                self?.render()
+            }
+        }
+        lines.append(NSStackView.horizontal(caldav.needsPassword ? [remove] : [check, remove]))
+        return NSStackView.vertical(lines, spacing: 6)
+    }
+
+    /// A list's menu of a CalDAV account was set: as for Reminders, the preview first for a list not synced yet.
+    private func choose(_ target: String, for list: RemoteList, in caldav: CalendarsTodosSettingsModel) {
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await caldav.choose(target, for: list, bowls: bowls)
+            guard let pending = caldav.pending else {
+                shownCalDAV = []
+                render()
+                return
+            }
+            Alerts.confirm(
+                pending.title, message: pending.message, action: String(localized: "Sync"), isDestructive: false,
+                in: view.window, cancelled: { [weak self] in
+                    caldav.cancelPending()
+                    self?.shownCalDAV = []
+                    self?.render()
+                }
+            ) { [weak self] in
+                Task { @MainActor in
+                    await caldav.confirm(pending)
+                    self?.shownCalDAV = []
+                    self?.render()
+                }
+            }
+        }
+    }
+
     // MARK: Sync
 
     private func renderSync() -> Bool {
         var changed = false
-        let synced = !model.sync.syncedLists(account: CalendarsTodosSettingsModel.account).isEmpty
-        let line = synced ? (model.statusLine ?? String(localized: "Not synced yet.")) : String(localized: "Choose a list for a bowl or the Inbox to sync its to-dos.")
+        let syncing = syncingModels
+        let synced = !syncing.isEmpty
+        let lines = syncing.map { item -> String in
+            let status = item.statusLine ?? String(localized: "Not synced yet.")
+            return syncing.count > 1 ? "\(item.accountName): \(status)" : status
+        }
+        let line = synced ? lines.joined(separator: "\n") : String(localized: "Choose a list for a bowl or the Inbox to sync its to-dos.")
         if syncStatus?.label.stringValue != line {
             syncStatus?.label.stringValue = line
-            syncStatus?.label.textColor = model.remindersAccess == .denied && synced ? .brandDangerText : .secondaryLabelColor
+            let failing = syncing.contains { if case .failed = $0.status?.outcome { true } else { $0.isApple && $0.remindersAccess == .denied } }
+            syncStatus?.label.textColor = failing ? .brandDangerText : .secondaryLabelColor
             changed = true
         }
-        let held = model.heldNote
+        let held = syncing.compactMap(\.heldNote).first
         if heldNote?.row.isHidden != (held == nil) || heldNote?.label.stringValue != (held ?? "") {
             heldNote?.label.stringValue = held ?? ""
             heldNote?.row.isHidden = held == nil
@@ -226,12 +378,12 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             syncNowRow?.isHidden = !synced
             changed = true
         }
-        let pauses = model.pauseRows
-        if pauses != shownPauses {
-            shownPauses = pauses
-            pauseStack.setViews(pauses.map { row in
+        let pauses = syncing.flatMap { item in item.pauseRows.map { (item, $0) } }
+        if pauses.map(\.1) != shownPauses {
+            shownPauses = pauses.map(\.1)
+            pauseStack.setViews(pauses.map { item, row in
                 let label = SettingsForm.footnote(row.text, color: .brandDangerText)
-                let review = NSButton.push("Review…") { [weak self] in self?.review(row) }
+                let review = NSButton.push("Review…") { [weak self] in self?.review(row, in: item) }
                 return NSStackView.vertical([label, review], spacing: 4)
             }, in: .leading)
             pauseRow?.isHidden = pauses.isEmpty
@@ -241,7 +393,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     }
 
     /// Review of a paused list: what would be deleted, then Keep All or Delete.
-    private func review(_ row: PauseRow) {
+    private func review(_ row: PauseRow, in item: CalendarsTodosSettingsModel) {
         var lines: [String] = [String(localized: "Several items of “\(row.listTitle)” were deleted at once, so the sync stopped before deleting their counterparts.")]
         if !row.toTrash.isEmpty {
             lines.append(String(localized: "Deleted in Reminders, these to-dos would go to Recently Deleted:") + "\n" + row.toTrash.map { "• " + $0.title }.joined(separator: "\n"))
@@ -253,7 +405,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             row.text, message: lines.joined(separator: "\n\n"), primary: String(localized: "Keep All"), destructive: String(localized: "Delete"),
             in: view.window
         ) { [weak self] delete in
-            if delete { self?.model.deletePaused(row) } else { self?.model.keepPaused(row) }
+            if delete { item.deletePaused(row) } else { item.keepPaused(row) }
         }
     }
 

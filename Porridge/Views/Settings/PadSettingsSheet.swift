@@ -21,6 +21,7 @@ struct PadSettingsSheet: View {
                     case .voices: VoicesView()
                     case .acknowledgements: AcknowledgementsView()
                     case .calendarAccount: CalendarAccountView()
+                    case .taskAccount(let id): CalendarAccountView(account: id)
                     default: EmptyView()
                     }
                 }

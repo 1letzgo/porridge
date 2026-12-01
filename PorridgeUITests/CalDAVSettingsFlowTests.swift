@@ -1,0 +1,112 @@
+import XCTest
+
+/// Settings › Calendars & To-dos with a CalDAV server in memory (`-taskSyncFake YES -taskSyncFakeCalDAV YES`; never a
+/// real server): Add CalDAV Account… with Check Connection, the account's page, a list into the Inbox with its
+/// preview, its task comes in as a to-do, ticked in Porridge it is done on the server. Screenshots go to `SHOTS_DIR`
+/// (`caldav-add-account.png`, `caldav-account-page.png`).
+final class CalDAVSettingsFlowTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private var folder: URL {
+        URL(fileURLWithPath: ProcessInfo.processInfo.environment["SHOTS_DIR"].flatMap { $0.isEmpty ? nil : $0 } ?? "/tmp/porridge-shots")
+    }
+
+    private func shoot(_ name: String) {
+        let screenshot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard FileManager.default.fileExists(atPath: folder.path) else { return }
+        try? screenshot.pngRepresentation.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+
+    private func type(_ text: String, into identifier: String, of app: XCUIApplication) {
+        let field = app.textFields[identifier].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "no field \(identifier)")
+        // The previous field's keyboard may still be settling: typed again until the field holds the text.
+        for _ in 0..<3 {
+            field.tap()
+            usleep(600_000)
+            field.typeText(text)
+            if (field.value as? String)?.contains(text) == true { return }
+        }
+        XCTFail("could not type into \(identifier)")
+    }
+
+    func testAddAccountChooseAListAndTickBack() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-taskSyncFake", "YES", "-taskSyncFakeCalDAV", "YES",
+                                "-taskSyncFakeCalDAVPassword", "test"]
+        app.launch()
+        app.openSettings()
+        let area = app.buttons["Calendars & To-dos"].firstMatch
+        XCTAssertTrue(area.waitForExistence(timeout: 10))
+        area.tap()
+
+        // Add the account: a user name the server does not know first, then the right one (the password comes in as a
+        // launch argument: a secure field does not take typing reliably in UI tests).
+        let add = app.buttons["AddCalDAVAccount"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "no Add CalDAV Account…")
+        add.tap()
+        type("caldav.test", into: "CalDAVServer", of: app)
+        type("nobody", into: "CalDAVUser", of: app)
+        app.buttons["CalDAVCheck"].tap()
+        let result = app.staticTexts["CalDAVResult"]
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        XCTAssertTrue(result.label.contains("not accepted"), "wrong password: \(result.label)")
+        XCTAssertFalse(app.buttons["CalDAVAdd"].isEnabled, "Add waits for a working connection")
+        // Again with the right password.
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+        type("caldav.test", into: "CalDAVServer", of: app)
+        type("test", into: "CalDAVUser", of: app)
+        type("Test Cloud", into: "CalDAVName", of: app)
+        app.buttons["CalDAVCheck"].tap()
+        let connected = app.staticTexts.matching(NSPredicate(format: "label == 'Connected.'")).firstMatch
+        XCTAssertTrue(connected.waitForExistence(timeout: 10), "the connection did not work")
+        shoot("caldav-add-account")
+        app.buttons["CalDAVAdd"].tap()
+
+        // The account's page: its lists, into the Inbox after the preview.
+        let row = app.buttons["SettingsAccount-Test Cloud"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the account is not listed")
+        row.tap()
+        let menu = app.buttons["ListTarget-Tasks"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "no list Tasks")
+        XCTAssertTrue(app.buttons["ListTarget-Work"].exists)
+        XCTAssertFalse(app.buttons["ListTarget-Events"].exists, "a calendar of appointments is no to-do list")
+        menu.tap()
+        app.buttons["Inbox"].firstMatch.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "no preview")
+        let message = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " ")
+        XCTAssertTrue(message.contains("1 task comes in as a to-do"), "preview: \(message)")
+        alert.buttons["Sync"].tap()
+        sleep(3)
+        shoot("caldav-account-page")
+
+        // The server's task is a to-do; ticked here, done there.
+        app.goBack()
+        app.goBack()
+        app.openTodos()
+        let todo = app.staticTexts["From CalDAV"].firstMatch
+        XCTAssertTrue(todo.waitForExistence(timeout: 15), "the task did not come in")
+        todo.tap()
+        let box = app.switches["To-do"].firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 5))
+        box.tap()
+        app.buttons["Back"].firstMatch.tap()
+        sleep(5)
+        app.openSettings()
+        app.buttons["Calendars & To-dos"].firstMatch.tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        let done = app.staticTexts.matching(NSPredicate(format: "label == 'From CalDAV [done] (tasks)'")).firstMatch
+        XCTAssertTrue(app.reveal(done) || done.waitForExistence(timeout: 10), "the task is not done on the server")
+    }
+}

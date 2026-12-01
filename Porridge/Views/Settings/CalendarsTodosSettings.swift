@@ -9,51 +9,228 @@ import SwiftUI
 
 /// The cards of the area.
 struct CalendarsTodosCards: View {
-    @State private var model = CalendarsTodosSettingsModel()
-    @State private var reviewing: PauseRow?
+    @State private var apple = CalendarsTodosSettingsModel()
+    /// The CalDAV accounts' models, by account.
+    @State private var others: [String: CalendarsTodosSettingsModel] = [:]
+    @State private var reviewing: ReviewItem?
+    @State private var adding = false
     @Environment(\.openListPage) private var openListPage
+    private let sync = TaskSyncCoordinator.shared
+
+    private var caldavModels: [CalendarsTodosSettingsModel] {
+        sync.caldavAccounts.compactMap { others[$0.id] }
+    }
+
+    /// The accounts whose lists sync, for the Sync card.
+    private var syncing: [CalendarsTodosSettingsModel] {
+        ([apple] + caldavModels).filter { !$0.sync.syncedLists(account: $0.account).isEmpty }
+    }
 
     var body: some View {
         SettingsCard(title: "Accounts") {
-            SettingsLinkRow(title: "Reminders & Calendar", value: model.accountSummary) { openListPage(.calendarAccount) }
+            SettingsLinkRow(title: "Reminders & Calendar", value: apple.accountSummary) { openListPage(.calendarAccount) }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("SettingsRemindersAccount")
-            SettingsFootnote("Choose which list goes into which bowl, and which calendars show.")
-        }
-        if !model.sync.syncedLists(account: CalendarsTodosSettingsModel.account).isEmpty {
-            SettingsCard(title: "Sync") {
-                if let line = model.statusLine {
-                    SettingsFootnote(line, isError: model.remindersAccess == .denied)
-                        .accessibilityIdentifier("TaskSyncStatus")
-                }
-                if let held = model.heldNote { SettingsFootnote(held) }
-                ForEach(model.pauseRows, id: \.pause.listID) { row in
-                    CardDivider()
-                    SettingsActionRow(title: row.text) {
-                        Button("Review") { reviewing = row }
-                            .accessibilityIdentifier("TaskSyncReview")
-                    }
-                }
+            ForEach(caldavModels, id: \.account) { model in
                 CardDivider()
+                SettingsLinkRow(title: model.accountName, value: model.accountSummary) { openListPage(.taskAccount(model.account)) }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("SettingsAccount-\(model.accountName)")
+            }
+            CardDivider()
+            SettingsLinkRow(title: "Add CalDAV Account…") { adding = true }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("AddCalDAVAccount")
+            SettingsFootnote("Choose which list goes into which bowl, and which calendars show. CalDAV accounts are servers such as Nextcloud or Fastmail.")
+        }
+        if !syncing.isEmpty {
+            SettingsCard(title: "Sync") {
+                ForEach(syncing, id: \.account) { model in
+                    if syncing.count > 1 {
+                        Text(model.accountName).font(.subheadline.weight(.semibold))
+                    }
+                    if let line = model.statusLine {
+                        SettingsFootnote(line, isError: model.status.map { if case .failed = $0.outcome { true } else { false } } ?? false)
+                            .accessibilityIdentifier("TaskSyncStatus")
+                    }
+                    if let held = model.heldNote { SettingsFootnote(held) }
+                    ForEach(model.pauseRows, id: \.pause.listID) { row in
+                        CardDivider()
+                        SettingsActionRow(title: row.text) {
+                            Button("Review") { reviewing = ReviewItem(row: row, model: model) }
+                                .accessibilityIdentifier("TaskSyncReview")
+                        }
+                    }
+                    CardDivider()
+                }
                 SettingsActionRow(title: "Sync Now") {
-                    Button("Sync") { Task { await model.syncNow() } }
-                        .disabled(model.status?.isRunning == true)
+                    Button("Sync") { Task { await apple.syncNow() } }
+                        .disabled(sync.statuses.values.contains { $0.isRunning })
                 }
             }
         }
         TodoRemindersCard()
-            .task { await model.reload() }
-            .sheet(item: Binding(get: { reviewing.map(ReviewItem.init) }, set: { if $0 == nil { reviewing = nil } })) { item in
+            .task { await reload() }
+            .onChange(of: sync.caldavAccounts.map(\.id)) { Task { await reload() } }
+            .sheet(item: $reviewing) { item in
                 TaskSyncReviewSheet(row: item.row) { delete in
-                    if delete { model.deletePaused(item.row) } else { model.keepPaused(item.row) }
+                    if delete { item.model.deletePaused(item.row) } else { item.model.keepPaused(item.row) }
                     reviewing = nil
                 }
             }
+            .sheet(isPresented: $adding, onDismiss: { Task { await reload() } }) {
+                AddCalDAVAccountSheet()
+            }
+    }
+
+    private func reload() async {
+        for account in sync.caldavAccounts where others[account.id] == nil {
+            others[account.id] = CalendarsTodosSettingsModel(account: account.id)
+        }
+        await apple.reload()
+        for model in caldavModels { await model.reload() }
     }
 
     private struct ReviewItem: Identifiable {
         let row: PauseRow
-        var id: String { row.pause.listID }
+        let model: CalendarsTodosSettingsModel
+        var id: String { model.account + "|" + row.pause.listID }
+    }
+}
+
+/// "Add CalDAV Account…": the server (an address or a domain), the user name and an app password, "Check Connection",
+/// then Add. The password goes only into the keychain.
+struct AddCalDAVAccountSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var server = ""
+    @State private var username = ""
+    @State private var password = ""
+    @State private var checking = false
+    @State private var result: String?
+    @State private var resultIsError = false
+    /// The fields as they were when the connection was checked and worked.
+    @State private var checked: [String]?
+    private let sync = TaskSyncCoordinator.shared
+
+    private var fields: [String] { [server, username, password] }
+    private var canCheck: Bool { !server.trimmingCharacters(in: .whitespaces).isEmpty && !username.isEmpty && !password.isEmpty && !checking }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    SettingsCard(title: "Server") {
+                        LabeledField(title: "Server", text: $server, placeholder: "cloud.example.com", identifier: "CalDAVServer")
+                            .textContentType(.URL)
+                            .keyboardType(.URL)
+                        CardDivider()
+                        LabeledField(title: "User Name", text: $username, placeholder: "Required", identifier: "CalDAVUser")
+                            .textContentType(.username)
+                        CardDivider()
+                        LabeledField(title: "App Password", text: $password, placeholder: "Required", identifier: "CalDAVPassword", secure: true)
+                        SettingsFootnote("Use an app password from your server’s security settings. It is kept only in the keychain. Only HTTPS addresses with a valid certificate work.")
+                    }
+                    SettingsCard(title: "Name") {
+                        LabeledField(title: "Name", text: $name, placeholder: "Optional", identifier: "CalDAVName")
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button {
+                            Task { await check() }
+                        } label: {
+                            if checking { ProgressView().controlSize(.small) } else { Text("Check Connection") }
+                        }
+                        .buttonStyle(PillButtonStyle())
+                        .disabled(!canCheck)
+                        .accessibilityIdentifier("CalDAVCheck")
+                        if let result {
+                            SettingsFootnote(result, isError: resultIsError)
+                                .accessibilityIdentifier("CalDAVResult")
+                        }
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Color.appBackground)
+            .navigationTitle("CalDAV Account")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Add") { Task { await add() } }
+                        .fontWeight(.semibold)
+                        .disabled(checked != fields || checking)
+                        .accessibilityIdentifier("CalDAVAdd")
+                }
+            }
+            .interactiveDismissDisabled(checking)
+            #if DEBUG
+            // UI tests against the server in memory cannot type into a secure field reliably: the password comes in
+            // as a launch argument there (never outside a `-taskSyncFake` run).
+            .onAppear {
+                if sync.isFake, let given = UserDefaults.standard.string(forKey: "taskSyncFakeCalDAVPassword") { password = given }
+            }
+            #endif
+        }
+    }
+
+    private func check() async {
+        checking = true
+        defer { checking = false }
+        switch await sync.checkCalDAV(server: server, username: username, password: password) {
+        case .success:
+            checked = fields
+            result = String(localized: "Connected.")
+            resultIsError = false
+        case .failure(let error):
+            checked = nil
+            result = error.message
+            resultIsError = true
+        }
+    }
+
+    private func add() async {
+        checking = true
+        defer { checking = false }
+        switch await sync.addCalDAVAccount(name: name, server: server, username: username, password: password) {
+        case .success:
+            dismiss()
+        case .failure(let error):
+            checked = nil
+            result = error.message
+            resultIsError = true
+        }
+    }
+}
+
+/// A text field with its title over it at the largest text sizes and beside it otherwise.
+private struct LabeledField: View {
+    let title: String
+    @Binding var text: String
+    let placeholder: String
+    let identifier: String
+    var secure = false
+
+    var body: some View {
+        SettingsRowLayout {
+            Text(title).font(.body)
+        } trailing: {
+            Group {
+                if secure {
+                    SecureField(placeholder, text: $text)
+                } else {
+                    TextField(placeholder, text: $text)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+            }
+            .multilineTextAlignment(.trailing)
+            .frame(minHeight: 44)
+            .accessibilityLabel(Text(title))
+            .accessibilityIdentifier(identifier)
+        }
     }
 }
 
@@ -127,20 +304,38 @@ struct TaskSyncReviewSheet: View {
 /// The page of Apple's account: access, the lists with where each goes, the bowls' list for new to-dos, the
 /// calendars that show.
 struct CalendarAccountView: View {
-    @State private var model = CalendarsTodosSettingsModel()
+    @State private var model: CalendarsTodosSettingsModel
     @Environment(\.usesSystemBars) private var usesSystemBars
+    @Environment(\.dismiss) private var dismiss
     @Query private var folders: [NoteFolder]
+    @State private var removing = false
+    @State private var password = ""
+    @State private var passwordProblem: String?
+    @State private var connection: String?
+    @State private var checking = false
+
+    /// Apple's account (`SyncAccount.appleID`) or a CalDAV account's id.
+    init(account: String = SyncAccount.appleID) {
+        _model = State(initialValue: CalendarsTodosSettingsModel(account: account))
+    }
 
     private var bowls: [BowlChoice] { BowlChoice.available(folders) }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 32) {
-                remindersCard
-                if model.remindersAccess == .granted { listsCard }
-                calendarsCard
+                if model.isApple {
+                    remindersCard
+                    if model.remindersAccess == .granted { listsCard }
+                    calendarsCard
+                } else {
+                    caldavCard
+                    if !model.needsPassword { listsCard }
+                    removeCard
+                }
                 #if DEBUG
-                if model.sync.isFake { FakeRemindersCard() }
+                if model.sync.isFake, model.isApple { FakeRemindersCard() }
+                if model.sync.isFake, !model.isApple { FakeCalDAVCard() }
                 #endif
             }
             .padding(.horizontal, 20)
@@ -150,9 +345,18 @@ struct CalendarAccountView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color.appBackground)
-        .brandNavigationTitle("Reminders & Calendar")
+        .brandNavigationTitle(model.accountName)
         .toolbar(usesSystemBars ? .automatic : .hidden, for: .navigationBar)
         .task { await model.reload() }
+        .alert("Remove “\(model.accountName)”?", isPresented: $removing) {
+            Button("Cancel", role: .cancel) {}
+            Button("Remove", role: .destructive) {
+                model.removeAccount()
+                dismiss()
+            }
+        } message: {
+            Text("Its lists stop syncing. The tasks on the server and the to-dos in Porridge both stay as they are.")
+        }
         .alert(
             model.pending?.title ?? "",
             isPresented: Binding(get: { model.pending != nil }, set: { if !$0 { model.cancelPending() } }),
@@ -162,6 +366,54 @@ struct CalendarAccountView: View {
             Button("Sync") { Task { await model.confirm(pending) } }
         } message: { pending in
             Text(pending.message)
+        }
+    }
+
+    // MARK: CalDAV
+
+    @ViewBuilder
+    private var caldavCard: some View {
+        SettingsCard(title: "Account") {
+            if let line = model.serverLine { ValueRow(title: "Server", value: line) }
+            if model.needsPassword {
+                CardDivider()
+                SettingsFootnote("This device has no password for \(model.accountName). Enter the app password to sync it here.")
+                SecureField("App Password", text: $password)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("CalDAVEnterPassword")
+                if let passwordProblem { SettingsFootnote(passwordProblem, isError: true) }
+                Button("Save Password") {
+                    Task { passwordProblem = await model.savePassword(password) }
+                }
+                .buttonStyle(PillButtonStyle())
+                .disabled(password.isEmpty)
+            } else {
+                CardDivider()
+                SettingsActionRow(title: "Connection", subtitle: connection) {
+                    Button {
+                        Task {
+                            checking = true
+                            connection = await model.checkConnection()
+                            checking = false
+                        }
+                    } label: {
+                        if checking { ProgressView().controlSize(.small) } else { Text("Check") }
+                    }
+                    .accessibilityIdentifier("CalDAVCheckConnection")
+                }
+            }
+        }
+    }
+
+    private var removeCard: some View {
+        SettingsCard(title: "Remove") {
+            Button(role: .destructive) { removing = true } label: {
+                Label("Remove Account", systemImage: "trash")
+                    .foregroundStyle(Color.brandDangerText)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            }
+            .accessibilityIdentifier("CalDAVRemove")
+            SettingsFootnote("Its lists stop syncing; the tasks on the server and the to-dos in Porridge both stay.")
         }
     }
 
@@ -192,7 +444,7 @@ struct CalendarAccountView: View {
     private var listsCard: some View {
         SettingsCard(title: "To-do Lists") {
             if model.listRows.isEmpty {
-                SettingsFootnote("No lists found in Reminders.")
+                SettingsFootnote(model.isApple ? "No lists found in Reminders." : (model.statusLine ?? "No to-do lists found on the server."))
             }
             ForEach(Array(model.listRows.enumerated()), id: \.element.list.id) { index, row in
                 if index > 0 { CardDivider() }
@@ -325,6 +577,33 @@ private struct FakeRemindersCard: View {
 
     private func reload() {
         lines = TaskSyncCoordinator.memoryBackend?.summary ?? []
+    }
+}
+#endif
+
+#if DEBUG
+/// Test runs with a CalDAV server in memory (`-taskSyncFakeCalDAV YES`): what its to-do calendars hold.
+private struct FakeCalDAVCard: View {
+    @State private var lines: [String] = []
+
+    var body: some View {
+        SettingsCard(title: "Test Server") {
+            ForEach(lines, id: \.self) { line in
+                Text(line).font(.footnote).accessibilityIdentifier("FakeCalDAVTask")
+            }
+        }
+        .onAppear(perform: reload)
+    }
+
+    private func reload() {
+        guard let server = TaskSyncCoordinator.memoryCalDAV else { return }
+        lines = ["tasks", "work"].flatMap { collection in
+            server.names(collection).compactMap { name -> String? in
+                guard let data = server.data(collection, name), let calendar = ICalendar.parse(data), let todo = CalDAVTodo.todo(in: calendar) else { return nil }
+                let fields = CalDAVTodo.fields(todo)
+                return "\(fields.title)\(fields.isDone ? " [done]" : "") (\(collection))"
+            }
+        }.sorted()
     }
 }
 #endif

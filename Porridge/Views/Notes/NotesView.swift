@@ -1071,6 +1071,8 @@ struct NotesView: View {
             AcknowledgementsView()
         case .calendarAccount:
             CalendarAccountView()
+        case .taskAccount(let id):
+            CalendarAccountView(account: id)
         }
     }
 
@@ -1653,7 +1655,7 @@ struct NotesView: View {
                 }
                 .menuStyle(.button)
             }
-        case .archive, .weeklyReview, .logbook, .settings, .voices, .acknowledgements, .calendarAccount:
+        case .archive, .weeklyReview, .logbook, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount:
             EmptyView()
         }
     }
@@ -2046,6 +2048,7 @@ struct NotesView: View {
         case .today: shown.kind.head(name: todayDay.map { TodayDay.title($0) })
         case .project: shown.kind.head(name: project(on: shown)?.name, missingBowlTint: .sky)
         case .smartFilter(let id): shown.kind.head(name: SmartFilterStore.shared.filter(id)?.name)
+        case .taskAccount(let id): shown.kind.head(name: TaskSyncCoordinator.shared.account(id)?.name)
         case .search where chatNavigation.showsList: shown.kind.head(name: String(localized: "All Chats"))
         case .search where chatNavigation.showsConversation: shown.kind.head(name: String(localized: "Chat"))
         default: shown.kind.head()

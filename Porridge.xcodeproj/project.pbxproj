@@ -81,6 +81,7 @@
 		17BAB9495C416384F7FD93BC /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9AE753970E77CE313E889FE /* WhatsNew.swift */; };
 		17E1E410955958F38BE985B9 /* GeneralSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 009D026DE2F01FB10EE68519 /* GeneralSettingsPane.swift */; };
 		186A9EF17AAE99E85898E619 /* SmartFilterStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACA4500AB20688F1A1FE622B /* SmartFilterStore.swift */; };
+		186ECD640DEB19866D50FBE9 /* CalDAVSettingsFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0B123E76727B15DD91E560D /* CalDAVSettingsFlowTests.swift */; };
 		18831A1BA74A5DE7B08BC44D /* WhatsNew.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9AE753970E77CE313E889FE /* WhatsNew.swift */; };
 		1A47AB07B6D5832BA43D74FC /* TimelineTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D0295C0FEA357E4AEE3AD9A /* TimelineTrack.swift */; };
 		1A67C0C812849C645A112018 /* TaskSyncTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FB745D8147A3ECAD154E642 /* TaskSyncTypes.swift */; };
@@ -292,6 +293,7 @@
 		630E0FF07363F7731F0DD7EE /* TestDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B9C7922245A160FF962F65A /* TestDefaults.swift */; };
 		632F2A02C1AB2A2C38F93258 /* NoteCellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A774E41E8B24EDEAF494FF5C /* NoteCellView.swift */; };
 		6383679114584EAB9E25C603 /* AppleSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 987A111F4ACA578E340E5A7E /* AppleSpeech.swift */; };
+		6416600C790614634EFF2A3E /* AddCalDAVAccountSheetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A4BFB5C36277C6DBC11295 /* AddCalDAVAccountSheetController.swift */; };
 		64D44D1EE6EC0B68371FC937 /* VoicesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56FD02EAB29161B15D0292BF /* VoicesView.swift */; };
 		6569AA53BCC35A58EF9AB20E /* TestStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD474FF11205A6CC122FBC7E /* TestStore.swift */; };
 		65B28506A6CD76E403FD9E6E /* PDFToolsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F451F8F127B225A94C03CC4B /* PDFToolsTests.swift */; };
@@ -1159,6 +1161,7 @@
 		B7794E23DA38BED1951839EF /* LegacyMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyMigration.swift; sourceTree = "<group>"; };
 		B7D8DD54390A4A41AE8B64A6 /* SharedBowlRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedBowlRecords.swift; sourceTree = "<group>"; };
 		B97CADE0EE9A1CE2CE396C84 /* TaskSyncRunTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskSyncRunTests.swift; sourceTree = "<group>"; };
+		B9A4BFB5C36277C6DBC11295 /* AddCalDAVAccountSheetController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddCalDAVAccountSheetController.swift; sourceTree = "<group>"; };
 		BAF2B0E1AE9DA5E1CB4825C5 /* ICalendarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICalendarTests.swift; sourceTree = "<group>"; };
 		BB4D39DDD4911B28C6D926F9 /* TaskSyncMappingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskSyncMappingTests.swift; sourceTree = "<group>"; };
 		BBCB5C185AC7795D7708CCF7 /* ICloudDriveFileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICloudDriveFileStore.swift; sourceTree = "<group>"; };
@@ -1170,6 +1173,7 @@
 		BEE9713B21FFE32E1F295931 /* TranscriptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptView.swift; sourceTree = "<group>"; };
 		C0762B11392FADC43B22F532 /* BowlSharingDeletionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlSharingDeletionTests.swift; sourceTree = "<group>"; };
 		C0A1C06C07F6D96593435734 /* LiveSpeakerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSpeakerTests.swift; sourceTree = "<group>"; };
+		C0B123E76727B15DD91E560D /* CalDAVSettingsFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalDAVSettingsFlowTests.swift; sourceTree = "<group>"; };
 		C0DCF18AABDDE83AC18E1E34 /* SummaryEventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryEventsTests.swift; sourceTree = "<group>"; };
 		C3197A9B7198182A33C9D730 /* SmartFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartFilters.swift; sourceTree = "<group>"; };
 		C36232F7C84C19CEFA4A602F /* AddPopoverHeightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddPopoverHeightTests.swift; sourceTree = "<group>"; };
@@ -1356,6 +1360,7 @@
 			isa = PBXGroup;
 			children = (
 				A2630D6BCF2C50A4166E3C6F /* AcknowledgementsSheetController.swift */,
+				B9A4BFB5C36277C6DBC11295 /* AddCalDAVAccountSheetController.swift */,
 				27814E8416095568B1D5AFCC /* AddModelSheetController.swift */,
 				D2859C602EE177C280F20034 /* AISettingsPane.swift */,
 				C37FFE73F5C948CDAB6D9317 /* CalendarsTodosSettingsPane.swift */,
@@ -2060,6 +2065,7 @@
 			isa = PBXGroup;
 			children = (
 				EEC6A4EE051E358B40481C6B /* AppHelpers.swift */,
+				C0B123E76727B15DD91E560D /* CalDAVSettingsFlowTests.swift */,
 				5EFA3D813FB2B49041B87A57 /* IntakeFlowTests.swift */,
 				4C9AA7BE3FF0CEDF2C2BDF86 /* NotesFeaturesTests.swift */,
 				7F270B076B4D33FDC2045E8A /* NotesFlowTests.swift */,
@@ -2697,6 +2703,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				9EEB552B31A2CAB96CA6D452 /* AppHelpers.swift in Sources */,
+				186ECD640DEB19866D50FBE9 /* CalDAVSettingsFlowTests.swift in Sources */,
 				C9F95F733DE237C7E08369AE /* IntakeFlowTests.swift in Sources */,
 				9F30118C94310D8B5444C267 /* NotesFeaturesTests.swift in Sources */,
 				084EEEE3B32A2166229D7904 /* NotesFlowTests.swift in Sources */,
@@ -2725,6 +2732,7 @@
 				43D4B81F3E6629675C482C8B /* Acknowledgements.swift in Sources */,
 				6F53FE32ABC1E33AC943DDC9 /* AcknowledgementsSheetController.swift in Sources */,
 				4EB5A14E51A70479B6836871 /* ActionMenuItem.swift in Sources */,
+				6416600C790614634EFF2A3E /* AddCalDAVAccountSheetController.swift in Sources */,
 				3D278378349ADC81BB92B11E /* AddModelSheetController.swift in Sources */,
 				0D3DFCF60E41068DE2F6CB85 /* Alerts.swift in Sources */,
 				C8E1894A6A88D90F6D9DC39E /* AnswerCardView.swift in Sources */,

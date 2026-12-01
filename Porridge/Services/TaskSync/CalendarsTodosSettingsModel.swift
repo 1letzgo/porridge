@@ -77,6 +77,8 @@ struct PendingListChoice: Hashable, Sendable {
     var target: String
     var targetName: String
     var preview: ListPreview
+    /// Apple's Reminders ("reminders") or a CalDAV account ("tasks").
+    var isApple = true
 
     /// "Sync “Work” with “Projects”?"
     var title: String { String(localized: "Sync “\(list.title)” with “\(targetName)”?") }
@@ -85,12 +87,14 @@ struct PendingListChoice: Hashable, Sendable {
     var message: String {
         var parts: [String] = []
         if preview.link > 0 {
-            parts.append(preview.link == 1 ? String(localized: "1 to-do is linked to its reminder")
-                         : String(localized: "\(preview.link) to-dos are linked to their reminders"))
+            parts.append(isApple
+                ? (preview.link == 1 ? String(localized: "1 to-do is linked to its reminder") : String(localized: "\(preview.link) to-dos are linked to their reminders"))
+                : (preview.link == 1 ? String(localized: "1 to-do is linked to its task") : String(localized: "\(preview.link) to-dos are linked to their tasks")))
         }
         if preview.importing > 0 {
-            parts.append(preview.importing == 1 ? String(localized: "1 reminder comes in as a to-do")
-                         : String(localized: "\(preview.importing) reminders come in as to-dos"))
+            parts.append(isApple
+                ? (preview.importing == 1 ? String(localized: "1 reminder comes in as a to-do") : String(localized: "\(preview.importing) reminders come in as to-dos"))
+                : (preview.importing == 1 ? String(localized: "1 task comes in as a to-do") : String(localized: "\(preview.importing) tasks come in as to-dos")))
         }
         if preview.export > 0 {
             parts.append(preview.export == 1 ? String(localized: "1 open to-do goes to the list")
@@ -105,7 +109,11 @@ struct PendingListChoice: Hashable, Sendable {
 @Observable
 final class CalendarsTodosSettingsModel {
     static let notSynced = "none"
-    static let account = SyncAccount.appleID
+    static let apple = SyncAccount.appleID
+
+    /// The account this model is about: Apple's Reminders and Calendar, or a CalDAV account's id.
+    let account: String
+    var isApple: Bool { account == Self.apple }
 
     let sync: TaskSyncCoordinator
     let visibility: CalendarVisibilityStore
@@ -120,7 +128,8 @@ final class CalendarsTodosSettingsModel {
     /// A list chosen for the first time, waiting for its preview's answer.
     var pending: PendingListChoice?
 
-    init(sync: TaskSyncCoordinator = .shared, visibility: CalendarVisibilityStore = .shared) {
+    init(account: String = SyncAccount.appleID, sync: TaskSyncCoordinator = .shared, visibility: CalendarVisibilityStore = .shared) {
+        self.account = account
         self.sync = sync
         self.visibility = visibility
         calendarSource = { CalendarAccess.eventCalendars() }
@@ -135,15 +144,71 @@ final class CalendarsTodosSettingsModel {
         }
         #endif
         calendarAccess = .notDetermined
-        remindersAccess = sync.remindersAccess
+        remindersAccess = account == SyncAccount.appleID ? sync.remindersAccess : .granted
     }
 
     /// Reads the lists (only with access) and the calendars again.
     func reload() async {
-        remindersAccess = sync.remindersAccess
-        lists = await sync.lists(account: Self.account) ?? []
-        calendarAccess = calendarStatus()
-        reloadCalendars()
+        if isApple {
+            remindersAccess = sync.remindersAccess
+            lists = await sync.lists(account: account) ?? []
+            calendarAccess = calendarStatus()
+            reloadCalendars()
+        } else {
+            // A CalDAV account: its to-do lists from the server (calendars come with the next stage).
+            remindersAccess = .granted
+            lists = sync.hasPassword(account) ? await sync.lists(account: account) ?? [] : []
+            listsLoaded = true
+        }
+    }
+
+    /// The lists of a CalDAV account were asked for (an empty list then means none or no connection).
+    private(set) var listsLoaded = false
+
+    // MARK: A CalDAV account
+
+    var caldav: SyncAccount? { isApple ? nil : sync.account(account) }
+
+    /// The account's name: "Reminders & Calendar" for Apple's, the CalDAV account's own.
+    var accountName: String { caldav?.name ?? String(localized: "Reminders & Calendar") }
+
+    /// This device has no password for the CalDAV account (it came from another device): "Enter Password".
+    var needsPassword: Bool { !isApple && !sync.hasPassword(account) }
+
+    /// "user@cloud.example.com".
+    var serverLine: String? {
+        guard let caldav else { return nil }
+        let host = caldav.serverURL?.host ?? ""
+        return [caldav.username ?? "", host].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// "Enter Password": checked against the server, then kept in the keychain. Returns the problem, if any.
+    func savePassword(_ password: String) async -> String? {
+        if let error = await sync.setPassword(password, account: account) { return error.message }
+        await reload()
+        return nil
+    }
+
+    /// "Check Connection" of the account as it is.
+    func checkConnection() async -> String {
+        listsLoaded = false
+        await reload()
+        if case .failed(let error) = status?.outcome, lists.isEmpty { return Self.problem(error, name: accountName) }
+        return lists.isEmpty ? String(localized: "Connected, but no to-do lists were found.")
+            : (lists.count == 1 ? String(localized: "Connected: 1 to-do list.") : String(localized: "Connected: \(lists.count) to-do lists."))
+    }
+
+    /// "Remove Account": the lists stop syncing, links end; tasks and to-dos stay.
+    func removeAccount() {
+        sync.removeAccount(account)
+    }
+
+    static func problem(_ error: TaskProviderError, name: String) -> String {
+        switch error {
+        case .unauthorized: String(localized: "\(name) did not accept the password.")
+        case .listGone: String(localized: "A list of \(name) is gone.")
+        default: String(localized: "Couldn’t reach \(name).")
+        }
     }
 
     private func reloadCalendars() {
@@ -168,8 +233,9 @@ final class CalendarsTodosSettingsModel {
 
     /// The account row's value: "2 Lists", "Not Synced", "No Access".
     var accountSummary: String {
-        if remindersAccess == .denied { return String(localized: "No Access") }
-        let count = sync.syncedLists(account: Self.account).count
+        if isApple, remindersAccess == .denied { return String(localized: "No Access") }
+        if needsPassword { return String(localized: "Enter Password") }
+        let count = sync.syncedLists(account: account).count
         switch count {
         case 0: return String(localized: "Not Synced")
         case 1: return String(localized: "1 List")
@@ -181,7 +247,7 @@ final class CalendarsTodosSettingsModel {
 
     /// The lists with where each goes.
     var listRows: [TodoListRow] {
-        lists.map { TodoListRow(list: $0, target: sync.settings.mapping.target(account: Self.account, list: $0.id) ?? Self.notSynced) }
+        lists.map { TodoListRow(list: $0, target: sync.settings.mapping.target(account: account, list: $0.id) ?? Self.notSynced) }
     }
 
     /// The choices of a list's menu: Inbox, the bowls, Not Synced. A list going into a bowl no longer offered (now
@@ -205,18 +271,18 @@ final class CalendarsTodosSettingsModel {
     /// A list's menu was set. A list that was not synced gets its preview first (`pending`, the alert); one that was
     /// changes at once; Not Synced stops it.
     func choose(_ target: String, for list: RemoteList, bowls: [BowlChoice]) async {
-        let current = sync.settings.mapping.target(account: Self.account, list: list.id)
+        let current = sync.settings.mapping.target(account: account, list: list.id)
         guard target != (current ?? Self.notSynced) else { return }
         if target == Self.notSynced {
-            await sync.setList(account: Self.account, list: list.id, title: list.title, target: nil)
+            await sync.setList(account: account, list: list.id, title: list.title, target: nil)
             return
         }
         if current != nil {
-            await sync.setList(account: Self.account, list: list.id, title: list.title, target: target)
+            await sync.setList(account: account, list: list.id, title: list.title, target: target)
             return
         }
-        let preview = await sync.preview(account: Self.account, list: list.id, target: target) ?? ListPreview(link: 0, importing: 0, export: 0)
-        pending = PendingListChoice(list: list, target: target, targetName: targetName(target, bowls: bowls), preview: preview)
+        let preview = await sync.preview(account: account, list: list.id, target: target) ?? ListPreview(link: 0, importing: 0, export: 0)
+        pending = PendingListChoice(list: list, target: target, targetName: targetName(target, bowls: bowls), preview: preview, isApple: isApple)
     }
 
     /// "Sync" in the preview: the list goes into its bowl from now on.
@@ -228,7 +294,7 @@ final class CalendarsTodosSettingsModel {
     /// "Sync" for this choice (an alert may have cleared `pending` already while it closed).
     func confirm(_ choice: PendingListChoice) async {
         pending = nil
-        await sync.setList(account: Self.account, list: choice.list.id, title: choice.list.title, target: choice.target)
+        await sync.setList(account: account, list: choice.list.id, title: choice.list.title, target: choice.target)
         remindersAccess = sync.remindersAccess
     }
 
@@ -243,7 +309,7 @@ final class CalendarsTodosSettingsModel {
         let mapping = sync.settings.mapping
         let titles = Dictionary(lists.map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
         var byBowl: [String: [ListMapping.Row]] = [:]
-        for row in mapping.syncedLists(account: Self.account) {
+        for row in mapping.syncedLists(account: account) {
             if let target = row.target { byBowl[target, default: []].append(row) }
         }
         return byBowl.filter { $0.value.count > 1 }
@@ -258,8 +324,8 @@ final class CalendarsTodosSettingsModel {
     }
 
     func setPrimary(_ list: String, forBowl bowl: String) {
-        guard let row = sync.settings.mapping.rows[ListMapping.key(Self.account, list)] else { return }
-        sync.settings.setMapping(sync.settings.mapping.setting(account: Self.account, list: list, title: row.listTitle, target: bowl, primary: true))
+        guard let row = sync.settings.mapping.rows[ListMapping.key(account, list)] else { return }
+        sync.settings.setMapping(sync.settings.mapping.setting(account: account, list: list, title: row.listTitle, target: bowl, primary: true))
     }
 
     // MARK: Calendars
@@ -271,12 +337,14 @@ final class CalendarsTodosSettingsModel {
 
     // MARK: Status
 
-    var status: TaskSyncStatus? { sync.statuses[Self.account] }
+    var status: TaskSyncStatus? { sync.statuses[account] }
 
     /// The status line under the sync, or a word on why nothing syncs; nil before anything happened.
     var statusLine: String? {
-        guard !sync.syncedLists(account: Self.account).isEmpty else { return nil }
-        if remindersAccess == .denied { return String(localized: "Porridge has no access to Reminders, so nothing syncs.") }
+        guard !sync.syncedLists(account: account).isEmpty else { return nil }
+        if isApple, remindersAccess == .denied { return String(localized: "Porridge has no access to Reminders, so nothing syncs.") }
+        if needsPassword { return String(localized: "Enter the password of \(accountName) on this device to sync it here.") }
+        if status?.isRunning != true, case .failed(let error) = status?.outcome { return Self.problem(error, name: accountName) }
         return status?.line()
     }
 
@@ -288,19 +356,19 @@ final class CalendarsTodosSettingsModel {
     var pauseRows: [PauseRow] {
         let titles = Dictionary(lists.map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
         return (status?.pauses ?? []).map { pause in
-            let stored = sync.settings.mapping.rows[ListMapping.key(Self.account, pause.listID)]?.listTitle
+            let stored = sync.settings.mapping.rows[ListMapping.key(account, pause.listID)]?.listTitle
             return PauseRow(pause: pause, listTitle: titles[pause.listID] ?? stored ?? pause.listID)
         }
     }
 
     /// "Delete" in Review.
     func deletePaused(_ row: PauseRow) {
-        sync.confirmPause(account: Self.account, list: row.pause.listID)
+        sync.confirmPause(account: account, list: row.pause.listID)
     }
 
     /// "Keep" in Review.
     func keepPaused(_ row: PauseRow) {
-        sync.keepPaused(account: Self.account, list: row.pause.listID)
+        sync.keepPaused(account: account, list: row.pause.listID)
     }
 
     /// "Sync Now".

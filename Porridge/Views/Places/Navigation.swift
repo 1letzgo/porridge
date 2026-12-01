@@ -92,6 +92,8 @@ enum ListPage: Hashable {
     case acknowledgements
     /// Settings › Calendars & To-dos › Reminders & Calendar (`CalendarAccountView`).
     case calendarAccount
+    /// A CalDAV account's page (`CalendarAccountView(account:)`), by the account's id.
+    case taskAccount(String)
 
     /// The stack a page is pushed onto when it is opened from elsewhere.
     var place: Place {
@@ -99,7 +101,7 @@ enum ListPage: Hashable {
         case .today, .weeklyReview: .today
         case .inbox: .inbox
         case .todos, .logbook: .todos
-        case .search, .settings, .voices, .acknowledgements, .calendarAccount: .search
+        case .search, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount: .search
         case .bowls, .project, .smartFilter, .archive, .trash: .bowls
         }
     }
@@ -121,7 +123,7 @@ enum ListPage: Hashable {
         case .settings: .settings
         case .voices: .voices
         case .acknowledgements: .acknowledgements
-        case .calendarAccount: .calendarAccount
+        case .calendarAccount, .taskAccount: .calendarAccount
         }
     }
 
@@ -131,7 +133,7 @@ enum ListPage: Hashable {
 
     var isSettings: Bool {
         switch self {
-        case .settings, .voices, .acknowledgements, .calendarAccount: true
+        case .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount: true
         default: false
         }
     }
