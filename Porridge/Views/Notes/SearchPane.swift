@@ -130,58 +130,62 @@ struct SearchPane<Content: View>: View {
             // The field and its chips: a bar for the empty views below (`emptyStateBar`); on an iPad over the top of
             // the results (`pageTopBar`), under the page's inline title (`NotesView.listColumn`).
             .pageTopBar(onPad: .over) {
-                VStack(spacing: 10) {
+                VStack(spacing: Space.s) {
                     if !usesSystemField {
                         field
-                            .padding(.horizontal)
+                            .padding(.horizontal, Space.pageMargin)
                     }
 
                     if typeSize.isAccessibilitySize {
                         // The largest text sizes: chips that wrap (the kinds in one menu), nothing cut off at the edge.
-                        FlowLayout(spacing: 8) {
+                        FlowLayout(spacing: Space.s) {
                             if usesSystemField, canAsk { askChip }
                             scopeChip
                             if !asks, showsKinds { kindMenuChip }
                         }
-                        .padding(.horizontal)
+                        .padding(.horizontal, Space.pageMargin)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.s) {
                                 if usesSystemField, canAsk { askChip }
                                 scopeChip
                                 if !asks, showsKinds {
                                     ForEach(SearchKind.allCases, id: \.self) { option in kindChip(option) }
                                 }
                             }
-                            .padding(.horizontal)
+                            .padding(.horizontal, Space.pageMargin)
+                            .chipRowInside()
                         }
+                        .padding(.vertical, -Space.chipTapInset)
                     }
 
                     if !matchingTags.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.s) {
                                 ForEach(matchingTags.prefix(20), id: \.key) { tag in chip(tag) }
                             }
-                            .padding(.horizontal)
-                            .padding(.bottom, 2)
+                            .padding(.horizontal, Space.pageMargin)
+                            .padding(.bottom, Space.xxs)
+                            .chipRowInside()
                         }
+                        .padding(.vertical, -Space.chipTapInset)
                     }
                 }
-                .padding(.bottom, 10)
+                .padding(.bottom, Space.s)
                 .emptyStateBar()
             }
     }
 
     /// "✦ Ask": puts what is typed to Porridge (in the field on a phone, the first chip on an iPad).
     private var askButtonLabel: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Space.xs) {
             Image(systemName: "sparkles")
             Text("Ask")
         }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(Color.brandOnFill)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.chipVertical)
             .background(Color.brandSky, in: Capsule())
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -210,15 +214,16 @@ struct SearchPane<Content: View>: View {
             .labelsHidden()
         } label: {
             let isOn = scope != .everywhere
-            HStack(spacing: 4) {
+            HStack(spacing: Space.xs) {
                 Text(SearchAsk.searchName(scope, bowls: allBowls)).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold))
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(isOn ? Color.brandOnNavy : Color.brandNavy)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.chipVertical)
             .background(isOn ? Color.brandNavy : Color.brandSky.opacity(0.18), in: Capsule())
+            .chipTapTarget()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -237,15 +242,16 @@ struct SearchPane<Content: View>: View {
             .labelsHidden()
         } label: {
             let isOn = kind != nil
-            HStack(spacing: 4) {
+            HStack(spacing: Space.xs) {
                 Text(kind?.name ?? String(localized: "All Kinds")).lineLimit(2)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold))
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(isOn ? Color.brandOnNavy : Color.brandNavy)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.chipVertical)
             .background(isOn ? Color.brandNavy : Color.brandSky.opacity(0.18), in: Capsule())
+            .chipTapTarget()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -261,9 +267,10 @@ struct SearchPane<Content: View>: View {
             Text(option.title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(isOn ? Color.brandOnNavy : Color.brandNavy)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, Space.chipVertical)
                 .background(isOn ? Color.brandNavy : Color.brandSky.opacity(0.18), in: Capsule())
+                .chipTapTarget()
         }
         .buttonStyle(.plain)
     }
@@ -276,29 +283,30 @@ struct SearchPane<Content: View>: View {
             Text("#\(tag.name)")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.brandNavy)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
+                .padding(.horizontal, Space.m)
+                .padding(.vertical, Space.chipVertical)
                 .chunkyPill(fill: .brandSky)
+                .chipTapTarget()
         }
         .buttonStyle(.plain)
     }
 
     private var field: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s) {
             Image(systemName: asks ? "sparkles" : "magnifyingglass")
                 .foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
+                HStack(spacing: Space.s) {
                     ForEach(asks ? [] : tokens) { token in
                         Button { tokens.removeAll { $0.id == token.id } } label: {
-                            HStack(spacing: 4) {
+                            HStack(spacing: Space.xs) {
                                 Text("#\(token.name)")
                                 Image(systemName: "xmark").font(.caption2.weight(.bold))
                             }
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.brandNavy)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
+                            .padding(.horizontal, Space.m)
+                            .padding(.vertical, Space.xs)
                             .background(Color.brandSky.opacity(0.4), in: Capsule())
                         }
                         .buttonStyle(.plain)
@@ -331,9 +339,9 @@ struct SearchPane<Content: View>: View {
                 askChip
             }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, canAsk ? 4 : 14)
-        .padding(.vertical, typeSize.isAccessibilitySize ? 6 : 0)
+        .padding(.leading, Space.l)
+        .padding(.trailing, canAsk ? Space.xs : Space.l)
+        .padding(.vertical, typeSize.isAccessibilitySize ? Space.s : 0)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .frame(minHeight: 44)
         .background(Color.appBackground, in: Capsule())
@@ -385,9 +393,9 @@ struct SearchAskRow: View {
 
     var body: some View {
         // With the largest text sizes the row is tall: the icon stays by the first line.
-        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: Space.m) {
             ThingsRowIcon(systemImage: systemImage, tint: tint)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(title)
                     .foregroundStyle(.primary)
                     .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)

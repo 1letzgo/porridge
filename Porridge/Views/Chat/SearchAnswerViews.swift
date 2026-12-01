@@ -21,17 +21,17 @@ struct ChatMessageView: View {
                 .font(.body)
                 .foregroundStyle(.primary)
                 .textSelection(.enabled)
-                .padding(12)
+                .padding(Space.boxPadding)
                 .background(Color.brandSky.opacity(0.16), in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .padding(.leading, 48)
         case .assistant:
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 ChatAnswerText(entry: entry)
                 ChatSourceRow(sources: entry.sources, notes: notes, onOpen: onOpen)
             }
-            .padding(.vertical, 4)
-            .padding(.trailing, 24)
+            .padding(.vertical, Space.xs)
+            .padding(.trailing, Space.xxl)
         }
     }
 }
@@ -63,13 +63,13 @@ struct ChatSourceRow: View {
     var body: some View {
         if !sources.isEmpty {
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.s) {
                     ForEach(sources) { source in ChatSourcePill(source: source, note: note(source), large: true, onOpen: onOpen) }
                 }
                 .fixedSize(horizontal: false, vertical: true)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.s) {
                         ForEach(sources) { source in ChatSourcePill(source: source, note: note(source), large: false, onOpen: onOpen) }
                     }
                 }
@@ -90,7 +90,7 @@ struct ChatSourcePill: View {
 
     var body: some View {
         Button { onOpen(source.noteID) } label: {
-            HStack(alignment: large ? .firstTextBaseline : .center, spacing: 6) {
+            HStack(alignment: large ? .firstTextBaseline : .center, spacing: Space.s) {
                 // The kind of the entry it comes from (`checklist` for a to-do), or a page when it is gone.
                 Image(systemName: note?.kindSymbol ?? "doc.text").font(.caption.weight(.bold))
                 Text(source.title)
@@ -100,8 +100,8 @@ struct ChatSourcePill: View {
             }
             .font(.caption.weight(.semibold))
             .foregroundStyle(Color.brandNavy)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.chipVertical)
             .chunkyPill(fill: .brandSky)
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -118,14 +118,14 @@ struct ChatSourcePill: View {
 /// While the model answers.
 struct ChatThinkingRow: View {
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Space.m) {
             ProgressView()
             Text(ChatService.shared.status.isEmpty ? "Thinking…" : ChatService.shared.status)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, Space.s)
         .accessibilityElement(children: .combine)
     }
 }
@@ -152,7 +152,7 @@ struct ChatModelMenu: View {
                 .pickerStyle(.inline)
                 .labelsHidden()
             } label: {
-                HStack(spacing: 4) {
+                HStack(spacing: Space.xs) {
                     Image(systemName: SummaryModel.chat.isLocal ? "cpu" : "cloud").font(.caption2.weight(.bold))
                     Text(SummaryModel.chat.name).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     Image(systemName: "chevron.down").font(.caption2.weight(.bold))
@@ -192,13 +192,13 @@ struct SearchAnswerLine: View {
     var body: some View {
         let question = NoteStock.shared?.chatEntries(of: thread.id).last { $0.role == .user }?.text ?? thread.title
         Button(action: onShow) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s) {
                 Image(systemName: "sparkles").foregroundStyle(Color.brandNavy)
                 Text(question)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 3) {
+                HStack(spacing: Space.xs) {
                     Text("Answer")
                     Image(systemName: "chevron.down").imageScale(.small)
                 }
@@ -207,7 +207,7 @@ struct SearchAnswerLine: View {
                 .fixedSize()
             }
             .font(.subheadline)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, Space.l)
             .frame(minHeight: 44)
             .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
             .overlay(
@@ -248,7 +248,7 @@ struct SearchAnswerCard: View {
         let answer = all.last.flatMap { $0.role == .assistant ? $0 : nil }
         let thinking = ChatService.shared.thinking == thread.id
         let sources = answer?.sources ?? []
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.s) {
             head
             if let question {
                 Text(question.text)
@@ -266,13 +266,13 @@ struct SearchAnswerCard: View {
             ChatSendsHint()
             // Side by side where they fit, else one under the other (large text sizes).
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
                     followUpButton
                     sourcesButton(sources.count)
                     openChatButton
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.s) {
                         followUpButton
                         sourcesButton(sources.count)
                     }
@@ -285,7 +285,7 @@ struct SearchAnswerCard: View {
                 }
             }
         }
-        .padding(14)
+        .padding(Space.cardPadding)
         .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous)
@@ -319,7 +319,7 @@ struct SearchAnswerCard: View {
     /// "✦ Porridge", what it was asked about, the close button. At the accessibility text sizes the chat's name has a
     /// line of its own under them (beside them "Porridge" broke after every letter on an iPhone SE).
     private var head: some View {
-        let brand = HStack(spacing: 5) {
+        let brand = HStack(spacing: Space.xs) {
             Image(systemName: "sparkles")
             Text("Porridge").lineLimit(1)
         }
@@ -343,8 +343,8 @@ struct SearchAnswerCard: View {
         .accessibilityIdentifier("AnswerClose")
         return Group {
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    HStack(spacing: Space.s) {
                         brand
                         Spacer(minLength: 0)
                         close.padding(.vertical, -10)
@@ -352,7 +352,7 @@ struct SearchAnswerCard: View {
                     name.lineLimit(3)
                 }
             } else {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s) {
                     brand
                     name.lineLimit(1)
                     Spacer(minLength: 0)
@@ -365,14 +365,14 @@ struct SearchAnswerCard: View {
 
     private func footButton(_ title: String, symbol: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 5) {
+            HStack(spacing: Space.xs) {
                 Image(systemName: symbol)
                 Text(title)
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(on ? Color.brandOnNavy : Color.brandNavy)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.chipVertical)
             .background(on ? Color.brandNavy : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -410,19 +410,19 @@ struct SearchConversation<Start: View>: View {
             // bottom, its lazy rows still being measured) the first tap on the iPad only stopped the scroll settling
             // and All Chats answered the second (test run on 6b70239).
             VStack(spacing: 0) {
-                HStack(spacing: 12) {
+                HStack(spacing: Space.m) {
                     Button("All Chats", action: onAllChats)
                         .font(.subheadline.weight(.semibold))
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                         .accessibilityIdentifier("ConversationAllChats")
-                    Spacer(minLength: 8)
+                    Spacer(minLength: Space.s)
                     ChatModelMenu()
                 }
-                .padding(.horizontal)
+                .padding(.horizontal, Space.pageMargin)
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(spacing: 14) {
+                        LazyVStack(spacing: Space.l) {
                             ChatSendsHint()
                             ForEach(entries) { entry in
                                 ChatMessageView(entry: entry, notes: notes, onOpen: onOpen).id(entry.id)
@@ -430,8 +430,8 @@ struct SearchConversation<Start: View>: View {
                             if thinking { ChatThinkingRow().id("thinking") }
                             Color.clear.frame(height: 4).id("end")
                         }
-                        .padding(.horizontal)
-                        .padding(.top, 4)
+                        .padding(.horizontal, Space.pageMargin)
+                        .padding(.top, Space.xs)
                     }
                     .defaultScrollAnchor(.bottom, for: .initialOffset)
                     .defaultScrollAnchor(.top, for: .alignment)
@@ -475,7 +475,7 @@ struct SearchHome<Card: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.m) {
                 card
                 if !recent.isEmpty || !threads.isEmpty {
                     sectionHead("Recent") {
@@ -507,7 +507,7 @@ struct SearchHome<Card: View>: View {
                             .foregroundStyle(Color.accentColor)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-                            .padding(12)
+                            .padding(Space.boxPadding)
                             .background(Color.brandSky.opacity(0.12), in: RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -518,17 +518,17 @@ struct SearchHome<Card: View>: View {
                     Text("Type to search your entries, go to a place, smart filter or bowl; Ask puts it to Porridge. Tags show up here once you have some.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                        .padding(.top, 6)
+                        .padding(.top, Space.s)
                 } else {
                     sectionHead("Tags") { EmptyView() }
-                    FlowLayout(spacing: 8) {
+                    FlowLayout(spacing: Space.s) {
                         ForEach(tags, id: \.key) { tag in
                             Button { onTag(tag.name) } label: {
                                 Text("#\(tag.name)")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(Color.brandNavy)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
+                                    .padding(.horizontal, Space.m)
+                                    .padding(.vertical, Space.chipVertical)
                                     .chunkyPill(fill: .brandSky)
                             }
                             .buttonStyle(.plain)
@@ -537,9 +537,9 @@ struct SearchHome<Card: View>: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal)
-            .padding(.top, 6)
-            .padding(.bottom, 12)
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.top, Space.s)
+            .padding(.bottom, Space.m)
         }
         .scrollDismissesKeyboard(.interactively)
         .contentShape(Rectangle())
@@ -555,7 +555,7 @@ struct SearchHome<Card: View>: View {
             Spacer()
             trailing()
         }
-        .padding(.top, 6)
+        .padding(.top, Space.s)
     }
 
     @ViewBuilder
@@ -585,9 +585,9 @@ struct SearchHome<Card: View>: View {
 
     private func rowLabel(symbol: String, tint: Color, title: String, subtitle: String) -> some View {
         // With the largest text sizes the row is tall: the icon stays by the first line.
-        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 12) {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: Space.m) {
             ThingsRowIcon(systemImage: symbol, tint: tint)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(title)
                     .foregroundStyle(.primary)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
@@ -599,7 +599,7 @@ struct SearchHome<Card: View>: View {
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
         }
-        .padding(.vertical, 8)
+        .padding(.vertical, Space.s)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -621,9 +621,9 @@ struct AllChatsList: View {
         List {
             ForEach(threads) { thread in
                 Button { onOpen(thread) } label: {
-                    HStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .top, spacing: Space.m) {
                         ThingsRowIcon(systemImage: "bubble.left.and.bubble.right.fill", tint: .brandNavy)
-                        VStack(alignment: .leading, spacing: 3) {
+                        VStack(alignment: .leading, spacing: Space.xs) {
                             Text(thread.title.isEmpty ? "New Chat" : thread.title)
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
