@@ -20,6 +20,10 @@ final class ChatNavigation {
     var followsUp = false
     /// "N Sources" on the card: the results are exactly the answer's sources.
     var sourcesOnly = false
+    /// The search text the card belongs to: what the field held when the question was asked (nil: the empty field,
+    /// for a chat opened from Recent, a link or a bowl). Once the search is another, the card waits as one line
+    /// (`SearchAsk.cardWaits`) and the results are on top again.
+    var cardSearch: String?
 
     /// The field is the question field (Follow-up, the conversation), not the search's.
     var fieldAsks: Bool { showsConversation || followsUp }
@@ -30,15 +34,23 @@ final class ChatNavigation {
     }
 
     /// A chat was asked in (or a new one made with the question): it is on the card (or stays in the conversation).
-    func asked(in id: UUID) {
+    func asked(in id: UUID, search: String = "") {
         openID = id
         followsUp = false
         sourcesOnly = false
         showsList = false
+        cardSearch = search
+    }
+
+    /// The card's line, tapped while another search shows: the card belongs to this search now and opens again.
+    func showAnswer(for search: String) {
+        cardSearch = search
     }
 
     /// Open Chat, a recent chat, a chat link, Ask About This Bowl: the conversation on Search (nil: a new chat's start).
     func openConversation(_ id: UUID?) {
+        // Open Chat on the card keeps the card's search; another chat belongs to the field as it is (empty).
+        if id != openID { cardSearch = nil }
         openID = id
         showsConversation = true
         showsList = false

@@ -84,6 +84,8 @@ struct SearchPane<Content: View>: View {
     let tags: [(key: String, name: String, count: Int)]
     /// The field asks (Follow-up, the conversation): its words and no kinds.
     var asks = false
+    /// The kinds as chips: not on All Chats, whose list they do not filter (typing there goes back to the results).
+    var showsKinds = true
     /// What Ask does now: a follow-up in the open chat, or a new chat.
     var continuesChat = false
     /// Follow-up from the card (not the conversation): the clear button leaves it, also with nothing typed.
@@ -139,7 +141,7 @@ struct SearchPane<Content: View>: View {
                         FlowLayout(spacing: 8) {
                             if usesSystemField, canAsk { askChip }
                             scopeChip
-                            if !asks { kindMenuChip }
+                            if !asks, showsKinds { kindMenuChip }
                         }
                         .padding(.horizontal)
                     } else {
@@ -147,7 +149,7 @@ struct SearchPane<Content: View>: View {
                             HStack(spacing: 8) {
                                 if usesSystemField, canAsk { askChip }
                                 scopeChip
-                                if !asks {
+                                if !asks, showsKinds {
                                     ForEach(SearchKind.allCases, id: \.self) { option in kindChip(option) }
                                 }
                             }

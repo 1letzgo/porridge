@@ -262,6 +262,39 @@ final class SearchAskTests: XCTestCase {
         XCTAssertEqual(SearchAsk.sourceEntries([first, second, gone, other], sources: sources).map(\.title), ["Order tiles", "Kitchen meeting"])
     }
 
+    /// The card belongs to its question (found by the test run on 6b70239): another search afterwards lets the card
+    /// wait as one line and the results stand on top; the same search (ends, case and accents aside) keeps it open.
+    func testTheCardBelongsToItsQuestion() {
+        XCTAssertFalse(SearchAsk.cardWaits(cardSearch: "kitchen tiles?", search: "kitchen tiles?"))
+        XCTAssertFalse(SearchAsk.cardWaits(cardSearch: "Küche ", search: " kuche"), "ends, case and accents do not count")
+        XCTAssertTrue(SearchAsk.cardWaits(cardSearch: "kitchen tiles?", search: "kitchen"))
+        XCTAssertFalse(SearchAsk.cardWaits(cardSearch: nil, search: ""), "a chat opened on the empty field belongs to it")
+        XCTAssertTrue(SearchAsk.cardWaits(cardSearch: nil, search: "kitchen"))
+
+        // Asked in the conversation (the search empty), then Search's tab and "kitchen" typed: the card waits.
+        let nav = ChatNavigation()
+        let chat = UUID()
+        nav.openConversation(nil)
+        nav.asked(in: chat, search: "")
+        nav.showResults()
+        XCTAssertEqual(nav.openID, chat, "the chat stays on the card")
+        XCTAssertTrue(SearchAsk.cardWaits(cardSearch: nav.cardSearch, search: "kitchen"))
+        XCTAssertFalse(SearchAsk.cardWaits(cardSearch: nav.cardSearch, search: ""), "the field emptied again: the card is back")
+        // Its line tapped: the card belongs to this search now.
+        nav.showAnswer(for: "kitchen")
+        XCTAssertFalse(SearchAsk.cardWaits(cardSearch: nav.cardSearch, search: "kitchen"))
+        // Asked from the search field: the card belongs to that text, also after Open Chat and back.
+        nav.asked(in: chat, search: "tiles")
+        XCTAssertFalse(SearchAsk.cardWaits(cardSearch: nav.cardSearch, search: "tiles"))
+        XCTAssertTrue(SearchAsk.cardWaits(cardSearch: nav.cardSearch, search: "tiles red"))
+        nav.openConversation(chat)
+        nav.back()
+        XCTAssertFalse(SearchAsk.cardWaits(cardSearch: nav.cardSearch, search: "tiles"), "Open Chat and back lost the card's search")
+        // Another chat (Recent, a link) belongs to the empty field.
+        nav.openConversation(UUID())
+        XCTAssertNil(nav.cardSearch)
+    }
+
     /// Typing changes nothing of the answer; only Ask, Follow-up, Open Chat and the card's buttons do.
     func testTheAnswersStateOnSearch() {
         let nav = ChatNavigation()

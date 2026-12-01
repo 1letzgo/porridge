@@ -330,6 +330,15 @@ enum SearchAsk {
         return .newChat
     }
 
+    /// The card belongs to its question (test run on 6b70239, 2026-12-01): while the field holds another search than
+    /// when it was asked (`cardSearch`, nil the empty field), the card waits as one line above the results ("✦ question
+    /// · Answer") and the results stand on top. Spaces at the ends, case and accents do not count.
+    static func cardWaits(cardSearch: String?, search: String) -> Bool {
+        let asked = (cardSearch ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let now = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        return asked.compare(now, options: [.caseInsensitive, .diacriticInsensitive]) != .orderedSame
+    }
+
     /// "N Sources" on the card: exactly the entries of the answer that are still here (not deleted), in its order.
     static func sourceEntries(_ notes: [Note], sources: [ChatSource]) -> [Note] {
         let byID = Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

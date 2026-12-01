@@ -183,6 +183,46 @@ struct ChatSendsHint: View {
     }
 }
 
+/// The answer card while the field holds another search than its question's (`SearchAsk.cardWaits`): one line with
+/// the question, so the results stand on top; a tap opens the card again for this search.
+struct SearchAnswerLine: View {
+    let thread: ChatThread
+    var onShow: () -> Void
+
+    var body: some View {
+        let question = NoteStock.shared?.chatEntries(of: thread.id).last { $0.role == .user }?.text ?? thread.title
+        Button(action: onShow) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles").foregroundStyle(Color.brandNavy)
+                Text(question)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 3) {
+                    Text("Answer")
+                    Image(systemName: "chevron.down").imageScale(.small)
+                }
+                .fontWeight(.semibold)
+                .foregroundStyle(Color.brandNavy)
+                .fixedSize()
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous)
+                    .strokeBorder(Color.brandSky.opacity(0.55), lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Answer to “\(question)”"))
+        .accessibilityHint("Shows the answer again")
+        .accessibilityIdentifier("SearchAnswerLine")
+    }
+}
+
 /// The answer on Search, above Go To and the results: the last question of the chat, its answer (or the model at
 /// work, or what went wrong) with its changes and sources, then Follow-up (the field asks in this chat), "N Sources"
 /// (the results become exactly those entries, again to undo) and Open Chat (the whole conversation on this page).
@@ -276,33 +316,51 @@ struct SearchAnswerCard: View {
             .accessibilityHint("Shows the whole conversation")
     }
 
+    /// "✦ Porridge", what it was asked about, the close button. At the accessibility text sizes the chat's name has a
+    /// line of its own under them (beside them "Porridge" broke after every letter on an iPhone SE).
     private var head: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 5) {
-                Image(systemName: "sparkles")
-                Text("Porridge")
-            }
-            .font(.subheadline.weight(.bold))
-            .foregroundStyle(Color.brandNavy)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            Text(SearchAsk.chatName(thread.projectID, bowls: projects))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-            Spacer(minLength: 0)
-            Button(action: onClose) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.title3)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Close Answer")
-            .accessibilityIdentifier("AnswerClose")
+        let brand = HStack(spacing: 5) {
+            Image(systemName: "sparkles")
+            Text("Porridge").lineLimit(1)
         }
-        .padding(.vertical, -10)
+        .font(.subheadline.weight(.bold))
+        .foregroundStyle(Color.brandNavy)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        let name = Text(SearchAsk.chatName(thread.projectID, bowls: projects))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        let close = Button(action: onClose) {
+            Image(systemName: "xmark.circle.fill")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close Answer")
+        .accessibilityIdentifier("AnswerClose")
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        brand
+                        Spacer(minLength: 0)
+                        close.padding(.vertical, -10)
+                    }
+                    name.lineLimit(3)
+                }
+            } else {
+                HStack(spacing: 8) {
+                    brand
+                    name.lineLimit(1)
+                    Spacer(minLength: 0)
+                    close
+                }
+                .padding(.vertical, -10)
+            }
+        }
     }
 
     private func footButton(_ title: String, symbol: String, on: Bool, id: String, action: @escaping () -> Void) -> some View {
@@ -315,10 +373,12 @@ struct SearchAnswerCard: View {
             .foregroundStyle(on ? Color.brandOnNavy : Color.brandNavy)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(on ? Color.brandNavy : Color.primary.opacity(0.07), in: Capsule())
+            .background(on ? Color.brandNavy : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
-            .fixedSize()
+            // At the accessibility text sizes a word too wide for the card wraps (the card stood 6 pt past an
+            // iPhone SE's edges); otherwise each button keeps its one line.
+            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -346,35 +406,42 @@ struct SearchConversation<Start: View>: View {
             start
         } else {
             let thinking = thread != nil && ChatService.shared.thinking == thread?.id
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 14) {
-                        HStack(spacing: 12) {
-                            Button("All Chats", action: onAllChats)
-                                .font(.subheadline.weight(.semibold))
-                                .frame(minHeight: 44)
-                                .accessibilityIdentifier("ConversationAllChats")
-                            Spacer(minLength: 8)
-                            ChatModelMenu()
-                        }
-                        ChatSendsHint()
-                        ForEach(entries) { entry in
-                            ChatMessageView(entry: entry, notes: notes, onOpen: onOpen).id(entry.id)
-                        }
-                        if thinking { ChatThinkingRow().id("thinking") }
-                        Color.clear.frame(height: 4).id("end")
-                    }
-                    .padding(.horizontal)
-                    .padding(.top, 4)
+            // All Chats and the model stand above the conversation, not in it: in the scroll view (anchored at the
+            // bottom, its lazy rows still being measured) the first tap on the iPad only stopped the scroll settling
+            // and All Chats answered the second (test run on 6b70239).
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    Button("All Chats", action: onAllChats)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                        .accessibilityIdentifier("ConversationAllChats")
+                    Spacer(minLength: 8)
+                    ChatModelMenu()
                 }
-                .defaultScrollAnchor(.bottom, for: .initialOffset)
-                .defaultScrollAnchor(.top, for: .alignment)
-                .scrollDismissesKeyboard(.interactively)
-                .contentShape(Rectangle())
-                .simultaneousGesture(TapGesture().onEnded { onDismissKeyboard() })
-                .accessibilityIdentifier("ChatConversation")
-                .onChange(of: entries.count) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
-                .onChange(of: thinking) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+                .padding(.horizontal)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 14) {
+                            ChatSendsHint()
+                            ForEach(entries) { entry in
+                                ChatMessageView(entry: entry, notes: notes, onOpen: onOpen).id(entry.id)
+                            }
+                            if thinking { ChatThinkingRow().id("thinking") }
+                            Color.clear.frame(height: 4).id("end")
+                        }
+                        .padding(.horizontal)
+                        .padding(.top, 4)
+                    }
+                    .defaultScrollAnchor(.bottom, for: .initialOffset)
+                    .defaultScrollAnchor(.top, for: .alignment)
+                    .scrollDismissesKeyboard(.interactively)
+                    .contentShape(Rectangle())
+                    .simultaneousGesture(TapGesture().onEnded { onDismissKeyboard() })
+                    .accessibilityIdentifier("ChatConversation")
+                    .onChange(of: entries.count) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+                    .onChange(of: thinking) { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+                }
             }
             .onDisappear { ChatService.shared.release() }
         }

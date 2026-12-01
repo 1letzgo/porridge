@@ -1115,6 +1115,7 @@ struct NotesView: View {
             allBowls: projects,
             tags: tags,
             asks: nav.fieldAsks,
+            showsKinds: !nav.showsList,
             continuesChat: nav.askTarget != .newChat,
             followsUp: nav.followsUp,
             canAsk: SearchAsk.question(text.wrappedValue) != nil && ChatService.shared.thinking == nil && !nav.showsList,
@@ -1169,10 +1170,26 @@ struct NotesView: View {
         return stock.thread(chatNavigation.openID)
     }
 
+    /// The card waits as one line while the field holds another search than its question's (`SearchAsk.cardWaits`).
+    private var cardWaits: Bool {
+        SearchAsk.cardWaits(cardSearch: chatNavigation.cardSearch, search: search)
+    }
+
     @ViewBuilder
     private func answerCard(_ thread: ChatThread) -> some View {
         let nav = chatNavigation
-        SearchAnswerCard(
+        if cardWaits {
+            SearchAnswerLine(thread: thread) {
+                withAnimation(.snappy) { nav.showAnswer(for: search) }
+            }
+        } else {
+            fullAnswerCard(thread)
+        }
+    }
+
+    private func fullAnswerCard(_ thread: ChatThread) -> some View {
+        let nav = chatNavigation
+        return SearchAnswerCard(
             thread: thread, notes: notes, projects: projects, sourcesOnly: nav.sourcesOnly, followsUp: nav.followsUp,
             onOpen: { openNote($0) },
             onFollowUp: {
@@ -1262,7 +1279,7 @@ struct NotesView: View {
             thread = ChatService.startChat(about: searchScope, in: context)
         }
         if chatNavigation.fieldAsks { question = "" }
-        withAnimation(.snappy) { chatNavigation.asked(in: thread.id) }
+        withAnimation(.snappy) { chatNavigation.asked(in: thread.id, search: search) }
         let (all, bowls) = (notes, projects)
         Task { await ChatService.shared.ask(words, in: thread, notes: all, projects: bowls, context: context) }
     }
@@ -1380,7 +1397,7 @@ struct NotesView: View {
     /// the card's "N Sources" chosen, exactly the answer's sources (no Go To).
     private var searchResults: some View {
         let card = cardThread
-        let sourcesOnly = chatNavigation.sourcesOnly && card != nil
+        let sourcesOnly = chatNavigation.sourcesOnly && card != nil && !cardWaits
         let sources = card.flatMap { thread in
             NoteStock.shared?.chatEntries(of: thread.id).last { $0.role == .assistant }?.sources
         } ?? []
