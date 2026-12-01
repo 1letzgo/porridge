@@ -52,7 +52,7 @@ final class TodayCalendar {
         // Appointments added for a test stay through every reading, and show as if the calendar were allowed.
         if !testing.isEmpty {
             status = .granted
-            read += testing
+            read += testingAppointments
         }
         #endif
         if read != appointments { appointments = read }
@@ -127,7 +127,9 @@ final class TodayCalendar {
 
     private var testingAppointments: [CalendarAppointment] {
         #if DEBUG
-        testing
+        // Calendars hidden in Settings leave them out too (`CalendarVisibility`).
+        let hidden = CalendarVisibility.hiddenNow
+        return testing.filter { !hidden.contains($0.calendarID) }
         #else
         []
         #endif
@@ -196,6 +198,15 @@ final class TodayCalendar {
     }
 
     @ObservationIgnored private var testing: [CalendarAppointment] = []
+
+    /// The calendars of the appointments added for a test (id, name), for Settings and the meeting alerts.
+    var testCalendars: [(id: String, title: String, account: String)] {
+        var seen = Set<String>()
+        return testing.compactMap { appointment in
+            guard !appointment.calendarID.isEmpty, seen.insert(appointment.calendarID).inserted else { return nil }
+            return (id: appointment.calendarID, title: appointment.calendarName, account: "Test")
+        }
+    }
 
     /// Fixes Today's clock (`TodayClock`), nil for the real time, and reads the day again.
     func setClockForTesting(_ date: Date?) {

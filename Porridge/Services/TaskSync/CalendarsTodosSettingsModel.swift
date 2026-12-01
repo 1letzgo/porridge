@@ -136,7 +136,12 @@ final class CalendarsTodosSettingsModel {
         calendarStatus = { CalendarAccess.status }
         requestCalendarAccess = { await TodayCalendar.shared.requestAccess() }
         #if DEBUG
-        if sync.isFake {
+        if !TodayCalendar.shared.testCalendars.isEmpty {
+            // Test runs with seeded appointments: their calendars ("Work", "Home"…).
+            calendarSource = { TodayCalendar.shared.testCalendars }
+            calendarStatus = { .granted }
+            requestCalendarAccess = {}
+        } else if sync.isFake {
             // Test runs: two calendars in memory instead of the real ones.
             calendarSource = { [(id: "cal-work", title: "Work", account: "Test"), (id: "cal-home", title: "Home", account: "Test")] }
             calendarStatus = { .granted }

@@ -54,6 +54,10 @@ struct MeetingAlertsCard: View {
 
     private func reload() {
         access = CalendarAccess.status
+        #if DEBUG
+        // Test runs with seeded appointments: their calendars, as if allowed.
+        if !TodayCalendar.shared.testCalendars.isEmpty { access = .granted }
+        #endif
         // Only the calendars that show (Settings › Calendars & To-dos): a hidden one is not read, so it never alerts.
         calendars = CalendarAccess.eventCalendars().filter { CalendarVisibilityStore.shared.isVisible($0.id) }
         excluded = MeetingAlerts.excludedCalendars

@@ -77,6 +77,20 @@ enum TestSeed {
         if UserDefaults.standard.bool(forKey: "seedAppointmentPlan"), UserDefaults.standard.bool(forKey: "emptyStore") {
             seedAppointmentPlan(container.mainContext)
         }
+        // `-seedMultipagePDF YES` (with `-emptyStore YES`): a PDF of three pages in the Inbox, "Lease Agreement", for
+        // the page editor's Split Every Page (test run on afc0fe8: there was no seed with more than one page).
+        if UserDefaults.standard.bool(forKey: "seedMultipagePDF"), UserDefaults.standard.bool(forKey: "emptyStore") {
+            let note = Note()
+            note.title = "Lease Agreement"
+            note.titleIsCustom = true
+            note.source = .share
+            note.attachments = [Attachment(fileName: "seed-lease.pdf", name: "Lease Agreement.pdf", kindRaw: Attachment.Kind.pdf.rawValue)]
+            SeedFiles.pages("seed-lease.pdf", title: "Lease Agreement", count: 3)
+            note.pageText = "Lease Agreement. Page 1 of 3. Page 2 of 3. Page 3 of 3."
+            note.statusRaw = ProcessingStatus.ready.rawValue
+            container.mainContext.insert(note)
+            try? container.mainContext.save()
+        }
         guard let title = UserDefaults.standard.string(forKey: "seedMeetingWithTasks"), !title.isEmpty else { return }
         let context = container.mainContext
         // Made again on every launch (the launch argument stays set): what an earlier launch left goes first.
@@ -123,7 +137,8 @@ enum TestSeed {
         let day = Calendar.current.startOfDay(for: TodayClock.now)
         let start = Calendar.current.date(byAdding: .hour, value: 18, to: day) ?? day
         let end = Calendar.current.date(byAdding: .hour, value: 22, to: day) ?? day
-        let appointment = CalendarAppointment(id: "seeded-appointment", title: "Board Meeting", start: start, end: end, isAllDay: false, calendarName: "Test")
+        let appointment = CalendarAppointment(id: "seeded-appointment", title: "Board Meeting", start: start, end: end, isAllDay: false, calendarName: "Work",
+                                              calendarID: "cal-work")
         TodayCalendar.shared.addForTesting(appointment)
         AppointmentLinks.shared.setBowl(Projects.key(bowl), for: appointment, notes: [], in: context)
     }
@@ -149,14 +164,18 @@ enum TestSeed {
             calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day
         }
         let work = "#1BADF8", home = "#63DA38", council = "#CC73E1"
+        // The calendars they are in ("Work", "Home", "Council"), so Settings' "Show" switches act on them in test runs.
+        func calendarOf(_ color: String) -> (id: String, name: String) {
+            color == work ? ("cal-work", "Work") : color == home ? ("cal-home", "Home") : ("cal-council", "Council")
+        }
         func appointment(_ id: String, _ title: String, _ start: Date, _ end: Date, _ color: String, location: String? = nil) -> CalendarAppointment {
-            CalendarAppointment(id: id, title: title, start: start, end: end, isAllDay: false, calendarName: "Test", location: location,
-                                calendarColor: color)
+            CalendarAppointment(id: id, title: title, start: start, end: end, isAllDay: false, calendarName: calendarOf(color).name,
+                                calendarID: calendarOf(color).id, location: location, calendarColor: color)
         }
         let lunch = appointment("seeded-lunch", "Lunch with Jonas", at(12, 30), at(13, 30), home, location: "Café Laurin")
         let appointments = [
             CalendarAppointment(id: "seeded-birthday", title: "Mia's birthday", start: day, end: TodayDay.step(day, by: 1), isAllDay: true,
-                                calendarName: "Test", calendarColor: home),
+                                calendarName: "Home", calendarID: "cal-home", calendarColor: home),
             appointment("seeded-standup", "Standup", at(8, 0), at(8, 15), work),
             appointment("seeded-sync", "Design Sync", at(9, 0), at(9, 30), work),
             appointment("seeded-planning", "Sprint Planning", at(10, 0), at(11, 0), work),
@@ -767,6 +786,22 @@ enum SeedFiles {
         }
         text("Please pay within 14 days.", at: CGPoint(x: 48, y: 480), size: 12, color: grey, in: context)
         context.endPDFPage()
+        context.closePDF()
+    }
+
+    /// A PDF of `count` pages, each with the title and "Page n of N".
+    static func pages(_ fileName: String, title: String, count: Int) {
+        guard let url = target(fileName) else { return }
+        var box = CGRect(x: 0, y: 0, width: 595, height: 842)
+        guard let context = CGContext(url as CFURL, mediaBox: &box, nil) else { return }
+        for page in 1...max(1, count) {
+            context.beginPDFPage(nil)
+            context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+            context.fill(box)
+            text(title, at: CGPoint(x: 48, y: 760), size: 26, bold: true, in: context)
+            text("Page \(page) of \(count)", at: CGPoint(x: 48, y: 700), size: 18, color: grey, in: context)
+            context.endPDFPage()
+        }
         context.closePDF()
     }
 

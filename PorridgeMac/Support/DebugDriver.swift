@@ -97,7 +97,8 @@ enum DebugDriver {
     /// The to-do sync against Reminders in memory (a run started with `-taskSyncFake YES`, test data only):
     /// `tasksync add-caldav [name]`, `map-caldav <collection> <target>` (with `-taskSyncFakeCalDAV YES`),
     /// `tasksync map <list> inbox|none|<bowl name>`, `add <title>` (into "Reminders"), `add-work <title>`,
-    /// `done <title>`, `delete <title>`, `run`, `reminders` (what Reminders has), `status`, `confirm <list>`,
+    /// `done <title>`, `due <title>|<day [time]>`, `notes <title>|<text>`, `delete <title>`, `run`, `reminders` (what
+    /// Reminders has, with due dates and notes), `status`, `confirm <list>`,
     /// `keep <list>`.
     static func taskSync(_ argument: String) {
         let parts = argument.split(separator: " ", maxSplits: 1).map(String.init)
@@ -141,6 +142,16 @@ enum DebugDriver {
         case "add": backend.add(title: rest); log("tasksync: added \(rest)")
         case "add-work": backend.add(title: rest, list: "R-work"); log("tasksync: added \(rest) to Work")
         case "done": backend.complete(rest); log("tasksync: done \(rest)")
+        case "due":
+            // `due <title>|2027-01-05 15:00` (empty after | takes it away).
+            let pieces = rest.components(separatedBy: "|")
+            guard pieces.count == 2 else { log("tasksync due <title>|<day [time]>"); return }
+            backend.setDue(pieces[0], pieces[1]); log("tasksync: due \(pieces[0]) \(pieces[1])")
+        case "notes":
+            // `notes <title>|☐ first / ☑ second`.
+            let pieces = rest.components(separatedBy: "|")
+            guard pieces.count == 2 else { log("tasksync notes <title>|<text>"); return }
+            backend.setNotes(pieces[0], pieces[1]); log("tasksync: notes \(pieces[0])")
         case "delete": backend.delete(rest); log("tasksync: deleted \(rest)")
         case "run":
             Task { @MainActor in

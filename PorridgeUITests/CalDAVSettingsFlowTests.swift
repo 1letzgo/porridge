@@ -106,7 +106,7 @@ final class CalDAVSettingsFlowTests: XCTestCase {
         app.buttons["Calendars & To-dos"].firstMatch.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
-        let done = app.staticTexts.matching(NSPredicate(format: "label == 'From CalDAV [done] (tasks)'")).firstMatch
+        let done = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'From CalDAV [done] (tasks)'")).firstMatch
         XCTAssertTrue(app.reveal(done) || done.waitForExistence(timeout: 10), "the task is not done on the server")
     }
 }

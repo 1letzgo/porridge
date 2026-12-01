@@ -601,7 +601,14 @@ private struct FakeCalDAVCard: View {
             server.names(collection).compactMap { name -> String? in
                 guard let data = server.data(collection, name), let calendar = ICalendar.parse(data), let todo = CalDAVTodo.todo(in: calendar) else { return nil }
                 let fields = CalDAVTodo.fields(todo)
-                return "\(fields.title)\(fields.isDone ? " [done]" : "") (\(collection))"
+                var line = "\(fields.title)\(fields.isDone ? " [done]" : "") (\(collection))"
+                switch fields.due {
+                case .day(let day)?: line += " · due \(day)"
+                case .dayTime(let day, let h, let m)?: line += String(format: " · due %@ %02d:%02d", day, h, m)
+                case nil: break
+                }
+                if !fields.notes.isEmpty { line += " · " + fields.notes.replacingOccurrences(of: "\n", with: " / ") }
+                return line
             }
         }.sorted()
     }

@@ -111,6 +111,12 @@ enum CalendarAccess {
 
     /// The calendars with events, for the settings: identifier, title and the account they belong to.
     static func eventCalendars() -> [(id: String, title: String, account: String)] {
+        #if DEBUG
+        // Test runs: the calendars of the appointments added for the test.
+        if DataLocation.testFolder != nil || UserDefaults.standard.bool(forKey: "emptyStore") {
+            return MainActor.assumeIsolated { TodayCalendar.shared.testCalendars }
+        }
+        #endif
         guard status == .granted else { return [] }
         return store.calendars(for: .event)
             .map { (id: $0.calendarIdentifier, title: $0.title, account: $0.source?.title ?? "") }
