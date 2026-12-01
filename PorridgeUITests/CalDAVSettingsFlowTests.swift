@@ -117,6 +117,57 @@ final class CalDAVSettingsFlowTests: XCTestCase {
         XCTAssertTrue(app.reveal(done) || done.waitForExistence(timeout: 10), "the task is not done on the server")
     }
 
+    /// An account without its password on this device (`-taskSyncFakeCalDAVNoPassword YES`, as one added on another
+    /// device): Enter Password with a wrong one shows the problem above the keyboard's place, the right one syncs, and
+    /// no "Save Password?" takes the next tap (test run on c8e8742).
+    func testEnterPasswordOfAnAccountFromAnotherDevice() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-taskSyncFake", "YES", "-taskSyncFakeCalDAV", "YES",
+                                "-taskSyncFakeCalDAVNoPassword", "YES"]
+        app.launch()
+        app.openSettings()
+        app.buttons["Calendars & To-dos"].firstMatch.tap()
+        let row = app.buttons["SettingsAccount-Test Cloud"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the account is not listed")
+        row.tap()
+        let field = app.secureTextFields["CalDAVEnterPassword"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no Enter Password")
+        let save = app.buttons["Save Password"]
+
+        // A secure field shows no text to check: typed, then judged by the answer (a key the simulator doubled is
+        // typed again from an emptied field).
+        func enter(_ password: String) {
+            field.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+            field.typeText(password)
+            save.tap()
+        }
+        enter("nope")
+        let problem = app.staticTexts["CalDAVPasswordProblem"]
+        XCTAssertTrue(problem.waitForExistence(timeout: 10), "a wrong password shows no problem")
+        XCTAssertFalse(app.keyboardCovers(problem), "the keyboard covers the problem")
+        XCTAssertTrue(problem.isHittable, "the problem is not on the screen")
+        shoot("caldav-enter-password-refused")
+
+        for _ in 0..<3 where field.exists {
+            field.tap()
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 8))
+            field.typeText("test")
+            save.tap()
+            _ = field.waitForNonExistence(timeout: 10)
+        }
+        XCTAssertFalse(field.exists, "the right password was not taken")
+        XCTAssertTrue(app.buttons["ListTarget-Tasks"].waitForExistence(timeout: 10), "the account's lists did not come")
+
+        // Back to Today: the taps reach the app (no "Save Password?" over it).
+        app.goBack()
+        app.goBack()
+        XCTAssertTrue(app.buttons["Back"].firstMatch.waitForNonExistence(timeout: 10), "Settings stayed: a tap did not reach the app")
+        shoot("caldav-enter-password-done")
+    }
+
     /// A CalDAV account's calendar on Today; its "Show" turned off, the appointment leaves Today.
     func testCalDAVCalendarOnTodayAndHidden() throws {
         let app = XCUIApplication()

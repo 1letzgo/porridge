@@ -709,6 +709,16 @@ extension TaskSyncCoordinator.Environment {
             server.put("work", "review.ics", "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VEVENT\r\nUID:caldav-review\r\nSUMMARY:Code Review\r\nDTSTART:\(stamp(15))\r\nDURATION:PT30M\r\nRRULE:FREQ=DAILY;COUNT=10\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
             server.put("tasks", "seed.ics", "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//EN\r\nBEGIN:VTODO\r\nUID:seed-1\r\nSUMMARY:From CalDAV\r\nDESCRIPTION:☐ first step\r\nSTATUS:NEEDS-ACTION\r\nX-OTHER-APP:keep me\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT15M\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
             TaskSyncCoordinator.memoryCalDAV = server
+            // `-taskSyncFakeCalDAVNoPassword YES`: its account "Test Cloud" is there already, without a password on
+            // this device (as one added on another device): its page asks for it (Enter Password).
+            if UserDefaults.standard.bool(forKey: "taskSyncFakeCalDAVNoPassword") {
+                var accounts = settings.accounts
+                accounts.accounts["fake-caldav"] = SyncAccount(
+                    id: "fake-caldav", kind: .caldav, name: "Test Cloud",
+                    serverURL: URL(string: "https://caldav.test" + MemoryCalDAVServer.home), username: "test", changedAt: Date()
+                )
+                settings.setAccounts(accounts)
+            }
             environment.makeCalDAVTransport = { server.session(username: $0, password: $1) }
         }
         return environment

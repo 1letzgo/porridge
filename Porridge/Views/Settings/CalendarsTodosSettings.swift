@@ -139,7 +139,7 @@ struct AddCalDAVAccountSheet: View {
                         Button {
                             // The keyboard goes, so the answer under the button is not hidden behind it (a 375 pt
                             // phone, found by the test run on c8e8742).
-                            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                            PasswordEntry.endTyping()
                             Task { await check() }
                         } label: {
                             if checking { ProgressView().controlSize(.small) } else { Text("Check Connection") }
@@ -189,12 +189,9 @@ struct AddCalDAVAccountSheet: View {
 
     private static let resultID = "CalDAVResult"
 
-    /// Closes the sheet with the password field emptied first: a secure field that still holds text when its sheet
-    /// goes makes iOS offer "Save Password?" over Settings, even for a password the server refused (test run on
-    /// c8e8742). Porridge keeps the app password in its own keychain item, and a password saved without a website
-    /// would fill nothing later.
+    /// Closes the sheet with the password field emptied first (`PasswordEntry`).
     private func close() {
-        password = ""
+        _ = PasswordEntry.take($password)
         Task { @MainActor in
             // The emptied field reaches the text field before the sheet goes.
             try? await Task.sleep(for: .milliseconds(100))
@@ -257,6 +254,26 @@ private struct LabeledField: View {
             .accessibilityLabel(Text(title))
             .accessibilityIdentifier(identifier)
         }
+    }
+}
+
+/// An app password typed into a secure field (Add CalDAV Account…, Enter Password). A secure field that still holds
+/// text when its sheet or row goes makes iOS offer "Save Password?" over Settings, even for a password the server
+/// refused, and its prompt takes the next tap (test run on c8e8742). Porridge keeps the app password in its own
+/// keychain item, and a password saved without a website would fill nothing later: the field is emptied first.
+@MainActor
+enum PasswordEntry {
+    /// The field's text, the field emptied.
+    static func take(_ field: Binding<String>) -> String {
+        let typed = field.wrappedValue
+        field.wrappedValue = ""
+        return typed
+    }
+
+    /// Puts the keyboard away, so the answer under the button (Connected., the problem) is not behind it (a 375 pt
+    /// phone).
+    static func endTyping() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
@@ -410,9 +427,18 @@ struct CalendarAccountView: View {
                 SecureField("App Password", text: $password)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("CalDAVEnterPassword")
-                if let passwordProblem { SettingsFootnote(passwordProblem, isError: true) }
+                if let passwordProblem {
+                    SettingsFootnote(passwordProblem, isError: true)
+                        .accessibilityIdentifier("CalDAVPasswordProblem")
+                }
                 Button("Save Password") {
-                    Task { passwordProblem = await model.savePassword(password) }
+                    PasswordEntry.endTyping()
+                    // Emptied while it is checked (the row goes once it works); given back when it did not.
+                    let typed = PasswordEntry.take($password)
+                    Task {
+                        passwordProblem = await model.savePassword(typed)
+                        if passwordProblem != nil { password = typed }
+                    }
                 }
                 .buttonStyle(PillButtonStyle())
                 .disabled(password.isEmpty)
