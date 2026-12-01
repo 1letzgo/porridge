@@ -73,7 +73,7 @@ struct AppointmentRow: View {
                 .foregroundStyle(.secondary)
             }
             // Room for the buttons: the gap before them, the row's spacing and 44 pt each (the mic's and the menu's).
-            Spacer(minLength: Space.s + 12 + Self.menuSize * (recordButton ? 2 : 1))
+            Spacer(minLength: Space.s + Space.m + Self.menuSize * (recordButton ? 2 : 1))
         }
         .frame(minHeight: 44, alignment: .top)
         .contentShape(Rectangle())
