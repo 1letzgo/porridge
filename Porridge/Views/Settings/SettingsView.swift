@@ -15,6 +15,12 @@ enum SettingsArea: String, CaseIterable {
         case .ai: "AI"
         }
     }
+
+    /// The title at the accessibility text sizes: in two lines where one would be wider than an iPhone SE (test run on
+    /// afc0fe8: "Calendars & To-" was cut).
+    var compactTitle: LocalizedStringKey {
+        self == .calendarsTodos ? "Calendars &\nTo-dos" : title
+    }
 }
 
 struct SettingsView: View {
@@ -212,7 +218,8 @@ struct SettingsView: View {
     private func areaPill(_ option: SettingsArea) -> some View {
         let isOn = area == option
         return Button { withAnimation(.snappy) { area = option } } label: {
-            Text(option.title)
+            Text(typeSize.isAccessibilitySize ? option.compactTitle : option.title)
+                .multilineTextAlignment(.center)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(isOn ? Color.brandOnNavy : .primary)
                 .padding(.horizontal, 12)

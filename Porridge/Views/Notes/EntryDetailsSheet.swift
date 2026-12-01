@@ -170,22 +170,37 @@ struct EntryDetailsSheet: View {
     // MARK: Rows
 
     @ViewBuilder
+    private func todoSwitch(_ state: EntryContext) -> some View {
+        if EntryDetails.showsTodoSwitch(note) {
+            Toggle("To-do", isOn: Binding(
+                get: { note.isTodo },
+                set: { value in withAnimation(.snappy) { Todos.setTodo(value, note, in: context) } }
+            ))
+            .fixedSize()
+            .tint(.brandTask)
+            .disabled(!EntryDetails.canSwitchTodo(note, context: state))
+        }
+    }
+
+    @ViewBuilder
     private func rowView(_ row: EntryDetails.Row, state: EntryContext) -> some View {
         let label = EntryDetails.label(row.kind, for: note)
         let locked = row.isLocked
         switch row.kind {
         case .type:
             DetailsRow(label: label, width: labelWidth) {
-                Text(EntryDetails.typeName(for: note))
-                Spacer(minLength: 8)
-                if EntryDetails.showsTodoSwitch(note) {
-                    Toggle("To-do", isOn: Binding(
-                        get: { note.isTodo },
-                        set: { value in withAnimation(.snappy) { Todos.setTodo(value, note, in: context) } }
-                    ))
-                    .fixedSize()
-                    .tint(.brandTask)
-                    .disabled(!EntryDetails.canSwitchTodo(note, context: state))
+                // The kind and the To-do switch side by side, or the switch under the kind where both do not fit in
+                // one line (the largest text on an iPhone SE broke "Note" as "Not / e"; test run on afc0fe8).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        Text(EntryDetails.typeName(for: note)).fixedSize()
+                        Spacer(minLength: 8)
+                        todoSwitch(state)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(EntryDetails.typeName(for: note)).fixedSize()
+                        todoSwitch(state)
+                    }
                 }
             }
         case .bowl:
@@ -641,7 +656,8 @@ private struct IconText: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: symbol).imageScale(.small)
-            Text(text).lineLimit(1)
+            // Smaller rather than cut ("+ Appoint…" at the largest text on an iPhone SE; test run on afc0fe8).
+            Text(text).lineLimit(1).minimumScaleFactor(0.6)
         }
     }
 }
