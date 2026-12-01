@@ -221,6 +221,9 @@ final class WidgetDataTests: XCTestCase {
         XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 0, todos: 12, budget: 9, appointmentCap: 4), .init(appointments: 0, todos: 9))
         // To-dos always keep a row.
         XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 5, todos: 2, budget: 3, appointmentCap: 9), .init(appointments: 2, todos: 1))
+        // One row: the appointment gets it, not a to-do (the medium widget on an iPhone SE).
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 2, todos: 3, budget: 1, appointmentCap: 2), .init(appointments: 1, todos: 0))
+        XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 0, todos: 3, budget: 1, appointmentCap: 2), .init(appointments: 0, todos: 1))
     }
 
     func testTheSnapshotCarriesTheAppointmentsOnceWithoutDeclinedOnes() throws {

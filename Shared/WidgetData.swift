@@ -200,6 +200,9 @@ struct WidgetSnapshot: Codable, Equatable {
     /// To-dos keep at least one row when there are any.
     static func todayRows(appointments: Int, todos: Int, budget: Int, appointmentCap: Int) -> TodayRows {
         let budget = max(budget, 1)
+        // One row only: the appointment on now or next gets it, not a to-do (test run on afc0fe8, the medium widget on
+        // an iPhone SE).
+        if budget == 1, appointments > 0 { return TodayRows(appointments: 1, todos: 0) }
         let cap = todos > 0 ? min(max(appointmentCap, 0), budget - 1) : budget
         let a = min(appointments, max(cap, budget - todos))
         return TodayRows(appointments: a, todos: min(todos, budget - a))

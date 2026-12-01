@@ -234,9 +234,11 @@ private struct TodosWidgetView: View {
         let full = WidgetSnapshot.todayRows(appointments: appointments.count, todos: todos.count, budget: limit, appointmentCap: appointmentCap)
         // As many rows as the widget is high: on an iPhone SE the medium widget had no room for three rows, the head
         // and "N more" (both were cut), so one or two rows fewer are tried until it fits (`ViewThatFits`).
+        // Two rows without the "N more" line come before a single row: the room is used (test run on afc0fe8).
         return ViewThatFits(in: .vertical) {
             appointmentsContent(appointments, todos: todos, overdue: overdue, budget: limit)
             appointmentsContent(appointments, todos: todos, overdue: overdue, budget: limit - 1)
+            appointmentsContent(appointments, todos: todos, overdue: overdue, budget: max(1, limit - 1), showsMore: false)
             appointmentsContent(appointments, todos: todos, overdue: overdue, budget: max(1, limit - 2))
         }
         .containerBackground(for: .widget) { Color(.systemBackground) }
@@ -244,7 +246,8 @@ private struct TodosWidgetView: View {
         .widgetURL(family == .systemSmall && full.todos == 0 ? QuickAction.openToday.url : QuickAction.openTodos.url)
     }
 
-    private func appointmentsContent(_ appointments: [WidgetSnapshot.Appointment], todos: [WidgetSnapshot.Todo], overdue: Int, budget: Int) -> some View {
+    private func appointmentsContent(_ appointments: [WidgetSnapshot.Appointment], todos: [WidgetSnapshot.Todo], overdue: Int, budget: Int,
+                                     showsMore: Bool = true) -> some View {
         let rows = WidgetSnapshot.todayRows(appointments: appointments.count, todos: todos.count, budget: budget, appointmentCap: min(appointmentCap, budget))
         let hidden = appointments.count - rows.appointments + todos.count - rows.todos
         return VStack(alignment: .leading, spacing: family == .systemSmall ? 8 : 10) {
@@ -264,7 +267,7 @@ private struct TodosWidgetView: View {
                 }
             }
             Spacer(minLength: 0)
-            if hidden > 0 {
+            if hidden > 0, showsMore {
                 Text("\(hidden) more")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
