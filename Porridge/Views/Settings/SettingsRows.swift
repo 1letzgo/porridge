@@ -14,7 +14,7 @@ struct SettingsCard<Content: View>: View {
             // The same section head as in the list: bold title over a hairline.
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(title)
-                    .font(.subheadline.weight(.bold))
+                    .font(.sectionHeading)
                     .foregroundStyle(Color.accentColor)
                 Rectangle().fill(Look.hairline).frame(height: 0.5)
             }
@@ -229,7 +229,7 @@ struct SettingsFootnote: View {
 
     var body: some View {
         Text(text)
-            .font(.footnote)
+            .font(.note)
             .foregroundStyle(isError ? AnyShapeStyle(Color.brandDangerText) : AnyShapeStyle(.secondary))
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -325,7 +325,7 @@ struct PillButtonStyle: ButtonStyle {
         let pressed = configuration.isPressed
         let destructive = configuration.role == .destructive
         configuration.label
-            .font(.subheadline.weight(.semibold))
+            .font(.control)
             .foregroundStyle(destructive ? Color.brandDangerText : Color.brandNavy)
             .padding(.horizontal, Space.l)
             .padding(.vertical, Space.s)

@@ -222,7 +222,7 @@ struct SettingsView: View {
         return Button { withAnimation(.snappy) { area = option } } label: {
             Text(typeSize.isAccessibilitySize ? option.compactTitle : option.title)
                 .multilineTextAlignment(.center)
-                .font(.subheadline.weight(.semibold))
+                .font(.control)
                 .foregroundStyle(isOn ? Color.brandOnNavy : .primary)
                 .padding(.horizontal, Space.chipHorizontal)
                 .padding(.vertical, Space.chipVertical)

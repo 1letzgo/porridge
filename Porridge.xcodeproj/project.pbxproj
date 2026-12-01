@@ -171,6 +171,7 @@
 		36FD98F4525C00F87F761EB3 /* ModelManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE2F58296E3FB7B2AA8C6D2F /* ModelManager.swift */; };
 		37265033F4C1E6FD1EC8C070 /* AppointmentDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0671E64AF152B88AA0472EE4 /* AppointmentDisplay.swift */; };
 		37EAF74F29E91CB0F42B0ECC /* TodoLogbook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E66CF72D6C0A9757527018 /* TodoLogbook.swift */; };
+		384A55CC27816F7A15790813 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3561C3E99511E652AFD92821 /* Typography.swift */; };
 		3871B242DEFA0F2B4367E661 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B1CE0B6CCEDF3BFEB9D27B4 /* main.swift */; };
 		38B23287BF81DABBB03B2A36 /* SpeakerAssigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D6A4C0487D0D0E8668554D5 /* SpeakerAssigner.swift */; };
 		38E0279CF1B4DB4CF49CD891 /* DayDrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B1E0C5543C09A8208F0E905 /* DayDrop.swift */; };
@@ -363,6 +364,7 @@
 		7DDAC7D4349372940512137D /* SuggestedEventsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC69975F925835131176C415 /* SuggestedEventsViews.swift */; };
 		7E253188CF388148E97211ED /* UndoToast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB7874ED41B4B4186A3AD50 /* UndoToast.swift */; };
 		7E76BA80B6ABB14ACA09AA5A /* Meeting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1871870FC6707C39D01FE52E /* Meeting.swift */; };
+		7EAA5042BF907CA24FDF9E17 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3561C3E99511E652AFD92821 /* Typography.swift */; };
 		7FDD8D3BAFB7764EAC618645 /* Todos.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9F6629672192B55C1E9445B /* Todos.swift */; };
 		800F6B5B5025CF760F1DE1F3 /* TodayStripUIKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 211FB15A780BD11524867647 /* TodayStripUIKit.swift */; };
 		80B6E0734E3D8CC1F45294AA /* NoteStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B2572B8D2D94B28605C5CAB /* NoteStore.swift */; };
@@ -583,6 +585,7 @@
 		CB7FDEB4D3FA8DD0F202AD70 /* UndoToastPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F609E05172519C59985E6F /* UndoToastPanel.swift */; };
 		CBF4D78395B95F6D1EC5AC6B /* NoteEditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1B84E112F724E49635B41F /* NoteEditingTests.swift */; };
 		CD486818607A7E66F031E4AC /* TodayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6E596C2531EF2B03389A36 /* TodayCalendar.swift */; };
+		CD743F66446D0185088331A1 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3561C3E99511E652AFD92821 /* Typography.swift */; };
 		CF22C4EEDE70859B6297732B /* TodayTimelineViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31877CC9FC1AA601F8B26AF2 /* TodayTimelineViews.swift */; };
 		CFED72F433D0F2EEAB86D7E0 /* SettingsRenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC5A3888759BF6EDFA08487A /* SettingsRenderTests.swift */; };
 		D00965D8E1D5FF480691CEF9 /* PorridgeShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10833D7F907B9A5F448D31C3 /* PorridgeShortcuts.swift */; };
@@ -905,6 +908,7 @@
 		32A619A6A5CEB3607BF5EE1E /* RecordMeetingSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordMeetingSheet.swift; sourceTree = "<group>"; };
 		330979EFE64EAA90350208AA /* AppointmentCellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppointmentCellView.swift; sourceTree = "<group>"; };
 		33144CDDD5CE1296F1220976 /* NoteDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteDetailView.swift; sourceTree = "<group>"; };
+		3561C3E99511E652AFD92821 /* Typography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Typography.swift; sourceTree = "<group>"; };
 		358506EA71C01A91EB123C70 /* MeetingAlertsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingAlertsCard.swift; sourceTree = "<group>"; };
 		37E468200B5F620F604ABD17 /* NoteLineTodo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteLineTodo.swift; sourceTree = "<group>"; };
 		37FEDBAF2D44A2CAB2E0CEE6 /* EntryLinkEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryLinkEditing.swift; sourceTree = "<group>"; };
@@ -2179,6 +2183,7 @@
 				DB98837989AF1EAA4CFBA892 /* RecordingActivity.swift */,
 				79ECCCF65F69B116998795F1 /* ShareInbox.swift */,
 				EC9562E911CCB0E59C4BA45C /* Spacing.swift */,
+				3561C3E99511E652AFD92821 /* Typography.swift */,
 				EBD2AC97D80DA996092A5A73 /* WidgetData.swift */,
 			);
 			path = Shared;
@@ -2684,6 +2689,7 @@
 				4F1F82DC54F2810A3CF75AF2 /* TranscriptBubbles.swift in Sources */,
 				4F30D94DD784DAA788E20C8C /* TranscriptionEngine.swift in Sources */,
 				4E9C91D552EEE4026A02136F /* TriageView.swift in Sources */,
+				384A55CC27816F7A15790813 /* Typography.swift in Sources */,
 				7E253188CF388148E97211ED /* UndoToast.swift in Sources */,
 				4782549F5459191BC5320F6E /* UndoToastView.swift in Sources */,
 				C6AB4ED5D3A9FEC606BADEC7 /* VoiceMerge.swift in Sources */,
@@ -3011,6 +3017,7 @@
 				69B9311A838E776130F8F516 /* TranscriptBubbles.swift in Sources */,
 				6ADE5A6CB9EFB69C725CF710 /* TranscriptView.swift in Sources */,
 				57BC0DECFDF9627F90CE0CD9 /* TranscriptionEngine.swift in Sources */,
+				CD743F66446D0185088331A1 /* Typography.swift in Sources */,
 				D1504B795E08843B6C3DF44A /* UndoToast.swift in Sources */,
 				CB7FDEB4D3FA8DD0F202AD70 /* UndoToastPanel.swift in Sources */,
 				F31D1123948BAB70291FB58D /* VoiceMerge.swift in Sources */,
@@ -3040,6 +3047,7 @@
 				9F0CAEC35F305D4614EBEF80 /* RecordingActivity.swift in Sources */,
 				11BCDB33C6A6B4BAEAE6E6D7 /* ShareInbox.swift in Sources */,
 				429C60F26CFE526AB8DE2305 /* Spacing.swift in Sources */,
+				7EAA5042BF907CA24FDF9E17 /* Typography.swift in Sources */,
 				744688299BB907A3650D324D /* WidgetData.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

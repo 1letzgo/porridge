@@ -218,7 +218,7 @@ struct SearchPane<Content: View>: View {
                 Text(SearchAsk.searchName(scope, bowls: allBowls)).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold))
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.control)
             .foregroundStyle(isOn ? Color.brandOnNavy : Color.brandNavy)
             .padding(.horizontal, Space.m)
             .padding(.vertical, Space.chipVertical)
@@ -246,7 +246,7 @@ struct SearchPane<Content: View>: View {
                 Text(kind?.name ?? String(localized: "All Kinds")).lineLimit(2)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold))
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.control)
             .foregroundStyle(isOn ? Color.brandOnNavy : Color.brandNavy)
             .padding(.horizontal, Space.m)
             .padding(.vertical, Space.chipVertical)
@@ -265,7 +265,7 @@ struct SearchPane<Content: View>: View {
             withAnimation(.snappy) { kind = isOn ? nil : option }
         } label: {
             Text(option.title)
-                .font(.subheadline.weight(.semibold))
+                .font(.control)
                 .foregroundStyle(isOn ? Color.brandOnNavy : Color.brandNavy)
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.chipVertical)
@@ -281,7 +281,7 @@ struct SearchPane<Content: View>: View {
             text = ""
         } label: {
             Text("#\(tag.name)")
-                .font(.subheadline.weight(.semibold))
+                .font(.control)
                 .foregroundStyle(Color.brandNavy)
                 .padding(.horizontal, Space.m)
                 .padding(.vertical, Space.chipVertical)

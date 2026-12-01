@@ -28,7 +28,7 @@ struct SuggestedEventsCard: View {
                 Image(systemName: "calendar.badge.plus")
                 Text(events.count == 1 ? "Suggested Appointment" : "Suggested Appointments")
             }
-            .font(.subheadline.weight(.bold))
+            .font(.cardTitle)
             .foregroundStyle(Color.brandNavy)
             .accessibilityAddTraits(.isHeader)
 

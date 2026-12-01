@@ -162,7 +162,7 @@ struct ChunkyButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
         configuration.label
-            .font(.headline)
+            .font(.mainButton)
             .foregroundStyle(foreground)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -380,7 +380,7 @@ struct ListHeader: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .font(.subheadline.weight(.bold))
+            .font(.sectionHeading)
             .foregroundStyle(tint.readable)
             Rectangle().fill(Look.hairline).frame(height: 0.5)
         }
@@ -708,7 +708,7 @@ struct TabSwitcher<Value: Hashable>: View {
                         withAnimation(.snappy) { selection = option.value }
                     } label: {
                         Text(option.title)
-                            .font(.subheadline.weight(.semibold))
+                            .font(.control)
                             .foregroundStyle(chosen ? Color.brandOnNavy : .primary)
                             .padding(.horizontal, Space.l)
                             .padding(.vertical, Space.s)

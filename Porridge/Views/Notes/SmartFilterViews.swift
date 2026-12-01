@@ -31,7 +31,7 @@ struct SmartFilterRow: View {
                 }
                 Spacer(minLength: 0)
                 Text("\(count)")
-                    .font(.caption)
+                    .font(.rowCount)
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }

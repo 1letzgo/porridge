@@ -156,8 +156,7 @@ struct InboxBowlRow: View {
                 Spacer(minLength: 0)
                 if count > 0 {
                     Text("\(count)")
-                        .font(.subheadline)
-                        .monospacedDigit()
+                        .font(.rowCount)
                         .foregroundStyle(.secondary)
                         .fixedSize()
                 }
@@ -355,8 +354,7 @@ struct PlaceLinkRow: View {
                 Spacer(minLength: 0)
                 if let count, count > 0 {
                     Text("\(count)")
-                        .font(.subheadline)
-                        .monospacedDigit()
+                        .font(.rowCount)
                         .foregroundStyle(.secondary)
                 }
                 if showsChevron {

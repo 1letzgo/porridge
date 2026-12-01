@@ -60,7 +60,7 @@ struct TodayCardHead: View {
 
     private var title: some View {
         Text(card.title)
-            .font(.subheadline.weight(.bold))
+            .font(.cardTitle)
             .foregroundStyle(.primary)
     }
 

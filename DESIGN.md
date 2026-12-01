@@ -76,6 +76,28 @@ One scale on the 4 pt grid and named roles, in `Shared/Spacing.swift` (`Space`),
 - **Targets:** at least 44 × 44 pt on iPhone and iPad (HIG, Accessibility › Mobility); a control drawn smaller (the bar's pills 44 × 36, chips 34 pt high) keeps its look and is pressed on 44 pt (`minimumTapTarget`). The Mac: 28 pt.
 - **Off the grid on purpose:** a list row's 10 pt above and below (`rowVertical`: a row with its 30 pt tile 50 pt high), a chip's 12 × 7 (`chipVertical`), the bar's 10 pt (`barSpacing`, measured by the bar), a heading's 6 pt (`headingSpacing`), a main button's 14 pt (`buttonVertical`), 6 pt above the keyboard (`keyboardGap`). The tab bar (`TabBarLayout`), the week strip, the timeline (its 46 pt time column and 32 pt gaps) and the to-do box's 44 pt column keep their own measured constants.
 
+## Typography
+
+Apple's text styles everywhere, named by role in `Shared/Typography.swift` (owner, 2026-12-01: "auch schriftarten und größen checken"): on iPhone and iPad they follow Dynamic Type, on the Mac the system's sizes (`MacType`). **No fixed point sizes without a reason** beside them; the font is the system font, its character (bold titles, colored headings) unchanged.
+
+| Role | iPhone, iPad (`Font`) | Mac (`MacType`) |
+| --- | --- | --- |
+| Page title | the bar's title: bold, 30 pt scaled with large title (`ChromeBar`, at most 52) | title 2 bold (17), the list's head |
+| Entry title | title 2 bold | title 1 bold (22) |
+| Section heading, card title | `sectionHeading`, `cardTitle`: subheadline bold, in the section's color | the list's section heads and cards as drawn (body bold, 13) |
+| Row title | `rowTitle`: body | 14 medium (the system size + 1, a step above its preview; kept) |
+| Row's second line | `rowDetail`: subheadline, secondary | body (13), secondary |
+| Row's footer | `rowMeta`: caption, secondary | subheadline (11) |
+| Count at a row's end | `rowCount`: subheadline, digits of one width | digits of one width |
+| Times in a column | subheadline semibold, digits of one width (Today's timeline) | callout semibold (12), digits of one width |
+| Pill, chip, small button | `control`: subheadline semibold | system controls |
+| Main button | `mainButton`: headline | the system's buttons |
+| Note under a control | `note`: footnote, secondary | the settings' footnote (small system size, 11) |
+
+- **Smallest sizes:** text people read is at least 11 pt on iPhone and iPad (caption 2 at the default size) and 10 pt on the Mac (HIG, Typography). Symbols drawn as badges (the pin, a tick in the to-do box) are no text and are sized with what they sit on.
+- **Fixed sizes with a reason:** the bar's title (scaled, `@ScaledMetric`), the tab bar's symbols and words (as the system's tab bar: they do not grow, the large content viewer shows them), the week strip's weekdays (UIKit, measured), the recorder's clock (scaled with the window), the Mac's command bar (20 and 14 pt, as Spotlight).
+- **Digits that stand under each other** (times, counts in a column) use digits of one width (`monospacedDigit`).
+
 ## Controls
 
 - **Sheets:** "Cancel" on the left when closing throws work away, "Done" on the right when nothing is lost.

@@ -39,8 +39,7 @@ struct ProjectRow: View {
                 let count = content.count(.all) + content.appointments
                 if count > 0 {
                     Text("\(count)")
-                        .font(.subheadline)
-                        .monospacedDigit()
+                        .font(.rowCount)
                         .foregroundStyle(.secondary)
                         .fixedSize()
                 }
@@ -365,7 +364,7 @@ struct ProjectPage: View {
                     Text("\(count)").foregroundStyle(isOn ? .white.opacity(0.8) : .secondary)
                 }
             }
-            .font(.subheadline.weight(.semibold))
+            .font(.control)
             .foregroundStyle(isOn ? .white : .primary)
             .padding(.horizontal, Space.chipHorizontal)
             .padding(.vertical, Space.chipVertical)

@@ -66,7 +66,7 @@ struct NoteRow: View {
             VStack(alignment: .leading, spacing: Space.xs) {
               VStack(alignment: .leading, spacing: Space.xs) {
                 titleText
-                    .font(.body)
+                    .font(.rowTitle)
                     .foregroundStyle(note.isDone ? .secondary : .primary)
                     .strikethrough(note.isDone, color: .secondary)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
@@ -81,7 +81,7 @@ struct NoteRow: View {
                 }
                 if !note.preview.isEmpty {
                     Text(note.preview)
-                        .font(.subheadline)
+                        .font(.rowDetail)
                         .foregroundStyle(.secondary)
                         .lineLimit(document == nil ? 2 : 1)
                 }
@@ -102,7 +102,7 @@ struct NoteRow: View {
                         .lineLimit(1)
                     }
                 }
-                .font(.caption)
+                .font(.rowMeta)
                 .foregroundStyle(.secondary)
                 .padding(.top, Space.xxs)
                 // Under a picture the line runs on to its trailing edge (the picture, the gap before it and the

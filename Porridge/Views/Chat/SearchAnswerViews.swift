@@ -323,7 +323,7 @@ struct SearchAnswerCard: View {
             Image(systemName: "sparkles")
             Text("Porridge").lineLimit(1)
         }
-        .font(.subheadline.weight(.bold))
+        .font(.cardTitle)
         .foregroundStyle(Color.brandNavy)
         .fixedSize()
         .accessibilityElement(children: .combine)

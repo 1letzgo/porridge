@@ -10,7 +10,7 @@ struct WhatsNewCard: View {
         VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .firstTextBaseline) {
                 Label(WhatsNew.title, systemImage: "sparkles")
-                    .font(.headline)
+                    .font(.cardTitle)
                     .foregroundStyle(Color.brandNavy)
                 Spacer(minLength: Space.s)
                 Button(action: onDismiss) {
