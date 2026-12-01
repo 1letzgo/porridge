@@ -109,4 +109,41 @@ final class CalDAVSettingsFlowTests: XCTestCase {
         let done = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'From CalDAV [done] (tasks)'")).firstMatch
         XCTAssertTrue(app.reveal(done) || done.waitForExistence(timeout: 10), "the task is not done on the server")
     }
+
+    /// A CalDAV account's calendar on Today; its "Show" turned off, the appointment leaves Today.
+    func testCalDAVCalendarOnTodayAndHidden() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-taskSyncFake", "YES", "-taskSyncFakeCalDAV", "YES",
+                                "-taskSyncFakeCalDAVPassword", "test"]
+        app.launch()
+        app.openSettings()
+        app.buttons["Calendars & To-dos"].firstMatch.tap()
+        let add = app.buttons["AddCalDAVAccount"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+        type("caldav.test", into: "CalDAVServer", of: app)
+        type("test", into: "CalDAVUser", of: app)
+        app.buttons["CalDAVCheck"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == 'Connected.'")).firstMatch.waitForExistence(timeout: 10))
+        app.buttons["CalDAVAdd"].tap()
+        sleep(3)
+        app.openTab("Today")
+        let standup = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'AppointmentRow' AND label CONTAINS 'CalDAV Standup'")).firstMatch
+        XCTAssertTrue(standup.waitForExistence(timeout: 15), "the CalDAV appointment is not on Today")
+        shoot("today-caldav")
+        app.openSettings()
+        app.buttons["Calendars & To-dos"].firstMatch.tap()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'SettingsAccount-'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        let show = app.switches["Show Events"].firstMatch
+        XCTAssertTrue(app.reveal(show), "no Show switch for the CalDAV calendar")
+        shoot("caldav-calendars")
+        show.tap()
+        app.goBack()
+        app.goBack()
+        app.openTab("Today")
+        XCTAssertTrue(standup.waitForNonExistence(timeout: 10), "a hidden calendar's appointment stays on Today")
+    }
 }

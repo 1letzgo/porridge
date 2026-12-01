@@ -99,7 +99,7 @@ enum DebugDriver {
     /// `tasksync map <list> inbox|none|<bowl name>`, `add <title>` (into "Reminders"), `add-work <title>`,
     /// `done <title>`, `due <title>|<day [time]>`, `notes <title>|<text>`, `delete <title>`, `run`, `reminders` (what
     /// Reminders has, with due dates and notes), `status`, `confirm <list>`,
-    /// `keep <list>`.
+    /// `keep <list>`, `calendars` (the CalDAV calendars read into the cache and today's appointments of them).
     static func taskSync(_ argument: String) {
         let parts = argument.split(separator: " ", maxSplits: 1).map(String.init)
         let rest = parts.count > 1 ? parts[1] : ""
@@ -138,6 +138,15 @@ enum DebugDriver {
             Task { @MainActor in
                 await sync.setList(account: account, list: pieces[0], title: pieces[0], target: target)
                 log("tasksync: \(pieces[0]) → \(target ?? "none")")
+            }
+        case "calendars":
+            // The CalDAV calendars read into this Mac's cache (`CalendarHub`), read again first, with today's appointments.
+            Task { @MainActor in
+                await CalendarHub.shared.refresh()
+                let day = Calendar.current.startOfDay(for: TodayClock.now)
+                let today = CalendarHub.cachedAppointments(from: day, to: day.addingTimeInterval(86400))
+                log("tasksync calendars: " + CalendarHub.cachedCalendars.map { "\($0.title) (\($0.account)) \($0.id)" }.joined(separator: "; ")
+                    + "\ntoday: " + today.map { "\($0.title) \($0.calendarName)" }.joined(separator: "; "))
             }
         case "add": backend.add(title: rest); log("tasksync: added \(rest)")
         case "add-work": backend.add(title: rest, list: "R-work"); log("tasksync: added \(rest) to Work")

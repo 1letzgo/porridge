@@ -194,6 +194,44 @@ final class CalDAVCalendarTests: XCTestCase {
     }
 }
 
+/// Without a CalDAV account nothing changes for Apple's calendars: the one reading gives EventKit's appointments
+/// exactly (same order, same `seriesID` and `key`, so `AppointmentLinks` keep finding them), the hub reads nothing,
+/// asks no server and writes no file.
+@MainActor
+final class CalendarHubWithoutCalDAVTests: XCTestCase {
+    private func appointment(_ id: String, external: String?, start: TimeInterval, allDay: Bool = false) -> CalendarAppointment {
+        let date = Date(timeIntervalSince1970: 1_800_000_000 + start)
+        return CalendarAppointment(id: id, title: id, start: date, end: date.addingTimeInterval(1800), isAllDay: allDay,
+                                   calendarName: "Work", calendarID: "EK-\(id)", externalID: external, repeats: external == "series")
+    }
+
+    func testEventKitsAppointmentsPassUnchanged() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("CalendarHubNone-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var asked = 0
+        let hub = CalendarHub(folder: folder, accounts: { [] }, makeProvider: { _ in asked += 1; return nil })
+        hub.postsChanges = false
+        await hub.refresh()
+        XCTAssertEqual(asked, 0, "no account: no provider, no network")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path), "no account: no cache file")
+        XCTAssertFalse(CalendarHub.hasCalendars)
+        XCTAssertEqual(CalendarAccess.canRead, CalendarAccess.status == .granted, "the access is EventKit's alone")
+
+        // What EventKit gives (in its order, an unsorted all-day one, a series, one without an external id) comes out
+        // the same: before the hub, `CalendarAccess.appointments` was EventKit's reading.
+        let before = [appointment("b", external: "series", start: 3600), appointment("a", external: nil, start: 0, allDay: true),
+                      appointment("c", external: "", start: 7200), appointment("d", external: "series", start: 86400)]
+        let after = CalendarHub.merged(eventKit: before, cached: CalendarHub.cachedAppointments(from: .distantPast, to: .distantFuture))
+        XCTAssertEqual(after, before)
+        XCTAssertEqual(after.map(\.key), before.map(\.key))
+        XCTAssertEqual(after.map(\.seriesID), before.map(\.seriesID))
+        // And the app's reading is EventKit's reading.
+        let day = Calendar.current.startOfDay(for: Date())
+        let window = (day.addingTimeInterval(-180 * 86400), day.addingTimeInterval(365 * 86400))
+        XCTAssertEqual(CalendarAccess.appointments(from: window.0, to: window.1), CalendarAccess.eventKitAppointments(from: window.0, to: window.1))
+    }
+}
+
 /// The calendars of a CalDAV account read into the cache against the server in memory: shown, hidden, offline, the
 /// cache after a new start, an account removed.
 @MainActor
@@ -266,6 +304,24 @@ final class CalendarHubTests: XCTestCase {
         server.resetRequests()
         await again.refresh()
         XCTAssertFalse(server.requests.contains { $0.hasPrefix("REPORT") }, "an unchanged calendar is not read again")
+    }
+
+    /// End to end: on Today (`TodayCalendar`, what the page and its timeline read) and in the widget's snapshot; its
+    /// calendar's "Show" off, gone from both.
+    func testOnTodayAndInTheWidgetUntilHidden() async {
+        await hub.refresh()
+        let id = CalDAVCalendarProvider.calendarID(account: "acc", href: MemoryCalDAVServer.home + "events/")
+        let today = TodayCalendar.shared
+        today.refresh()
+        XCTAssertEqual(today.status, .granted, "CalDAV calendars show without EventKit's access")
+        XCTAssertTrue(today.appointments.contains { $0.title == "Hub Standup" && $0.calendarID == id })
+        XCTAssertTrue(WidgetSync.widgetAppointments(WidgetSync.calendarAppointments()).contains { $0.title == "Hub Standup" })
+        CalendarVisibility.setHiddenNow([id])
+        defer { CalendarVisibility.setHiddenNow([]) }
+        today.refresh()
+        XCTAssertFalse(today.appointments.contains { $0.title == "Hub Standup" }, "hidden: gone from Today")
+        XCTAssertFalse(WidgetSync.widgetAppointments(WidgetSync.calendarAppointments()).contains { $0.title == "Hub Standup" },
+                       "hidden: gone from the widget")
     }
 
     func testARemovedAccountTakesItsCacheAlong() async {
