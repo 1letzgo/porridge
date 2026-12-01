@@ -81,31 +81,28 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(ListPage.settings.place, .search)
         XCTAssertEqual(ListPage.voices.place, .search)
         XCTAssertEqual(ListPage.acknowledgements.place, .search)
-        XCTAssertEqual(ListPage.chat.place, .chat)
         XCTAssertEqual(ListPage.todos.place, .todos)
         XCTAssertEqual(Place(root: .inbox), .inbox)
         XCTAssertEqual(Place(root: .todos), .todos)
-        XCTAssertEqual(Place(root: .chat), .chat)
-        XCTAssertEqual(Place.allCases.map(\.root), [.today, .inbox, .todos, .bowls, .search, .chat])
+        XCTAssertEqual(Place.allCases.map(\.root), [.today, .inbox, .todos, .bowls, .search])
     }
 
-    /// Places per platform (owner revision 13): the iPad's sidebar (and its ⌘1–⌘6) lists the six places in this order;
-    /// a phone shows four of them as tabs, one page each (owner revision of 2026-11-27: no switches), Chat as a page of
-    /// Search's stack and the Inbox as a page of Bowls' (owner, 2026-11-30: no Inbox tab, its row on top of Bowls). One
-    /// state, two drawings: a window made narrow on Chat or the Inbox shows Search or Bowls with that page on it.
-    func testSixPlacesInFourTabs() {
-        XCTAssertEqual(Place.allCases, [.today, .inbox, .todos, .bowls, .search, .chat])
-        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "To-dos", "Bowls", "Search", "Chat"])
-        XCTAssertEqual(Place.allCases.map(\.tab), [.today, .bowls, .todos, .bowls, .search, .search])
-        XCTAssertEqual(Place.allCases.filter(\.isPageOnPhone), [.inbox, .chat])
+    /// Places per platform (owner revision 13): the iPad's sidebar (and its ⌘1–⌘5) lists the five places in this order
+    /// (owner, 2026-12-01: Chat is Search's conversation, no place of its own); a phone shows four of them as tabs, one
+    /// page each (owner revision of 2026-11-27: no switches), the Inbox as a page of Bowls' (owner, 2026-11-30: no Inbox
+    /// tab, its row on top of Bowls). One state, two drawings: a window made narrow on the Inbox shows Bowls with that
+    /// page on it.
+    func testFivePlacesInFourTabs() {
+        XCTAssertEqual(Place.allCases, [.today, .inbox, .todos, .bowls, .search])
+        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "To-dos", "Bowls", "Search"])
+        XCTAssertEqual(Place.allCases.map(\.tab), [.today, .bowls, .todos, .bowls, .search])
+        XCTAssertEqual(Place.allCases.filter(\.isPageOnPhone), [.inbox])
         // The tabs' order: Today · Bowls · To-dos · Search; the sidebar keeps `allCases`.
         XCTAssertEqual(Place.tabs, [.today, .bowls, .todos, .search])
         XCTAssertEqual(Place.tabs.map(\.tabTitle), ["Today", "Bowls", "To-dos", "Search"])
-        XCTAssertFalse(Place.tabs.contains(.chat), "Chat is a tab")
         XCTAssertFalse(Place.tabs.contains(.inbox), "the Inbox is a tab")
         for place in Place.tabs { XCTAssertEqual(place.tab, place, "\(place) is not a tab of its own") }
         XCTAssertEqual(Place.todos.tabSymbol, "checklist", "To-dos wears the to-do's symbol")
-        XCTAssertEqual(Place.chat.tabSymbol, Places.chatSymbol)
     }
 
     /// An entry link waits until the entry can be opened (cold start: before the list has loaded it).
@@ -119,16 +116,14 @@ final class PlacesTests: XCTestCase {
     }
 
     /// The tab bar (owner revision of 2026-11-27; owner, 2026-11-30: no Inbox tab): Today · Bowls · To-dos · Search,
-    /// "+" right of them and no tab; the chat is a page pushed onto Search's stack, the Inbox one pushed onto Bowls', the
-    /// open to-dos a tab of their own.
+    /// "+" right of them and no tab; the chat is Search itself, the Inbox a page pushed onto Bowls', the open to-dos a
+    /// tab of their own.
     func testTheTabBarIsFourPlacesWithPlusBeside() {
-        XCTAssertEqual(ListPage.chat.place.tab, .search, "the chat is not on Search's stack on a phone")
         XCTAssertEqual(ListPage.inbox.place.tab, .bowls, "the Inbox is not on Bowls' stack on a phone")
         XCTAssertEqual(Place(root: .inbox), .inbox, "the Inbox is no place of its own on an iPad")
         XCTAssertEqual(ListPage.todos.place.tab, .todos)
         XCTAssertEqual(ListPage.search.place, .search)
         XCTAssertEqual(ListPage.settings.place, .search, "Settings is not on Search's stack")
-        XCTAssertEqual(Place(root: .chat), .chat, "Chat is no place of its own on an iPad")
         XCTAssertEqual(Place(root: .todos), .todos)
     }
 
@@ -180,8 +175,8 @@ final class PlacesTests: XCTestCase {
         XCTAssertNil(Place(root: .weeklyReview), "the Weekly Review is no place of its own")
     }
 
-    /// The chat page's back pill inside the chat: from a chat picked in All Chats back to the list, from any other chat
-    /// and from All Chats to the chat's start; New Chat starts an empty chat about the bowl it was opened from.
+    /// The back pill on Search (owner, 2026-12-01: Chat and Search one page): from a chat picked in All Chats back to
+    /// the list, from All Chats and from the conversation to the results; the chat stays on the card.
     @MainActor
     func testTheChatSideGoesBack() {
         let navigation = ChatNavigation()
@@ -190,23 +185,26 @@ final class PlacesTests: XCTestCase {
         navigation.openFromList(id)
         XCTAssertEqual(navigation.openID, id)
         XCTAssertFalse(navigation.showsList)
+        XCTAssertTrue(navigation.showsConversation)
         navigation.back()
         XCTAssertTrue(navigation.showsList, "back from a chat picked in All Chats is not the list")
         navigation.back()
         XCTAssertFalse(navigation.showsList)
-        XCTAssertNil(navigation.openID, "back from All Chats is not the chat's start")
+        XCTAssertFalse(navigation.canGoBack, "back from All Chats is not the results")
+        XCTAssertEqual(navigation.openID, id, "the chat left the card")
         navigation.open(from: "bowl-a", threads: [])
+        XCTAssertNil(navigation.openID, "a bowl without a chat does not start at a new chat")
+        XCTAssertTrue(navigation.showsConversation)
         navigation.openID = id
         navigation.back()
-        XCTAssertNil(navigation.openID, "back from a chat is not the chat's start")
-        XCTAssertFalse(navigation.showsList)
-        XCTAssertEqual(navigation.newScope, "bowl-a", "the new chat is not about the bowl")
+        XCTAssertFalse(navigation.showsConversation, "back from a chat is not the results")
+        XCTAssertEqual(navigation.openID, id)
     }
 
     func testTheChatLinkOpensTheChat() {
         XCTAssertEqual(QuickAction(url: URL(string: "porridge://chat")!), .openChat)
         XCTAssertEqual(QuickAction.openChat.url.absoluteString, "porridge://chat")
-        // Search, whose stack the chat page is on.
+        // Search, which the chat is part of.
         XCTAssertEqual(QuickAction(url: URL(string: "porridge://search")!), .search(""))
         XCTAssertEqual(QuickAction(url: URL(string: "porridge://search?q=Q4")!), .search("Q4"))
     }

@@ -235,21 +235,12 @@ struct NotesView: View {
         columnVisibility = fitsThreeColumns ? .all : .doubleColumn
     }
 
-    /// iPad: the place Chat shows its chats in the list column and the conversation in the entry column.
-    private var padShowsChat: Bool {
-        sizeClass != .compact && page == .chat
-    }
-
-    /// iPad: the entry column. The open entry, else what the list column invites to; on the place Chat the conversation,
-    /// with an entry opened from it (a source of an answer) pushed over it.
+    /// iPad: the entry column. The open entry (also one opened from an answer on Search), else what the list column
+    /// invites to.
     private var padDetail: some View {
-        NavigationStack(path: padDetailPath) {
+        NavigationStack {
             Group {
-                if padShowsChat {
-                    ChatPage(notes: notes, projects: projects, navigation: chatNavigation, part: .conversation) { openNote($0) }
-                        .navigationTitle(chatTitle)
-                        .navigationBarTitleDisplayMode(.inline)
-                } else if let note = selectedNote {
+                if let note = selectedNote {
                     noteView(note, onBack: nil)
                 } else if page == .bowls {
                     // The Bowls page lists bowls, not entries: the column invites to open one.
@@ -260,26 +251,7 @@ struct NotesView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.appBackground)
-            .navigationDestination(for: DetailRoute.self) { route in
-                if let note = notes.first(where: { $0.id == route.id }) ?? (draft?.id == route.id ? draft : nil) {
-                    noteView(note, onBack: nil)
-                }
-            }
         }
-    }
-
-    /// iPad, the place Chat: an entry opened from the conversation is pushed over it; going back lets go of it.
-    private var padDetailPath: Binding<[DetailRoute]> {
-        Binding(
-            get: { padShowsChat ? selection.map { [DetailRoute(id: $0)] } ?? [] : [] },
-            set: { if $0.isEmpty, padShowsChat { selection = nil } }
-        )
-    }
-
-    /// The title of the conversation in the entry column (iPad).
-    private var chatTitle: String {
-        let title = chatNavigation.openID.flatMap { id in chatThreads.first { $0.id == id }?.title } ?? ""
-        return title.isEmpty ? String(localized: "New Chat") : title
     }
 
     /// The open entry is a page of the stack on a phone (and an iPad window of compact width); an iPad of regular
@@ -450,13 +422,9 @@ struct NotesView: View {
     /// Goes to a page: a place's own page brings it to the front at its start (on a phone its tab, on an iPad its row
     /// of the sidebar); any other page is pushed onto the stack it belongs to (a bowl, a smart filter, Archive and
     /// Recently Deleted onto Bowls; the Weekly Review onto Today; Settings onto Search), or the stack is taken back to
-    /// it when it is on it already. On a phone Chat is such a page: it lies right on Search (`showChatPage`). On an
-    /// iPad of regular width Settings opens as a sheet.
+    /// it when it is on it already. The chat is no page: it is Search in its conversation state (`showChatPage`). On
+    /// an iPad of regular width Settings opens as a sheet.
     private func go(_ target: ListPage) {
-        if target == .chat, !usesSystemBars {
-            showChatPage()
-            return
-        }
         if target == .inbox, !usesSystemBars {
             showInboxPage()
             return
@@ -478,9 +446,9 @@ struct NotesView: View {
         push(target, on: owner)
     }
 
-    /// Phone: the chat is Search itself (owner, 2026-12-01, design A: one page): Ask About This Bowl, Go To All Chats,
-    /// the chat link, a widget or ⌘6 bring Search to the front with the conversation (or All Chats) in place of the
-    /// results; the search text stays and comes back with the back pill.
+    /// The chat is Search itself (owner, 2026-12-01, design A: one page; iPhone and iPad): Ask About This Bowl, Go To
+    /// All Chats, the chat link, a widget or ⌘6 bring Search to the front with the conversation (or All Chats) in place
+    /// of the results; the search text stays and comes back with the back pill.
     private func showChatPage() {
         place = .search
         paths[.search] = []
@@ -502,12 +470,10 @@ struct NotesView: View {
         paths[.bowls] = [.page(.inbox)]
     }
 
-    /// iPad: a window made narrow on the place Chat or Inbox shows Search or Bowls with that page on it; made wide again
-    /// on the page, its place.
-    private func fitChatToWidth() {
-        if !usesSystemBars, place == .chat {
-            showChatPage()
-        } else if !usesSystemBars, place == .inbox {
+    /// iPad: a window made narrow on the place Inbox shows Bowls with that page on it; made wide again on the page, its
+    /// place.
+    private func fitInboxToWidth() {
+        if !usesSystemBars, place == .inbox {
             showInboxPage()
         } else if usesSystemBars, place == .bowls, let index = paths[.bowls]?.firstIndex(of: .page(.inbox)) {
             paths[.bowls] = Array(paths[.bowls, default: []][..<index])
@@ -542,7 +508,7 @@ struct NotesView: View {
         .onAppear(perform: syncNoteRoute)
         .onChange(of: selection) { syncNoteRoute() }
         .onChange(of: sizeClass) {
-            fitChatToWidth()
+            fitInboxToWidth()
             syncNoteRoute()
         }
         .onChange(of: currentPath) {
@@ -888,6 +854,17 @@ struct NotesView: View {
     /// (`showsPadWeeklyReviewItem`). Before iOS 27 (no priorities) Today's bar still leaves them out by its room.
     @ToolbarContentBuilder
     private func pageToolbar(_ shown: ListPage) -> some ToolbarContent {
+        // Search with its conversation or All Chats: back to the results (the system's bar has no back button there, it
+        // is the place's own page).
+        if shown == .search, chatNavigation.canGoBack {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { withAnimation(.snappy) { chatNavigation.back() } } label: {
+                    Label("Back", systemImage: "chevron.backward")
+                }
+                .help("Back")
+                .accessibilityIdentifier("SearchBack")
+            }
+        }
         if #available(iOS 27.0, *) {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 listActions(shown)
@@ -1078,11 +1055,6 @@ struct NotesView: View {
             }
         case .search:
             searchPage
-        case .chat:
-            // iPad: the chats in the list column, the conversation in the entry column (`padDetail`).
-            ChatPage(notes: notes, projects: projects, navigation: chatNavigation, part: usesSystemBars ? .list : .whole) {
-                openNote($0)
-            }
         case .archive:
             archive
         case .trash:
@@ -1179,7 +1151,10 @@ struct NotesView: View {
             }
         }
         // iPad: the system's search field at the top of the list column, the tags as its tokens.
-        .modifier(SystemSearchField(isOn: usesSystemBars, text: text, tokens: $tagTokens, focused: $searchFieldFocused) {
+        .modifier(SystemSearchField(
+            isOn: usesSystemBars, text: text, tokens: nav.fieldAsks ? .constant([]) : $tagTokens, focused: $searchFieldFocused,
+            prompt: nav.fieldAsks ? (nav.askTarget == .newChat ? "Ask Porridge…" : "Ask a follow-up…") : "Search or Ask"
+        ) {
             if !nav.fieldAsks { keepSearch() }
         })
         // Typing a search on All Chats goes back to the results.
@@ -1202,7 +1177,11 @@ struct NotesView: View {
             onOpen: { openNote($0) },
             onFollowUp: {
                 withAnimation(.snappy) { nav.followUp(!nav.followsUp) }
-                if nav.followsUp { searchFocusRequest += 1 }
+                if nav.followsUp {
+                    searchFocusRequest += 1
+                    // iPad: the system's search field takes the keyboard.
+                    if usesSystemBars { Task { searchFieldFocused = true } }
+                }
             },
             onSources: { withAnimation(.snappy) { nav.toggleSources() } },
             onOpenChat: { withAnimation(.snappy) { nav.openConversation(thread.id) } },
@@ -1260,7 +1239,7 @@ struct NotesView: View {
         selection = nil
         searchScope = SearchAsk.Scope(chatKey: bowl)
         chatNavigation.open(from: bowl, threads: chatThreads)
-        go(.chat)
+        showChatPage()
     }
 
     /// "✦ Ask" (or a Try Asking line): the only way to the model (owner, 2026-12-01: typing never asks, nor does
@@ -1306,7 +1285,7 @@ struct NotesView: View {
         case .allChats:
             chatNavigation.showsConversation = false
             chatNavigation.showsList = true
-            go(.chat)
+            showChatPage()
         case .smartFilter(let id): go(.smartFilter(id))
         case .bowl(let id): go(.project(id))
         }
@@ -1609,15 +1588,6 @@ struct NotesView: View {
             }
         case .trash:
             deleteAllButton
-        case .chat:
-            // iPad's place Chat: the conversation is in the entry column, the chats in the list column.
-            if chatNavigation.openID != nil {
-                Button { withAnimation(.snappy) { chatNavigation.startNew() } } label: {
-                    Label("New Chat", systemImage: "square.and.pencil")
-                }
-                .help("New Chat")
-                .accessibilityIdentifier("ChatNewChat")
-            }
         case .search:
             if chatNavigation.showsConversation {
                 // The conversation on Search: a new chat's start (the back pill goes back to the results).
@@ -1684,7 +1654,7 @@ struct NotesView: View {
             },
             showPlace: { shown in
                 if shown.isPageOnPhone, !usesSystemBars {
-                    // Phone: Chat is the page on Search's stack, the Inbox the one on Bowls', no tabs of their own.
+                    // Phone: the Inbox is the page on Bowls' stack, no tab of its own.
                     go(shown.root)
                 } else {
                     if place != shown { place = shown }
@@ -1692,6 +1662,7 @@ struct NotesView: View {
                     if shown == .today { returnToToday(via: "command") }
                 }
             },
+            showChat: { showChatPage() },
             weeklyReview: { go(.weeklyReview) },
             settings: { go(.settings) },
             deleteEntry: open.flatMap { note in
@@ -2056,7 +2027,6 @@ struct NotesView: View {
         case .today: shown.kind.head(name: todayDay.map { TodayDay.title($0) })
         case .project: shown.kind.head(name: project(on: shown)?.name, missingBowlTint: .sky)
         case .smartFilter(let id): shown.kind.head(name: SmartFilterStore.shared.filter(id)?.name)
-        case .chat: shown.kind.head(name: String(localized: "Chat"))
         case .search where chatNavigation.showsList: shown.kind.head(name: String(localized: "All Chats"))
         case .search where chatNavigation.showsConversation: shown.kind.head(name: String(localized: "Chat"))
         default: shown.kind.head()
@@ -2070,13 +2040,10 @@ struct NotesView: View {
 
     /// The back pill of the bar: on every page above the place's own, the phone's Inbox page included. On Search it
     /// steps back from the conversation and All Chats to the results (to All Chats when the conversation was picked
-    /// there; the chat stays on the card); on the iPad's place Chat from an open chat to its start.
+    /// there; the chat stays on the card).
     private func barBack(_ shown: ListPage) -> (() -> Void)? {
         if shown == .search, chatNavigation.canGoBack {
             return { withAnimation(.snappy) { chatNavigation.back() } }
-        }
-        if shown == .chat, usesSystemBars, chatNavigation.openID != nil {
-            return { withAnimation(.snappy) { chatNavigation.startNew() } }
         }
         guard Place(root: shown) == nil || (shown == .inbox && !usesSystemBars) else { return nil }
         return { if !currentPath.isEmpty { paths[activeStack]?.removeLast() } }
@@ -2215,7 +2182,7 @@ struct NotesView: View {
             go(.bowls)
         case .openChat:
             selection = nil
-            go(.chat)
+            showChatPage()
         case .openTodos:
             selection = nil
             goToTodos()

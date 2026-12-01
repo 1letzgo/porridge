@@ -38,11 +38,12 @@ final class PageKindTests: XCTestCase {
     }
 
     func testPlacesReadTheirRootPage() {
-        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "To-dos", "Bowls", "Search", "Chat"])
-        XCTAssertEqual(Place.allCases.map(\.tabSymbol), ["calendar", "tray.fill", "checklist", Places.bowlsSymbol, "magnifyingglass", Places.chatSymbol])
-        XCTAssertEqual(Place.allCases.map(\.root.kind), [.today, .inbox, .todos, .bowls, .search, .chat])
-        let pages: [ListPage] = [.today, .inbox, .todos, .logbook, .bowls, .search, .project(UUID()), .smartFilter(UUID()), .chat, .archive,
+        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "To-dos", "Bowls", "Search"])
+        XCTAssertEqual(Place.allCases.map(\.tabSymbol), ["calendar", "tray.fill", "checklist", Places.bowlsSymbol, "magnifyingglass"])
+        XCTAssertEqual(Place.allCases.map(\.root.kind), [.today, .inbox, .todos, .bowls, .search])
+        let pages: [ListPage] = [.today, .inbox, .todos, .logbook, .bowls, .search, .project(UUID()), .smartFilter(UUID()), .archive,
                                  .trash, .weeklyReview, .settings, .voices, .acknowledgements]
-        XCTAssertEqual(Set(pages.map { "\($0.kind)" }).count, PageKind.allCases.count, "every page kind is reached")
+        // Chat is no page on the iPhone and the iPad any more (owner, 2026-12-01: Search's conversation); its kind is the Mac's.
+        XCTAssertEqual(Set(pages.map { "\($0.kind)" }).count, PageKind.allCases.count - 1, "every page kind but the Mac's Chat is reached")
     }
 }

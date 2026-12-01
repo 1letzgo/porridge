@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The iPad's sidebar (regular width), the first column of the system's split view: the six places Today · Inbox ·
-/// To-dos · Bowls · Search · Chat (owner revision 13: the phone's two switches are places of their own here), with
+/// The iPad's sidebar (regular width), the first column of the system's split view: the five places Today · Inbox ·
+/// To-dos · Bowls · Search (owner revision 13; owner, 2026-12-01: Chat is Search's conversation, no row of its own), with
 /// counts only when there are any (Today the to-dos due, the Inbox what waits, To-dos the open ones), as a sidebar
 /// list with the system's selection. Single bowls and the smart filters are not listed here: they open from the Bowls page in the
 /// list column, as on the phone. Settings is the gear in the sidebar's bottom bar. The system's sidebar button, the
@@ -40,7 +40,7 @@ struct PadSidebar: View {
                 }
                 .badge(count(of: shown))
                 .tag(shown)
-                // SidebarToday, SidebarInbox, SidebarTodos, SidebarBowls, SidebarSearch, SidebarChat.
+                // SidebarToday, SidebarInbox, SidebarTodos, SidebarBowls, SidebarSearch.
                 .accessibilityIdentifier("Sidebar" + shown.rawValue.capitalized)
                 // A to-do dragged onto Today is due today (woday stage 5); the other places take nothing.
                 .listRowBackground(DayDragState.shared.targeted == "sidebar-today" && shown == .today
@@ -83,7 +83,7 @@ struct PadSidebar: View {
         case .today: Places.todayCount(notes)
         case .inbox: Places.inboxCount(notes)
         case .todos: Todos.openCount(notes)
-        case .bowls, .search, .chat: 0
+        case .bowls, .search: 0
         }
     }
 

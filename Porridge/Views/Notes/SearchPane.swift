@@ -347,6 +347,8 @@ struct SystemSearchField: ViewModifier {
     @Binding var text: String
     @Binding var tokens: [TagToken]
     var focused: FocusState<Bool>.Binding
+    /// "Search or Ask", or while the field asks (Follow-up, the conversation) "Ask a follow-up…" / "Ask Porridge…".
+    var prompt: LocalizedStringKey = "Search or Ask"
     var onSubmit: () -> Void
 
     func body(content: Content) -> some View {
@@ -354,7 +356,7 @@ struct SystemSearchField: ViewModifier {
             content
                 .searchable(
                     text: $text, tokens: $tokens, placement: .navigationBarDrawer(displayMode: .always),
-                    prompt: Text("Search or Ask")
+                    prompt: Text(prompt)
                 ) { token in
                     Text("#\(token.name)")
                 }

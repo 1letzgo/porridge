@@ -87,7 +87,7 @@ final class TabBarPlacesTests: XCTestCase {
     }
 
     func testPlacesKeepPlus() {
-        for page: ListPage in [.inbox, .bowls, .settings, .project(UUID()), .today, .chat, .search] {
+        for page: ListPage in [.inbox, .bowls, .settings, .project(UUID()), .today, .search] {
             XCTAssertEqual(place(page), .page, "\(page) is no place of its own")
             XCTAssertEqual(TabBarAction.for(TabBarSituation(place: place(page))), .add)
         }

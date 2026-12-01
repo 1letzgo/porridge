@@ -1,11 +1,6 @@
 import SwiftData
 import SwiftUI
 
-/// iPad: an entry pushed over the conversation in the entry column (the place Chat).
-struct DetailRoute: Hashable {
-    let id: UUID
-}
-
 /// A page on the stack.
 enum ListRoute: Hashable {
     case page(ListPage)
@@ -19,25 +14,23 @@ enum ListRoute: Hashable {
 }
 
 /// The places (owner revision 13: places per platform), the one state both layouts are drawn from. An iPad of regular
-/// width lists all six in its sidebar, each with a stack of its own: Today · Inbox · To-dos · Bowls · Search · Chat. A
-/// phone (and an iPad window of compact width) has four tabs, one page each (owner revision of 2026-11-27: no
-/// switches; owner, 2026-11-30: "Inbox soll keine eigene Tabbar View mehr sein, stattdessen zeige es als eigene
-/// Kategorie ganz oben in bowls"): Today · Bowls · To-dos · Search, and "+" right of them, which is no tab. The sidebar
-/// and its ⌘1–⌘6 keep the order of `allCases`, also with a keyboard on a phone: a key opens its place, never "the n-th
-/// tab". On a phone two places are pages pushed onto a tab's stack (`tab`): Chat onto Search's (from the round button on
-/// Search), the Inbox onto Bowls' (from its row on top of Bowls). So a window made narrow on Chat or the Inbox shows
-/// Search or Bowls with that page on it, and made wide again the sidebar's Chat or Inbox.
+/// width lists all five in its sidebar, each with a stack of its own: Today · Inbox · To-dos · Bowls · Search. A phone
+/// (and an iPad window of compact width) has four tabs, one page each (owner revision of 2026-11-27: no switches;
+/// owner, 2026-11-30: "Inbox soll keine eigene Tabbar View mehr sein, stattdessen zeige es als eigene Kategorie ganz
+/// oben in bowls"): Today · Bowls · To-dos · Search, and "+" right of them, which is no tab. The sidebar and its ⌘1–⌘5
+/// keep the order of `allCases`, also with a keyboard on a phone: a key opens its place, never "the n-th tab". On a
+/// phone the Inbox is a page pushed onto Bowls' stack (`tab`), from its row on top of Bowls; a window made narrow on
+/// the Inbox shows Bowls with that page on it, and made wide again the sidebar's Inbox. Chat is no place (owner,
+/// 2026-12-01: Chat and Search one page): it is Search in its conversation state (⌘6 opens it).
 enum Place: String, CaseIterable {
-    case today, inbox, todos, bowls, search, chat
+    case today, inbox, todos, bowls, search
 
     /// The phone's tabs, from left to right ("+" right of them is no tab).
     static let tabs: [Place] = [.today, .bowls, .todos, .search]
 
-    /// The phone's tab that shows the place: Chat is a page of Search's stack, the Inbox one of Bowls', every other
-    /// place its own tab.
+    /// The phone's tab that shows the place: the Inbox is a page of Bowls' stack, every other place its own tab.
     var tab: Place {
         switch self {
-        case .chat: .search
         case .inbox: .bowls
         default: self
         }
@@ -57,7 +50,6 @@ enum Place: String, CaseIterable {
         case .todos: .todos
         case .bowls: .bowls
         case .search: .search
-        case .chat: .chat
         }
     }
 
@@ -89,9 +81,6 @@ enum ListPage: Hashable {
     case project(UUID)
     /// A saved search (`SmartFilter`): the entries that fit it, wherever they are.
     case smartFilter(UUID)
-    /// The chat with the notes: a place on an iPad; on a phone it is Search itself in its conversation state
-    /// (`NotesView.showChatPage`).
-    case chat
     /// The archived bowls, pushed onto the Bowls stack from the Archive row.
     case archive
     /// Recently Deleted, pushed onto the Bowls stack from the trash pill of its bar.
@@ -109,7 +98,6 @@ enum ListPage: Hashable {
         case .inbox: .inbox
         case .todos, .logbook: .todos
         case .search, .settings, .voices, .acknowledgements: .search
-        case .chat: .chat
         case .bowls, .project, .smartFilter, .archive, .trash: .bowls
         }
     }
@@ -125,7 +113,6 @@ enum ListPage: Hashable {
         case .search: .search
         case .project: .project
         case .smartFilter: .smartFilter
-        case .chat: .chat
         case .archive: .archive
         case .trash: .trash
         case .weeklyReview: .weeklyReview
