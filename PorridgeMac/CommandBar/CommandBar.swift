@@ -1,15 +1,16 @@
 import AppKit
+import SwiftData
 
-/// One line of Search or Ask: the question for the chat, a command, a bowl or smart filter to go to, an entry, a
-/// recent chat or search, or "Show All Results".
+/// One line of Search or Ask: a command, a bowl or smart filter to go to, an entry, a recent chat or search, or "Show
+/// All Results". Asking is no line (owner, 2026-12-01): ⌘↩ asks, the answer is a card above the lines
+/// (`AnswerCardView`).
 struct CommandItem {
     enum Kind: Int {
-        case ask, command, bowl, smartFilter, entry, chat, recentSearch, showAll
+        case command, bowl, smartFilter, entry, chat, recentSearch, showAll
 
         /// The word (or the keys) on the right of the row.
         var label: String {
             switch self {
-            case .ask: "⌘↩"
             case .command: String(localized: "Command")
             case .bowl: String(localized: "Bowl")
             case .smartFilter: String(localized: "Smart Filter")
@@ -41,11 +42,12 @@ struct CommandSection {
     var items: [CommandItem]
 }
 
-/// What Search or Ask offers for a window, in the order of `SearchAsk`: "Ask Porridge: …" first (⌘↩; it hands the
-/// question over to the Chat place), the commands that fit (every place (To-dos one of them), Triage, Weekly Review, Import,
+/// What Search or Ask offers for a window, in the order of `SearchAsk` (owner, 2026-12-01: no "Ask Porridge" row; ⌘↩
+/// asks and the answer stands as a card above these): the commands that fit (every place (To-dos one of them), Triage, Weekly Review, Import,
 /// Export, the open bowl's actions, moving the selection), the bowls and smart filters (`SearchAsk.goTo`), the entries
-/// by date (`SearchAsk.entries`), and "Show All Results" (⇧↩, the search page). The empty field shows the recent chats,
-/// the recent searches, the usual commands and the latest entries.
+/// by date (`SearchAsk.entries`; with the card's "N Sources" exactly the answer's sources), and "Show All Results" (⇧↩,
+/// the search page). The empty field shows "Recent" (the searches of this Mac and the chats in one list, the latest
+/// first, `SearchAsk.recent`), the usual commands and the latest entries.
 @MainActor
 enum CommandBarItems {
     static let commandLimit = 6
@@ -55,22 +57,34 @@ enum CommandBarItems {
     static func sections(for query: String, controller: MainWindowController) -> [CommandSection] {
         let library = Library.shared
         let commands = commands(for: controller)
+        // "N Sources" on the answer card: exactly its entries, nothing else.
+        if controller.state.answerSourcesOnly, let answer = controller.answerThread(controller.state.answerID) {
+            let descriptor = FetchDescriptor<ChatEntry>(sortBy: [SortDescriptor(\.createdAt)])
+            let id = answer.id
+            let last = ((try? library.context.fetch(descriptor)) ?? []).last { $0.threadID == id && $0.role == .assistant }
+            let sources = SearchAsk.sourceEntries(library.notes, sources: last?.sources ?? [])
+            return [CommandSection(title: String(localized: "Sources"), items: sources.map { entryItem($0, query: nil, controller: controller) })]
+        }
         guard let question = SearchAsk.question(query) else {
             var sections: [CommandSection] = []
-            let chats = SearchAsk.recentChats(library.threads).map { chatItem($0, controller: controller) }
-            if !chats.isEmpty { sections.append(CommandSection(title: String(localized: "Recent Chats"), items: chats)) }
-            let searches = SearchAsk.RecentSearches.all().prefix(4).map { line in
-                CommandItem(kind: .recentSearch, title: line, symbol: "clock.arrow.circlepath", tint: .secondaryLabelColor) { [weak controller] in
-                    controller?.fillSearch(line)
+            let threads = library.threads
+            let recent = SearchAsk.recent(searches: SearchAsk.RecentSearches.dated(), chats: threads.map { ($0.id, $0.updatedAt) })
+            let items = recent.compactMap { item -> CommandItem? in
+                switch item {
+                case .chat(let id): return threads.first { $0.id == id }.map { chatItem($0, controller: controller) }
+                case .search(let line):
+                    return CommandItem(kind: .recentSearch, title: line, symbol: "clock.arrow.circlepath", tint: .secondaryLabelColor) { [weak controller] in
+                        controller?.fillSearch(line)
+                    }
                 }
             }
-            if !searches.isEmpty { sections.append(CommandSection(title: String(localized: "Recent Searches"), items: Array(searches))) }
+            if !items.isEmpty { sections.append(CommandSection(title: String(localized: "Recent"), items: items)) }
             sections.append(CommandSection(title: String(localized: "Commands"), items: commands.filter(\.isSuggested)))
             let latest = library.notes.filter { !$0.isDeleted }.prefix(5).map { entryItem($0, query: nil, controller: controller) }
             if !latest.isEmpty { sections.append(CommandSection(title: String(localized: "Latest Entries"), items: Array(latest))) }
             return sections
         }
-        var sections = [CommandSection(title: nil, items: [askItem(question, controller: controller)])]
+        var sections: [CommandSection] = []
         // Only what fits by name or at the start of its words: letters scattered through a command are no match.
         var scored: [(order: Int, item: CommandItem, score: Int)] = []
         for (index, item) in commands.enumerated() {
@@ -97,15 +111,6 @@ enum CommandBarItems {
     /// The flat rows: the commands, bowls and entries, without headings (the debug driver).
     static func items(for query: String, controller: MainWindowController) -> [CommandItem] {
         sections(for: query, controller: controller).flatMap(\.items)
-    }
-
-    private static func askItem(_ question: String, controller: MainWindowController) -> CommandItem {
-        CommandItem(
-            kind: .ask, title: SearchAsk.askTitle(question), subtitle: SearchAsk.askSubtitle(.everywhere, bowls: Library.shared.projects),
-            symbol: "sparkles", tint: .brandNavy
-        ) { [weak controller] in
-            controller?.askPorridge(question)
-        }
     }
 
     private static func showAllItem(_ query: String, controller: MainWindowController) -> CommandItem {
@@ -279,6 +284,10 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     private let field = NSTextField()
     private let table = NSTableView()
     private let scroll = NSScrollView()
+    /// The answer above the results (⌘↩), and the card above the table in one column.
+    private let card = AnswerCardView()
+    private let stackColumn = NSStackView()
+    private var observer: Observing?
     private var heightConstraint: NSLayoutConstraint?
     private weak var controller: MainWindowController?
     /// The toolbar's field the results hang from; nil for the floating panel.
@@ -360,16 +369,25 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.translatesAutoresizingMaskIntoConstraints = false
-        background.addSubview(scroll)
+        stackColumn.orientation = .vertical
+        stackColumn.alignment = .leading
+        stackColumn.spacing = 6
+        stackColumn.translatesAutoresizingMaskIntoConstraints = false
+        stackColumn.addArrangedSubview(card)
+        stackColumn.addArrangedSubview(scroll)
+        card.widthAnchor.constraint(equalTo: stackColumn.widthAnchor).isActive = true
+        scroll.widthAnchor.constraint(equalTo: stackColumn.widthAnchor).isActive = true
+        background.addSubview(stackColumn)
         let height = scroll.heightAnchor.constraint(equalToConstant: Self.rowHeight * 6)
         heightConstraint = height
+        wireCard()
 
         if isAnchored {
             NSLayoutConstraint.activate([
-                scroll.topAnchor.constraint(equalTo: background.topAnchor, constant: 6),
-                scroll.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 6),
-                scroll.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -6),
-                scroll.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -6),
+                stackColumn.topAnchor.constraint(equalTo: background.topAnchor, constant: 6),
+                stackColumn.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 6),
+                stackColumn.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -6),
+                stackColumn.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -6),
                 height,
             ])
             return
@@ -405,19 +423,96 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
             line.topAnchor.constraint(equalTo: field.bottomAnchor, constant: 12),
             line.leadingAnchor.constraint(equalTo: background.leadingAnchor),
             line.trailingAnchor.constraint(equalTo: background.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: line.bottomAnchor, constant: 4),
-            scroll.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 6),
-            scroll.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -6),
-            scroll.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -6),
+            stackColumn.topAnchor.constraint(equalTo: line.bottomAnchor, constant: 6),
+            stackColumn.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 6),
+            stackColumn.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -6),
+            stackColumn.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -6),
             height,
         ])
+    }
+
+    /// The card's buttons, and following what changes it: the model answering, its changes, the chat's entries.
+    private func wireCard() {
+        card.onClose = { [weak self] in
+            guard let state = self?.controller?.state else { return }
+            state.answerID = nil
+            state.answerFollowsUp = false
+            state.answerSourcesOnly = false
+            state.chatScope = nil
+            self?.refresh()
+        }
+        card.onFollowUp = { [weak self] in
+            guard let state = self?.controller?.state else { return }
+            state.answerFollowsUp.toggle()
+            self?.refresh()
+        }
+        card.onSources = { [weak self] in
+            guard let state = self?.controller?.state else { return }
+            state.answerSourcesOnly.toggle()
+            self?.refresh()
+        }
+        card.onOpenChat = { [weak self] in
+            guard let self, let controller = self.controller else { return }
+            self.dismissField()
+            controller.openAnswerChat()
+        }
+        card.onOpenSource = { [weak self] id in
+            guard let self, let controller = self.controller, let note = Library.shared.note(id) else { return }
+            self.dismissField()
+            controller.state.reveal(note)
+        }
+        card.onConfirm = { id, entry in
+            ChatService.shared.confirm(id.map { [$0] }, in: entry, context: Library.shared.context)
+        }
+        card.onCancel = { id, entry in
+            ChatService.shared.cancel(id.map { [$0] }, in: entry)
+        }
+        observer = Observing { [weak self] in
+            let service = ChatService.shared
+            _ = (service.thinking, service.status, service.actions, Library.shared.threads.count)
+            guard let self else { return }
+            DispatchQueue.main.async { [weak self] in self?.refresh() }
+        }
+    }
+
+    /// The card (shown while the window has an answer), the field's words for Follow-up, the rows, the size.
+    private func refresh() {
+        guard let controller else { return }
+        let state = controller.state
+        let placeholder = state.answerFollowsUp ? String(localized: "Ask a follow-up…") : String(localized: "Search or Ask")
+        if let anchor { anchor.placeholderString = placeholder } else { field.placeholderString = placeholder }
+        if let thread = controller.answerThread(state.answerID) {
+            let id = thread.id
+            let descriptor = FetchDescriptor<ChatEntry>(predicate: #Predicate { $0.threadID == id }, sortBy: [SortDescriptor(\.createdAt)])
+            let entries = (try? Library.shared.context.fetch(descriptor)) ?? []
+            let answer = entries.last.flatMap { $0.role == .assistant ? $0.id : nil }
+            card.show(
+                entries: entries, scope: SearchAsk.chatName(thread.projectID, bowls: Library.shared.projects),
+                thinking: ChatService.shared.thinking == id, status: ChatService.shared.status,
+                actions: answer.map { ChatService.shared.actions(for: $0) } ?? [],
+                followsUp: state.answerFollowsUp, sourcesOnly: state.answerSourcesOnly,
+                note: { Library.shared.note($0) }
+            )
+            card.isHidden = false
+        } else {
+            card.isHidden = true
+        }
+        reload()
+        position()
+    }
+
+    /// Done with the field (a source or Open Chat chosen): the bar closes, the toolbar's field lets go.
+    private func dismissField() {
+        let window = controller?.window
+        close()
+        if anchor != nil { window?.makeFirstResponder(nil) }
+        window?.makeKeyAndOrderFront(nil)
     }
 
     private func present() {
         guard let window = controller?.window else { return }
         if !isAnchored { window.makeKeyAndOrderFront(nil) }
-        reload()
-        position()
+        refresh()
         window.addChildWindow(panel, ordered: .above)
         if isAnchored {
             panel.orderFront(nil)
@@ -446,6 +541,8 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     }
 
     func close() {
+        observer?.cancel()
+        observer = nil
         panel.delegate = nil
         panel.parent?.removeChildWindow(panel)
         panel.orderOut(nil)
@@ -488,7 +585,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
                 case .bowl, .smartFilter: pick = .bowl
                 case .entry: pick = .entry
                 case .command: pick = item.onlyGoes ? .place : .action
-                case .ask, .showAll, .chat, .recentSearch: return nil
+                case .showAll, .chat, .recentSearch: return nil
                 }
                 // A command is named by its title without "Go to" ("Inbox" fits "Go to Inbox" exactly).
                 let name = item.kind == .command ? Self.name(of: item.title) : item.title
@@ -501,7 +598,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
             }
         } else {
             best = selectable.first { index in
-                if case .item(let item) = rows[index] { return item.kind != .ask && item.kind != .showAll }
+                if case .item(let item) = rows[index] { return item.kind != .showAll }
                 return false
             } ?? first
         }
@@ -542,10 +639,18 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         run(item)
     }
 
-    /// ⌘↩: the question goes to the chat.
+    /// ⌘↩: what is typed goes to Porridge; the answer comes on the card above the results, the bar stays. On
+    /// Follow-up the field held the question only: it is emptied for the next one.
     func ask() {
-        guard let item = rows.compactMap({ if case .item(let item) = $0, item.kind == .ask { item } else { nil } }).first else { return }
-        run(item)
+        guard let controller else { return }
+        let text = isAnchored ? query : field.stringValue
+        let followsUp = controller.state.answerFollowsUp
+        controller.askInBar(text)
+        if followsUp {
+            if let anchor { anchor.stringValue = "" } else { field.stringValue = "" }
+            query = ""
+        }
+        refresh()
     }
 
     /// ⇧↩: the search page with every result.
@@ -728,7 +833,7 @@ private final class CommandBarCell: NSTableCellView {
         icon.image = .symbol(item.symbol, size: 14, weight: .medium)
         icon.contentTintColor = item.tint.readable
         title.stringValue = item.title
-        title.font = .systemFont(ofSize: 14, weight: item.kind == .ask ? .semibold : .regular)
+        title.font = .systemFont(ofSize: 14)
         subtitle.stringValue = item.subtitle ?? ""
         subtitle.isHidden = item.subtitle == nil
         kind.stringValue = item.kind.label

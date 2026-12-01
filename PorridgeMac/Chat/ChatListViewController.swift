@@ -112,9 +112,10 @@ final class ChatListViewController: NSViewController, NSTableViewDataSource, NST
         state.chatID = threads[table.selectedRow].id
     }
 
+    /// New Chat: Search or Ask for a new question (owner, 2026-12-01: the one field asks).
     @objc func newChat(_ sender: Any?) {
         state.chatID = nil
-        state.chatScope = nil
+        (view.window?.windowController as? MainWindowController)?.newChat(sender)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

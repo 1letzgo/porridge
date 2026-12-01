@@ -505,12 +505,49 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         showAllResults(text)
     }
 
-    /// "Ask Porridge: …" (⌘↩): the Chat place opens with a new chat about everything, and the question is asked there.
-    func askPorridge(_ question: String) {
-        state.chatScope = nil
-        state.chatID = nil
+    /// The chat asked last from Search or Ask, until the lists are fetched again.
+    private var askedThread: ChatThread?
+
+    /// ⌘↩ in Search or Ask (owner, 2026-12-01, design A: typing only searches, only this asks): a new chat about
+    /// `chatScope` (all bowls unless Ask About This Bowl chose one), or on Follow-up the card's chat; the answer comes on
+    /// the card above the results, which stay.
+    func askInBar(_ text: String) {
+        guard let question = SearchAsk.question(text), ChatService.shared.thinking == nil else { return }
+        let thread: ChatThread
+        switch SearchAsk.askTarget(openID: state.answerID, showsConversation: false, followsUp: state.answerFollowsUp) {
+        case .continueChat(let id):
+            guard let open = answerThread(id) else { return }
+            thread = open
+        case .newChat:
+            thread = ChatService.startChat(about: SearchAsk.Scope(chatKey: state.chatScope), in: library.context)
+            askedThread = thread
+        }
+        state.answerID = thread.id
+        state.answerFollowsUp = false
+        state.answerSourcesOnly = false
+        let (notes, projects, context) = (library.notes, library.projects, library.context)
+        Task { @MainActor in await ChatService.shared.ask(question, in: thread, notes: notes, projects: projects, context: context) }
+    }
+
+    /// The chat on the card, also one made a moment ago.
+    func answerThread(_ id: UUID?) -> ChatThread? {
+        guard let id else { return nil }
+        return library.threads.first { $0.id == id } ?? (askedThread?.id == id && askedThread?.modelContext != nil ? askedThread : nil)
+    }
+
+    /// Open Chat on the card: the Chat place with the whole conversation.
+    func openAnswerChat() {
+        guard let id = state.answerID else { return }
+        state.chatID = id
         state.page = .chat
-        state.pendingQuestion = question
+    }
+
+    /// Follow-up (the card's, or the Chat place's for its chat): Search or Ask's next ⌘↩ asks in that chat.
+    func followUp(in id: UUID) {
+        state.answerID = id
+        state.answerFollowsUp = true
+        state.answerSourcesOnly = false
+        focusSearch(nil)
     }
 
     /// "Show All Results" (⇧↩): the search page in the list column, with kind and tag pills and Save as Smart Filter.
@@ -604,10 +641,21 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     /// the submenu applies).
     @objc func entrySubmenu(_ sender: Any?) {}
 
+    /// AI › New Chat: Search or Ask for a new question about all bowls (the card's chat is let go).
     @objc func newChat(_ sender: Any?) {
-        state.page = .chat
-        state.chatID = nil
+        state.answerID = nil
+        state.answerFollowsUp = false
+        state.answerSourcesOnly = false
         state.chatScope = nil
+        focusSearch(nil)
+    }
+
+    /// The Chat place without a chat about the bowl (Ask About This Bowl): Search or Ask for a new question about it.
+    func askNew(about bowl: String?) {
+        state.answerID = nil
+        state.answerFollowsUp = false
+        state.chatScope = bowl
+        focusSearch(nil)
     }
 
     // MARK: Creating

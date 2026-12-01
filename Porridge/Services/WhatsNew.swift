@@ -33,8 +33,8 @@ enum WhatsNew {
             Item(
                 symbol: "magnifyingglass", title: String(localized: "Search or Ask"),
                 text: mac
-                    ? String(localized: "One field (⌘K) searches, goes to a bowl or runs a command; ⌘↩ asks Porridge in the Chat.")
-                    : String(localized: "One field searches and goes to a bowl or place. Tap Chat in Search’s bar to ask Porridge, or tap “Ask Porridge”.")
+                    ? String(localized: "One field (⌘K) searches, goes to a bowl or runs a command; ⌘↩ asks Porridge, the answer stands above the results.")
+                    : String(localized: "One field searches and goes to a bowl or place; Ask puts it to Porridge, the answer stands above the results.")
             ),
             Item(
                 symbol: "bolt.fill", title: String(localized: "Triage"),

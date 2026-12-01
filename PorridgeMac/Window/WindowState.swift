@@ -14,8 +14,9 @@ enum SidebarPage: Hashable, Codable {
     /// of a segment Bowls · To-dos): every open to-do by due day, wherever it is filed (`Todos.folder`). View ›
     /// To-dos (⌘3), the command bar, the hint and the widgets lead here.
     case todos
-    /// The chat with the bowls, the fifth place (⌘5): the chats in the list column, the open one in the detail. Also
-    /// AI › New Chat, Ask About This Bowl and "Ask Porridge: …" of Search or Ask.
+    /// The chats, the fifth place (⌘5; owner, 2026-12-01: the history, asking is Search or Ask's ⌘↩): the chats in the
+    /// list column, the open one in the detail with Follow-up. Also Open Chat on Search or Ask's answer and Ask About
+    /// This Bowl.
     case chat
     /// One bowl with everything in it.
     case project(UUID)
@@ -144,10 +145,14 @@ final class WindowState {
 
     /// Which chat shows; nil is a new one that is not kept until its first question.
     var chatID: UUID?
-    /// What a new chat is about (`Projects.key`); nil is all bowls.
+    /// What a new chat is about (`Projects.key`); nil is all bowls. Search or Ask's ⌘↩ asks about it.
     var chatScope: String?
-    /// A question handed over by Search or Ask ("Ask Porridge: …"): the chat asks it in a new chat once it shows.
-    var pendingQuestion: String?
+    /// The chat on Search or Ask's answer card (owner, 2026-12-01, design A: the answer above the results); nil: none.
+    var answerID: UUID?
+    /// Follow-up on the card (or in the Chat place): the next ⌘↩ asks in that chat.
+    var answerFollowsUp = false
+    /// "N Sources" on the card: the entries of the results are exactly the answer's sources.
+    var answerSourcesOnly = false
 
     /// The note open in the detail, a new one not saved yet included.
     var openNoteID: UUID? { selection.count == 1 ? selection.first : nil }

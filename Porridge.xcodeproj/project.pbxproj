@@ -523,6 +523,7 @@
 		C845A6C1085B3C319C6B8896 /* HomeList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 454999AAF0C479491C31A576 /* HomeList.swift */; };
 		C88CFAE5F4AE74B1626A185B /* MCPTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B6A63E3C8B887E235A9CA50 /* MCPTools.swift */; };
 		C899B9107F439206F61CE2A9 /* AIRewrite.swift in Sources */ = {isa = PBXBuildFile; fileRef = F59362A4ECBB13A9F6E5801C /* AIRewrite.swift */; };
+		C8E1894A6A88D90F6D9DC39E /* AnswerCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E9F8E9FEFF6F2C7307A06D2 /* AnswerCardView.swift */; };
 		C8FB09EB5DFD44DC90478DF6 /* ICloudDriveSettingsFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C328079F1EFE342F269A7F8 /* ICloudDriveSettingsFile.swift */; };
 		C983CC68DDA2698950F844F9 /* EntryActionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48EC2AD8EDC76156A9B94D79 /* EntryActionTests.swift */; };
 		C9A4F55E1D83CA58D649AC1C /* FileLocations.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3D577DEB7B1277E876735AA /* FileLocations.swift */; };
@@ -778,6 +779,7 @@
 		0D6E596C2531EF2B03389A36 /* TodayCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayCalendar.swift; sourceTree = "<group>"; };
 		0D7F46F6776BB8835A5809F5 /* SyncReviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncReviewTests.swift; sourceTree = "<group>"; };
 		0E8A3FF0534966E1E1C21EC3 /* WeeklyReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyReviewView.swift; sourceTree = "<group>"; };
+		0E9F8E9FEFF6F2C7307A06D2 /* AnswerCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnswerCardView.swift; sourceTree = "<group>"; };
 		0ED22CB7F8BD090E3031F71C /* TestSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSeed.swift; sourceTree = "<group>"; };
 		10833D7F907B9A5F448D31C3 /* PorridgeShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PorridgeShortcuts.swift; sourceTree = "<group>"; };
 		108DEC7169C9E157AD66174F /* LocalLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalLLM.swift; sourceTree = "<group>"; };
@@ -1333,6 +1335,7 @@
 		147C436A7A4649872264424A /* CommandBar */ = {
 			isa = PBXGroup;
 			children = (
+				0E9F8E9FEFF6F2C7307A06D2 /* AnswerCardView.swift */,
 				DBCC4EC5A71761D031D8656C /* CommandBar.swift */,
 			);
 			path = CommandBar;
@@ -2595,6 +2598,7 @@
 				4EB5A14E51A70479B6836871 /* ActionMenuItem.swift in Sources */,
 				3D278378349ADC81BB92B11E /* AddModelSheetController.swift in Sources */,
 				0D3DFCF60E41068DE2F6CB85 /* Alerts.swift in Sources */,
+				C8E1894A6A88D90F6D9DC39E /* AnswerCardView.swift in Sources */,
 				A82761451E9F7DA554423BAF /* AppContainer.swift in Sources */,
 				5FBC840F2DB4173FB6D80E66 /* AppDelegate.swift in Sources */,
 				3B2330EAAE10C23C747B0E33 /* AppMenu.swift in Sources */,

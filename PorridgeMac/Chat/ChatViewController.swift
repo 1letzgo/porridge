@@ -1,11 +1,12 @@
 import AppKit
 import SwiftData
 
-/// One chat with the bowls: questions are answered by the chosen model from the passages of the notes that fit.
-/// A chat is about all bowls, the Inbox or one bowl, changeable at any time (it holds from the next question on;
-/// earlier answers keep their sources); answers name the notes they come from, a click opens one. The field is at
-/// the bottom. A question handed over by Search or Ask (`WindowState.pendingQuestion`) is asked in a new chat.
-final class ChatViewController: NSViewController, NSTextViewDelegate {
+/// One chat with the bowls, read in the Chat place (owner, 2026-12-01, design A: the Chat place is the history; asking is
+/// Search or Ask's ⌘↩, the one field): its questions and the answers with their changes and the notes they come from
+/// (a click opens one). A chat is about all bowls, the Inbox or one bowl, changeable at any time (it holds from the next
+/// question on; earlier answers keep their sources). "Follow-up" at the bottom puts the next question to this chat
+/// through Search or Ask; without a chat, "Ask in Search" starts one there.
+final class ChatViewController: NSViewController {
     private let state: WindowState
     private let library = Library.shared
     private var service: ChatService { .shared }
@@ -22,19 +23,13 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
     private let hintLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2)
     /// Which model answers, and a quick way to choose another: the same choice as "Chat Model" in Settings.
     private let modelPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let input = ChatInputView()
-    private let send = NSButton()
+    /// Follow-up (with a chat) or Ask in Search (without): the way to the one field.
+    private let followUp = PillButton(title: "", symbol: "arrowshape.turn.up.left", tint: .brandNavy, target: nil, action: nil)
     private var shownEntries: [UUID] = []
     private var shownThread: UUID?
     private var shownThinking = false
     private var shownActions: [UUID: [ChatAction]] = [:]
     private var hasRendered = false
-
-    private let examples = [
-        "What did we decide in the last meetings?",
-        "Which tasks are still open?",
-        "Summarize what came in this week",
-    ]
 
     init(state: WindowState) {
         self.state = state
@@ -77,15 +72,10 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
         modelPopUp.setAccessibilityLabel("Chat Model")
         modelPopUp.translatesAutoresizingMaskIntoConstraints = false
 
-        input.textView.delegate = self
-        input.placeholder = "Ask your bowls…"
-        send.image = .symbol("arrow.up.circle.fill", size: 26, weight: .semibold, label: "Send")
-        send.isBordered = false
-        send.contentTintColor = .brandSky
-        send.target = self
-        send.action = #selector(sendTapped)
-        send.toolTip = "Send"
-        let inputRow = NSStackView.horizontal([input, send], spacing: 10, alignment: .bottom)
+        followUp.target = self
+        followUp.action = #selector(followUpTapped)
+        followUp.setAccessibilityIdentifier("ChatFollowUp")
+        let inputRow = NSStackView.horizontal([followUp, NSView()], spacing: 10)
 
         let root = NSView()
         root.addSubview(scopeRow)
@@ -146,15 +136,6 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
             _ = (self.state.chatID, self.state.chatScope, self.service.thinking, self.service.status, self.service.actions)
             self.render()
         })
-        observers.append(Observing { [weak self] in
-            guard let self, let question = self.state.pendingQuestion else { return }
-            DispatchQueue.main.async { self.takePendingQuestion(question) }
-        })
-    }
-
-    override func viewDidAppear() {
-        super.viewDidAppear()
-        view.window?.makeFirstResponder(input.textView)
     }
 
     override func removeFromParent() {
@@ -165,14 +146,9 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
         super.removeFromParent()
     }
 
-    /// The chat started by the last question, until the lists are fetched again: a second question sent at once
-    /// goes into it instead of starting another one.
-    private var newThread: ChatThread?
-
     private var thread: ChatThread? {
         guard let id = state.chatID else { return nil }
-        if let thread = library.threads.first(where: { $0.id == id }) { return thread }
-        return newThread?.id == id && newThread?.modelContext != nil ? newThread : nil
+        return library.threads.first { $0.id == id }
     }
 
     private var entries: [ChatEntry] {
@@ -200,14 +176,6 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
         modelPopUp.toolTip = hint ?? "Answers on this device"
         hintLabel.stringValue = hint ?? ""
         hintLabel.isHidden = hint == nil
-    }
-
-    /// Search or Ask handed over a question: a new chat about the chosen scope asks it.
-    private func takePendingQuestion(_ question: String) {
-        guard state.pendingQuestion == question, service.thinking == nil else { return }
-        state.pendingQuestion = nil
-        state.chatID = nil
-        ask(question)
     }
 
     @objc private func modelChosen() {
@@ -242,8 +210,9 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
         let ids = entries.map(\.id)
         let thinking = isThinking
         let actions = Dictionary(ids.compactMap { id in service.actions[id].map { (id, $0) } }, uniquingKeysWith: { first, _ in first })
+        followUp.title = thread == nil ? String(localized: "Ask in Search") : String(localized: "Follow-up in Search")
+        followUp.toolTip = thread == nil ? String(localized: "Asks a new question in Search or Ask (⌘K)") : String(localized: "Asks the next question in this chat through Search or Ask (⌘K)")
         guard !hasRendered || ids != shownEntries || thread?.id != shownThread || thinking != shownThinking || thinking || actions != shownActions else {
-            send.isEnabled = service.thinking == nil
             return
         }
         // Only a card changed: the place in the transcript stays.
@@ -269,7 +238,6 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
             let label = NSTextField.label(service.status.isEmpty ? "Thinking…" : service.status, color: .secondaryLabelColor)
             transcript.addArrangedSubview(NSStackView.horizontal([spinner, label], spacing: 10))
         }
-        send.isEnabled = service.thinking == nil
         // The newest message stays in view; an empty chat starts at the top.
         let scrollPosition = scroll.contentView.bounds.origin
         DispatchQueue.main.async { [weak self] in
@@ -285,17 +253,13 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
     private func addIntro() {
         let empty = EmptyMessageView()
         empty.show(
-            title: "Ask Your Bowls",
-            message: "Ask about anything in your notes, meetings, links, images and files. The answer comes from your own data.",
+            title: "No Chat Open",
+            message: "Pick a chat in the list, or ask in Search or Ask (⌘K): ⌘Return puts what you typed to Porridge.",
             symbol: "bubble.left.and.text.bubble.right"
         )
         transcript.addArrangedSubview(empty)
         empty.heightAnchor.constraint(equalToConstant: 200).isActive = true
         empty.widthAnchor.constraint(equalTo: transcript.widthAnchor, constant: -48).isActive = true
-        for example in examples {
-            let button = PillButton(title: example, tint: .brandSky, target: self, action: #selector(exampleTapped(_:)))
-            transcript.addArrangedSubview(button)
-        }
     }
 
     private func addBubble(_ entry: ChatEntry) {
@@ -372,54 +336,19 @@ final class ChatViewController: NSViewController, NSTextViewDelegate {
         }
     }
 
-    @objc private func exampleTapped(_ sender: NSButton) {
-        ask(sender.title)
-    }
-
-    @objc private func sendTapped() {
-        ask(input.textView.string)
+    /// Follow-up in Search (this chat), or Ask in Search (a new chat about what the place chose).
+    @objc private func followUpTapped() {
+        guard let controller = view.window?.windowController as? MainWindowController else { return }
+        if let id = thread?.id {
+            controller.followUp(in: id)
+        } else {
+            controller.askNew(about: state.chatScope)
+        }
     }
 
     @objc private func openSource(_ sender: NSButton) {
         guard let id = sender.identifier.flatMap({ UUID(uuidString: $0.rawValue) }), let note = library.note(id) else { return }
         state.reveal(note)
-    }
-
-    func ask(_ text: String) {
-        let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, service.thinking == nil else { return }
-        input.textView.string = ""
-        input.textDidChange()
-        // A new chat is kept from its first question on.
-        let chat: ChatThread
-        if let thread {
-            chat = thread
-        } else {
-            chat = ChatThread(projectID: state.chatScope)
-            library.context.insert(chat)
-            library.save()
-            newThread = chat
-            state.chatID = chat.id
-        }
-        let notes = library.notes
-        let projects = library.projects
-        let context = library.context
-        Task { @MainActor in await service.ask(question, in: chat, notes: notes, projects: projects, context: context) }
-    }
-
-    /// Return sends, Shift-Return or Option-Return makes a new line.
-    func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        if selector == #selector(NSResponder.insertNewline(_:)) {
-            let flags = NSApp.currentEvent?.modifierFlags ?? []
-            if flags.contains(.shift) || flags.contains(.option) { return false }
-            sendTapped()
-            return true
-        }
-        return false
-    }
-
-    func textDidChange(_ notification: Notification) {
-        input.textDidChange()
     }
 }
 
@@ -445,110 +374,5 @@ final class BubbleView: NSView {
 
     override func updateLayer() {
         layer?.backgroundColor = tint.withAlphaComponent(0.16).resolved(for: self)
-    }
-}
-
-/// The chat's field: grows with its text up to a few lines, with a placeholder.
-final class ChatInputView: NSView {
-    let textView = ChatInputTextView()
-    private let scroll = NSScrollView()
-    private let placeholderLabel = NSTextField.label(color: .placeholderTextColor)
-    private var height: NSLayoutConstraint!
-
-    var placeholder: String {
-        get { placeholderLabel.stringValue }
-        set {
-            placeholderLabel.stringValue = newValue
-            textView.setAccessibilityPlaceholderValue(newValue)
-        }
-    }
-
-    init() {
-        super.init(frame: .zero)
-        translatesAutoresizingMaskIntoConstraints = false
-        wantsLayer = true
-        layer?.cornerRadius = 12
-        layer?.cornerCurve = .continuous
-        layer?.borderWidth = 1
-        textView.font = .preferredFont(forTextStyle: .body)
-        textView.isRichText = false
-        textView.allowsUndo = true
-        textView.drawsBackground = false
-        textView.textContainerInset = NSSize(width: 4, height: 8)
-        textView.isVerticallyResizable = true
-        textView.autoresizingMask = [.width]
-        textView.setAccessibilityLabel("Question")
-        scroll.documentView = textView
-        scroll.hasVerticalScroller = true
-        scroll.autohidesScrollers = true
-        scroll.drawsBackground = false
-        scroll.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(scroll)
-        addSubview(placeholderLabel)
-        scroll.pinEdges(to: self, insets: NSEdgeInsets(top: 2, left: 8, bottom: 2, right: 8))
-        height = heightAnchor.constraint(equalToConstant: 40)
-        NSLayoutConstraint.activate([
-            height,
-            placeholderLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 17),
-            placeholderLabel.topAnchor.constraint(equalTo: topAnchor, constant: 11),
-        ])
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError() }
-
-    override var wantsUpdateLayer: Bool { true }
-
-    override func updateLayer() {
-        layer?.backgroundColor = NSColor.textBackgroundColor.resolved(for: self)
-        layer?.borderColor = NSColor.separatorColor.resolved(for: self)
-    }
-
-    func textDidChange() {
-        placeholderLabel.isHidden = !textView.string.isEmpty
-        guard let manager = textView.layoutManager, let container = textView.textContainer else { return }
-        manager.ensureLayout(for: container)
-        let used = manager.usedRect(for: container).height + 20
-        height.constant = min(max(40, used), 120)
-    }
-}
-
-/// The chat field's text view: files and pictures dragged onto it are not put in as text, they go to the detail
-/// around it, which imports them (`ImportDropView`).
-final class ChatInputTextView: NSTextView {
-    private func fileDropTarget(_ sender: NSDraggingInfo) -> NSDraggingDestination? {
-        guard sender.draggingPasteboard.availableType(from: [.fileURL, .png, .tiff]) != nil else { return nil }
-        var view = superview
-        while let current = view {
-            if current is ImportDropView { return current }
-            view = current.superview
-        }
-        return nil
-    }
-
-    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        fileDropTarget(sender)?.draggingEntered?(sender) ?? super.draggingEntered(sender)
-    }
-
-    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        fileDropTarget(sender)?.draggingUpdated?(sender) ?? super.draggingUpdated(sender)
-    }
-
-    override func draggingExited(_ sender: NSDraggingInfo?) {
-        if let sender, let target = fileDropTarget(sender) { target.draggingExited?(sender); return }
-        super.draggingExited(sender)
-    }
-
-    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        fileDropTarget(sender)?.prepareForDragOperation?(sender) ?? super.prepareForDragOperation(sender)
-    }
-
-    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        fileDropTarget(sender)?.performDragOperation?(sender) ?? super.performDragOperation(sender)
-    }
-
-    override func concludeDragOperation(_ sender: NSDraggingInfo?) {
-        if let sender, fileDropTarget(sender) != nil { return }
-        super.concludeDragOperation(sender)
     }
 }

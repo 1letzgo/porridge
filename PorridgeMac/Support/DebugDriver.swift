@@ -623,14 +623,11 @@ enum DebugDriver {
             TestSeed.seedChat(library.context)
             library.setNeedsReload()
         case "ask":
-            // Asks the open chat (a new one when none is open), as typing the question and Return does.
-            state.page = .chat
-            DispatchQueue.main.async {
-                let chat = controller.split.detail.children.compactMap { $0 as? ChatViewController }.first
-                if chat == nil { log("ask: no chat") }
-                chat?.ask(argument)
-                log("model: \(SummaryModel.chat)")
-            }
+            // Asks as ⌘Return in Search or Ask does (a new chat, or the card's on Follow-up); the answer goes on the
+            // card, and the Chat place shows that chat (`chat-dump`).
+            controller.askInBar(argument)
+            state.chatID = state.answerID
+            log("model: \(SummaryModel.chat)")
         case "chat-model":
             // `chat-model <SummaryModel.id>|default`: the chat's own model, as the menu in the chat sets it; logs the list.
             SummaryModel.chatChoice = SummaryModel.available.first { $0.id == argument }
@@ -638,6 +635,8 @@ enum DebugDriver {
             log("default: \(SummaryModel.current.id) chat: \(SummaryModel.chat.id)")
         case "new-chat":
             state.chatID = nil
+            state.answerID = nil
+            state.answerFollowsUp = false
         case "chat-dump":
             // The open chat's questions and answers with their sources, in order.
             guard let id = state.chatID else { log("chat-dump: no chat"); return }
