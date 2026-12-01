@@ -48,6 +48,12 @@ enum DebugDriver {
         // closes them), instead of waiting until someone clicks it away.
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        // `-seedAppointmentPlan YES` at launch (as on iOS): `seed-plan` once the window is up; only on test data.
+        if UserDefaults.standard.bool(forKey: "seedAppointmentPlan"), DataLocation.testFolder != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                MainActor.assumeIsolated { run("seed-plan") }
+            }
+        }
     }
 
     /// The window and its child panels (the results of Search or Ask, the toast) in one picture.
