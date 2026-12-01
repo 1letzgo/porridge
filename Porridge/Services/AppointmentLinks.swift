@@ -287,6 +287,24 @@ final class AppointmentLinks {
         if let appointment, let context { fileIntoBowl([note], of: appointment, in: context) }
     }
 
+    /// A new entry for the appointment, not stored yet (the caller opens it as its draft): linked to it and in its
+    /// bowl, else in `fallbackBowl` (the bowl open; nil: the Inbox). "New Note" is named after the appointment; "New
+    /// To-do" (owner, 2026-12-01: "In Details von Terminen auch \"add todo\"") is an open to-do without a title yet,
+    /// due on the appointment's day, without a reminder.
+    func newEntry(for appointment: CalendarAppointment, todo: Bool, fallbackBowl: String?, calendar: Calendar = .current) -> Note {
+        let note = Note()
+        note.source = .note
+        if todo {
+            note.todoState = .open
+            note.todoDueDay = Todos.dueKey(appointment.start, calendar: calendar)
+        } else {
+            note.title = appointment.title
+        }
+        if let bowl = bowl(for: appointment) ?? fallbackBowl { note.projectIDs = [bowl] }
+        link(note, to: appointment, in: nil)
+        return note
+    }
+
     /// Links a meeting recorded for the appointment, unless it was linked (or unlinked by hand) before.
     func linkMeeting(_ note: Note, to appointment: CalendarAppointment, in context: ModelContext?) {
         guard ledger.notes[note.id.uuidString] == nil else { return }

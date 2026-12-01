@@ -192,6 +192,7 @@ struct ProjectPage: View {
     /// Records a meeting for one of the bowl's appointments, or starts a note for it.
     var onRecord: (CalendarAppointment) -> Void = { _ in }
     var onNewNote: (CalendarAppointment) -> Void = { _ in }
+    var onNewTodo: (CalendarAppointment) -> Void = { _ in }
     @State private var filter = ProjectFilter.all
     /// The appointment opened with a tap on its row.
     @State private var opened: CalendarAppointment?
@@ -229,6 +230,7 @@ struct ProjectPage: View {
                     onBowl: { links.setBowl($0.map(Projects.key), for: appointment, notes: notes, in: context) },
                     onRecord: { onRecord(appointment) },
                     onNewNote: { onNewNote(appointment) },
+                    onNewTodo: { onNewTodo(appointment) },
                     onOpen: { opened = appointment },
                     showsDay: true
                 )
@@ -289,7 +291,7 @@ struct ProjectPage: View {
             .sheet(item: $opened) { appointment in
                 AppointmentSheet(
                     appointment: appointment, notes: notes, projects: projects,
-                    onRecord: onRecord, onNewNote: onNewNote, onOpenNote: { selection = $0.id }
+                    onRecord: onRecord, onNewNote: onNewNote, onNewTodo: onNewTodo, onOpenNote: { selection = $0.id }
                 )
             }
             .overlay {

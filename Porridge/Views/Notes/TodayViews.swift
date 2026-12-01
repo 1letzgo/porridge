@@ -57,6 +57,8 @@ struct TodayPage: View {
     var onRecord: (CalendarAppointment) -> Void
     /// A new note for the appointment, linked to it.
     var onNewNote: (CalendarAppointment) -> Void
+    /// A new to-do for the appointment, linked to it and due on its day.
+    var onNewTodo: (CalendarAppointment) -> Void
     /// The hint of the day was tapped.
     var onHint: (DailyHint) -> Void = { _ in }
 
@@ -114,7 +116,7 @@ struct TodayPage: View {
         .sheet(item: $opened) { appointment in
             AppointmentSheet(
                 appointment: appointment, notes: notes, projects: projects,
-                onRecord: onRecord, onNewNote: onNewNote, onOpenNote: { selection = $0.id }
+                onRecord: onRecord, onNewNote: onNewNote, onNewTodo: onNewTodo, onOpenNote: { selection = $0.id }
             )
         }
         .task {
@@ -460,6 +462,7 @@ struct TodayPage: View {
             onBowl: { links.setBowl($0.map(Projects.key), for: appointment, notes: notes, in: context) },
             onRecord: { onRecord(appointment) },
             onNewNote: { onNewNote(appointment) },
+            onNewTodo: { onNewTodo(appointment) },
             onOpen: { opened = appointment },
             isOver: isOver, runningUntil: isRunning ? appointment.end : nil,
             showsRecord: appointment.key == recordKey

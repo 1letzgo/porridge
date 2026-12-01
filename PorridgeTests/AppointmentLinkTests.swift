@@ -44,6 +44,37 @@ final class AppointmentLinkTests: XCTestCase {
         XCTAssertTrue(links.others(linkedWith: meeting, among: [meeting, note, other]).isEmpty)
     }
 
+    /// "New To-do" at an appointment (owner, 2026-12-01: "In Details von Terminen auch \"add todo\""): an open to-do
+    /// without a title, due on the appointment's day, no reminder, linked to it and in its bowl (else the bowl open,
+    /// else the Inbox); "New Note" is named after the appointment.
+    func testNewTodoAndNewNoteForAnAppointment() throws {
+        let context = try TestStore.context()
+        let links = links()
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let lunch = appointment(id: "lunch", series: "lunch-series", title: "Lunch with Jonas",
+                                start: berlin.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 23, minute: 30))!)
+        let inbox = links.newEntry(for: lunch, todo: true, fallbackBowl: nil, calendar: berlin)
+        XCTAssertTrue(inbox.isTodo)
+        XCTAssertFalse(inbox.isDone)
+        XCTAssertEqual(inbox.title, "", "the title is typed")
+        XCTAssertEqual(inbox.todoDueDay, "2026-12-01", "due on the appointment's day in its time zone")
+        XCTAssertNil(inbox.todoReminder, "no reminder set")
+        XCTAssertTrue(inbox.projectIDs.isEmpty, "no bowl anywhere: the Inbox")
+        XCTAssertEqual(links.appointment(for: inbox.id)?.title, "Lunch with Jonas")
+        XCTAssertEqual(links.newEntry(for: lunch, todo: true, fallbackBowl: "OPEN", calendar: berlin).projectIDs, ["OPEN"], "the bowl open")
+        // The appointment's bowl comes first.
+        links.setBowl("JONAS", for: lunch, notes: [], in: context)
+        let filed = links.newEntry(for: lunch, todo: true, fallbackBowl: "OPEN", calendar: berlin)
+        XCTAssertEqual(filed.projectIDs, ["JONAS"])
+        context.insert(filed)
+        XCTAssertEqual(links.notes(for: lunch, among: [filed]).map(\.id), [filed.id], "it stands under the appointment")
+        let note = links.newEntry(for: lunch, todo: false, fallbackBowl: nil, calendar: berlin)
+        XCTAssertFalse(note.isTodo)
+        XCTAssertEqual(note.title, "Lunch with Jonas")
+        XCTAssertEqual(note.projectIDs, ["JONAS"])
+    }
+
     func testAMeetingIsLinkedOnlyOnceAndNotAgainAfterItWasUnlinked() throws {
         let context = try TestStore.context()
         let links = links()

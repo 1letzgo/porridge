@@ -3,7 +3,7 @@ import SwiftUI
 
 /// An appointment of the day (or, in its bowl, the next occurrence of its series): time, title, its bowl and how
 /// many entries are linked; a tap opens it (`AppointmentSheet`), its menu files it into a bowl, records a meeting
-/// for it or starts a note for it.
+/// for it or starts a note or a to-do for it.
 struct AppointmentRow: View {
     let appointment: CalendarAppointment
     let bowlName: String?
@@ -12,6 +12,7 @@ struct AppointmentRow: View {
     var onBowl: (NoteFolder?) -> Void
     var onRecord: () -> Void
     var onNewNote: () -> Void
+    var onNewTodo: () -> Void
     var onOpen: () -> Void = {}
     /// The day before the time ("Mon 24 Nov, 18:00–22:00"): in a bowl, where appointments of many days show.
     var showsDay = false
@@ -169,19 +170,21 @@ struct AppointmentRow: View {
             Button { onRecord() } label: { Label("Record Meeting", systemImage: "mic") }
         }
         Button { onNewNote() } label: { Label("New Note", systemImage: "square.and.pencil") }
+        Button { onNewTodo() } label: { Label("New To-do", systemImage: "checklist") }
         AppointmentBowlMenu(projects: projects, current: bowlName, onChoose: onBowl)
     }
 }
 
 /// An appointment opened from Today or from its bowl, read only (the calendar is never changed): title, when, where,
 /// the calendar, its bowl (to change), the entries linked to it, and Record Meeting (today's and those to come:
-/// `TodayPlan.offersRecording`) and New Note.
+/// `TodayPlan.offersRecording`), New Note and New To-do.
 struct AppointmentSheet: View {
     let appointment: CalendarAppointment
     let notes: [Note]
     let projects: [NoteFolder]
     var onRecord: (CalendarAppointment) -> Void
     var onNewNote: (CalendarAppointment) -> Void
+    var onNewTodo: (CalendarAppointment) -> Void
     var onOpenNote: (Note) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -256,6 +259,11 @@ struct AppointmentSheet: View {
                         dismiss()
                         onNewNote(appointment)
                     } label: { Label("New Note", systemImage: "square.and.pencil") }
+                    Button {
+                        dismiss()
+                        onNewTodo(appointment)
+                    } label: { Label("New To-do", systemImage: "checklist") }
+                    .accessibilityIdentifier("AppointmentNewTodo")
                 }
             }
             .navigationTitle("Appointment")

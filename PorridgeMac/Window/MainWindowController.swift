@@ -663,14 +663,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     @objc func newNote(_ sender: Any?) { addNote(todo: false) }
     @objc func newTodo(_ sender: Any?) { addNote(todo: true) }
 
-    /// A new note for an appointment: named after it, linked to it, in its bowl (else the one open).
-    func addNote(for appointment: CalendarAppointment) {
+    /// A new note for an appointment (named after it) or a new to-do for it (due on its day): linked to it, in its
+    /// bowl (else the one open; `AppointmentLinks.newEntry`).
+    func addNote(for appointment: CalendarAppointment, todo: Bool = false) {
         if state.page == .chat || state.page == .search { state.page = .today }
-        let note = Note()
-        note.source = .note
-        note.title = appointment.title
-        if let bowl = AppointmentLinks.shared.bowl(for: appointment) ?? state.projectForNew { note.projectIDs = [bowl] }
-        AppointmentLinks.shared.link(note, to: appointment, in: nil)
+        let note = AppointmentLinks.shared.newEntry(for: appointment, todo: todo, fallbackBowl: state.projectForNew)
         state.draft = note
         state.draftStartsRecording = false
         state.selection = [note.id]

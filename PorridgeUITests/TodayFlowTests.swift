@@ -114,6 +114,54 @@ final class TodayFlowTests: XCTestCase {
         }
     }
 
+    /// "New To-do" in an appointment's menu (owner, 2026-12-01: "In Details von Terminen auch \"add todo\""): at 12:45
+    /// the ⋯ of "Lunch with Jonas" has New To-do after New Note; it opens a to-do to type, and back on Today it stands
+    /// under the appointment with its box, before the next appointment ("Dentist").
+    func testNewTodoFromAnAppointmentStandsUnderIt() throws {
+        let app = XCUIApplication()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd'T'12:45"
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-seedTimeline", "YES", "-todayNow", formatter.string(from: Date())]
+        app.launch()
+        app.openTab("Today")
+        let lunch = app.descendants(matching: .any).matching(identifier: "AppointmentRow")
+            .matching(NSPredicate(format: "label CONTAINS 'Lunch with Jonas'")).firstMatch
+        XCTAssertTrue(lunch.waitForExistence(timeout: 15), "no Lunch with Jonas on Today")
+        for _ in 0..<6 where !lunch.isHittable { app.swipeUp(velocity: .slow) }
+        let actions = app.buttons.matching(NSPredicate(format: "label == 'Appointment Actions'")).allElementsBoundByIndex
+            .first { $0.isHittable && $0.frame.midY >= lunch.frame.minY && $0.frame.midY <= lunch.frame.maxY }
+        let menuButton = try XCTUnwrap(actions, "the appointment has no ⋯ button")
+        menuButton.tap()
+        let newTodo = app.buttons["New To-do"].firstMatch
+        XCTAssertTrue(newTodo.waitForExistence(timeout: 5), "the appointment's menu has no New To-do")
+        let newNote = app.buttons["New Note"].firstMatch
+        if newNote.exists { XCTAssertLessThan(newNote.frame.minY, newTodo.frame.minY, "New To-do is not after New Note") }
+        screenshot("appointment-new-todo", app)
+        newTodo.tap()
+        XCTAssertTrue(app.waitForTitleField(), "the new to-do did not open")
+        app.titleField.tap()
+        app.titleField.typeText("Bring the slides")
+        app.goBack()
+        let todo = app.staticTexts["Bring the slides"].firstMatch
+        XCTAssertTrue(todo.waitForExistence(timeout: 10), "the new to-do is not on Today")
+        for _ in 0..<6 where !todo.isHittable { app.swipeUp(velocity: .slow) }
+        let lunchNow = app.descendants(matching: .any).matching(identifier: "AppointmentRow")
+            .matching(NSPredicate(format: "label CONTAINS 'Lunch with Jonas'")).firstMatch
+        if lunchNow.exists, lunchNow.isHittable {
+            XCTAssertGreaterThan(todo.frame.minY, lunchNow.frame.minY, "the to-do is not under its appointment")
+        }
+        let dentist = app.descendants(matching: .any).matching(identifier: "AppointmentRow")
+            .matching(NSPredicate(format: "label CONTAINS 'Dentist'")).firstMatch
+        if dentist.exists, dentist.isHittable {
+            XCTAssertLessThan(todo.frame.minY, dentist.frame.minY, "the to-do is not under its appointment but further down")
+        }
+        let box = app.switches.matching(NSPredicate(format: "label == 'To-do'")).allElementsBoundByIndex
+            .first { abs($0.frame.midY - todo.frame.midY) < 30 }
+        XCTAssertNotNil(box, "the new to-do has no box")
+    }
+
     /// Today has no "Up Next" (owner decision of 2026-11-27): a to-do due in five days is not due on today's page (made
     /// today, Captured Today may list it) but on the To-dos tab, and on its own day when Today is paged forward.
     func testTodayHasNoUpNext() throws {

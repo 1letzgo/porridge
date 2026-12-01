@@ -995,7 +995,8 @@ struct NotesView: View {
                     project: project, notes: notes, selection: $selection, isSelecting: $isSelecting, chosen: $chosen,
                     onRemove: { remove($0) },
                     onRecord: { startRecording(for: $0) },
-                    onNewNote: { addNote(for: $0) }
+                    onNewNote: { addNote(for: $0) },
+                    onNewTodo: { addNote(for: $0, todo: true) }
                 )
                 .id(project.id)
             } else {
@@ -1012,6 +1013,7 @@ struct NotesView: View {
                 notes: notes, day: $todayDay, returns: todayReturns, selection: $selection, onRemove: { remove($0) },
                 onRecord: { startRecording(for: $0) },
                 onNewNote: { addNote(for: $0) },
+                onNewTodo: { addNote(for: $0, todo: true) },
                 onHint: { openHint($0) }
             ))
         case .smartFilter(let id):
@@ -2102,17 +2104,14 @@ struct NotesView: View {
         selection = note.id
     }
 
-    /// A new note for an appointment: named after it, linked to it and in its bowl (else the one open).
-    private func addNote(for appointment: CalendarAppointment) {
-        let note = Note()
-        note.source = .note
-        note.title = appointment.title
-        if let bowl = AppointmentLinks.shared.bowl(for: appointment) ?? projectForNew {
-            note.projectIDs = [bowl]
-        }
-        AppointmentLinks.shared.link(note, to: appointment, in: nil)
+    /// A new note for an appointment (named after it) or a new to-do for it (due on its day, opened to type as a
+    /// to-do from Add is, never recording): linked to it and in its bowl, else the one open
+    /// (`AppointmentLinks.newEntry`).
+    private func addNote(for appointment: CalendarAppointment, todo: Bool = false) {
+        let note = AppointmentLinks.shared.newEntry(for: appointment, todo: todo, fallbackBowl: projectForNew)
         draft = note
         selection = note.id
+        if todo { typedDraftID = note.id }
     }
 
     /// A note or to-do made from a template, opened at once. Into the template's bowl, else the bowl chosen.

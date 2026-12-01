@@ -202,7 +202,8 @@ enum AppointmentActions {
     }
 
     /// The appointment opened with a click on its row, read only (the calendar is never changed): title, when,
-    /// where, the calendar, its bowl, the entries linked to it (a click opens one), Record Meeting and New Note.
+    /// where, the calendar, its bowl, the entries linked to it (a click opens one), Record Meeting, New Note and New
+    /// To-do.
     static func popover(for appointment: CalendarAppointment, in controller: MainWindowController?, onOpenNote: @escaping (Note) -> Void) -> NSPopover {
         let popover = NSPopover()
         popover.behavior = .transient
@@ -244,6 +245,10 @@ enum AppointmentActions {
             popover?.close()
             controller?.addNote(for: appointment)
         })
+        buttons.append(ActionButton(title: String(localized: "New To-do"), symbol: "checklist") { [weak popover, weak controller] in
+            popover?.close()
+            controller?.addNote(for: appointment, todo: true)
+        })
         views.append(NSStackView.horizontal(buttons, spacing: 8))
         let stack = NSStackView.vertical(views, spacing: 6)
         stack.edgeInsets = NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16)
@@ -256,7 +261,7 @@ enum AppointmentActions {
     }
 
     /// Record Meeting (today's appointments, also once over, and those to come: `TodayPlan.offersRecording`), New Note,
-    /// and Bowl with the active bowls.
+    /// New To-do, and Bowl with the active bowls.
     static func menu(for appointment: CalendarAppointment, in controller: MainWindowController?) -> NSMenu {
         let menu = NSMenu()
         if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
@@ -267,6 +272,9 @@ enum AppointmentActions {
         }
         menu.addItem(ActionMenuItem(String(localized: "New Note"), symbol: "square.and.pencil") { [weak controller] in
             controller?.addNote(for: appointment)
+        })
+        menu.addItem(ActionMenuItem(String(localized: "New To-do"), symbol: "checklist") { [weak controller] in
+            controller?.addNote(for: appointment, todo: true)
         })
         menu.addItem(.separator())
         let bowls = NSMenu()
