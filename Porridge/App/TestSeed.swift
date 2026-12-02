@@ -579,7 +579,37 @@ enum TestSeed {
             guard let note = notes.first(where: { $0.id == id }) else { continue }
             AppointmentLinks.shared.link(note, to: kickoff, in: context)
         }
+        seedLinkSuggestions(context)
         return kickoff
+    }
+
+    /// Entries not linked to the kickoff, for its "Link Entry": three that fit it ("Suggested": its name in the title,
+    /// its words in the text) and two that do not (made today, but about something else), as the newest.
+    @MainActor
+    private static func seedLinkSuggestions(_ context: ModelContext) {
+        let ids = (1...5).map { UUID(uuidString: "5EED0000-0000-0000-0000-00000000005\($0)")! }
+        let existing = (try? context.fetch(FetchDescriptor<Note>())) ?? []
+        existing.filter { ids.contains($0.id) }.forEach { NoteStore.deleteForGood($0, in: context) }
+        let now = Date()
+        let entries: [(String, String, TimeInterval)] = [
+            ("Studio North brief", "Scope, budget and the first milestones.", -2 * 86400),
+            ("Questions for Monday", "Who at Studio North signs off the designs?", -3600),
+            ("Moodboard ideas", "Colours and type for the north wing of the studio.", -86400),
+            ("Groceries", "Oat milk, apples, bread", -600),
+            ("Holiday plans", "Book the ferry for March", -300),
+        ]
+        for (index, entry) in entries.enumerated() {
+            let note = Note()
+            note.id = ids[index]
+            note.title = entry.0
+            note.titleIsCustom = true
+            note.text = entry.1
+            note.source = .note
+            note.createdAt = now.addingTimeInterval(entry.2)
+            note.updatedAt = note.createdAt
+            context.insert(note)
+        }
+        try? context.save()
     }
 
     /// `-seedTodoKinds YES` (with `-emptyStore YES`): the mixed kinds of "To-do gewinnt" (`EntryKind`): "Call with the

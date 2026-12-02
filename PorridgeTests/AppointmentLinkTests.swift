@@ -467,4 +467,203 @@ final class AppointmentLinkTests: XCTestCase {
         XCTAssertEqual(EntryMeta.openLabel(for: F.link(in: context)), "Open Link: Page")
         XCTAssertEqual(EntryMeta.openLabel(for: F.todo("Book table", in: context)), "Open To-do: Book table")
     }
+
+    // MARK: Suggested in Link Entry
+
+    /// "Suggested" for an appointment among these entries (none linked, none read-only unless said, no bowl unless
+    /// given).
+    private func suggested(for appointment: CalendarAppointment, among notes: [Note], links: AppointmentLinks? = nil,
+                           readOnly: Set<UUID> = [], bowl: (key: String, name: String)? = nil) -> [AppointmentEntryChoice.Suggestion] {
+        AppointmentEntryChoice.suggestions(for: appointment, among: notes, linkOf: { links?.appointment(for: $0.id) },
+                                           isReadOnly: { readOnly.contains($0.id) }, seriesBowl: bowl)
+    }
+
+    /// Made and changed long before the appointment (no lift for the time), in this order.
+    private func far(_ notes: Note...) {
+        for (index, note) in notes.enumerated() {
+            note.createdAt = Date(timeIntervalSince1970: 1_600_000_000 + Double(index) * 60)
+            note.updatedAt = note.createdAt
+        }
+    }
+
+    /// The words of the title in an entry's title count strongly, in its text, page, document text or summary less;
+    /// the words of its place too. Words every text has count for nothing.
+    func testSuggestionsByTheWordsOfTheTitleAndPlace() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let review = appointment(title: "Garden Review with the Neighbours")
+        let byTitle = F.note("Garden review plan", in: context)
+        let inText = F.note("Plants", text: "What the neighbours said about the fence.", in: context)
+        let inBoth = F.note("Notes", text: "Garden review and neighbours", in: context)
+        let inSummary = F.link(in: context)
+        inSummary.summary = "A review of garden furniture for the neighbours."
+        let page = F.pdf("Quote", in: context)
+        page.pageText = "Review: neighbours garden fence, 2 metres"
+        let fillers = F.note("With the", text: "the with and of to", in: context)
+        far(byTitle, inText, inBoth, inSummary, page, fillers)
+        let shown = suggested(for: review, among: [byTitle, inText, inBoth, inSummary, page, fillers])
+        XCTAssertEqual(Set(shown.map(\.id)), [byTitle.id, inBoth.id, inSummary.id, page.id],
+                       "words in the title, or enough of them in text, summary or page; one word in the text is not enough")
+        XCTAssertEqual(shown.first?.id, byTitle.id)
+        XCTAssertEqual(shown.first?.reason, .titleMatches)
+        XCTAssertEqual(AppointmentEntryChoice.Reason.titleMatches.text, "Title matches")
+        XCTAssertEqual(shown.first { $0.id == page.id }?.reason, .mentions("Garden"), "said as the appointment writes it")
+        XCTAssertEqual(AppointmentEntryChoice.Reason.mentions("Garden").text, "Mentions Garden")
+
+        // Its place.
+        let base = appointment(title: "Sync")
+        let atBakery = CalendarAppointment(id: base.id, title: "Sync", start: base.start, end: base.end, isAllDay: false,
+                                           calendarName: "Work", externalID: "series-1", location: "Bakery Lindenau")
+        let bakery = F.note("Lindenau bakery order", in: context)
+        far(bakery)
+        XCTAssertEqual(suggested(for: atBakery, among: [bakery, fillers]).map(\.id), [bakery.id])
+        XCTAssertEqual(suggested(for: atBakery, among: [bakery]).first?.reason, .mentions("Bakery"))
+    }
+
+    /// Short words and filler words of the title do not count; case, accents and "ü"/"ue" do not matter.
+    func testSuggestionsIgnoreFillersAndShortWordsAndFoldUmlauts() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let short = F.note("UX of the app", in: context)
+        let filler = F.note("Weekly meeting notes for the team", in: context)
+        far(short, filler)
+        XCTAssertFalse(suggested(for: appointment(title: "UX Weekly Meeting with the Team"), among: [short, filler])
+            .contains { $0.id == short.id }, "\"UX\" is too short")
+        XCTAssertTrue(suggested(for: appointment(title: "The weekly meeting for the"), among: [short, filler]).isEmpty,
+                      "only words every meeting has")
+
+        let umlaut = F.note("BÜROUMZUG checklist", in: context)
+        let spelled = F.note("Bueroumzug boxes", in: context)
+        let plain = F.note("buroumzug keys", in: context)
+        far(umlaut, spelled, plain)
+        XCTAssertEqual(Set(suggested(for: appointment(title: "Büroumzug"), among: [umlaut, spelled, plain]).map(\.id)),
+                       [umlaut.id, spelled.id, plain.id])
+        XCTAssertEqual(Set(suggested(for: appointment(title: "Bueroumzug"), among: [umlaut, spelled, plain]).map(\.id)),
+                       [umlaut.id, spelled.id, plain.id])
+    }
+
+    /// The people invited: in an entry's title or text, as a speaker of a meeting, as the sender of a document.
+    func testSuggestionsByThePeopleInvited() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let base = appointment(title: "1:1")
+        let oneOnOne = CalendarAppointment(id: base.id, title: "1:1", start: base.start, end: base.end, isAllDay: false,
+                                           calendarName: "Work", attendees: ["Sam Fischer", "jo"], externalID: "series-1")
+        let named = F.note("Feedback", text: "Ask Sam about the release.", in: context)
+        let speaker = F.meeting("Call", speakers: ["Me", "Sam Fischer"], in: context)
+        let sent = F.pdf("Invoice", document: DocumentInfo(kind: .invoice, correspondent: "Fischer GmbH"), in: context)
+        let other = F.note("Joanna's recipe", in: context)
+        far(named, speaker, sent, other)
+        let shown = suggested(for: oneOnOne, among: [named, speaker, sent, other])
+        XCTAssertEqual(Set(shown.map(\.id)), [named.id, speaker.id, sent.id], "\"jo\" is too short a name to look for")
+        XCTAssertEqual(shown.first { $0.id == named.id }?.reason, .mentions("Sam"))
+        XCTAssertEqual(AppointmentEntryChoice.Reason.mentions("Sam").text, "Mentions Sam")
+    }
+
+    /// The bowl of the series lifts its entries; with the time around the appointment's day that is enough, alone it is
+    /// not. Being made on the day alone is never enough.
+    func testSuggestionsByBowlAndTime() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let review = appointment(title: "Review")
+        let garden = F.bowl("Garden", in: context)
+        let inBowlOnDay = F.note("Seed order", in: context)
+        let inBowlLongAgo = F.note("Shed paint", in: context)
+        let onDayOnly = F.note("Groceries", in: context)
+        let dayBefore = F.note("Hose", text: "about the review", in: context)
+        [inBowlOnDay, inBowlLongAgo].forEach { F.file($0, into: garden) }
+        far(inBowlLongAgo)
+        for (note, offset) in [(inBowlOnDay, -3600.0), (onDayOnly, 0), (dayBefore, -86400)] {
+            note.createdAt = review.start.addingTimeInterval(offset)
+            note.updatedAt = note.createdAt
+        }
+        let bowl = (key: Projects.key(garden), name: "Garden")
+        let shown = suggested(for: review, among: [inBowlOnDay, inBowlLongAgo, onDayOnly, dayBefore], bowl: bowl)
+        XCTAssertEqual(shown.map(\.id), [inBowlOnDay.id],
+                       "the bowl with the day; not the bowl alone, not the day alone, not one word of the text with the day before")
+        XCTAssertEqual(shown.first?.reason, .inBowl("Garden"))
+        XCTAssertEqual(AppointmentEntryChoice.Reason.inBowl("Garden").text, "In Bowl Garden")
+        XCTAssertTrue(suggested(for: review, among: [onDayOnly]).isEmpty, "the day alone is never a suggestion")
+    }
+
+    /// An entry of another occurrence of the series (the notes of the last time) comes first, but only when its words
+    /// or people fit too: choosing it moves it here. One linked here already is never suggested, nor one in Recently
+    /// Deleted or in a bowl to view only.
+    func testSuggestionsOfTheSeriesAndWhatIsNeverSuggested() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let links = links()
+        let today = appointment(title: "Standup")
+        let lastTime = appointment(id: "e0", title: "Standup", start: today.start.addingTimeInterval(-7 * 86400))
+        let protocolNote = F.note("Standup notes", in: context)
+        let unrelated = F.note("Lunch", in: context)
+        let fresh = F.note("Standup agenda", in: context)
+        let linkedHere = F.note("Standup board", in: context)
+        let deleted = F.note("Standup draft", in: context)
+        deleted.deletedAt = Date()
+        let viewOnly = F.note("Standup of theirs", in: context)
+        far(protocolNote, unrelated, fresh, linkedHere, deleted, viewOnly)
+        links.link(protocolNote, to: lastTime, in: context)
+        links.link(unrelated, to: lastTime, in: context)
+        links.link(linkedHere, to: today, in: context)
+        let shown = suggested(for: today, among: [protocolNote, unrelated, fresh, linkedHere, deleted, viewOnly],
+                              links: links, readOnly: [viewOnly.id])
+        XCTAssertEqual(shown.map(\.id), [protocolNote.id, fresh.id], "the last time first; not without a word in common")
+        XCTAssertEqual(shown.first?.reason, .sameSeries(title: "Standup", earlier: true))
+        XCTAssertEqual(shown.first?.reason.text, "From last Standup")
+        XCTAssertEqual(shown.first.map(AppointmentEntryChoice.detail), "From last Standup", "the reason says where it is linked")
+        XCTAssertEqual(shown.first?.candidate.state, .linkedElsewhere(AppointmentRef(lastTime)), "still moves here when chosen")
+        XCTAssertEqual(shown.last.map(AppointmentEntryChoice.detail), "Title matches")
+    }
+
+    /// At most six, the best first and among equals the latest change first; "Recent" under them leaves them out; the
+    /// search stays one list as before, with the suggestions first among equal matches.
+    func testSuggestionsAreFewOrderedAndRecentAndSearchStayAsTheyWere() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let review = appointment(title: "Budget Planning")
+        let strong = F.note("Budget planning draft", in: context)
+        let weak = (0..<8).map { F.note("Budget item \($0)", in: context) }
+        let others = (0..<3).map { F.note("Other \($0)", in: context) }
+        far(strong)
+        for (index, note) in (weak + others).enumerated() {
+            note.createdAt = Date(timeIntervalSince1970: 1_700_000_000 + Double(index) * 60)
+            note.updatedAt = note.createdAt
+        }
+        let all = [strong] + weak + others
+        let shown = suggested(for: review, among: all)
+        XCTAssertEqual(shown.count, AppointmentEntryChoice.maximumCount)
+        XCTAssertEqual(shown.first?.id, strong.id, "two title words before one, though older")
+        XCTAssertEqual(shown.dropFirst().map(\.id), weak.reversed().prefix(5).map(\.id), "among equals the latest first")
+
+        let candidates = AppointmentEntryChoice.candidates(for: review, query: "", among: all, linkOf: { _ in nil }, isReadOnly: { _ in false })
+        let recent = AppointmentEntryChoice.recent(candidates, without: shown)
+        XCTAssertEqual(recent.count, all.count - shown.count)
+        XCTAssertTrue(Set(recent.map(\.id)).isDisjoint(with: shown.map(\.id)), "none twice")
+        XCTAssertEqual(recent.map(\.id), candidates.map(\.id).filter { id in !shown.contains { $0.id == id } }, "in their order")
+
+        // The search: as before; with the suggestions first among equals.
+        let plain = AppointmentEntryChoice.candidates(for: review, query: "other", among: all, linkOf: { _ in nil }, isReadOnly: { _ in false })
+        XCTAssertEqual(plain.map(\.id), others.reversed().map(\.id))
+        let preferring = AppointmentEntryChoice.candidates(for: review, query: "budget item", among: all, linkOf: { _ in nil },
+                                                           isReadOnly: { _ in false }, preferring: [weak[0].id])
+        XCTAssertEqual(preferring.first?.id, weak[0].id)
+        XCTAssertEqual(Set(preferring.map(\.id)), Set(weak.map(\.id)))
+    }
+
+    /// A large library stays quick: worked out once when the sheet opens.
+    func testSuggestionsOverALargeLibrary() throws {
+        let context = try TestStore.context()
+        let text = String(repeating: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ", count: 100)
+        let notes = (0..<3000).map { index -> Note in
+            let note = EntryFixtures.note("Entry \(index)", text: text, in: context)
+            note.pageText = text
+            return note
+        }
+        let start = Date()
+        _ = suggested(for: appointment(title: "Quarterly Review with Sam"), among: notes)
+        let seconds = Date().timeIntervalSince(start)
+        print("suggestions over 3000 entries: \(seconds) s")
+        XCTAssertLessThan(seconds, 1.5)
+    }
 }

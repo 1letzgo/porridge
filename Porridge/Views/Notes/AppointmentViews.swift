@@ -634,7 +634,9 @@ struct AppointmentPicker: View {
 /// recently changed first, searched by title; each row as in "Linked Entries" (`RelatedEntryRows`: the kind's symbol,
 /// the title, the day) with where it is linked already. A tap links it (`AppointmentLinks.linkChosen`, as Details
 /// would: from the Inbox into the appointment's bowl) and closes the sheet; one linked here already is ticked and
-/// cannot be chosen again.
+/// cannot be chosen again. Without a search, the entries that fit the appointment stand first under "Suggested", each
+/// with its reason ("Title matches", "Mentions Sam"), the others under "Recent" (`AppointmentEntryChoice.suggestions`);
+/// with none to suggest the list is one as before.
 struct AppointmentEntryPicker: View {
     let appointment: CalendarAppointment
     let notes: [Note]
@@ -644,26 +646,42 @@ struct AppointmentEntryPicker: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = 20
     @State private var query = ""
+    /// "Suggested" (`AppointmentEntryChoice.suggestions`): worked out once when the sheet opens, not at each letter.
+    @State private var suggestions: [AppointmentEntryChoice.Suggestion]?
 
     var body: some View {
-        let candidates = AppointmentLinks.shared.candidates(for: appointment, query: query, among: notes)
+        let suggested = suggestions ?? []
+        let candidates = AppointmentLinks.shared.candidates(for: appointment, query: query, among: notes, suggested: suggested)
+        // Sections only without a search and with suggestions; else one list as before.
+        let sectioned = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !suggested.isEmpty
         NavigationStack {
             List {
-                if candidates.isEmpty {
+                if candidates.isEmpty && !sectioned {
                     Text(query.isEmpty ? "No entries yet" : "No entries found").foregroundStyle(.secondary)
                 }
-                ForEach(candidates) { candidate in
-                    Button {
-                        AppointmentLinks.shared.linkChosen(candidate.note, to: appointment, in: context)
-                        dismiss()
-                    } label: {
-                        row(candidate).contentShape(Rectangle())
+                if sectioned {
+                    let recent = AppointmentEntryChoice.recent(candidates, without: suggested)
+                    CardSection {
+                        ForEach(suggested) { suggestion in
+                            button(suggestion.candidate, reason: AppointmentEntryChoice.detail(suggestion))
+                                .accessibilityIdentifier("AppointmentLinkSuggestion")
+                        }
+                    } header: {
+                        ListHeader(title: String(localized: "Suggested"), count: suggested.count, tint: .brandNavy, isFirst: true)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(!candidate.canChoose)
-                    .accessibilityLabel(label(candidate))
-                    .accessibilityAddTraits(candidate.state == .linkedHere ? .isSelected : [])
-                    .accessibilityIdentifier("AppointmentLinkCandidate")
+                    if !recent.isEmpty {
+                        CardSection {
+                            ForEach(recent) { candidate in
+                                button(candidate, reason: nil).accessibilityIdentifier("AppointmentLinkCandidate")
+                            }
+                        } header: {
+                            ListHeader(title: String(localized: "Recent"), tint: .brandNavy)
+                        }
+                    }
+                } else {
+                    ForEach(candidates) { candidate in
+                        button(candidate, reason: nil).accessibilityIdentifier("AppointmentLinkCandidate")
+                    }
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search Entries"))
@@ -674,9 +692,28 @@ struct AppointmentEntryPicker: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .onAppear {
+            if suggestions == nil {
+                suggestions = AppointmentLinks.shared.suggestions(for: appointment, among: notes, in: context)
+            }
+        }
     }
 
-    private func row(_ candidate: AppointmentEntryChoice.Candidate) -> some View {
+    /// `reason`: what a suggested row says under its title in place of where it is linked (`AppointmentEntryChoice.detail`).
+    private func button(_ candidate: AppointmentEntryChoice.Candidate, reason: String?) -> some View {
+        Button {
+            AppointmentLinks.shared.linkChosen(candidate.note, to: appointment, in: context)
+            dismiss()
+        } label: {
+            row(candidate, reason: reason).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!candidate.canChoose)
+        .accessibilityLabel(label(candidate, reason: reason))
+        .accessibilityAddTraits(candidate.state == .linkedHere ? .isSelected : [])
+    }
+
+    private func row(_ candidate: AppointmentEntryChoice.Candidate, reason: String?) -> some View {
         let note = candidate.note
         return HStack(alignment: .firstTextBaseline, spacing: Space.m) {
             Image(systemName: note.kindSymbol)
@@ -688,9 +725,10 @@ struct AppointmentEntryPicker: View {
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                     .multilineTextAlignment(.leading)
                 let day = note.createdAt.formatted(.dateTime.day().month(.abbreviated))
-                Text([day, AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: " · "))
+                Text([day, reason ?? AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: "\u{00A0}· "))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if candidate.state == .linkedHere {
@@ -700,10 +738,10 @@ struct AppointmentEntryPicker: View {
         .padding(.vertical, Space.xxs)
     }
 
-    private func label(_ candidate: AppointmentEntryChoice.Candidate) -> String {
+    private func label(_ candidate: AppointmentEntryChoice.Candidate, reason: String?) -> String {
         let note = candidate.note
         let base = "\(EntryMeta.kindWord(for: note)), \(note.displayTitle)"
-        return [base, AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: ", ")
+        return [base, reason ?? AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: ", ")
     }
 }
 

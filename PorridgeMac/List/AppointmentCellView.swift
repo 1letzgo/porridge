@@ -521,13 +521,27 @@ private final class LinkedEntryRow: NSButton {
 /// (`AppointmentEntryChoice`), the most recently changed first, a search field over their titles; each row with the
 /// kind's symbol, the title and the day, and where it is linked already. A double click, or Link (Return) on the
 /// chosen row, links it as its Details would (`AppointmentLinks.linkChosen`) and closes the sheet; one linked here
-/// already is ticked and cannot be chosen.
+/// already is ticked and cannot be chosen. Without a search, the entries that fit the appointment stand first under
+/// "Suggested" with their reason, the others under "Recent" (`AppointmentEntryChoice.suggestions`, as on iOS).
 final class AppointmentEntryPickerController: SheetViewController, NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate {
     private let appointment: CalendarAppointment
     private let search = NSSearchField()
     private let table = NSTableView()
     private let empty = NSTextField.label(font: MacType.font(.callout), color: .secondaryLabelColor)
-    private var candidates: [AppointmentEntryChoice.Candidate] = []
+    /// A row of the table: a section's head ("Suggested", "Recent") or an entry, with the reason it is suggested.
+    private enum Row {
+        case header(String, count: Int?)
+        case entry(AppointmentEntryChoice.Candidate, reason: String?)
+
+        var candidate: AppointmentEntryChoice.Candidate? {
+            if case .entry(let candidate, _) = self { return candidate }
+            return nil
+        }
+    }
+
+    private var rows: [Row] = []
+    /// "Suggested" (`AppointmentEntryChoice.suggestions`): worked out once when the sheet opens, not at each letter.
+    private var suggestions: [AppointmentEntryChoice.Suggestion] = []
     private var linkButton: ActionButton!
 
     init(appointment: CalendarAppointment) {
@@ -550,6 +564,8 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
         table.headerView = nil
         table.style = .inset
         table.usesAutomaticRowHeights = true
+        // "Suggested" and "Recent" scroll with their rows: heads of the sheet, not bars pinned over it.
+        table.floatsGroupRows = false
         table.dataSource = self
         table.delegate = self
         table.target = self
@@ -570,6 +586,7 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
         addCancel()
         addSpacer()
         linkButton = addDefault(String(localized: "Link")) { [weak self] in self?.chooseSelected() }
+        suggestions = AppointmentLinks.shared.suggestions(for: appointment, among: Library.shared.notes, in: Library.shared.context)
         reload()
     }
 
@@ -579,11 +596,23 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
     }
 
     private func reload() {
-        candidates = AppointmentLinks.shared.candidates(for: appointment, query: search.stringValue, among: Library.shared.notes)
+        let query = search.stringValue
+        let candidates = AppointmentLinks.shared.candidates(for: appointment, query: query, among: Library.shared.notes,
+                                                             suggested: suggestions)
+        // Sections only without a search and with suggestions; else one list as before.
+        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !suggestions.isEmpty {
+            let recent = AppointmentEntryChoice.recent(candidates, without: suggestions)
+            rows = [.header(String(localized: "Suggested"), count: suggestions.count)]
+                + suggestions.map { .entry($0.candidate, reason: AppointmentEntryChoice.detail($0)) }
+                + (recent.isEmpty ? [] : [.header(String(localized: "Recent"), count: nil)])
+                + recent.map { .entry($0, reason: nil) }
+        } else {
+            rows = candidates.map { .entry($0, reason: nil) }
+        }
         table.reloadData()
-        empty.stringValue = search.stringValue.isEmpty ? String(localized: "No entries yet") : String(localized: "No entries found")
-        empty.isHidden = !candidates.isEmpty
-        if let first = candidates.firstIndex(where: \.canChoose) {
+        empty.stringValue = query.isEmpty ? String(localized: "No entries yet") : String(localized: "No entries found")
+        empty.isHidden = !rows.isEmpty
+        if let first = rows.firstIndex(where: { $0.candidate?.canChoose == true }) {
             table.selectRowIndexes([first], byExtendingSelection: false)
         }
         updateButton()
@@ -591,7 +620,7 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
 
     private func updateButton() {
         let row = table.selectedRow
-        linkButton.isEnabled = row >= 0 && row < candidates.count && candidates[row].canChoose
+        linkButton.isEnabled = row >= 0 && row < rows.count && rows[row].candidate?.canChoose == true
     }
 
     func controlTextDidChange(_ obj: Notification) { reload() }
@@ -602,8 +631,8 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
         case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.moveUp(_:)):
             let step = selector == #selector(NSResponder.moveDown(_:)) ? 1 : -1
             var row = table.selectedRow
-            repeat { row += step } while row >= 0 && row < candidates.count && !candidates[row].canChoose
-            if row >= 0, row < candidates.count {
+            repeat { row += step } while row >= 0 && row < rows.count && rows[row].candidate?.canChoose != true
+            if row >= 0, row < rows.count {
                 table.selectRowIndexes([row], byExtendingSelection: false)
                 table.scrollRowToVisible(row)
             }
@@ -616,14 +645,19 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
         }
     }
 
-    func numberOfRows(in tableView: NSTableView) -> Int { candidates.count }
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
-    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { candidates[row].canChoose }
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { rows[row].candidate?.canChoose == true }
+
+    func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool { rows[row].candidate == nil }
 
     func tableViewSelectionDidChange(_ notification: Notification) { updateButton() }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        let candidate = candidates[row]
+        guard case .entry(let candidate, let reason) = rows[row] else {
+            if case .header(let title, let count) = rows[row] { return header(title, count: count) }
+            return nil
+        }
         let note = candidate.note
         let icon = NSImageView(image: .symbol(note.kindSymbol, size: 13, weight: .regular, label: EntryMeta.kindWord(for: note)))
         icon.contentTintColor = .secondaryLabelColor
@@ -631,8 +665,9 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
         let title = NSTextField.label(note.displayTitle, font: MacType.font(.body), color: candidate.canChoose ? .labelColor : .secondaryLabelColor, lines: 2)
         title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let day = note.createdAt.formatted(.dateTime.day().month(.abbreviated))
-        let detail = NSTextField.label([day, AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: " · "),
-                                       font: MacType.font(.caption1), color: .secondaryLabelColor)
+        // A suggestion's reason may take a second line rather than be cut.
+        let detail = NSTextField.label([day, reason ?? AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: " · "),
+                                       font: MacType.font(.caption1), color: .secondaryLabelColor, lines: reason == nil ? 1 : 2)
         detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let text = NSStackView.vertical([title, detail], spacing: Space.xxs)
         var views: [NSView] = [icon, text, NSView()]
@@ -645,21 +680,38 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
         let cell = NSTableCellView()
         cell.addSubview(line)
         line.pinEdges(to: cell, insets: NSEdgeInsets(top: Space.xs, left: Space.xs, bottom: Space.xs, right: Space.xs))
-        cell.setAccessibilityLabel([EntryMeta.kindWord(for: note), note.displayTitle, AppointmentEntryChoice.detail(candidate.state)]
+        cell.setAccessibilityLabel([EntryMeta.kindWord(for: note), note.displayTitle, reason ?? AppointmentEntryChoice.detail(candidate.state)]
             .compactMap { $0 }.joined(separator: ", "))
+        return cell
+    }
+
+    /// A section's head as in the list (`SectionHeaderCell`): small and bold, the count in grey.
+    private func header(_ title: String, count: Int?) -> NSView {
+        let label = NSTextField.label(title, font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .bold), color: .brandNavy)
+        var views: [NSView] = [label]
+        if let count {
+            views.append(NSTextField.label("\(count)", font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold),
+                                           color: .secondaryLabelColor))
+        }
+        let line = NSStackView.horizontal(views, spacing: 6)
+        let cell = NSTableCellView()
+        cell.addSubview(line)
+        line.pinEdges(to: cell, insets: NSEdgeInsets(top: Space.s, left: Space.xs, bottom: Space.xxs, right: Space.xs))
+        cell.setAccessibilityRole(.staticText)
+        cell.setAccessibilityLabel(count.map { "\(title), \($0)" } ?? title)
         return cell
     }
 
     @objc private func chooseClicked() {
         let row = table.clickedRow
-        guard row >= 0, row < candidates.count else { return }
-        choose(candidates[row])
+        guard row >= 0, row < rows.count, let candidate = rows[row].candidate else { return }
+        choose(candidate)
     }
 
     private func chooseSelected() {
         let row = table.selectedRow
-        guard row >= 0, row < candidates.count else { return }
-        choose(candidates[row])
+        guard row >= 0, row < rows.count, let candidate = rows[row].candidate else { return }
+        choose(candidate)
     }
 
     private func choose(_ candidate: AppointmentEntryChoice.Candidate) {
@@ -674,9 +726,18 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
     func debugChoose(query: String, title: String?) -> [String] {
         search.stringValue = query
         reload()
-        let rows = candidates.map { "\(EntryMeta.kindWord(for: $0.note)) | \($0.note.displayTitle) | \(AppointmentEntryChoice.detail($0.state) ?? "-")" }
-        if let title, let found = candidates.first(where: { $0.note.displayTitle == title }) { choose(found) }
-        return rows
+        table.layoutSubtreeIfNeeded()
+        let lines = rows.enumerated().map { index, row -> String in
+            let height = " [\(Int(table.rect(ofRow: index).height))]"
+            let text = switch row {
+            case .header(let title, let count): "## \(title)" + (count.map { " \($0)" } ?? "")
+            case .entry(let candidate, let reason):
+                "\(EntryMeta.kindWord(for: candidate.note)) | \(candidate.note.displayTitle) | \(reason ?? AppointmentEntryChoice.detail(candidate.state) ?? "-")"
+            }
+            return text + height
+        }
+        if let title, let found = rows.compactMap(\.candidate).first(where: { $0.note.displayTitle == title }) { choose(found) }
+        return lines
     }
     #endif
 }
