@@ -10,7 +10,7 @@ import SwiftData
 /// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline,
 /// card, done and captured), `today-card move|pick <yyyy-MM-dd>|hide|unhide`,
 /// `strip <yyyy-MM-dd>` (a day of the week strip), `day-picker open|pick <yyyy-MM-dd>|today|close` (Today's day picker), `drop-day <yyyy-MM-dd|nodate|later> <title>[|<title>…]` and
-/// `drop-sidebar today <title>` (to-dos dropped on a day, woday stage 5), `drag-begin` (the agenda's empty days), the Inbox rail (woday stage 6) `rail open|close|focus|inbox|todos|nodue|captured|bowl <name>|smart <name>|filter <kind|all>|menu`, `rail-add <text>` / `rail-add-todo <text>` (Return / ⌘Return in its field), `rail-dump`, `rail-rows` / `list-rows` (row heights against what the cells ask for), `rail-select <title>`, `rail-drop <yyyy-MM-dd|nodate|later|sidebar> <title>[|…]`, `seed-timeline`, `seed-plan`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
+/// `drop-sidebar today <title>` (to-dos dropped on a day, woday stage 5), `drag-begin` (the agenda's empty days), the Inbox rail (woday stage 6) `rail open|close|focus|inbox|todos|nodue|captured|bowl <name>|smart <name>|filter <kind|all>|menu`, `rail-add <text>` / `rail-add-todo <text>` (Return / ⌘Return in its field), `rail-dump`, `rail-rows` / `list-rows` (row heights against what the cells ask for), `rail-select <title>`, `rail-drop <yyyy-MM-dd|nodate|later|sidebar> <title>[|…]`, `seed-timeline`, `seed-plan`, `seed-appointment-kinds`, `key <window title>` (orders a window front), `title <text>` / `body <text>` (types
 /// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
@@ -92,6 +92,13 @@ enum DebugDriver {
         if let field = view as? NSTextField, !field.isHidden, !field.stringValue.isEmpty { found.append(field.stringValue) }
         for sub in view.subviews where !sub.isHidden { found += texts(sub) }
         return found
+    }
+
+    /// The first image of a view tree (a row's symbol), in order.
+    static func firstImage(in view: NSView) -> NSImage? {
+        if let image = (view as? NSImageView)?.image { return image }
+        for sub in view.subviews { if let found = firstImage(in: sub) { return found } }
+        return nil
     }
 
     /// The to-do sync against Reminders in memory (a run started with `-taskSyncFake YES`, test data only):
@@ -797,6 +804,12 @@ enum DebugDriver {
             guard DataLocation.testFolder != nil else { log("seed-kinds: test data only"); return }
             TestSeed.seedEntryKinds(library.context)
             library.setNeedsReload()
+        case "seed-appointment-kinds":
+            // One entry of every kind linked to "Kickoff with Studio North" (`TestSeed.seedAppointmentKinds`), in
+            // memory only as far as the calendar goes; only on test data.
+            guard DataLocation.testFolder != nil else { log("seed-appointment-kinds: test data only"); return }
+            TestSeed.seedAppointmentKinds(library.context)
+            library.setNeedsReload()
         case "tick":
             // `tick <title>`: the box of that to-do's row, as a click on it does (in Today and To-dos it leaves with Undo).
             guard let note = library.notes.first(where: { $0.title == argument }) else { log("tick: none"); return }
@@ -1330,6 +1343,12 @@ enum DebugDriver {
             switch view {
             case is MetaLineView:
                 lines.append("meta [\(size)]: " + textViews(view).joined(separator: " "))
+            case let list as LinkedEntriesList:
+                // Each linked entry's row: its symbol (the kind), title and day.
+                for row in list.arrangedSubviews where row is NSButton {
+                    let symbol = Self.firstImage(in: row)?.accessibilityDescription ?? "-"
+                    lines.append("linked [\(Int(row.frame.width))x\(Int(row.frame.height))]: \(symbol) | " + texts(row).joined(separator: " | "))
+                }
             case let button as NSButton:
                 lines.append("linked [\(size)]: \(button.title)")
             case let field as NSTextField:

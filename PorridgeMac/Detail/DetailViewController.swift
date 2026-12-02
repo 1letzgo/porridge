@@ -146,7 +146,7 @@ final class AppointmentDetailViewController: NSViewController {
         for view in views {
             stack.addArrangedSubview(view)
             // Long titles and places wrap at the column's width.
-            if view is MetaLineView {
+            if view is MetaLineView || view is LinkedEntriesList {
                 view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -inset).isActive = true
             } else if view is NSTextField {
                 view.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor, constant: -inset).isActive = true

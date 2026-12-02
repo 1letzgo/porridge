@@ -57,6 +57,9 @@ enum TestSeed {
         seedAppointment(container)
         if UserDefaults.standard.bool(forKey: "seedTimeline"), UserDefaults.standard.bool(forKey: "emptyStore") { seedTimeline(container.mainContext) }
         if UserDefaults.standard.bool(forKey: "seedEntryKinds") { seedEntryKinds(container.mainContext) }
+        if UserDefaults.standard.bool(forKey: "seedAppointmentKinds"), UserDefaults.standard.bool(forKey: "emptyStore") {
+            seedAppointmentKinds(container.mainContext)
+        }
         if UserDefaults.standard.bool(forKey: "seedTodoKinds"), UserDefaults.standard.bool(forKey: "emptyStore") { seedTodoKinds(container.mainContext) }
         // Only on the store in memory: added on every launch, it would pile up in a real one.
         if UserDefaults.standard.bool(forKey: "seedInbox"), UserDefaults.standard.bool(forKey: "emptyStore") { seedInbox(container.mainContext) }
@@ -557,6 +560,26 @@ enum TestSeed {
             note.statusRaw = ProcessingStatus.ready.rawValue
         }
         try? context.save()
+    }
+
+    /// `-seedAppointmentKinds YES` (with `-emptyStore YES`; the Mac debug driver's `seed-appointment-kinds`): one entry
+    /// of every kind (`seedEntryKinds`) linked to "Kickoff with Studio North", an appointment today 14:00–15:00 only in
+    /// memory (no calendar touched), for looking at its "Linked Entries" with a link, a PDF and an image among them.
+    @MainActor @discardableResult
+    static func seedAppointmentKinds(_ context: ModelContext) -> CalendarAppointment {
+        seedEntryKinds(context)
+        let day = Calendar.current.startOfDay(for: TodayClock.now)
+        let start = Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: day) ?? day
+        let kickoff = CalendarAppointment(id: "seeded-kickoff", title: "Kickoff with Studio North", start: start, end: start.addingTimeInterval(3600),
+                                          isAllDay: false, calendarName: "Work", calendarID: "cal-work", location: "Studio North")
+        TodayCalendar.shared.addForTesting(kickoff)
+        let ids: [UUID] = [KindID.link, KindID.pdf, KindID.image, KindID.meeting, KindID.todo, KindID.note]
+        let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
+        for id in ids {
+            guard let note = notes.first(where: { $0.id == id }) else { continue }
+            AppointmentLinks.shared.link(note, to: kickoff, in: context)
+        }
+        return kickoff
     }
 
     /// `-seedTodoKinds YES` (with `-emptyStore YES`): the mixed kinds of "To-do gewinnt" (`EntryKind`): "Call with the

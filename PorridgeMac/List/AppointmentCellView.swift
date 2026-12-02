@@ -233,17 +233,19 @@ enum AppointmentActions {
             bowlMenu(for: appointment).popUp(positioning: nil, at: NSPoint(x: 0, y: meta.bounds.height + 4), in: meta)
         }
         views.append(meta)
-        let linked = links.notes(for: appointment, among: Library.shared.notes)
-        if !linked.isEmpty {
-            let heading = NSTextField.label(String(localized: "Linked Entries"), font: MacType.font(.callout, weight: .semibold), color: .secondaryLabelColor)
-            views.append(heading)
-            for note in linked.prefix(8) {
-                let button = ActionButton(title: note.displayTitle) { onOpenNote(note) }
-                button.bezelStyle = .inline
-                button.isBordered = false
-                button.contentTintColor = .linkColor
-                views.append(button)
-            }
+        // "Linked Entries" as on the iPhone (`AppointmentPage`, `RelatedEntryRows`): every entry linked to it, of
+        // whatever kind (a note, a to-do, a meeting, a link, an image, a PDF or another file), a row each with the
+        // kind's symbol, its title and its day; a click opens it. "Nothing linked yet" while there is none.
+        let linked = links.notes(for: appointment, among: Library.shared.notes).stillStored
+        let heading = NSTextField.label(
+            linked.isEmpty ? String(localized: "Linked Entries") : "\(String(localized: "Linked Entries")) \(linked.count)",
+            font: MacType.font(.callout, weight: .semibold), color: .secondaryLabelColor
+        )
+        views.append(heading)
+        if linked.isEmpty {
+            views.append(NSTextField.label(String(localized: "Nothing linked yet"), font: MacType.font(.callout), color: .secondaryLabelColor))
+        } else {
+            views.append(LinkedEntriesList(notes: linked, onOpen: onOpenNote))
         }
         var buttons: [NSView] = []
         if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
@@ -383,5 +385,82 @@ enum AppointmentActions {
             })
         }
         return menu
+    }
+}
+
+/// The entries linked to an appointment on its page (`AppointmentActions.pageViews`), in the form of the iPhone's
+/// `RelatedEntryRows`: per entry the kind's symbol (`Note.kindSymbol`: note, to-do, meeting, link, image, PDF, file),
+/// its title on one line and its day, a line between two; a click on a row opens the entry.
+final class LinkedEntriesList: NSStackView {
+    init(notes: [Note], onOpen: @escaping (Note) -> Void) {
+        super.init(frame: .zero)
+        orientation = .vertical
+        alignment = .width
+        spacing = 0
+        translatesAutoresizingMaskIntoConstraints = false
+        for (index, note) in notes.enumerated() {
+            if index > 0 {
+                let line = NSBox()
+                line.boxType = .separator
+                addArrangedSubview(line)
+            }
+            addArrangedSubview(LinkedEntryRow(note: note) { onOpen(note) })
+        }
+        // Each row (and line) as wide as the list, so the day and the chevron stand in one column at its end.
+        for view in arrangedSubviews { view.widthAnchor.constraint(equalTo: widthAnchor).isActive = true }
+        setAccessibilityIdentifier("AppointmentLinkedEntries")
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+}
+
+/// One entry under "Linked Entries": the whole row is the button.
+private final class LinkedEntryRow: NSButton {
+    private let onOpen: () -> Void
+
+    init(note: Note, onOpen: @escaping () -> Void) {
+        self.onOpen = onOpen
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        isBordered = false
+        title = ""
+        target = self
+        action = #selector(open)
+
+        let icon = NSImageView(image: .symbol(note.kindSymbol, size: 13, weight: .regular, label: note.kindName))
+        icon.contentTintColor = .secondaryLabelColor
+        icon.widthAnchor.constraint(equalToConstant: 20).isActive = true
+        let name = NSTextField.label(note.displayTitle, font: MacType.font(.body), color: .labelColor)
+        name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        name.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let day = NSTextField.label(note.createdAt.formatted(.dateTime.day().month(.abbreviated)),
+                                    font: MacType.font(.caption1), color: .secondaryLabelColor)
+        day.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let chevron = NSImageView(image: .symbol("chevron.right", size: 10, weight: .bold))
+        chevron.contentTintColor = .tertiaryLabelColor
+        let row = NSStackView.horizontal([icon, name, day, chevron], spacing: Space.s)
+        addSubview(row)
+        row.pinEdges(to: self, insets: NSEdgeInsets(top: Space.s, left: 0, bottom: Space.s, right: 0))
+        heightAnchor.constraint(greaterThanOrEqualToConstant: 28).isActive = true
+
+        toolTip = note.displayTitle
+        setAccessibilityLabel(String(localized: "Open \(note.displayTitle)"))
+        setAccessibilityIdentifier("AppointmentLinkedEntry")
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    @objc private func open() { onOpen() }
+
+    /// The whole row is the button: its labels take no clicks.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        frame.contains(point) ? self : nil
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        onOpen()
+        return true
     }
 }

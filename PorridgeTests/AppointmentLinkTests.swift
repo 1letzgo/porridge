@@ -294,4 +294,87 @@ final class AppointmentLinkTests: XCTestCase {
         later.todoDueDay = Todos.dueKey(now.addingTimeInterval(3 * 86400))
         XCTAssertEqual(Set(TodayTodos.open([today, overdue, later, none], now: now).map(\.id)), [today.id, overdue.id])
     }
+
+    // MARK: Every kind of entry
+
+    /// Every kind of entry an appointment can have (owner, 2026-12-02: "alle arten von bowl objekte auch terminen
+    /// zuordnen können genauso wie wir das mit notes und todos können"): a note, a to-do, a meeting, a link, an image,
+    /// a PDF and another file are linked, moved to another appointment and unlinked the same way, through the same
+    /// Details row; each shows the appointment in its head, stands under "Linked Entries", in "Same Appointment", in
+    /// Today under the appointment and in the appointment's bowl, and goes into that bowl from the Inbox.
+    func testEveryKindIsLinkedShownAndUnlinkedLikeANote() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let links = links()
+        let file = F.note("Contract", in: context)
+        file.source = .share
+        file.attachments = [Attachment(fileName: "contract.docx", name: "contract.docx", kindRaw: Attachment.Kind.file.rawValue)]
+        let entries = [F.note(in: context), F.todo(in: context), F.meeting(in: context), F.link(in: context),
+                       F.image(in: context), F.pdf(in: context), file]
+        XCTAssertEqual(Set(entries.map(EntryKind.init)), Set(EntryKind.allCases), "one entry of each kind")
+        let bowl = F.bowl("Project X", in: context)
+        let review = appointment()
+        links.setBowl(Projects.key(bowl), for: review, notes: [], in: context)
+
+        for entry in entries {
+            // The Details row to link it is there for every kind, usable unless the entry is locked.
+            let rows = EntryDetails.sections(for: entry, context: EntryContext()).first { $0.kind == .appointment }?.rows ?? []
+            XCTAssertEqual(rows.map(\.kind), [.appointment], "\(entry.kindName)")
+            XCTAssertEqual(rows.map(\.isLocked), [false], "\(entry.kindName)")
+            let locked = EntryDetails.sections(for: entry, context: EntryContext(isReadOnly: true)).first { $0.kind == .appointment }?.rows ?? []
+            XCTAssertEqual(locked.map(\.isLocked), [true], "\(entry.kindName): view only, as a note")
+
+            XCTAssertTrue(entry.isInInbox)
+            links.link(entry, to: review, in: context)
+            XCTAssertEqual(links.appointment(for: entry.id)?.key, review.key, "\(entry.kindName)")
+            XCTAssertEqual(entry.projectIDs, [Projects.key(bowl)], "\(entry.kindName) goes into the appointment's bowl")
+            let state = EntryContext(bowls: [bowl], appointment: links.appointment(for: entry.id))
+            XCTAssertTrue(EntryMeta.values(for: entry, context: state).contains { $0.kind == .appointment }, "\(entry.kindName): the chip")
+            XCTAssertEqual(EntryDetails.sections(for: entry, context: state).first { $0.kind == .appointment }?.rows.map(\.kind),
+                           [.appointment, .sameAppointment], "\(entry.kindName)")
+        }
+
+        // "Linked Entries" and "Same Appointment": all of them, whatever their kind.
+        let ids = Set(entries.map(\.id))
+        XCTAssertEqual(Set(links.notes(for: review, among: entries).map(\.id)), ids)
+        for entry in entries {
+            XCTAssertEqual(Set(links.others(linkedWith: entry, among: entries).map(\.id)), ids.subtracting([entry.id]), "\(entry.kindName)")
+        }
+        // Today: every kind under the appointment.
+        let plan = TodayPlan.build(notes: entries, appointments: [review], status: .granted, day: Calendar.current.startOfDay(for: review.start),
+                                   now: review.start, linked: links.linker(among: entries))
+        XCTAssertEqual(Set(plan.linkedNotes.map(\.id)), ids)
+        // The bowl: every kind under the appointment's row.
+        let rows = links.bowlRows(entries, appointments: [review])
+        guard case .appointment(_, let under)? = rows.first, rows.count == 1 else { return XCTFail("one appointment row") }
+        XCTAssertEqual(Set(under.map(\.id)), ids)
+
+        // Moved to another appointment, then unlinked: the same for every kind.
+        let lunch = appointment(id: "lunch", series: "lunch-series", title: "Lunch", start: review.start.addingTimeInterval(86400))
+        for entry in entries {
+            links.link(entry, to: lunch, in: context)
+            XCTAssertEqual(links.appointment(for: entry.id)?.key, lunch.key, "\(entry.kindName)")
+            XCTAssertEqual(entry.projectIDs, [Projects.key(bowl)], "\(entry.kindName) stays in its bowl")
+        }
+        XCTAssertTrue(links.notes(for: review, among: entries).isEmpty)
+        XCTAssertEqual(Set(links.notes(for: lunch, among: entries).map(\.id)), ids)
+        for entry in entries {
+            links.link(entry, to: nil, in: context)
+            XCTAssertNil(links.appointment(for: entry.id), "\(entry.kindName)")
+            XCTAssertFalse(EntryMeta.values(for: entry, context: EntryContext(bowls: [bowl])).contains { $0.kind == .appointment })
+        }
+        XCTAssertTrue(links.notes(for: lunch, among: entries).isEmpty)
+    }
+
+    /// Linking by hand is for every kind, but only a recording is ever linked by itself: a link, a file or a note
+    /// made around an appointment's time is never linked to it without being asked (link notes make no proposals).
+    func testOnlyRecordingsAreLinkedByThemselves() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let links = links()
+        let others = [F.note(in: context), F.todo(in: context), F.link(in: context), F.image(in: context), F.pdf(in: context)]
+        links.linkRecentMeetings(others, in: context)
+        for entry in others { XCTAssertNil(links.appointment(for: entry.id), "\(entry.kindName)") }
+        XCTAssertTrue(links.ledger.notes.isEmpty, "not even a tombstone")
+    }
 }
