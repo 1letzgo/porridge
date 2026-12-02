@@ -162,6 +162,9 @@ extension EnvironmentValues {
     @Entry var askAboutBowl: (String) -> Void = { _ in }
     /// iPad: the entry open in the entry column; its row stands out (`ListRowLink`).
     @Entry var highlightedEntry: UUID?
+    /// iPad: the appointment open in the entry column (`CalendarAppointment.key`, this occurrence); its row stands out
+    /// as an entry's does (`AppointmentRow`).
+    @Entry var highlightedAppointment: String?
     /// iPad of regular width: the pages use the system's navigation bar and toolbar items, not the app's own bar
     /// (`ChromeBar`, iPhone and compact width).
     @Entry var usesSystemBars = false

@@ -874,6 +874,7 @@ struct NotesView: View {
                 .background(Color.appBackground)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { listColumnWidth = $0 }
                 .environment(\.highlightedEntry, selection)
+                .environment(\.highlightedAppointment, entriesOnStack ? nil : padAppointment?.key)
                 .navigationTitle(listTitle(shown))
                 // Search: inline, the search field and its chips right under the bar. A large title there left an
                 // empty band of its height above the field once a search ran (the results list replaced the recents).

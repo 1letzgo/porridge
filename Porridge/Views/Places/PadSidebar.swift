@@ -29,14 +29,13 @@ struct PadSidebar: View {
                 } icon: {
                     // The place's symbol in its color (the bowl for Bowls: the outlined one, as wide as the
                     // symbols beside it; the bowl's own drawing leaves room above it, so it is drawn a size larger).
-                    Group {
+                    SidebarSymbol(tint: tint(of: shown).readable) {
                         if shown == .bowls {
                             SymbolImage("BowlPlace", textStyle: .title2)
                         } else {
                             SymbolImage(shown.tabSymbol)
                         }
                     }
-                    .foregroundStyle(tint(of: shown).readable)
                 }
                 .badge(count(of: shown))
                 .tag(shown)
@@ -88,6 +87,20 @@ struct PadSidebar: View {
     /// The colors of the places' heads on the phone.
     private func tint(of shown: Place) -> Color {
         shown.tint
+    }
+}
+
+/// A place's symbol in the sidebar: in the place's color, except on the system's full selection fill (the chosen row
+/// while the sidebar has the focus, `backgroundProminence` increased), where it takes the row's text color as the
+/// title does: the place's colors on that fill (navy on navy, sky on sky in dark mode) all but vanished.
+private struct SidebarSymbol<Content: View>: View {
+    let tint: Color
+    @ViewBuilder var content: Content
+    @Environment(\.backgroundProminence) private var prominence
+
+    var body: some View {
+        content
+            .foregroundStyle(prominence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(tint))
     }
 }
 

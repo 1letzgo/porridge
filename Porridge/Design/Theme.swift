@@ -202,8 +202,8 @@ extension View {
             .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
     }
 
-    /// Row of a plain list: hairline separator from the text on, no row background; a highlighted row (the entry open
-    /// beside the list on an iPad) on a rounded wash of sky.
+    /// Row of a plain list: hairline separator from the text on, no row background; a highlighted row (the entry or
+    /// appointment open beside the list on an iPad) in the open row's mark (`OpenRowMark`).
     /// `wash`: the ground of a block of rows (Today's card), drawn edge to edge between them.
     func cardListRow(highlighted: Bool = false, wash: Color? = nil) -> some View {
         self
@@ -211,10 +211,11 @@ extension View {
             .listRowBackground(
                 ZStack {
                     if let wash { Rectangle().fill(wash).padding(.horizontal, Space.s) }
-                    RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
-                        .fill(highlighted ? Color.brandSky.opacity(0.18) : Color.clear)
-                        .padding(.horizontal, Space.s)
-                        .padding(.vertical, Space.xxs)
+                    if highlighted {
+                        OpenRowMark()
+                            .padding(.horizontal, Space.s)
+                            .padding(.vertical, Space.xxs)
+                    }
                 }
             )
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + ThingsRowIcon.inset }
@@ -242,6 +243,31 @@ extension View {
             .frame(width: size, height: size)
             .background(Color.brandSky, in: Circle())
             .shadow(color: Color.brandSky.opacity(0.35), radius: 6, y: 3)
+    }
+}
+
+/// The mark of the row whose entry or appointment is open in the iPad's entry column (Today, Inbox, a bowl, a smart
+/// filter, Search; owner, 2026-12-02: "Markierung aktives element auf ipad ist kaum lesbar auf today und in bowls"):
+/// a rounded field with a pale sky fill and an edge of readable sky. The edge is what stands out (light 4.9:1, dark
+/// 8.8:1 against the page; the old 18 % wash alone reached 1.2:1); the fill stays pale, so the row's text and its
+/// colored parts (red "Overdue" 4.5:1 light, the green box, the time column) keep nearly the contrast they have on
+/// the page. As the Mac's selection, it is drawn whether or not the list has the keyboard; the text keeps its own
+/// colors (`ListRowLink` sets `backgroundProminence` back to standard), never white on a full fill.
+struct OpenRowMark: View {
+    /// The fill: sky over the page, 6 % in light mode (more took the red and sky texts under 4.5:1), 22 % in dark
+    /// mode (the grey footer stays above 4.5:1).
+    static let fill = Color(UIColor { traits in
+        (UIColor(named: "BrandSky") ?? .systemBlue).withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.22 : 0.06)
+    })
+    /// The edge: sky as text (`brandSkyText`, darker with Increase Contrast).
+    static let edge = Color.brandSkyText
+    static let edgeWidth: CGFloat = 1.5
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
+        shape
+            .fill(Self.fill)
+            .overlay(shape.strokeBorder(Self.edge, lineWidth: Self.edgeWidth))
     }
 }
 

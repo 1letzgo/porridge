@@ -32,6 +32,8 @@ struct AppointmentRow: View {
     /// "Edit Appointment" (`AppointmentEditSheet`).
     @State private var editing = false
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// iPad: the appointment open in the entry column; its row wears the open row's mark (`OpenRowMark`).
+    @Environment(\.highlightedAppointment) private var highlightedAppointment
     /// The bowl's folder and a few letters of its name ("📁 Jon…"), the least it is shown with.
     @ScaledMetric(relativeTo: .subheadline) private var minBowlWidth: CGFloat = 56
     /// The menu button's side at the row's trailing edge; an entry under the appointment has its to-do box in the
@@ -41,6 +43,7 @@ struct AppointmentRow: View {
     var body: some View {
         let isOver = self.isOver ?? (appointment.end < TodayClock.now)
         let recordButton = showsRecord && !typeSize.isAccessibilitySize
+        let isOpen = highlightedAppointment == appointment.key
         // The icon stays by the first line of the title, one or two lines, as in the entries' rows and level with the
         // time of Today's timeline (owner, 2026-11-30: "Das Icon sollte top der Zeile sein nicht mittig"); only the
         // menu button stays in the middle of the row.
@@ -89,6 +92,7 @@ struct AppointmentRow: View {
         .contextMenu { menuItems }
         .accessibilityAction(named: Text("Open"), onOpen)
         .accessibilityIdentifier("AppointmentRow")
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
         // The buttons lie over the row, outside its tap and long press, each an element of its own.
         .overlay(alignment: .trailing) {
             HStack(spacing: 0) {
@@ -119,7 +123,7 @@ struct AppointmentRow: View {
                 .accessibilityLabel("Appointment Actions")
             }
         }
-        .cardListRow()
+        .cardListRow(highlighted: isOpen)
         .sheet(isPresented: $choosingEntry) {
             AppointmentEntryPicker(appointment: appointment, notes: linkCandidates ?? [])
         }
