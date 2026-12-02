@@ -16,19 +16,24 @@ struct RootView: View {
             // The undo toast after deleting, moving or clearing something; above the tab bar and its raised "+".
             .onPreferenceChange(SelectionBarShownKey.self) { selectionBarShown = $0 }
             .onPreferenceChange(SelectionBarFrameKey.self) { selectionBarFrame = $0 }
-            .overlay(alignment: .bottom) {
+            .overlayPreferenceValue(EditorBarBoundsKey.self, alignment: .bottom) { editorBars in
                 GeometryReader { proxy in
                     // iPad: while choosing several, over the selection bar in the list column (as wide as the bar
                     // at most), not across the list and the entry.
                     let column = sizeClass != .compact && selectionBarShown ? selectionBarFrame : nil
                     let root = proxy.frame(in: .global)
                     // A phone keeps 70 pt for the tab bar, and the selection bar in its place is lower than that.
+                    let base: CGFloat = sizeClass == .compact || selectionBarShown ? 70 : 16
+                    // An editor's bar (with or without a software keyboard): the toast stands above its top.
+                    let barTop = editorBars.map { proxy[$0].minY }.min()
+                    let bottom = barTop.map { max(base, proxy.size.height - $0 + Space.s) } ?? base
                     UndoToastView()
                         .frame(maxWidth: column.map(\.width) ?? .infinity)
                         .offset(x: column.map { $0.midX - root.midX } ?? 0)
-                        .padding(.bottom, sizeClass == .compact || selectionBarShown ? 70 : 16)
+                        .padding(.bottom, bottom)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                         .animation(.snappy, value: selectionBarShown)
+                        .animation(.snappy, value: bottom)
                 }
             }
             // The progress of an export and what to do with the archive.

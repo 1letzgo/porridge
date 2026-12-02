@@ -869,6 +869,8 @@ extension View {
                     .padding(.horizontal, Space.xxl)
                     .frame(height: 52)
                     .modifier(BarBackground())
+                    // The undo toast stands above it, not over Done.
+                    .keepsUndoToastAbove()
                     .padding(.trailing, Space.floatingMargin)
                     .padding(.bottom, Space.keyboardGap)
                     .transition(Motion.slide(.move(edge: .bottom).combined(with: .opacity)))

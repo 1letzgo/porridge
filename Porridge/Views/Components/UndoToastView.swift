@@ -120,6 +120,21 @@ struct SelectionBarShownKey: PreferenceKey {
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
+/// The bars over an editor (`NoteKeyboardBar`, the link suggestions above it, the title's Done): the undo toast stands
+/// above the highest of them, never over "Done" or the format bar. Without a software keyboard (a hardware keyboard, a
+/// keyboard put away) the editor's bar stays above the tab bar where the toast stood, and a tap on Done hit Undo.
+struct EditorBarBoundsKey: PreferenceKey {
+    static let defaultValue: [Anchor<CGRect>] = []
+    static func reduce(value: inout [Anchor<CGRect>], nextValue: () -> [Anchor<CGRect>]) { value += nextValue() }
+}
+
+extension View {
+    /// The undo toast keeps above this bar while it shows (`EditorBarBoundsKey`).
+    func keepsUndoToastAbove() -> some View {
+        anchorPreference(key: EditorBarBoundsKey.self, value: .bounds) { [$0] }
+    }
+}
+
 /// Where the selection bar stands (global coordinates): on an iPad of regular width the undo toast centers over it, in
 /// the list column, instead of in the middle of the window across the list and the entry.
 struct SelectionBarFrameKey: PreferenceKey {

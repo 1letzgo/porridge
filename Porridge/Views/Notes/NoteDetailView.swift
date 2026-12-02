@@ -173,6 +173,7 @@ struct NoteDetailView: View {
                     // After "[[": the entries to link.
                     if editor.linkSearch != nil, !editor.linkResults.isEmpty {
                         EntryLinkSuggestions(controller: editor)
+                            .keepsUndoToastAbove()
                     }
                     NoteKeyboardBar(controller: editor, dictate: canDictate ? { Task { await toggleDictation() } } : nil)
                 }

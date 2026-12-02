@@ -100,6 +100,8 @@ struct NoteKeyboardBar: View {
         .padding(.horizontal, Space.l)
         .frame(height: 52)
         .modifier(BarBackground())
+        // The undo toast ("To-do made") stands above the bar, not over Done.
+        .keepsUndoToastAbove()
         .transition(Motion.slide(.move(edge: .bottom).combined(with: .opacity)))
     }
 }
