@@ -791,9 +791,12 @@ enum SharedBowlMerge {
     /// changes field by field; `zoneUpdatedAt`: that version's `updatedAt` (`SharedBowlInfo.noteDates`).
     /// `isLocalEdit`: the note's state here was saved on this device (`SharedBowlInfo.localEdits`), so it is a change of
     /// mine also when it is dated before the zone's version.
+    /// `baseText`: the text of the base kept apart (`SharedNoteBaseTexts`), asked for only when both changed the entry
+    /// and the base does not hold it itself; nil (no file, another version): the text goes to the later change whole.
     static func decide(local: Note?, isInBowl: Bool, lastSynced: String?, incoming: SharedNotePayload, mayInsert: Bool,
                        maySend: Bool = true, base: SharedNoteBase? = nil, zoneUpdatedAt: Date? = nil,
-                       isLocalEdit: (String) -> Bool = { _ in false }) -> Decision {
+                       isLocalEdit: (String) -> Bool = { _ in false },
+                       baseText: (SharedNoteBase) -> String? = { _ in nil }) -> Decision {
         guard let local else { return mayInsert ? .insert : .skip }
         if !isInBowl, lastSynced != nil { return .keepOut }
         if !maySend { return .apply }
@@ -808,8 +811,11 @@ enum SharedBowlMerge {
         // Older here than the zone's version and not changed here: an earlier state the private sync brought back.
         if !changedHere, isStale(local.updatedAt, zoneUpdatedAt: zoneUpdatedAt) { return .apply }
         // Both changed since the version this device knows: merged field by field.
-        if let base, let lastSynced, base.print == lastSynced, incoming.fingerprint != lastSynced,
-           let merged = SharedNoteMerge.merge(local: here, incoming: incoming, base: base) {
+        if var base, let lastSynced, base.print == lastSynced, incoming.fingerprint != lastSynced {
+            if base.baseText == nil { base.plainText = baseText(base) }
+            guard let merged = SharedNoteMerge.merge(local: here, incoming: incoming, base: base) else {
+                return incoming.updatedAt >= local.updatedAt ? .apply : .keepLocal
+            }
             var asIncoming = merged
             asIncoming.updatedAt = incoming.updatedAt
             if asIncoming.fingerprint == incoming.fingerprint { return .apply }

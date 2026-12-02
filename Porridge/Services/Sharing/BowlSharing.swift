@@ -99,6 +99,8 @@ final class BowlSharing {
     @ObservationIgnored private var sharedEngine: CKSyncEngine?
     @ObservationIgnored private var engineDelegates: [SharingEngineDelegate] = []
     @ObservationIgnored private var store: SharedBowlStore?
+    /// The texts of the zone's versions of entries without subtasks, kept next to `store` (`SharedNoteBaseTexts`).
+    @ObservationIgnored private var baseTexts: SharedNoteBaseTexts?
     @ObservationIgnored private var engineStates: (private: CKSyncEngine.State.Serialization?, shared: CKSyncEngine.State.Serialization?) = (nil, nil)
     /// What was written into records being sent, by "zone/record": becomes what the zone has once they are saved.
     @ObservationIgnored private var inFlight: [String: String] = [:]
@@ -237,6 +239,7 @@ final class BowlSharing {
         self.modelContainer = modelContainer
         let store = SharedBowlStore(url: DataLocation.applicationSupport.appendingPathComponent("SharedBowls.json"))
         self.store = store
+        baseTexts = SharedNoteBaseTexts(directory: DataLocation.applicationSupport.appendingPathComponent("SharedBowlTexts", isDirectory: true))
         let saved = store.load()
         bowls = Dictionary(saved.bowls.map { ($0.bowlID, $0) }, uniquingKeysWith: { a, _ in a })
         engineStates = (saved.privateEngine, saved.sharedEngine)
@@ -1281,7 +1284,8 @@ final class BowlSharing {
             local: local, isInBowl: local?.projectIDs.contains(bowlKey) ?? false, lastSynced: info.noteHashes[key],
             incoming: payload, mayInsert: SharedBowlMerge.mayInsert(role: info.role, createdByMe: createdByMe),
             maySend: info.maySend, base: info.base(of: key), zoneUpdatedAt: info.noteDates?[key],
-            isLocalEdit: { [savedHere] print in info.isLocalEdit(key, print: print) || savedHere.contains(id) }
+            isLocalEdit: { [savedHere] print in info.isLocalEdit(key, print: print) || savedHere.contains(id) },
+            baseText: { [baseTexts, bowlID = info.bowlID] base in baseTexts?.text(bowlID: bowlID, noteID: key, base: base) }
         )
         switch decision {
         case .insert:
@@ -1495,6 +1499,7 @@ final class BowlSharing {
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(500))
             guard !Task.isCancelled else { return }
+            baseTexts?.update(Array(bowls.values))
             let saved = SharedBowlStore.Saved(
                 bowls: bowls.values.sorted { $0.bowlID.uuidString < $1.bowlID.uuidString },
                 privateEngine: engineStates.private, sharedEngine: engineStates.shared

@@ -405,9 +405,146 @@ final class BowlSharingMergeTests: XCTestCase {
         let note = entry()
         note.text = String(repeating: "A long transcript-like text. ", count: 1000)
         let base = SharedNoteBase(SharedNotePayload(note))
-        XCTAssertNil(base.text, "kept as a hash only")
+        XCTAssertNil(base.text, "not in SharedBowls.json")
+        XCTAssertEqual(base.plainText, note.text, "kept apart (SharedNoteBaseTexts)")
+        let json = try? XCTUnwrap(String(data: JSONEncoder().encode(base), encoding: .utf8))
+        XCTAssertFalse(json?.contains("transcript-like") ?? true, "the text kept apart is never encoded with the base")
+        note.text = String(repeating: "x", count: SharedNoteBaseTexts.limit + 1)
+        XCTAssertNil(SharedNoteBase(SharedNotePayload(note)).plainText, "too long: the later change wins whole")
         XCTAssertEqual(base.groups.count, SharedNoteMerge.groups.count)
         XCTAssertLessThan(base.groups.values.map(\.count).max() ?? 0, 20)
+    }
+
+    // MARK: Text without subtasks
+
+    private let paragraphs = "Trip to the lake\n\nWe leave at nine.\n\nBring the blue tent."
+
+    /// A note with `paragraphs` and no subtasks.
+    private func plainEntry() -> Note {
+        let note = entry()
+        note.text = paragraphs
+        note.todoStateRaw = nil
+        return note
+    }
+
+    /// The base as it is after a launch: read from `SharedBowls.json`, without the text kept apart.
+    private func reloaded(_ base: SharedNoteBase) throws -> SharedNoteBase {
+        try JSONDecoder().decode(SharedNoteBase.self, from: JSONEncoder().encode(base))
+    }
+
+    /// Device A changes the first paragraph, device B the last, each without having seen the other. Each merges the
+    /// other's version into its own: both paragraphs stay, the same text on both, whichever change is later.
+    func testParagraphsChangedOnBothSidesAreBothKept() throws {
+        let base = SharedNotePayload(plainEntry())
+        let textA = paragraphs.replacingOccurrences(of: "nine", with: "half past eight")
+        let textB = paragraphs.replacingOccurrences(of: "the blue tent", with: "the blue tent and the stove")
+        let expected = "Trip to the lake\n\nWe leave at half past eight.\n\nBring the blue tent and the stove."
+        for aIsLater in [true, false] {
+            let minutesA: Double = aIsLater ? 2 : 1, minutesB: Double = aIsLater ? 1 : 2
+            let payloadA = theirs(of: base, minutes: minutesA) { $0.text = textA }
+            let payloadB = theirs(of: base, minutes: minutesB) { $0.text = textB }
+            var results: [String] = []
+            for (mine, other) in [(payloadA, payloadB), (payloadB, payloadA)] {
+                let local = plainEntry()
+                local.id = base.id
+                local.text = mine.text
+                local.updatedAt = mine.updatedAt
+                guard case .merged(let merged) = decide(local, base: base, incoming: other) else { return XCTFail("merged") }
+                results.append(merged.text)
+            }
+            XCTAssertEqual(results, [expected, expected], aIsLater ? "A later" : "B later")
+        }
+    }
+
+    func testTheSameParagraphChangedOnBothSidesGoesToTheLaterChange() {
+        let base = SharedNotePayload(plainEntry())
+        let local = plainEntry()
+        local.id = base.id
+        local.text = paragraphs.replacingOccurrences(of: "nine", with: "ten")
+        local.updatedAt = start.addingTimeInterval(60)
+        let later = theirs(of: base, minutes: 2) { $0.text = self.paragraphs.replacingOccurrences(of: "nine", with: "eleven") }
+        XCTAssertEqual(decide(local, base: base, incoming: later), .apply)
+        let earlier = theirs(of: base, minutes: 0.5) { $0.text = self.paragraphs.replacingOccurrences(of: "nine", with: "eleven") }
+        XCTAssertEqual(decide(local, base: base, incoming: earlier), .keepLocal)
+    }
+
+    /// After a launch the text comes from its file; without one (an earlier build, deleted) or with one of another
+    /// version, the later change wins whole, as before.
+    func testTheTextIsReadFromItsFileAndWithoutOneTheLaterChangeWins() throws {
+        let base = SharedNotePayload(plainEntry())
+        let local = plainEntry()
+        local.id = base.id
+        local.text = paragraphs.replacingOccurrences(of: "nine", with: "ten")
+        local.updatedAt = start.addingTimeInterval(60)
+        let incoming = theirs(of: base, minutes: 2) { $0.text = self.paragraphs.replacingOccurrences(of: "blue", with: "green") }
+        let stored = try reloaded(SharedNoteBase(base))
+        XCTAssertNil(stored.baseText)
+        func decision(_ text: String?) -> SharedBowlMerge.Decision {
+            SharedBowlMerge.decide(local: local, isInBowl: true, lastSynced: base.fingerprint, incoming: incoming, mayInsert: true,
+                                   base: stored, zoneUpdatedAt: base.updatedAt, baseText: { _ in text })
+        }
+        XCTAssertEqual(decision(nil), .apply, "no file: the later change whole")
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("base-texts-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let texts = SharedNoteBaseTexts(directory: directory)
+        var info = SharedBowlInfo(bowlID: bowlID, role: .owner, zoneOwnerName: CKCurrentUserDefaultName)
+        info.noteZoneVersion(base.id.uuidString, payload: base)
+        texts.update([info])
+        let read = texts.text(bowlID: bowlID, noteID: base.id.uuidString, base: stored)
+        XCTAssertEqual(read, paragraphs)
+        guard case .merged(let merged) = decision(read) else { return XCTFail("merged") }
+        XCTAssertEqual(merged.text, "Trip to the lake\n\nWe leave at ten.\n\nBring the green tent.")
+
+        // A file of another version does not count.
+        var other = SharedNoteBase(theirs(of: base, minutes: 3) { $0.text = "Something else" })
+        other.plainText = nil
+        XCTAssertNil(texts.text(bowlID: bowlID, noteID: base.id.uuidString, base: other))
+    }
+
+    func testTheFileIsWrittenForEachVersionAndGoesWithTheEntryAndTheBowl() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("base-texts-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let texts = SharedNoteBaseTexts(directory: directory)
+        let base = SharedNotePayload(plainEntry())
+        let id = base.id.uuidString
+        let folder = directory.appendingPathComponent(bowlID.uuidString)
+        let file = folder.appendingPathComponent("\(id).txt")
+        var info = SharedBowlInfo(bowlID: bowlID, role: .owner, zoneOwnerName: CKCurrentUserDefaultName)
+        info.noteZoneVersion(id, payload: base)
+        texts.update([info])
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), paragraphs)
+
+        // Not written again while the text of the version stays the same.
+        let written = try FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date
+        info.noteZoneVersion(id, payload: theirs(of: base, minutes: 1) { $0.labels = ["trip"] })
+        let marked = Date(timeIntervalSince1970: 1_000_000_000)
+        try? FileManager.default.setAttributes([.modificationDate: marked], ofItemAtPath: file.path)
+        texts.update([info])
+        XCTAssertNotNil(written)
+        XCTAssertEqual(try FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date, marked)
+        // A new text: written again. With subtasks it is kept in the base itself: the file goes.
+        info.noteZoneVersion(id, payload: theirs(of: base, minutes: 2) { $0.text = "Changed" })
+        texts.update([info])
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "Changed")
+        info.noteZoneVersion(id, payload: theirs(of: base, minutes: 3) { $0.text = "- [ ] Tent" })
+        texts.update([info])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+
+        // The entry leaves the zone: its file goes. The bowl is no longer shared: its folder goes.
+        info.noteZoneVersion(id, payload: base)
+        texts.update([info])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        info.forgetZoneVersion(id)
+        texts.update([info])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        info.noteZoneVersion(id, payload: base)
+        texts.update([info])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        // Seen fresh, as at the next launch: the files there are known from the folder.
+        let nextRun = SharedNoteBaseTexts(directory: directory)
+        nextRun.update([])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
     }
 
     func testEveryFieldOfThePayloadIsMerged() {

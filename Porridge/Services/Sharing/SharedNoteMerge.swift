@@ -9,8 +9,10 @@ import Foundation
 // same thing, the later change wins as before. No conflict copies, nothing new in the records.
 
 /// What a device keeps of a version of an entry in the zone, to merge against it: a short hash of each group of
-/// fields, and the text itself only when it has subtasks (the rest of the text is compared by its hash). Transcripts,
-/// pages and files are never kept twice.
+/// fields, and the text itself, to merge it line by line. A text with subtasks is kept here (in `SharedBowls.json`);
+/// any other text of up to `SharedNoteBaseTexts.limit` bytes in a file of its own next to it (`plainText`, never
+/// encoded here: `SharedNoteBaseTexts`), as `SharedBowls.json` is written whole at every save. Transcripts, pages and
+/// files are never kept twice.
 struct SharedNoteBase: Codable, Equatable {
     /// The fingerprint of the version (`SharedNotePayload.fingerprint`): the base counts only for that version.
     var print: String
@@ -18,12 +20,31 @@ struct SharedNoteBase: Codable, Equatable {
     var groups: [String: String]
     /// The text, when it has subtasks: their ticks are merged one by one.
     var text: String?
+    /// The text, when it has no subtasks and is not empty or too long: in memory only, kept on the device in
+    /// `SharedNoteBaseTexts` (read back from there when the base comes from `SharedBowls.json`).
+    var plainText: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case print, groups, text
+    }
 
     init(_ payload: SharedNotePayload) {
         print = payload.fingerprint
         let fields = SharedNoteMerge.fields(of: payload)
         groups = Dictionary(uniqueKeysWithValues: SharedNoteMerge.groups.map { ($0.name, SharedNoteMerge.hash(fields, $0.keys)) })
         text = Todos.subtasks(in: payload.text).isEmpty ? nil : payload.text
+        if text == nil, !payload.text.isEmpty, payload.text.utf8.count <= SharedNoteBaseTexts.limit { plainText = payload.text }
+    }
+
+    /// The text of the version, when it is known here: the lines of a text both sides changed are merged against it.
+    var baseText: String? { text ?? plainText }
+
+    /// The short hash of the text of the version: a text kept apart (`SharedNoteBaseTexts`) counts only when it has it.
+    var textHash: String? { groups["text"] }
+
+    /// The short hash `SharedNoteBase` keeps of a text.
+    static func textHash(of text: String) -> String {
+        SharedNoteMerge.hash(["text": text], ["text"])
     }
 }
 
@@ -66,8 +87,8 @@ enum SharedNoteMerge {
     }
 
     /// `local` and `incoming` merged against `base` (the version both started from): per group of fields, the side
-    /// that changed it; both, the later one (`incoming` on a tie, as it was there first), and the text of a to-do
-    /// with subtasks line by line (`mergeText`). `updatedAt` is the later of the two. Nil when
+    /// that changed it; both, the later one (`incoming` on a tie, as it was there first), and the text line by line
+    /// (`mergeText`) when the base knows it (else whole, as the later one). `updatedAt` is the later of the two. Nil when
     /// the base does not know a group (kept by another version) or the result cannot be read.
     static func merge(local: SharedNotePayload, incoming: SharedNotePayload, base: SharedNoteBase) -> SharedNotePayload? {
         let mine = fields(of: local), theirs = fields(of: incoming)
@@ -79,13 +100,13 @@ enum SharedNoteMerge {
             let changedHere = hash(mine, group.keys) != was
             let changedThere = hash(theirs, group.keys) != was
             guard changedHere, !changedThere || localIsLater else {
-                if group.name == "text", changedHere, changedThere, let baseText = base.text {
+                if group.name == "text", changedHere, changedThere, let baseText = base.baseText {
                     merged["text"] = mergeText(base: baseText, winner: incoming.text, loser: local.text)
                 }
                 continue
             }
             for key in group.keys { merged[key] = mine[key] }
-            if group.name == "text", changedThere, let baseText = base.text {
+            if group.name == "text", changedThere, let baseText = base.baseText {
                 merged["text"] = mergeText(base: baseText, winner: local.text, loser: incoming.text)
             }
         }
@@ -96,7 +117,7 @@ enum SharedNoteMerge {
 
     // MARK: Text line by line
 
-    /// A text both sides changed since `base` (kept only for texts with subtasks), merged line by line: what only one
+    /// A text both sides changed since `base`, merged line by line: what only one
     /// side changed in a line is taken from it; a line one side added stays at its place (after the line it followed,
     /// lines of the later side first); a line one side deleted stays deleted unless the other changed it (then the
     /// changed one stays); the ticks both sides set or cleared stay; where both changed the same line, `winner` (the
@@ -111,9 +132,16 @@ enum SharedNoteMerge {
         func insertions(at slot: Int) {
             let mine = w.inserted[slot] ?? [], theirs = l.inserted[slot] ?? []
             lines += mine
+            // The same lines added on both sides: once.
+            if theirs.map(unticked) == mine.map(unticked) { return }
             var left = mine.map(unticked)
             for line in theirs {
-                if let index = left.firstIndex(of: unticked(line)) { left.remove(at: index) } else { lines.append(line) }
+                // An empty line is no line of its own: a paragraph each side added keeps the one before it.
+                if !line.trimmingCharacters(in: .whitespaces).isEmpty, let index = left.firstIndex(of: unticked(line)) {
+                    left.remove(at: index)
+                } else {
+                    lines.append(line)
+                }
             }
         }
         for (index, line) in old.enumerated() {
