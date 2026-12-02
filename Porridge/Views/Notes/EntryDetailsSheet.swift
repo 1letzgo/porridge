@@ -317,7 +317,7 @@ struct EntryDetailsSheet: View {
             DetailsRow(label: label, width: labelWidth) {
                 if let ref = state.appointment {
                     Menu {
-                        Button { pickingAppointment = true } label: { Label("Change Appointment…", systemImage: "calendar") }
+                        Button { pickingAppointment = true } label: { Label("Change Appointment", systemImage: "calendar") }
                         Button(role: .destructive) {
                             withAnimation(.snappy) { AppointmentLinks.shared.link(note, to: nil, in: context) }
                         } label: {

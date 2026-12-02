@@ -674,7 +674,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         split.detail.noteDetail?.focusTitle()
     }
 
-    /// "Link Entry…" of an appointment: the entries of every kind to link to it, as a sheet on this window
+    /// "Link Entry" of an appointment: the entries of every kind to link to it, as a sheet on this window
     /// (`AppointmentEntryPickerController`).
     func chooseEntry(for appointment: CalendarAppointment) {
         guard let content = window?.contentViewController else { return }

@@ -378,9 +378,9 @@ final class AppointmentLinkTests: XCTestCase {
         XCTAssertTrue(links.ledger.notes.isEmpty, "not even a tombstone")
     }
 
-    // MARK: Link Entry… on the appointment's page
+    // MARK: Link Entry on the appointment's page
 
-    /// "Link Entry…" (owner, 2026-12-02): every kind is offered, the most recently changed first, found by its title;
+    /// "Link Entry" (owner, 2026-12-02): every kind is offered, the most recently changed first, found by its title;
     /// one linked here is ticked and cannot be chosen, one linked elsewhere can and says where; entries in Recently
     /// Deleted and in a bowl to view only are not offered.
     func testLinkEntryOffersEveryKindAndMarksWhatIsLinked() throws {
@@ -452,13 +452,11 @@ final class AppointmentLinkTests: XCTestCase {
         XCTAssertTrue(AppointmentEntryChoice.canChangeAppointment(of: link, isReadOnly: false))
     }
 
-    /// The menu item of a row: "Link Appointment…" until it has one, then "Change Appointment…"; the Mac's item with
-    /// the appointments as its submenu without "…".
+    /// The menu item of a row: "Link Appointment" until it has one, then "Change Appointment", without "…" on every
+    /// device (owner, 2026-12-02).
     func testTheRowMenuNamesTheAppointmentItemAsDetailsDo() {
-        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: false), "Link Appointment…")
-        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: true), "Change Appointment…")
-        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: false, opensSubmenu: true), "Link Appointment")
-        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: true, opensSubmenu: true), "Change Appointment")
+        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: false), "Link Appointment")
+        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: true), "Change Appointment")
     }
 
     /// The rows that open an entry name its kind as its head does: a PDF is "PDF", not "File".

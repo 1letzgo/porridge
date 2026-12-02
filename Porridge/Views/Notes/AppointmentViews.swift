@@ -3,7 +3,7 @@ import SwiftUI
 
 /// An appointment of the day (or, in its bowl, the next occurrence of its series): time, title, its bowl and how
 /// many entries are linked; a tap opens it (`AppointmentPage`), its menu files it into a bowl, records a meeting
-/// for it, starts a note or a to-do for it or links an entry there already (Link Entry…).
+/// for it, starts a note or a to-do for it or links an entry there already (Link Entry).
 struct AppointmentRow: View {
     let appointment: CalendarAppointment
     let bowlName: String?
@@ -23,7 +23,7 @@ struct AppointmentRow: View {
     /// Today's appointment running or next (`TodayPlan.recordKey`, the Mac's Record button): a mic in the row, left of
     /// the ⋯ button, records a meeting for it (owner, 2026-11-30). Not with the largest text sizes: the menu has it.
     var showsRecord = false
-    /// The entries "Link Entry…" in its menu offers (`AppointmentEntryPicker`, as on its page); nil: not offered.
+    /// The entries "Link Entry" in its menu offers (`AppointmentEntryPicker`, as on its page); nil: not offered.
     var linkCandidates: [Note]?
     @State private var choosingEntry = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -178,7 +178,7 @@ struct AppointmentRow: View {
         Button { onNewNote() } label: { Label("New Note", systemImage: "square.and.pencil") }
         Button { onNewTodo() } label: { Label("New To-do", systemImage: "checklist") }
         if linkCandidates != nil {
-            Button { choosingEntry = true } label: { Label("Link Entry…", systemImage: "link.badge.plus") }
+            Button { choosingEntry = true } label: { Label("Link Entry", systemImage: "link.badge.plus") }
         }
         AppointmentBowlMenu(projects: projects, current: bowlName, onChoose: onBowl)
     }
@@ -190,9 +190,9 @@ struct AppointmentRow: View {
 /// the navy calendar square and "Appointment" as a to-do's says "To-do"; Share and ⋯ More as pills), then on the page itself, without cards, the title where an entry has its title and in its font,
 /// the meta line under it as an entry's (`EntryMetaLine`'s form: when, repeats, place and calendar in grey, the bowl as
 /// a coloured value that opens the bowl menu), and "Linked Entries" in the rows of Details' "Same Appointment"
-/// (`RelatedEntryRows`) with Record Meeting, New Note, New To-do and Link Entry… (an entry of any kind there already,
+/// (`RelatedEntryRows`) with Record Meeting, New Note, New To-do and Link Entry (an entry of any kind there already,
 /// `AppointmentEntryPicker`) under them in the form of a to-do's "Add Subtask", wrapping onto more lines where they do
-/// not fit. Record Meeting (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do, Link Entry…
+/// not fit. Record Meeting (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do, Link Entry
 /// and Bowl are in ⋯ More too. On a
 /// phone pushed onto the stack, on an iPad of regular width in the entry column under the system's bar. What it opens
 /// (a linked entry, a new note or to-do, the recorder) comes on top of it; back returns to it.
@@ -207,7 +207,7 @@ struct AppointmentPage: View {
     var onBack: (() -> Void)?
     @Environment(\.modelContext) private var context
     @Environment(\.usesSystemBars) private var usesSystemBars
-    /// "Link Entry…": the entries of every kind to link to it (`AppointmentEntryPicker`).
+    /// "Link Entry": the entries of every kind to link to it (`AppointmentEntryPicker`).
     @State private var choosingEntry = false
 
     /// "18:00–22:00", "All Day"; with the day "Mon 24 Nov, 18:00–22:00" ("Today, …").
@@ -275,7 +275,7 @@ struct AppointmentPage: View {
                         addButton("New To-do", systemImage: "checklist", color: .brandTaskText) { onNewTodo(appointment) }
                             .accessibilityIdentifier("AppointmentNewTodo")
                         // An entry there already, of whatever kind, linked as from its own Details.
-                        addButton("Link Entry…", systemImage: "link.badge.plus", color: .brandNavy) { choosingEntry = true }
+                        addButton("Link Entry", systemImage: "link.badge.plus", color: .brandNavy) { choosingEntry = true }
                             .accessibilityIdentifier("AppointmentLinkEntry")
                     }
                     .padding(.top, Space.s)
@@ -355,7 +355,7 @@ struct AppointmentPage: View {
             }
             Button { onNewNote(appointment) } label: { Label("New Note", systemImage: "square.and.pencil") }
             Button { onNewTodo(appointment) } label: { Label("New To-do", systemImage: "checklist") }
-            Button { choosingEntry = true } label: { Label("Link Entry…", systemImage: "link.badge.plus") }
+            Button { choosingEntry = true } label: { Label("Link Entry", systemImage: "link.badge.plus") }
             Divider()
             AppointmentBowlMenu(projects: projects, current: bowl?.name, onChoose: setBowl)
         } label: {
@@ -491,7 +491,7 @@ struct AppointmentPicker: View {
 
 // MARK: - Linking an entry from the appointment
 
-/// "Link Entry…" on an appointment's page: the entries of every kind to link to it (`AppointmentEntryChoice`), the most
+/// "Link Entry" on an appointment's page: the entries of every kind to link to it (`AppointmentEntryChoice`), the most
 /// recently changed first, searched by title; each row as in "Linked Entries" (`RelatedEntryRows`: the kind's symbol,
 /// the title, the day) with where it is linked already. A tap links it (`AppointmentLinks.linkChosen`, as Details
 /// would: from the Inbox into the appointment's bowl) and closes the sheet; one linked here already is ticked and

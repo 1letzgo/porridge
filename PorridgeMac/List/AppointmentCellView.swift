@@ -204,7 +204,7 @@ enum AppointmentActions {
     /// The appointment opened with a click on its row, read only (the calendar is never changed), as a page of the
     /// detail column like an entry (`AppointmentDetailViewController`; owner, 2026-12-01: "Today appointments auch
     /// als View öffnen nicht als popup genauso wie zb todos"): title, when, where, the calendar, its bowl, the entries
-    /// linked to it (a click opens one), Record Meeting, New Note, New To-do and Link Entry… (wrapping onto another line
+    /// linked to it (a click opens one), Record Meeting, New Note, New To-do and Link Entry (wrapping onto another line
     /// where the column is narrow). `controller` is asked at the click,
     /// once the page is in its window.
     static func pageViews(for appointment: CalendarAppointment, controller: @escaping () -> MainWindowController?, onOpenNote: @escaping (Note) -> Void) -> [NSView] {
@@ -262,7 +262,7 @@ enum AppointmentActions {
             controller()?.addNote(for: appointment, todo: true)
         })
         // An entry there already, of whatever kind, linked as from its own Details.
-        let linkEntry = ActionButton(title: String(localized: "Link Entry…"), symbol: "link.badge.plus") {
+        let linkEntry = ActionButton(title: String(localized: "Link Entry"), symbol: "link.badge.plus") {
             controller()?.chooseEntry(for: appointment)
         }
         linkEntry.setAccessibilityIdentifier("AppointmentLinkEntry")
@@ -278,7 +278,7 @@ enum AppointmentActions {
     }
 
     /// Record Meeting (today's appointments, also once over, and those to come: `TodayPlan.offersRecording`), New Note,
-    /// New To-do, Link Entry… (`AppointmentEntryPickerController`), and Bowl with the active bowls.
+    /// New To-do, Link Entry (`AppointmentEntryPickerController`), and Bowl with the active bowls.
     static func menu(for appointment: CalendarAppointment, in controller: MainWindowController?) -> NSMenu {
         let menu = NSMenu()
         if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
@@ -293,7 +293,7 @@ enum AppointmentActions {
         menu.addItem(ActionMenuItem(String(localized: "New To-do"), symbol: "checklist") { [weak controller] in
             controller?.addNote(for: appointment, todo: true)
         })
-        menu.addItem(ActionMenuItem(String(localized: "Link Entry…"), symbol: "link.badge.plus") { [weak controller] in
+        menu.addItem(ActionMenuItem(String(localized: "Link Entry"), symbol: "link.badge.plus") { [weak controller] in
             controller?.chooseEntry(for: appointment)
         })
         menu.addItem(.separator())
@@ -481,7 +481,7 @@ private final class LinkedEntryRow: NSButton {
     }
 }
 
-/// "Link Entry…" of an appointment (its page, its menu): the entries of every kind to link to it
+/// "Link Entry" of an appointment (its page, its menu): the entries of every kind to link to it
 /// (`AppointmentEntryChoice`), the most recently changed first, a search field over their titles; each row with the
 /// kind's symbol, the title and the day, and where it is linked already. A double click, or Link (Return) on the
 /// chosen row, links it as its Details would (`AppointmentLinks.linkChosen`) and closes the sheet; one linked here

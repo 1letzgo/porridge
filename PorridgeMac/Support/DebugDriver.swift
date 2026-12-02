@@ -15,7 +15,7 @@ import SwiftData
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
-/// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `link-entry <query>|<title>` / `link-entry-close` (its Link Entry… sheet), `find-replace-all <find>|<replace>` (the open note's find bar
+/// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `link-entry <query>|<title>` / `link-entry-close` (its Link Entry sheet), `find-replace-all <find>|<replace>` (the open note's find bar
 /// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo), and the editor's own
 /// `ed-…` commands (`DebugEditorDriver`: a note made, keys typed through the text view, commands by their selectors, the
 /// Markdown and Undo read back). Commands also run while a menu or a modal alert is open.
@@ -534,7 +534,7 @@ enum DebugDriver {
         case "appointment-dump":
             appointmentDump(controller)
         case "link-entry":
-            // `link-entry <query>|<title>` on the appointment open: "Link Entry…" (its sheet), the search typed, the
+            // `link-entry <query>|<title>` on the appointment open: "Link Entry" (its sheet), the search typed, the
             // rows offered logged, then the row titled so chosen (none: the sheet stays); `link-entry-close` closes it.
             guard let appointment = controller.state.openAppointment else { log("link-entry: no appointment open"); return }
             let pieces = argument.components(separatedBy: "|")

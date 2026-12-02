@@ -82,7 +82,7 @@ enum NoteOperations {
         // Its appointment, as the inspector's row and Entry › Appointment: one entry at a time, of any kind.
         if notes.count == 1, let note = notes.first, AppointmentEntryChoice.canChangeAppointment(of: note, isReadOnly: false) {
             let linked = AppointmentLinks.shared.appointment(for: note.id) != nil
-            let choose = NSMenuItem(title: AppointmentEntryChoice.chooseTitle(isLinked: linked, opensSubmenu: true), action: nil, keyEquivalent: "")
+            let choose = NSMenuItem(title: AppointmentEntryChoice.chooseTitle(isLinked: linked), action: nil, keyEquivalent: "")
             choose.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: nil)
             let appointments = AppointmentActions.linkMenu(for: note)
             // "Remove Appointment" stands beside it, as in the Entry menu.

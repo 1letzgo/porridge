@@ -94,7 +94,7 @@ final class DetailViewController: NSViewController {
 
 /// An appointment in the detail column, read only, like an entry (owner, 2026-12-01: "Today appointments auch als View
 /// öffnen nicht als popup genauso wie zb todos"; it was a popover by its row): its facts, the entries linked to it and
-/// Record Meeting, New Note, New To-do and Link Entry… (`AppointmentActions.pageViews`). Drawn again when the library or the links
+/// Record Meeting, New Note, New To-do and Link Entry (`AppointmentActions.pageViews`). Drawn again when the library or the links
 /// change (a bowl chosen, an entry linked).
 final class AppointmentDetailViewController: NSViewController {
     private let appointment: CalendarAppointment
@@ -102,7 +102,7 @@ final class AppointmentDetailViewController: NSViewController {
     private let library = Library.shared
     private var stack: NSStackView?
     private var libraryToken: UUID?
-    /// The links to entries (here, from the page's Link Entry…, and from other devices).
+    /// The links to entries (here, from the page's Link Entry, and from other devices).
     private var linksObserver: Observing?
 
     init(appointment: CalendarAppointment, state: WindowState) {

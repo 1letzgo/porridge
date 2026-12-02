@@ -426,7 +426,7 @@ final class AppointmentLinks {
 }
 
 /// Linking from the appointment's side (owner, 2026-12-02: "alle arten von bowl objekte auch terminen zuordnen können
-/// genauso wie wir das mit notes und todos können"): "Link Entry…" on its page offers the entries of every kind (a
+/// genauso wie wir das mit notes und todos können"): "Link Entry" on its page offers the entries of every kind (a
 /// note, a to-do, a meeting, a link, an image, a PDF or another file), the most recently changed first, found by their
 /// title as typed (`FuzzyMatch`); the one chosen is linked by `AppointmentLinks.link` as from the entry's own Details.
 /// What may not change is not offered: entries in Recently Deleted or deleted for good, and those in a bowl shared with
@@ -487,12 +487,11 @@ enum AppointmentEntryChoice {
         !note.isDeleted && !note.isGoneForGood && note.modelContext != nil && !isReadOnly
     }
 
-    /// The menu item that opens the appointments to choose from: "Link Appointment…" while the entry has none, else
-    /// "Change Appointment…" (as Details' row and its menu say). `opensSubmenu`: the Mac's item whose submenu lists
-    /// the appointments, without "…" (as Entry › Appointment › Link Appointment).
-    static func chooseTitle(isLinked: Bool, opensSubmenu: Bool = false) -> String {
-        if opensSubmenu { return isLinked ? String(localized: "Change Appointment") : String(localized: "Link Appointment") }
-        return isLinked ? String(localized: "Change Appointment…") : String(localized: "Link Appointment…")
+    /// The menu item that opens the appointments to choose from: "Link Appointment" while the entry has none, else
+    /// "Change Appointment" (as Details' row and its menu, and Entry › Appointment › Link Appointment on the Mac, say);
+    /// the appointment actions carry no "…" (owner, 2026-12-02).
+    static func chooseTitle(isLinked: Bool) -> String {
+        isLinked ? String(localized: "Change Appointment") : String(localized: "Link Appointment")
     }
 }
 
@@ -505,7 +504,7 @@ extension AppointmentLinks {
                                                  isReadOnly: { BowlSharing.shared.isReadOnly($0) })
     }
 
-    /// Links the entry chosen on the appointment's page ("Link Entry…"), as its Details would; nothing for one that
+    /// Links the entry chosen on the appointment's page ("Link Entry"), as its Details would; nothing for one that
     /// may not change (`AppointmentEntryChoice.canChangeAppointment`).
     func linkChosen(_ note: Note, to appointment: CalendarAppointment, in context: ModelContext?) {
         guard AppointmentEntryChoice.canChangeAppointment(of: note, isReadOnly: BowlSharing.shared.isReadOnly(note)) else { return }
