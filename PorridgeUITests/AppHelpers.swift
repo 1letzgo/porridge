@@ -39,12 +39,12 @@ extension XCUIApplication {
         XCTAssertFalse(alert.exists, "alert did not close")
     }
 
-    /// Every open to-do: the To-dos tab (owner revision of 2026-11-27; before, the Inbox tab's To-dos side). Returns
-    /// the tab.
+    /// The smart filters: the Smart tab (owner, 2026-12-02: in place of the To-dos tab, the filters out of Bowls).
+    /// Returns the tab.
     @discardableResult
-    func openTodos() -> XCUIElement {
-        openTab("To-dos")
-        return tab("To-dos")
+    func openSmart() -> XCUIElement {
+        openTab("Smart")
+        return tab("Smart")
     }
 
     /// Recently Deleted: the trash pill in the Bowls bar pushes it as a page with a back pill (owner revision 10).
@@ -102,7 +102,7 @@ extension XCUIApplication {
         gear.tap()
     }
 
-    /// One of the places' tabs: Today, Bowls, To-dos, Search. "Chat" is the chat page on Search's stack (`openChat`;
+    /// One of the places' tabs: Today, Bowls, Smart, Search. "Chat" is the chat page on Search's stack (`openChat`;
     /// no Search | Chat switch, no Chat pill, and since 2026-12-01 Search's round button is "+" again); "Inbox"
     /// the Inbox page on Bowls' stack, from its row on top of Bowls (owner, 2026-11-30: no Inbox tab).
     func openTab(_ name: String) {
@@ -258,7 +258,7 @@ extension XCUIApplication {
         name == "Add" ? buttons["PlaceAdd"] : buttons["Tab" + name]
     }
 
-    /// A place's row in the iPad's sidebar (regular width): SidebarToday, SidebarInbox, SidebarTodos, SidebarBowls,
+    /// A place's row in the iPad's sidebar (regular width): SidebarToday, SidebarInbox, SidebarSmart, SidebarBowls,
     /// SidebarSearch.
     func sidebarRow(_ name: String) -> XCUIElement {
         descendants(matching: .any)["Sidebar" + name.replacingOccurrences(of: "-", with: "").capitalized].firstMatch
@@ -400,14 +400,7 @@ extension XCUIApplication {
             buttons["Back"].firstMatch.tap()
             _ = buttons["PlaceRecord"].waitForNonExistence(timeout: 5)
         }
-        // On To-dos the round button is New To-do (`PlaceNewTodo`): the same new to-do as the Add sheet's To-do.
-        let newTodo = buttons["PlaceNewTodo"]
-        if option == "To-do", newTodo.exists, newTodo.isHittable {
-            newTodo.tap()
-            return
-        }
-        // Elsewhere it may be New To-do, Record Meeting (Today during an appointment) or New Chat: the Inbox always
-        // has "+".
+        // It may be Record Meeting (Today during an appointment): the Inbox always has "+".
         var plus = addButton
         if !(plus.waitForExistence(timeout: 5) && plus.isHittable) {
             openTab("Inbox")
@@ -467,9 +460,9 @@ extension XCUIApplication {
     }
 
     /// The round button right of the tab bar as a place shows it (`TabBarAction`): "+" (`PlaceAdd`, on Search too),
-    /// New To-do on To-dos (`PlaceNewTodo`) or Record Meeting on Today; not the note's Record.
+    /// or Record Meeting on Today; not the note's Record.
     var placeButton: XCUIElement {
-        buttons.matching(NSPredicate(format: "identifier IN %@", ["PlaceAdd", "PlaceNewTodo", "PlaceRecordMeeting"])).firstMatch
+        buttons.matching(NSPredicate(format: "identifier IN %@", ["PlaceAdd", "PlaceRecordMeeting"])).firstMatch
     }
 
     /// Earlier runs leave notes behind, so a new row can be below the fold.

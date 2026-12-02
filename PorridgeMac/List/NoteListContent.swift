@@ -6,7 +6,7 @@ enum ListItem: Hashable {
     case project(UUID)
     /// An appointment of the day (Today), by `CalendarAppointment.key`.
     case appointment(String)
-    /// A fixed row that leads somewhere (the Bowls place's smart filters, Archive and Recently Deleted).
+    /// A fixed row that leads somewhere (the Smart place's smart filters, the Bowls place's Archive and Recently Deleted).
     case link(ListLink)
     /// An empty day of the agenda while a to-do is dragged (woday stage 5): a dashed place to drop on, by its
     /// section's id.
@@ -34,25 +34,21 @@ struct TimelineSlot: Hashable {
     static let columnWidth: CGFloat = 52
 }
 
-/// A row of the To-dos agenda (woday stage 4; the To-dos page grouped by Due Date, a bowl's To-dos filter): the
-/// ordinary row under its block's head, its footer without the day the head says. From 2026-11-29 to 2026-12-02 a day
-/// column of 74 pt stood in place of the kind's icon and the heads were empty (except in a list under 320 pt); the
-/// owner missed the headings (2026-12-02: "Todo View fehlen die Überschriften", "Ja, Mac auch").
+/// A row of the agenda (woday stage 4; a bowl's To-dos filter, until 2026-12-02 also the To-dos page): the ordinary
+/// row under its block's head, its footer without the day the head says. From 2026-11-29 to 2026-12-02 a day column
+/// of 74 pt stood in place of the kind's icon and the heads were empty (except in a list under 320 pt); the owner
+/// missed the headings (2026-12-02: "Todo View fehlen die Überschriften", "Ja, Mac auch").
 struct AgendaSlot: Hashable {
     /// The footer says the due day (Overdue, Later); elsewhere the block's head says it.
     var showsDueDay = false
-    /// A to-do in no bowl says "Inbox" (All Bowls); with a bowl filter or in a bowl the footer names no place.
-    var namesInbox = false
 }
 
 /// Where a fixed row of the list leads.
 enum ListLink: Hashable {
     case archive, trash, newSmartFilter, newBowl
     case smartFilter(UUID)
-    /// The Logbook's last row: the next `Todos.logbookPage` older done to-dos; how many are not shown yet.
-    case showMoreLogbook(Int)
-    /// A round done of a repeating to-do in the Logbook (`TodoDoneLog`): the to-do and when. A click opens the to-do;
-    /// the round itself cannot be changed.
+    /// A round done of a repeating to-do in Today's "Done Today" (`TodoDoneLog`): the to-do and when. A click opens the
+    /// to-do; the round itself cannot be changed.
     case logbookRound(UUID, Date)
     /// Today's card: "And 4 More" (how many are not shown yet).
     case todayCardMore(Int)
@@ -96,7 +92,7 @@ enum NoteListContent {
         var card: TodayPlan.Card?
         /// The hint about late to-dos gives way while "From Yesterday" shows them.
         var hidesOverdueHint = false
-        /// The To-dos agenda: how its rows' footers read.
+        /// A bowl's To-dos agenda: how its rows' footers read.
         var agenda: [ListItem: AgendaSlot] = [:]
         /// The agenda's blocks that take a dragged to-do, by their section's id (woday stage 5, `DayDrop`).
         var dayTargets: [String: DayDrop.Target] = [:]
@@ -125,39 +121,8 @@ enum NoteListContent {
             )
         case .bowls:
             return bowls(notes, library: library)
-        case .todos:
-            // The place To-dos, a sidebar row of its own (owner revision 13; owner revision 10 had it as the To-dos side of a segment Bowls · To-dos): exactly the groups of the search's "Open To-dos" (`Todos.folder`), only open ones (owner, 2026-11-27): a to-do ticked done leaves it with Undo and stays in its bowl or the Inbox.
-            if state.showsLogbook { return logbook(notes, limit: state.logbookLimit, query: state.todoSearchText) }
-            // Grouped and sorted as the head's menu says (Due Date, Bowl, Priority; per device, as on the iPhone), and
-            // narrowed to what its Show says (every bowl, the Inbox only, one bowl; woday stage 4).
-            let grouping = TodoGrouping.current
-            let names = Dictionary(library.projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
-            let show = TodoBowlFilter.current.resolved(among: library.projects)
-            let folder = Todos.folder(notes, grouping: grouping, sorting: TodoSorting.current, bowlNames: names, show: show, emptyDays: emptyDays)
-            // No search of its own (owner, 2026-11-29: Search finds to-dos); the Logbook keeps its field.
-            var built = Built(
-                sections: [], emptyTitle: "Nothing to Do",
-                emptyMessage: "Open to-dos from the inbox and every bowl show up here.", emptySymbol: "checklist"
-            )
-            if let agenda = folder.agenda {
-                // Grouped by Due Date: the agenda, each block under its head.
-                built.sections = agendaSections(agenda, prefix: "folder", namesInbox: show == .all, into: &built.agenda,
-                                                targets: &built.dayTargets)
-            } else {
-                built.sections = folder.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
-                    let late = Todos.isOverdueGroup(group.title, grouping: grouping)
-                    return (ListSection(id: "folder-\(grouping.rawValue)-\(index)-" + group.title, title: group.title, tint: late ? .red : .task, count: group.notes.count),
-                            group.notes.map { .note($0.id) })
-                }
-            }
-            if !folder.isEmpty, folder.shown == 0, let name = show.name(among: library.projects) {
-                // Show narrows the page to a bowl (or the Inbox) without an open to-do; its chip in the head lets go.
-                return Built(
-                    sections: [], emptyTitle: String(localized: "Nothing to Do in \(name)"),
-                    emptyMessage: String(localized: "Its open to-dos show up here. Click the chip above to show every bowl."), emptySymbol: "checklist"
-                )
-            }
-            return built
+        case .smart:
+            return smart()
         case .project(let id):
             guard let project = library.project(id) else {
                 return Built(sections: [], emptyTitle: "Bowl Deleted", emptyMessage: "This bowl is gone.", emptySymbol: "folder")
@@ -179,12 +144,12 @@ enum NoteListContent {
             let calendar = TodayCalendar.shared
             let links = AppointmentLinks.shared
             let filed = calendar.status == .granted ? links.appointments(inBowl: key, among: calendar.windowAppointments()) : []
-            // The To-dos filter is the agenda of the To-dos page (woday stage 4), the bowl's done to-dos in a last
-            // block "Done"; the rows name no bowl.
+            // The To-dos filter is the agenda (woday stage 4), the bowl's done to-dos in a last block "Done"; the rows
+            // name no bowl.
             if state.kindFilter == .todos {
                 var agenda: [ListItem: AgendaSlot] = [:]
                 var targets: [String: DayDrop.Target] = [:]
-                let sections = agendaSections(Todos.agenda(sorted, includesDone: true, emptyDays: emptyDays), prefix: "bowl", namesInbox: false, into: &agenda, targets: &targets)
+                let sections = agendaSections(Todos.agenda(sorted, includesDone: true, emptyDays: emptyDays), prefix: "bowl", into: &agenda, targets: &targets)
                 var built = Built(
                     sections: sections, emptyTitle: "Nothing Here Yet",
                     emptyMessage: "Add meetings, notes and links to the bowl, or drop them on it in the sidebar.",
@@ -368,7 +333,7 @@ enum NoteListContent {
             ), plan.todos.map { .note($0.id) }))
         }
         // What was done on the day, the newest first (owner, 2026-12-01: "Erledigte todo sollen auch angezeigt werden,
-        // aber in Done Today"): the done to-dos as rows, the rounds done of repeating ones as in the Logbook.
+        // aber in Done Today"): the done to-dos as rows, the rounds done of repeating ones as rows of their own.
         if !plan.done.isEmpty {
             sections.append((ListSection(
                 id: "today-done", title: isToday ? String(localized: "Done Today") : String(localized: "Done on This Day"),
@@ -389,30 +354,8 @@ enum NoteListContent {
         return built
     }
 
-    /// The To-dos page's Logbook: the done to-dos by the day they were done, newest first (`Todos.logbookGroups`), the
-    /// rounds done of repeating to-dos as rows of their own, the first `limit` of them and "Show More" after them; with
-    /// a search in the head only those whose title or subtasks hold its words. Only a view: they stay in their bowl or
-    /// the Inbox.
-    static func logbook(_ notes: [Note], limit: Int, query: String = "") -> Built {
-        let book = Todos.logbookGroups(notes, limit: limit, query: query)
-        var sections = book.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
-            (ListSection(id: "logbook-\(index)-" + group.title, title: group.title, tint: .task, count: group.entries.count),
-             group.entries.map { $0.isRound ? .link(.logbookRound($0.note.id, $0.date)) : .note($0.note.id) })
-        }
-        if book.hasMore {
-            sections.append((ListSection(id: "logbook-more", title: "", tint: .task), [.link(.showMoreLogbook(book.total - book.shown))]))
-        }
-        let searching = !TodoSearch.words(query).isEmpty && !Todos.logbookEntries(notes).isEmpty
-        return Built(
-            sections: sections, emptyTitle: searching ? "No To-dos Found" : "No Done To-dos",
-            emptyMessage: searching ? "No done to-do has these words in its title or subtasks."
-                : "To-dos you mark as done show up here. They stay in their bowl or the inbox.",
-            emptySymbol: searching ? "magnifyingglass" : "checkmark.circle"
-        )
-    }
-
-    /// The Bowls place (⌘4): every bowl like the iPhone's tab (pinned, then all in the order of Sort Bowls By), the
-    /// smart filters with "New Smart Filter…", Archive and Recently Deleted. Never empty.
+    /// The Bowls place (⌘4): every bowl like the iPhone's tab (pinned, then all in the order of Sort Bowls By), Archive
+    /// and Recently Deleted. Never empty.
     static func bowls(_ notes: [Note], library: Library) -> Built {
         let bowls = HomeList.bowls(library.projects, notes: notes)
         let pinned = bowls.filter(\.isPinned)
@@ -427,11 +370,22 @@ enum NoteListContent {
                 others.isEmpty ? [.link(.newBowl)] : others.map { .project($0.id) }
             ))
         }
-        let filters = SmartFilterStore.shared.filters
-        sections.append((ListSection(id: "bowls-filters", title: String(localized: "Smart Filters"), tint: .navy),
-                         filters.map { .link(.smartFilter($0.id)) } + [.link(.newSmartFilter)]))
         sections.append((ListSection(id: "bowls-more", title: "", tint: .navy), [.link(.archive), .link(.trash)]))
         return Built(sections: sections, emptyTitle: "", emptyMessage: "", emptySymbol: Places.bowlsSymbol)
+    }
+
+    /// The Smart place (⌘3, owner, 2026-12-02: where To-dos was): the smart filters, each with how many entries fit,
+    /// and "New Smart Filter…" (the rows the Bowls place had). Without a filter "New Smart Filter…" alone, with a line
+    /// about what one is, as the Bowls place's "New Bowl…". Never empty.
+    static func smart() -> Built {
+        let filters = SmartFilterStore.shared.filters
+        return Built(
+            sections: [(
+                ListSection(id: "smart-filters", title: String(localized: "Smart Filters"), tint: .navy, count: filters.isEmpty ? nil : filters.count),
+                filters.map { .link(.smartFilter($0.id)) } + [.link(.newSmartFilter)]
+            )],
+            emptyTitle: "", emptyMessage: "", emptySymbol: PageKind.smart.symbol
+        )
     }
 
     /// What the search finds among the notes, those in archived bowls included; strictly a timeline.
@@ -478,13 +432,13 @@ enum NoteListContent {
     /// (`DayDrop.target`); an empty block (a day while a to-do is dragged) is one dashed place under its head
     /// (`ListItem.daySlot`).
     static func agendaSections(
-        _ blocks: [Todos.AgendaBlock], prefix: String, namesInbox: Bool, into slots: inout [ListItem: AgendaSlot],
+        _ blocks: [Todos.AgendaBlock], prefix: String, into slots: inout [ListItem: AgendaSlot],
         targets: inout [String: DayDrop.Target]
     ) -> [(ListSection, [ListItem])] {
         blocks.map { block in
             let tint: ListSection.Tint = block.isLate ? .red : block.kind == .done ? .quiet : .task
             for note in block.notes {
-                slots[.note(note.id)] = AgendaSlot(showsDueDay: block.showsDueDay, namesInbox: namesInbox)
+                slots[.note(note.id)] = AgendaSlot(showsDueDay: block.showsDueDay)
             }
             let section = ListSection(
                 id: "\(prefix)-agenda-" + block.id, title: block.heading, tint: tint, count: block.notes.isEmpty ? nil : block.notes.count,

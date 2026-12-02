@@ -34,12 +34,12 @@ final class SearchAskFlowTests: XCTestCase {
     /// pill and the tab in front return to the results. The tab says Search all the way.
     func testTheChatIsSearchItself() throws {
         let app = launch()
-        let tabs = ["Today", "Bowls", "To-dos", "Search", "Add"]
+        let tabs = ["Today", "Bowls", "Smart", "Search", "Add"]
         for tab in tabs {
             XCTAssertTrue(app.tab(tab).waitForExistence(timeout: 30), "tab \(tab) missing")
         }
         let order = tabs.map { app.tab($0).frame.midX }
-        XCTAssertEqual(order, order.sorted(), "the tabs are not in the order Today · Bowls · To-dos · Search · +")
+        XCTAssertEqual(order, order.sorted(), "the tabs are not in the order Today · Bowls · Smart · Search · +")
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
         app.openTab("Search")
         XCTAssertTrue(app.headTitled("Search"), "the Search page's head is not titled Search")

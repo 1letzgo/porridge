@@ -52,9 +52,11 @@ final class SearchAskTests: XCTestCase {
     func testSettingsIsAGoToRowAndFoundByItsWords() {
         XCTAssertEqual(SearchAsk.goTo("settings", in: SearchAsk.places()).first?.destination, .settings)
         XCTAssertEqual(SearchAsk.goTo("preferences", in: SearchAsk.places()).first?.destination, .settings, "found by a keyword too")
-        // The open to-dos are the place "To-dos" (owner revision 13), still found as "open".
-        XCTAssertEqual(SearchAsk.goTo("to-dos", in: SearchAsk.places()).first?.destination, .openTodos)
-        XCTAssertEqual(SearchAsk.goTo("open", in: SearchAsk.places()).first?.destination, .openTodos)
+        // Smart where To-dos was (owner, 2026-12-02); "to-dos" goes to Today, where the open to-dos are.
+        XCTAssertEqual(SearchAsk.goTo("smart", in: SearchAsk.places()).first?.destination, .smart)
+        XCTAssertEqual(SearchAsk.goTo("filters", in: SearchAsk.places()).first?.destination, .smart, "found by a keyword too")
+        XCTAssertEqual(SearchAsk.goTo("to-dos", in: SearchAsk.places()).first?.destination, .today)
+        XCTAssertFalse(SearchAsk.places().contains { $0.title == "To-dos" }, "no place To-dos any more")
     }
 
     func testAMatchInTheNameBeatsOneInTheKeywords() {

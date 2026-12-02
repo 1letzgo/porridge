@@ -33,7 +33,7 @@ final class ProofFlowTests: XCTestCase {
         return app
     }
 
-    /// Back from an entry or the Logbook (on the To-dos page the round button is New To-do, not "+").
+    /// Back from an entry.
     private func back(_ app: XCUIApplication) {
         app.buttons["Back"].firstMatch.tap()
         _ = app.titleField.waitForNonExistence(timeout: 10)
@@ -88,11 +88,9 @@ final class ProofFlowTests: XCTestCase {
         }
         defer { removeUIInterruptionMonitor(monitor) }
 
-        // New To-do, the round button on the To-dos page.
-        app.openTodos()
-        let newTodo = app.buttons["PlaceNewTodo"]
-        XCTAssertTrue(newTodo.waitForExistence(timeout: 30), "no New To-do on the To-dos page")
-        newTodo.tap()
+        // A new to-do from "+" in the Inbox (New To-do and the To-dos page went on 2026-12-02).
+        app.openTab("Inbox")
+        app.create("To-do")
         XCTAssertTrue(app.waitForTitleField(), "the to-do did not open")
         app.titleField.tap()
         let typed = "\(prefix) done at \(time(inMinutes: 2))"
@@ -140,16 +138,18 @@ final class ProofFlowTests: XCTestCase {
         XCTAssertEqual(opened, tapTitle, "a tap opened another entry")
         shoot("A-tap-opened")
 
-        // The first is done: not on the To-dos page, in the Logbook.
+        // The first is done: under Today's "Done Today", the open one still in Today's list (both are due today).
         back(app)
-        app.openTodos()
-        XCTAssertTrue(app.cells.containing(.staticText, identifier: tapTitle).firstMatch.waitForExistence(timeout: 5), "the open to-do is missing")
-        XCTAssertFalse(app.cells.containing(.staticText, identifier: doneTitle).firstMatch.exists, "Mark as Done left the to-do open")
-        app.buttons["TodosLogbook"].firstMatch.tap()
-        XCTAssertTrue(app.cells.containing(.staticText, identifier: doneTitle).firstMatch.waitForExistence(timeout: 5), "the done to-do is not in the Logbook")
-        log += "Logbook has \(doneTitle)\n"
-        shoot("A-logbook-done")
-        back(app)
+        app.openTab("Today")
+        let tapRow = app.cells.containing(.staticText, identifier: tapTitle).firstMatch
+        XCTAssertTrue(app.reveal(tapRow), "the open to-do is missing in Today")
+        let doneRow = app.cells.containing(.staticText, identifier: doneTitle).firstMatch
+        XCTAssertTrue(app.reveal(doneRow), "the done to-do is not in Done Today")
+        let doneHead = app.staticTexts["Done Today"].firstMatch
+        XCTAssertTrue(doneHead.exists, "Today has no Done Today")
+        XCTAssertGreaterThan(doneRow.frame.minY, doneHead.frame.minY, "Mark as Done left the to-do open")
+        log += "Done Today has \(doneTitle)\n"
+        shoot("A-done-today")
 
         // The third: a repeating one's Mark as Done moves it on to tomorrow.
         XCUIDevice.shared.press(.home)
@@ -162,20 +162,17 @@ final class ProofFlowTests: XCTestCase {
         perform("Mark as Done", on: third)
         sleep(3)
         app.activate()
-        app.openTodos()
+        // Due tomorrow now: Today paged one day on lists it.
+        app.openTab("Today")
+        app.showTodayDay(1)
         let row = app.cells.containing(.staticText, identifier: repeatTitle).firstMatch
-        XCTAssertTrue(app.reveal(row), "the repeating to-do is not open any more")
+        XCTAssertTrue(app.reveal(row), "the repeating to-do is not open tomorrow")
         log += "repeating row: \(row.label)\n"
         let labels = row.staticTexts.allElementsBoundByIndex.map(\.label)
         log += "repeating row texts: \(labels)\n"
-        // The day stands in the head of the row's block (`AgendaBlockHead`, "Tomorrow 1"), not in the row (f3f63b6):
-        // the nearest head above the row (a pinned one included) is the block "Tomorrow".
-        let heads = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'AgendaBlock-'")).allElementsBoundByIndex
-        let above = heads.filter { $0.frame.minY <= row.frame.minY }.max { $0.frame.minY < $1.frame.minY }
-        log += "repeating row's block: \(above?.identifier ?? "none") of \(heads.map(\.identifier))\n"
         shoot("A-repeating-next")
         note("A-log", log)
-        XCTAssertEqual(above?.identifier, "AgendaBlock-Tomorrow", "the repeating to-do is not due tomorrow: \(row.label) \(labels)")
+        XCTAssertFalse(row.switches.matching(NSPredicate(format: "value == 'Done'")).firstMatch.exists, "the repeating to-do is done, not moved on: \(row.label) \(labels)")
     }
 
     // MARK: B. Add To-do
@@ -184,13 +181,12 @@ final class ProofFlowTests: XCTestCase {
     func testAddTodoShortcutAddsATodo() throws {
         let out = folder.appendingPathComponent("B-intent.txt").path
         let app = launch(["-proofAddTodo", "Proof shortcut call Mom tomorrow 3pm", "-proofAddTodoOut", out])
-        app.openTodos()
+        app.openTab("Inbox")
         let row = app.cells.containing(NSPredicate(format: "label CONTAINS 'Proof shortcut call Mom'")).firstMatch
         let found = app.reveal(row)
-        shoot("B-todos-page")
-        XCTAssertTrue(found, "the shortcut's to-do is not on the To-dos page")
+        shoot("B-inbox")
+        XCTAssertTrue(found, "the shortcut's to-do is not in the Inbox")
         note("B-row", "row: \(row.label)\ntexts: \(row.staticTexts.allElementsBoundByIndex.map(\.label))")
-        shoot("B-todos-page")
         row.tap()
         XCTAssertTrue(app.waitForTitleField(), "the to-do did not open")
         sleep(1)
@@ -283,15 +279,15 @@ final class ProofFlowTests: XCTestCase {
 
     // MARK: D. Dark mode (the simulator set to dark before the run)
 
-    func testDarkTodosAndSearchButtons() throws {
+    func testDarkSmartAndSearchButtons() throws {
         let prefix = unique("Dark")
         let app = launch(["-seedTodos", prefix, "-seedTodoCount", "0"])
-        app.openTodos()
-        let newTodo = app.buttons["PlaceNewTodo"]
-        XCTAssertTrue(newTodo.waitForExistence(timeout: 10), "no New To-do button on the To-dos page")
+        app.openSmart()
+        let smartPlus = app.buttons["PlaceAdd"]
+        XCTAssertTrue(smartPlus.waitForExistence(timeout: 10), "no + on Smart")
         sleep(1)
-        shoot("D-todos-dark")
-        let todoInfo = "New To-do: \(newTodo.label) \(newTodo.frame)"
+        shoot("D-smart-dark")
+        let todoInfo = "Smart +: \(smartPlus.label) \(smartPlus.frame)"
         app.openTab("Search")
         let plus = app.buttons["PlaceAdd"]
         XCTAssertTrue(plus.waitForExistence(timeout: 10), "no + on Search")

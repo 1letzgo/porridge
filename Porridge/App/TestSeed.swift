@@ -43,13 +43,6 @@ enum TestSeed {
     static func run(_ container: ModelContainer) {
         // `-resetWhatsNew YES`: the What's New card shows again (a launch argument would override what "Got It" sets).
         if UserDefaults.standard.bool(forKey: "resetWhatsNew") { UserDefaults.standard.removeObject(forKey: WhatsNew.seenKey) }
-        // A test run starts with the To-dos page grouped and sorted by due date and showing every bowl, whatever an
-        // earlier run chose in its menu.
-        if UserDefaults.standard.bool(forKey: "emptyStore") {
-            UserDefaults.standard.removeObject(forKey: TodoGrouping.key)
-            UserDefaults.standard.removeObject(forKey: TodoSorting.key)
-            UserDefaults.standard.removeObject(forKey: TodoBowlFilter.key)
-        }
         seedTodos(container)
         seedTodoRounds(container.mainContext)
         seedReminderTodos(container.mainContext)
@@ -162,7 +155,7 @@ enum TestSeed {
     /// a personal one (green) and one of the council (violet) for the bars of the timeline; and three to-dos due today:
     /// "Pick up passport photos" with a reminder at 17:00, "Send offsite agenda to Mia" (high priority) and "Call plumber
     /// about the leak"
-    /// (due yesterday, for the card "From Yesterday"); for the Logbook, today's ring and "Captured Today" also "Book the
+    /// (due yesterday, for the card "From Yesterday"); for "Done Today", today's ring and "Captured Today" also "Book the
     /// venue" (done today), the note "Gift ideas for Lena" and the link "Best induction hobs 2026", made today; for the week
     /// strip "Return library books", due in two days.
     @MainActor

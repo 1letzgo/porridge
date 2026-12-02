@@ -28,7 +28,7 @@ enum SmartFilterSheet {
             "Delete “\(filter.name)”?", message: String(localized: "Only the saved search is deleted. The entries stay where they are."),
             action: String(localized: "Delete Smart Filter"), in: window
         ) {
-            if state.page == .smartFilter(filter.id) { state.page = .inbox }
+            if state.page == .smartFilter(filter.id) { state.page = .smart }
             SmartFilterStore.shared.delete(filter.id)
         }
     }

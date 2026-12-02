@@ -6,12 +6,12 @@ import Foundation
 /// its line in each interface's mapping (`ListPage.kind`, `SidebarPage.kind`); what the page shows stays the
 /// interface's own.
 enum PageKind: Equatable, CaseIterable {
-    case today, inbox, todos, logbook, bowls, project, smartFilter, search, chat, archive, trash
+    case today, inbox, smart, bowls, project, smartFilter, search, chat, archive, trash
     case settings, voices, acknowledgements, calendarAccount
 
     /// The color of the square before a page's title; the interfaces map it to their brand colors.
     enum Tint: Equatable {
-        case navy, sky, task, bowl, danger
+        case navy, sky, bowl, danger
     }
 
     /// What the head of a page shows.
@@ -26,9 +26,8 @@ enum PageKind: Equatable, CaseIterable {
         switch self {
         case .today: "calendar"
         case .inbox: "tray.fill"
-        // The to-do's own symbol (`Note.kindSymbol`).
-        case .todos: "checklist"
-        case .logbook: "book.closed.fill"
+        // The smart filters' symbol (a filter's row and page) in a circle, so the tab reads as a place of its own.
+        case .smart: "line.3.horizontal.decrease.circle"
         case .bowls: Places.bowlsSymbol
         // A single bowl keeps the folder.
         case .project: "folder.fill"
@@ -44,13 +43,12 @@ enum PageKind: Equatable, CaseIterable {
         }
     }
 
-    /// The square's color: the place's (Today, Search and Chat navy, the Inbox sky, To-dos green, Bowls violet), a
-    /// bowl violet, Recently Deleted red, the other pages navy or sky.
+    /// The square's color: the place's (Today, Smart, Search and Chat navy, the Inbox sky, Bowls violet), a bowl
+    /// violet, Recently Deleted red, the other pages navy or sky.
     var tint: Tint {
         switch self {
-        case .today, .search, .chat, .smartFilter, .archive: .navy
+        case .today, .smart, .search, .chat, .smartFilter, .archive: .navy
         case .inbox, .settings, .voices, .acknowledgements, .calendarAccount: .sky
-        case .todos, .logbook: .task
         case .bowls, .project: .bowl
         case .trash: .danger
         }
@@ -62,8 +60,7 @@ enum PageKind: Equatable, CaseIterable {
         switch self {
         case .today: "Today"
         case .inbox: "Inbox"
-        case .todos: "To-dos"
-        case .logbook: "Logbook"
+        case .smart: "Smart"
         case .bowls: "Bowls"
         case .project: "Bowl"
         case .smartFilter: "Smart Filter"

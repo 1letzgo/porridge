@@ -5,7 +5,6 @@ import SwiftData
 private final class SidebarNode: NSObject {
     enum Kind: Equatable {
         case page(SidebarPage)
-        case group(String)
         /// A row that does something instead of showing a page ("New Smart Filter…").
         case action(String)
     }
@@ -29,15 +28,14 @@ private final class SidebarNode: NSObject {
     override var hash: Int {
         switch kind {
         case .page(let page): page.hashValue
-        case .group(let name): name.hashValue
         case .action(let name): ("action-" + name).hashValue
         }
     }
 }
 
-/// The sidebar as a source list: the places Today, Inbox, To-dos, Bowls and Chat (⌘1–5; Bowls unfolds into every bowl
-/// in the order of Sort Bowls By, no limit), the smart filters with "New Smart Filter…", then Archive and Recently
-/// Deleted (⌘6, ⌘7), always there. Notes dropped on a bowl go into it; files dropped on it are brought in there.
+/// The sidebar as a source list: the places Today, Inbox, Smart, Bowls and Chat (⌘1–5; Smart unfolds into the smart
+/// filters and "New Smart Filter…", Bowls into every bowl in the order of Sort Bowls By, no limit), then Archive and
+/// Recently Deleted (⌘6, ⌘7), always there. Notes dropped on a bowl go into it; files dropped on it are brought in there.
 final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate, NSTextFieldDelegate {
     private let state: WindowState
     private let library = Library.shared
@@ -52,7 +50,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     private var renamingFilter: SmartFilter?
     /// The content changed while a name was edited.
     private var rebuildAfterRename = false
-    /// Rows folded by hand (Bowls, Smart Filters): they stay folded when the sidebar is built again.
+    /// Rows folded by hand (Smart, Bowls): they stay folded when the sidebar is built again.
     private var collapsed = Set<Int>()
 
     init(state: WindowState) {
@@ -143,21 +141,20 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         let notes = library.notes
         // Every bowl, pinned first, in the order the iPhone's Bowls place uses (Settings › General › Sort Bowls By).
         let bowls = HomeList.bowls(library.projects, notes: notes)
-        var top: [SidebarNode] = [
+        let filters = SmartFilterStore.shared.filters
+        roots = [
             SidebarNode(.page(.today)),
             SidebarNode(.page(.inbox)),
-            // Every open to-do (owner revision 13: a row of its own again, no segment in the Bowls head).
-            SidebarNode(.page(.todos)),
+            // The smart filters, where To-dos was (owner, 2026-12-02): each a row under Smart, as the bowls under Bowls,
+            // and "New Smart Filter…" last (before, a group "Smart Filters" after Chat).
+            SidebarNode(.page(.smart), children: filters.map { SidebarNode(.page(.smartFilter($0.id))) } + [SidebarNode(.action("newSmartFilter"))]),
             SidebarNode(.page(.bowls), children: bowls.map { SidebarNode(.page(.project($0.id))) }),
             // The chat is the fifth place (⌘5): its chats in the list column, the open one in the detail.
             SidebarNode(.page(.chat)),
+            // Always there, also when empty.
+            SidebarNode(.page(.archive)),
+            SidebarNode(.page(.trash)),
         ]
-        let filters = SmartFilterStore.shared.filters
-        top.append(SidebarNode(.group("Smart Filters"), children: filters.map { SidebarNode(.page(.smartFilter($0.id))) } + [SidebarNode(.action("newSmartFilter"))]))
-        // Always there, also when empty.
-        top.append(SidebarNode(.page(.archive)))
-        top.append(SidebarNode(.page(.trash)))
-        roots = top
         isSyncingSelection = true
         outline.reloadData()
         for node in roots where !node.children.isEmpty && !collapsed.contains(node.hash) { outline.expandItem(node) }
@@ -194,7 +191,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         return "outline=\(outline.frame) visible=\(outline.visibleRect) window=\(outline.window != nil) " + rows.joined(separator: "; ")
     }
 
-    /// The rows as drawn, for the debug driver: "name" or "[group]", with a "+" when a group is expanded.
+    /// The rows as drawn, for the debug driver: "name", with a "+" when its children show.
     /// The outline, the middle of a page's row in window coordinates and its item, for the debug driver's drops.
     func debugDropPoint(for page: SidebarPage) -> (NSOutlineView, NSPoint, Any)? {
         guard let node = node(for: page) else { return nil }
@@ -208,7 +205,6 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         (0..<outline.numberOfRows).compactMap { row in
             guard let node = outline.item(atRow: row) as? SidebarNode else { return nil }
             switch node.kind {
-            case .group(let name): return "[\(name)\(outline.isItemExpanded(node) ? "+" : "-")]"
             case .action(let name): return "(\(name))"
             case .page(let page):
                 if case .project(let id) = page { return library.project(id)?.name ?? "?" }
@@ -232,7 +228,6 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
         guard let node = item as? SidebarNode else { return false }
-        if case .group = node.kind { return true }
         return !node.children.isEmpty
     }
 
@@ -242,11 +237,6 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
 
     func outlineViewItemDidExpand(_ notification: Notification) {
         if let node = notification.userInfo?["NSObject"] as? SidebarNode { collapsed.remove(node.hash) }
-    }
-
-    func outlineView(_ outlineView: NSOutlineView, isGroupItem item: Any) -> Bool {
-        if case .group = (item as? SidebarNode)?.kind { return true }
-        return false
     }
 
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
@@ -268,10 +258,6 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? SidebarNode else { return nil }
         switch node.kind {
-        case .group(let name):
-            let cell = outlineView.makeView(withIdentifier: .init("group"), owner: self) as? NSTableCellView ?? makeGroupCell()
-            cell.textField?.stringValue = name
-            return cell
         case .page(let page):
             let cell = outlineView.makeView(withIdentifier: SidebarCell.identifier, owner: self) as? SidebarCell ?? SidebarCell()
             configure(cell, for: page)
@@ -291,25 +277,10 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         switch page {
         case .today: return Places.todayCount(notes)
         case .inbox: return Places.inboxCount(notes)
-        case .todos: return Todos.openCount(notes)
         case .archive: return HomeList.archivedProjects(library.projects).count
         case .trash: return notes.lazy.filter(\.isDeleted).count
         default: return nil
         }
-    }
-
-    private func makeGroupCell() -> NSTableCellView {
-        let cell = NSTableCellView()
-        cell.identifier = .init("group")
-        let field = NSTextField(labelWithString: "")
-        field.translatesAutoresizingMaskIntoConstraints = false
-        cell.addSubview(field)
-        cell.textField = field
-        NSLayoutConstraint.activate([
-            field.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: Space.xxs),
-            field.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-        ])
-        return cell
     }
 
     /// A row with the page's head (`PageKind`): its title, symbol and color.
@@ -325,9 +296,9 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             configure(cell, head: page.kind.head(), badge: cellBadge(for: page) ?? 0)
         case .inbox:
             configure(cell, head: page.kind.head(), badge: cellBadge(for: .inbox) ?? 0)
-        case .todos:
-            // The to-do's symbol in its green, the open ones counted.
-            configure(cell, head: page.kind.head(), badge: cellBadge(for: .todos) ?? 0)
+        case .smart:
+            // The smart filters' symbol; each filter counts its own entries.
+            configure(cell, head: page.kind.head(), badge: 0)
         case .bowls:
             // A bowl of the app's own (SF Symbols has none); single bowls keep the folder.
             configure(cell, head: page.kind.head(), badge: 0)
@@ -447,8 +418,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             menu.add("Delete Smart Filter…", symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
         case .trash:
             menu.addItem(withTitle: "Delete All…", action: #selector(MainWindowController.emptyTrash(_:)), keyEquivalent: "")
-        case .bowls:
-            menu.addItem(withTitle: "New Bowl…", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
+        case .smart:
             menu.add("New Smart Filter…", symbol: "line.3.horizontal.decrease") { [weak self] in self?.newSmartFilter() }
         default:
             menu.addItem(withTitle: "New Bowl…", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")

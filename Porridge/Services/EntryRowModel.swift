@@ -55,8 +55,6 @@ struct EntryRowModel: Equatable {
         case reminder
         /// "2/5" subtasks ticked.
         case progress
-        /// The agenda with every bowl: a to-do in none says "Inbox".
-        case inboxName
         /// The bowls of an entry in a list that mixes them.
         case bowls
         /// A link's site.
@@ -105,12 +103,10 @@ struct EntryRowModel: Equatable {
         var isSpinning: Bool { kind == .processing }
     }
 
-    /// A row of the To-dos agenda (iPhone `AgendaRowStyle`, Mac `AgendaSlot`).
+    /// A row of a bowl's To-dos agenda (iPhone `AgendaRowStyle`, Mac `AgendaSlot`).
     struct Agenda: Equatable {
-        /// The footer says the due day (Overdue, Later); elsewhere the block's head (iPhone) or the column (Mac) says it.
+        /// The footer says the due day (Overdue, Later); elsewhere the block's head says it.
         var showsDueDay: Bool
-        /// A to-do in no bowl says "Inbox".
-        var namesInbox: Bool
     }
 
     /// Where the iPhone and the Mac draw the row differently today (decision open).
@@ -143,7 +139,7 @@ struct EntryRowModel: Equatable {
     /// - Parameters:
     ///   - bucketNames: the bowls to name (a list that mixes bowls); empty names none.
     ///   - showsInboxAge: the Inbox's list says how long the entry has been waiting.
-    ///   - agenda: a row of the To-dos agenda; nil everywhere else.
+    ///   - agenda: a row of a bowl's To-dos agenda; nil everywhere else.
     ///   - stage: the stage of the processing going on, if any.
     ///   - suggestedTodos: the to-dos its summary suggests and that are not taken on yet.
     ///   - activity: who changed it in a shared bowl (`BowlSharing.activityLine`).
@@ -186,10 +182,6 @@ struct EntryRowModel: Equatable {
         }
         if !bucketNames.isEmpty {
             add(.bowls, bucketNames.joined(separator: ", "), symbol: "folder", tone: .bowl)
-        }
-        // The agenda with every bowl: a to-do in none says so, where others name their bowl.
-        if agenda?.namesInbox == true, bucketNames.isEmpty, note.isTodo, note.deletedAt == nil {
-            add(.inboxName, String(localized: "Inbox"))
         }
         if let domain = note.domain {
             add(.domain, domain, symbol: style.marksSite ? "link" : nil)

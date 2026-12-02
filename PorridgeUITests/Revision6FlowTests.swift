@@ -20,22 +20,22 @@ final class Revision6FlowTests: XCTestCase {
         NSPredicate(format: "label BEGINSWITH 'Notes are deleted after' OR label == 'Nothing Deleted'")
     }
 
-    /// Owner revision 13: Bowls has no switch (the open to-dos are the To-dos tab); the trash pill in the
-    /// bar opens Recently Deleted as a page with Delete All (when something is there); the Archive row at the end
-    /// opens the archived bowls as a page; Sort and the trash pill are Bowls'; To-dos has no "+ To-do" of its own ("+" › To-do).
+    /// Owner revision 13: Bowls has no switch; the trash pill in the bar opens Recently Deleted as a page with Delete
+    /// All (when something is there); the Archive row at the end opens the archived bowls as a page; Sort and the trash
+    /// pill are Bowls'. The smart filters are Smart's, no section of Bowls (owner, 2026-12-02).
     func testBowlsWithoutSwitchTrashPillAndArchiveRow() throws {
         let app = launch()
         app.openTab("Bowls")
         XCTAssertTrue(app.buttons["BowlSort"].waitForExistence(timeout: 10), "no Sort in Bowls")
         XCTAssertTrue(app.buttons["BowlsTrash"].exists, "no trash pill in Bowls")
-        XCTAssertTrue(app.reveal(app.buttons["NewSmartFilter"]), "Smart Filters missing in Bowls")
-        XCTAssertTrue(app.reveal(app.buttons["BowlsArchive"]), "no Archive row after the smart filters")
-        XCTAssertGreaterThan(app.buttons["BowlsArchive"].frame.minY, app.buttons["NewSmartFilter"].frame.maxY, "Archive is not the last section")
+        XCTAssertTrue(app.reveal(app.buttons["BowlsArchive"]), "no Archive row")
+        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has the smart filters")
+        XCTAssertFalse(app.staticTexts["Smart Filters"].exists, "Bowls still has the smart filters' head")
 
-        app.openTodos()
-        XCTAssertTrue(app.tab("To-dos").isSelected, "To-dos is not chosen")
-        XCTAssertFalse(app.buttons["BowlSort"].exists, "Sort shows in To-dos")
-        XCTAssertFalse(app.buttons["BowlsTrash"].exists, "the trash pill shows in To-dos")
+        app.openSmart()
+        XCTAssertTrue(app.tab("Smart").isSelected, "Smart is not chosen")
+        XCTAssertFalse(app.buttons["BowlSort"].exists, "Sort shows in Smart")
+        XCTAssertFalse(app.buttons["BowlsTrash"].exists, "the trash pill shows in Smart")
         app.openTab("Bowls")
 
         // The Archive, a page with a back pill.

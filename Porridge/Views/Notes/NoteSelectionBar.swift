@@ -37,7 +37,7 @@ struct NoteSelectionBar: View {
     /// The entries of the list, in its order.
     let notes: [Note]
     @Binding var chosen: Set<UUID>
-    /// "Due" stays in the bar while nothing is chosen (the To-dos page, where every row is a to-do); elsewhere it
+    /// "Due" stays in the bar while nothing is chosen (a list where every row is a to-do); elsewhere it
     /// is there while every chosen entry is a to-do.
     var offersDue = false
 

@@ -278,49 +278,6 @@ enum Todos {
         return open + todos.filter(\.isDone)
     }
 
-    /// The page "To-dos": every open to-do, wherever it is filed, as the agenda (`agenda`) or in the groups of
-    /// "Group By". Done ones are not on
-    /// it (owner, 2026-11-27); they stay in their bowl or the inbox. Only a view: nothing is moved or stored.
-    struct Folder {
-        var groups: [(title: String, notes: [Note])]
-        /// Grouped by Due Date: the agenda's blocks (`Todos.agenda`), the same to-dos as `groups`; nil otherwise.
-        var agenda: [AgendaBlock]?
-        /// Open to-dos (not done, not deleted), whatever Show says.
-        var open: Int
-        /// Of them, those due before today.
-        var overdue: Int
-        /// Of the open ones, those Show lets through (`TodoBowlFilter`).
-        var shown: Int
-
-        var isEmpty: Bool { open == 0 }
-    }
-
-    /// The open to-dos (not done, not deleted), as `folder(_:).open` counts them, without grouping or sorting them:
-    /// for the counts of the iPad's sidebar and the Mac's.
-    static func openCount(_ notes: [Note]) -> Int {
-        notes.lazy.filter { $0.isTodo && !$0.isDeleted && !$0.isDone }.count
-    }
-
-    /// Grouped and sorted as chosen in the page's sort menu (`TodoGrouping`, `TodoSorting`; by due day unless said
-    /// otherwise), narrowed to what its Show says (`TodoBowlFilter`, already resolved: `resolved(among:)`).
-    /// `bowlNames` names the groups by bowl; its keys are every bowl there is (a to-do in none of them is in the Inbox).
-    static func folder(
-        _ notes: [Note], grouping: TodoGrouping = .dueDate, sorting: TodoSorting = .dueDate, bowlNames: [String: String] = [:],
-        show: TodoBowlFilter = .all, emptyDays: Bool = false, now: Date = Date(), calendar: Calendar = .current
-    ) -> Folder {
-        let living = notes.filter { $0.isTodo && !$0.isDeleted }
-        let open = living.filter { !$0.isDone }
-        let overdue = open.filter { $0.todoDue.flatMap { dueStatus($0, now: now, calendar: calendar) } == .overdue }.count
-        let keys = Set(bowlNames.keys)
-        let shown = show == .all ? open : open.filter { show.matches($0, bowlKeys: keys) }
-        if grouping == .dueDate {
-            let blocks = agenda(shown, sorting: sorting, emptyDays: emptyDays, now: now, calendar: calendar)
-            return Folder(groups: blocks.map { ($0.heading, $0.notes) }, agenda: blocks, open: open.count, overdue: overdue, shown: shown.count)
-        }
-        let listed = Todos.groups(shown, by: grouping, sorting: sorting, bowlNames: bowlNames, now: now, calendar: calendar)
-        return Folder(groups: listed, open: open.count, overdue: overdue, shown: shown.count)
-    }
-
     /// Open to-dos in groups by their due day: Overdue, Today, Upcoming, No Due Date (empty groups left out),
     /// each in the order of `byDue`.
     static func dueGroups(_ todos: [Note], now: Date = Date(), calendar: Calendar = .current) -> [(title: String, notes: [Note])] {
@@ -339,36 +296,11 @@ enum Todos {
         ].filter { !$0.1.isEmpty }
     }
 
-    // MARK: Logbook
+    // MARK: Done to-dos
 
-    /// How many done to-dos the Logbook shows at first, and how many more each "Show More" adds.
-    static let logbookPage = 200
-
-    /// The Logbook (owner, 2026-11-28, "todo auch mit mehr Funktionen"): the done to-dos, newest first, by the day they
-    /// were done, and the rounds done of repeating to-dos (`TodoDoneLog`). Only a view: they stay in their bowl or the
-    /// Inbox, nothing is archived or moved.
-    struct Logbook {
-        var groups: [LogbookGroup]
-        /// Every entry (done to-dos and rounds of repeating ones, not deleted, matching the search), also those beyond
-        /// the limit.
-        var total: Int
-        /// Those in `groups`.
-        var shown: Int
-
-        var isEmpty: Bool { total == 0 }
-        var hasMore: Bool { shown < total }
-    }
-
-    /// A day of the Logbook.
-    struct LogbookGroup {
-        var title: String
-        var entries: [LogbookEntry]
-        /// The to-dos of the entries, in their order (a repeating one once per round).
-        var notes: [Note] { entries.map(\.note) }
-    }
-
-    /// A row of the Logbook: a done to-do, or one round of a repeating to-do done on `date`. A round cannot be changed
-    /// there (the to-do itself is open again); a tap opens the to-do.
+    /// Something done (Today's "Done Today"; until 2026-12-02 also a row of the Logbook): a done to-do, or one round
+    /// of a repeating to-do done on `date`. A round cannot be changed there (the to-do itself is open again); a tap
+    /// opens the to-do.
     struct LogbookEntry: Identifiable {
         let note: Note
         let date: Date
@@ -383,23 +315,13 @@ enum Todos {
         note.todoDoneAt ?? note.updatedAt
     }
 
-    /// Every done to-do that is not deleted, the one done last first.
-    static func done(_ notes: [Note]) -> [Note] {
-        notes.filter { $0.isTodo && $0.isDone && !$0.isDeleted }
-            .sorted { a, b in
-                let (x, y) = (doneDate(a), doneDate(b))
-                return x != y ? x > y : a.id.uuidString < b.id.uuidString
-            }
-    }
-
-    /// Every entry of the Logbook, the newest first: done to-dos and the rounds done of repeating ones (any to-do not
-    /// deleted with a `@doneLog`), only those whose title or subtasks hold every word of `query` (`TodoSearch`).
-    static func logbookEntries(_ notes: [Note], query: String = "") -> [LogbookEntry] {
-        let words = TodoSearch.words(query)
+    /// Everything done, the newest first: done to-dos and the rounds done of repeating ones (any to-do not deleted
+    /// with a `@doneLog`).
+    static func logbookEntries(_ notes: [Note]) -> [LogbookEntry] {
         var entries: [LogbookEntry] = []
         for note in notes where note.isTodo && !note.isDeleted {
             let rounds = note.todoDoneLog
-            guard note.isDone || !rounds.isEmpty, TodoSearch.matches(note, words: words) else { continue }
+            guard note.isDone || !rounds.isEmpty else { continue }
             if note.isDone { entries.append(LogbookEntry(note: note, date: doneDate(note), isRound: false)) }
             entries += rounds.map { LogbookEntry(note: note, date: $0, isRound: true) }
         }
@@ -408,50 +330,6 @@ enum Todos {
         }
     }
 
-    /// The first `limit` entries grouped by the day they were done (`logbookTitle`), newest first; with a search only
-    /// those that match.
-    static func logbookGroups(
-        _ notes: [Note], limit: Int = logbookPage, query: String = "", now: Date = Date(), calendar: Calendar = .current,
-        locale: Locale = .current
-    ) -> Logbook {
-        let all = logbookEntries(notes, query: query)
-        let shown = Array(all.prefix(max(limit, 0)))
-        var groups: [LogbookGroup] = []
-        var lastDay: Date?
-        for entry in shown {
-            let day = calendar.startOfDay(for: entry.date)
-            if day == lastDay {
-                groups[groups.count - 1].entries.append(entry)
-            } else {
-                groups.append(LogbookGroup(title: logbookTitle(day, now: now, calendar: calendar, locale: locale), entries: [entry]))
-                lastDay = day
-            }
-        }
-        return Logbook(groups: groups, total: all.count, shown: shown.count)
-    }
-
-    /// The head of a day in the Logbook: "Today", "Yesterday", the weekday for the five days before ("Tuesday"),
-    /// otherwise day and month ("20 November"), with the year when it is not this year ("20 December 2025").
-    static func logbookTitle(_ date: Date, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> String {
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
-        switch days {
-        case 0: return String(localized: "Today")
-        case 1: return String(localized: "Yesterday")
-        default: break
-        }
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.locale = locale
-        if (2...6).contains(days) {
-            formatter.setLocalizedDateFormatFromTemplate("EEEE")
-        } else if calendar.component(.year, from: date) == calendar.component(.year, from: now) {
-            formatter.setLocalizedDateFormatFromTemplate("dMMMM")
-        } else {
-            formatter.setLocalizedDateFormatFromTemplate("dMMMMy")
-        }
-        return formatter.string(from: date)
-    }
 }
 
 // MARK: - The note as a to-do

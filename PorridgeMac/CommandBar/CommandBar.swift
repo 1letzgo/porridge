@@ -201,7 +201,7 @@ enum CommandBarItems {
             },
             go(String(localized: "Go to Today"), "calendar", .brandNavy, "show day appointments", .today),
             go(String(localized: "Go to Inbox"), "tray.fill", .brandSky, "show new", .inbox),
-            go(String(localized: "Go to To-dos"), "checklist", .brandTask, "show open tasks todos", .todos),
+            go(String(localized: "Go to Smart"), PageKind.smart.symbol, .brandNavy, "show smart filters saved searches", .smart),
             go(String(localized: "Go to Bowls"), Places.bowlsSymbol, .brandProject, "show all bowls", .bowls),
             go(String(localized: "Go to Chat"), "bubble.left.and.bubble.right.fill", .brandNavy, "show chats all chats ask", .chat),
             go(String(localized: "Go to Archive"), "archivebox.fill", .brandNavy, "show archived", .archive),

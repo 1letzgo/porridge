@@ -44,7 +44,6 @@ extension NSColor {
         switch tint {
         case .navy: .brandNavy
         case .sky: .brandSky
-        case .task: .brandTask
         case .bowl: .brandProject
         case .danger: .systemRed
         }

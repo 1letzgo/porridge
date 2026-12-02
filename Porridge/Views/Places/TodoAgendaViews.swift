@@ -1,20 +1,17 @@
 import SwiftUI
 
-// MARK: - The To-dos agenda (woday stage 4)
+// MARK: - The agenda of a bowl's To-dos (woday stage 4; until 2026-12-02 also the To-dos page)
 
-/// A row of the agenda as an entry's row takes it: its block says the day in its head (`AgendaBlockHead`), so the
-/// footer says the due day only where the head does not (Overdue, Later), and a to-do in no bowl says "Inbox".
+/// A row of the agenda (a bowl's To-dos filter) as an entry's row takes it: its block says the day in its head
+/// (`AgendaBlockHead`), so the footer says the due day only where the head does not (Overdue, Later).
 struct AgendaRowStyle: Equatable {
     /// The footer says the due day (Overdue, Later); elsewhere the block's head says it.
     var showsDueDay = false
-    /// A to-do in no bowl says "Inbox" in its footer (All Bowls); with a bowl filter the footer names no place.
-    var namesInbox = false
     /// A to-do dragged over the block (woday stage 5): its rows in a sky wash.
     var isTargeted = false
 
-    init(block: Todos.AgendaBlock, namesInbox: Bool, isTargeted: Bool = false) {
+    init(block: Todos.AgendaBlock, isTargeted: Bool = false) {
         showsDueDay = block.showsDueDay
-        self.namesInbox = namesInbox
         self.isTargeted = isTargeted
     }
 }
@@ -80,8 +77,6 @@ struct AgendaBlockHead: View {
 /// empty days of the week stand as dashed places (`Todos.agenda(emptyDays:)`, `AgendaDropSlot`).
 struct AgendaSections<Row: View>: View {
     let blocks: [Todos.AgendaBlock]
-    /// "Inbox" in the footer of a to-do in no bowl.
-    var namesInbox = true
     @ViewBuilder var row: (Note) -> Row
 
     var body: some View {
@@ -100,7 +95,7 @@ struct AgendaSections<Row: View>: View {
                 }
                 ForEach(block.notes) { note in
                     row(note)
-                        .agendaRow(AgendaRowStyle(block: block, namesInbox: namesInbox, isTargeted: targeted))
+                        .agendaRow(AgendaRowStyle(block: block, isTargeted: targeted))
                         // As in every section: no line under its last row (the next head has its own).
                         .lastInSection(note.id == block.notes.last?.id)
                         // The list finds the block under a dragged to-do by its rows (`dayDropCatcher` on the list).
@@ -109,39 +104,6 @@ struct AgendaSections<Row: View>: View {
             } header: {
                 AgendaBlockHead(block: block, isFirst: index == 0)
             }
-        }
-    }
-}
-
-/// What the To-dos page's Show narrows it to, as a chip under the search field: "Kitchen Renovation ×" (violet, the
-/// bowl's folder) or "Inbox ×"; a tap shows every bowl again.
-struct TodoShowChip: View {
-    let name: String
-    let isInbox: Bool
-    let onClear: () -> Void
-
-    var body: some View {
-        HStack {
-            Button(action: onClear) {
-                HStack(spacing: 5) {
-                    Image(systemName: isInbox ? "tray" : "folder")
-                    Text(name)
-                        .lineLimit(1)
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.bold))
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isInbox ? Color.brandSkyText : Color.brandProjectText)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 30)
-                .background((isInbox ? Color.brandSky : Color.brandProject).opacity(0.14), in: Capsule())
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "Showing \(name)"))
-            .accessibilityHint(String(localized: "Shows the to-dos of every bowl"))
-            .accessibilityIdentifier("TodosShowChip")
-            Spacer(minLength: 0)
         }
     }
 }

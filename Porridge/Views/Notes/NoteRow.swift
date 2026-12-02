@@ -27,7 +27,7 @@ struct NoteRow: View {
     @Environment(\.ticksLeaveList) private var ticksLeaveList
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.editMode) private var editMode
-    /// A row of the To-dos agenda (woday stage 4): the footer says the due day only where the block's head does not.
+    /// A row of a bowl's To-dos agenda (woday stage 4): the footer says the due day only where the block's head does not.
     @Environment(\.agendaRow) private var agendaRow
 
     /// The list is choosing several entries (`List(selection:)` in edit mode).
@@ -56,7 +56,7 @@ struct NoteRow: View {
                 .padding(.top, Space.xxs)
             // Read once for the row, not in each footer `ViewThatFits` tries (code review, 2026-11-30).
             let model = EntryRowModel.current(note, bucketNames: buckets, showsInboxAge: showsInboxAge,
-                                              agenda: agendaRow.map { .init(showsDueDay: $0.showsDueDay, namesInbox: $0.namesInbox) },
+                                              agenda: agendaRow.map { .init(showsDueDay: $0.showsDueDay) },
                                               stage: stage, style: .phone)
             // No picture with the largest text sizes: the text needs the width.
             let thumbnail = note.attachmentsData == nil || typeSize.isAccessibilitySize ? nil : note.attachments.first(where: { $0.kind != .file })
@@ -361,7 +361,7 @@ private struct FooterPart: View {
                 .foregroundStyle(Color(part.tone))
                 .truncationMode(.tail)
                 .layoutPriority(compact ? -1 : 0)
-        case .inboxName, .duration:
+        case .duration:
             Text(part.text)
                 .keepsWidth(!wraps)
         case .speakers:

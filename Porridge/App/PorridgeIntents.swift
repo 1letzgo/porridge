@@ -189,7 +189,7 @@ struct TodoEntity: AppEntity {
     }
 }
 
-/// The open to-dos, by due day as the To-dos page lists them; found by the words of their title and subtasks.
+/// The open to-dos, by due day (`Todos.byDue`); found by the words of their title and subtasks.
 struct TodoEntityQuery: EntityStringQuery {
     @MainActor
     func entities(for identifiers: [UUID]) async throws -> [TodoEntity] {
@@ -219,7 +219,7 @@ struct TodoEntityQuery: EntityStringQuery {
 }
 
 /// Ticks an open to-do done without opening the app (owner, 2026-11-28, part T7), the way of its box
-/// (`Todos.setDone`): a repeating one moves on to its next round and its round goes into the Logbook.
+/// (`Todos.setDone`): a repeating one moves on to its next round and its round goes into "Done Today".
 /// (`CompleteTodoIntent` is the widget's box, not offered in the Shortcuts app.)
 struct CompleteTodoShortcutIntent: AppIntent {
     static let title: LocalizedStringResource = "Complete To-do"

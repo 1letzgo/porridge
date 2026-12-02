@@ -2,13 +2,13 @@ import SwiftData
 import SwiftUI
 import UserNotifications
 
-/// The app's root on iPhone and iPad: the places Today · Inbox · To-dos · Bowls · Search · Chat (`Place`). On a phone
-/// (and an iPad window of compact width) four tabs, Today · Bowls · To-dos · Search, with a stack each (an entry opens on top of it), one page per tab;
+/// The app's root on iPhone and iPad: the places Today · Inbox · Smart · Bowls · Search · Chat (`Place`). On a phone
+/// (and an iPad window of compact width) four tabs, Today · Bowls · Smart · Search, with a stack each (an entry opens on top of it), one page per tab;
 /// Chat is a page pushed onto Search's stack ("Ask Porridge: …", Go To All Chats, Ask About This Bowl, links), the
 /// Inbox one pushed onto Bowls' stack from its row on top of Bowls (owner, 2026-11-30). On an
 /// iPad of regular width a split view: the sidebar lists the six places
 /// (`PadSidebar`); right of it the place's own stack with
-/// the same pages as on the phone (bowls and smart filters open from the Bowls page there), and, where the width
+/// the same pages as on the phone (bowls open from the Bowls page there, smart filters from Smart), and, where the width
 /// allows and the page lists entries, the open entry in a column beside the list (else it is pushed onto the stack, as
 /// on a phone). Holds what every place shares: the Add sheet and what it starts, quick actions, links and the dialogs about
 /// bowls and smart filters.
@@ -85,11 +85,6 @@ struct NotesView: View {
     /// Today's day picker is open (`TodayDayPicker`).
     @State private var choosingDay = false
     @AppStorage(HomeList.bowlOrderKey) private var bowlOrder = HomeList.BowlOrder.lastChange
-    /// How the To-dos page groups and sorts its to-dos (its sort menu, on this device).
-    @AppStorage(TodoGrouping.key) private var todoGrouping = TodoGrouping.dueDate
-    @AppStorage(TodoSorting.key) private var todoSorting = TodoSorting.dueDate
-    /// Which to-dos it shows: every bowl, the Inbox only or one bowl (its menu's Show, on this device).
-    @AppStorage(TodoBowlFilter.key) private var todoShow = TodoBowlFilter.all
     /// Search's answer: the chat on the card or in the conversation, All Chats, Follow-up, the source filter; kept
     /// while the app runs.
     @State private var chatNavigation = ChatNavigation()
@@ -253,7 +248,10 @@ struct NotesView: View {
                     appointmentView(padAppointment, onBack: nil)
                 } else if page == .bowls {
                     // The Bowls page lists bowls, not entries: the column invites to open one.
-                    PadNoEntry(title: "Pick a Bowl", message: "Open a bowl or a smart filter to see its entries here.")
+                    PadNoEntry(title: "Pick a Bowl", message: "Open a bowl to see its entries here.")
+                } else if page == .smart {
+                    // Smart lists the smart filters, not entries.
+                    PadNoEntry(title: "Pick a Smart Filter", message: "Open a smart filter to see its entries here.")
                 } else {
                     PadNoEntry(title: "No Entry Selected", message: "Pick an entry from the list.")
                 }
@@ -271,7 +269,7 @@ struct NotesView: View {
     private var usesSystemBars: Bool { sizeClass != .compact }
 
 
-    /// The four places as tabs, "+" right of them: Today · Bowls · To-dos · Search (+); the Inbox is a page on Bowls'
+    /// The four places as tabs, "+" right of them: Today · Bowls · Smart · Search (+); the Inbox is a page on Bowls'
     /// stack, Chat one on Search's. Each tab has its own stack, so it keeps where it was. "+" is no tab: it opens the
     /// Add sheet and the tab in front stays.
     private var tabs: some View {
@@ -280,14 +278,14 @@ struct NotesView: View {
         // choosing several the selection bar takes its place; with the keyboard up the pages lose the room, and the
         // keyboard covers the bar.
         let layout = TabBarLayout(width: screenWidth)
-        // "+" (on Search too: owner, 2026-12-01), New To-do, Record Meeting, or record on a note being edited;
+        // "+" (on Search too: owner, 2026-12-01), Record Meeting, or record on a note being edited;
         // nothing while choosing several (owner, 2026-11-28).
         let action = TabBarAction.for(tabBarSituation)
         let showsBar = action.showsBar
         let room = showsBar && !keyboardShown ? max(0, layout.contentInset - bottomSafeArea) : 0
         let selected = place.tab
-        // Today and Bowls count what waits there, Bowls the Inbox's entries (the Inbox is its first row); To-dos has no
-        // badge (owner).
+        // Today and Bowls count what waits there, Bowls the Inbox's entries (the Inbox is its first row); Smart has no
+        // badge.
         let badges: [Place: Int] = [.today: Places.todayCount(notes), .bowls: inboxCount]
         return TabView(selection: Binding(get: { place.tab }, set: { chooseTab($0) })) {
             ForEach(Place.tabs, id: \.self) { shown in
@@ -490,7 +488,7 @@ struct NotesView: View {
 
     /// Goes to a page: a place's own page brings it to the front at its start (on a phone its tab, on an iPad its row
     /// of the sidebar); any other page is pushed onto the stack it belongs to (a bowl, a smart filter, Archive and
-    /// Recently Deleted onto Bowls; Settings onto Today), or the stack is taken back to
+    /// Recently Deleted onto Bowls, a smart filter onto Smart; Settings onto Today), or the stack is taken back to
     /// it when it is on it already. The chat is no page: it is Search in its conversation state (`showChatPage`). On
     /// an iPad of regular width Settings opens as a sheet.
     private func go(_ target: ListPage) {
@@ -1056,13 +1054,8 @@ struct NotesView: View {
         switch shown {
         case .bowls:
             bowlsList
-        case .todos:
-            OpenTodosList(
-                notes: notes, projects: projects, grouping: todoGrouping, sorting: todoSorting, show: $todoShow,
-                selection: $selection, isSelecting: $isSelecting, chosen: $chosen
-            ) { remove($0) }
-        case .logbook:
-            TodoLogbook(notes: notes, projects: projects, selection: $selection) { remove($0) }
+        case .smart:
+            smartList
         case .project:
             if let project = project(on: shown) {
                 ProjectPage(
@@ -1118,8 +1111,8 @@ struct NotesView: View {
         }
     }
 
-    /// The bowls with the smart filters and the Archive row (owner revision 13: no switch; the open to-dos are a place
-    /// of their own). Archive and Recently Deleted are pages pushed from here.
+    /// The bowls and the Archive row (owner revision 13: no switch). Archive and Recently Deleted are pages pushed from
+    /// here.
     private var bowlsList: some View {
         BowlsPlace(
             notes: notes, projects: projects, order: bowlOrder,
@@ -1136,14 +1129,22 @@ struct NotesView: View {
                 go(.project(project.id))
                 Task { withAnimation(.snappy) { isSelecting = true } }
             },
-            onAsk: { askAbout(Projects.key($0)) },
-            onNewSmartFilter: { smartFilterDraft = .new(from: SmartFilterCriteria()) },
-            onEditFilter: { smartFilterDraft = .edit($0) },
-            onRenameFilter: { filter in
+            onAsk: { askAbout(Projects.key($0)) }
+        )
+    }
+
+    /// The smart filters (owner, 2026-12-02: a place of their own where To-dos was); each opens on Smart's stack.
+    private var smartList: some View {
+        SmartPlace(
+            notes: notes,
+            onOpen: { go(.smartFilter($0.id)) },
+            onNew: { smartFilterDraft = .new(from: SmartFilterCriteria()) },
+            onEdit: { smartFilterDraft = .edit($0) },
+            onRename: { filter in
                 filterName = filter.name
                 renamingFilter = filter
             },
-            onDeleteFilter: { deletingFilter = $0 }
+            onDelete: { deletingFilter = $0 }
         )
     }
 
@@ -1345,7 +1346,7 @@ struct NotesView: View {
         case .today: go(.today)
         case .inbox: go(.inbox)
         case .bowls: go(.bowls)
-        case .openTodos: goToTodos()
+        case .smart: go(.smart)
         case .triage:
             go(.inbox)
             showTriage = !Inbox.notes(notes).isEmpty
@@ -1361,17 +1362,12 @@ struct NotesView: View {
         }
     }
 
-    /// Every open to-do: the place To-dos (owner revision 13; on a phone its own tab since the owner revision of
-    /// 2026-11-27). Search's Go To, the hint about overdue to-dos, the quick action and the widgets come here.
-    private func goToTodos() {
-        go(.todos)
-    }
-
     /// The hint of the day was tapped: what it is about opens.
     private func openHint(_ hint: DailyHint) {
         switch hint.kind {
         case .meetingTodos: if let id = hint.noteID { openNote(id) }
-        case .overdue: goToTodos()
+        // The late to-dos are on Today (since 2026-12-02 there is no page of every to-do).
+        case .overdue: go(.today)
         case .inbox: go(.inbox)
         }
     }
@@ -1541,7 +1537,7 @@ struct NotesView: View {
         case .smartFilter, .settings, .archive, .allChats: .brandNavy
         case .triage: .brandSky
         case .trash: .red
-        case .openTodos: .brandTask
+        case .smart: .brandNavy
         case .today: .brandNavy
         case .inbox: .brandSky
         case .bowls: .brandProject
@@ -1600,27 +1596,6 @@ struct NotesView: View {
             // Recently Deleted (owner revision 10) and Sort Bowls By.
             trashButton
             bowlSortMenu
-        case .todos:
-            // No own "+ To-do" (owner, round 9): a new to-do comes from the tab bar's round button, New To-do here
-            // (owner, 2026-11-28), on a phone, from "+" › To-do (the blue toolbar item) on an iPad, or File › New To-do
-            // ⇧⌘N. Select as in the Inbox: several to-dos at once
-            // into a bowl, done, deleted.
-            if isSelecting {
-                doneSelectingButton
-            } else {
-                // The done to-dos (owner, 2026-11-28): a page of its own on this stack.
-                Button { go(.logbook) } label: {
-                    Label("Logbook", systemImage: "book.closed")
-                }
-                .help("Logbook")
-                .accessibilityIdentifier("TodosLogbook")
-                todoSortMenu
-                Button { withAnimation(.snappy) { isSelecting = true } } label: {
-                    Label("Select", systemImage: "checkmark.circle")
-                }
-                .help("Select")
-                .disabled(Todos.folder(notes).isEmpty)
-            }
         case .project:
             if isSelecting {
                 doneSelectingButton
@@ -1702,7 +1677,7 @@ struct NotesView: View {
                 }
                 .menuStyle(.button)
             }
-        case .archive, .logbook, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount:
+        case .smart, .archive, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount:
             EmptyView()
         }
     }
@@ -1771,10 +1746,6 @@ struct NotesView: View {
         }
         switch TabBarAction.for(tabBarSituation) {
         case .add: openAdd()
-        case .newTodo:
-            // As the Add sheet's To-do: into the Inbox (To-dos is no bowl), opened without the keyboard.
-            addInto = nil
-            addTyped(todo: true)
         case .recordMeeting(let appointment):
             // As the appointment row's Record Meeting.
             guard !showRecorder else { return }
@@ -1814,7 +1785,7 @@ struct NotesView: View {
     /// tab bar.
     @ViewBuilder
     private func barAddButton(_ shown: ListPage) -> some View {
-        if usesSystemBars, !(isSelecting && (shown == .inbox || shown == .todos || shown.isProject)) {
+        if usesSystemBars, !(isSelecting && (shown == .inbox || shown.isProject)) {
             Button { tapAdd() } label: {
                 Label("Add", systemImage: "plus")
                     .fontWeight(.semibold)
@@ -1880,66 +1851,6 @@ struct NotesView: View {
             .buttonStyle(ChromePillButtonStyle(fill: .brandSky))
             .labelStyle(.titleOnly)
         }
-    }
-
-    /// Group By and Sort By of the To-dos page (owner, 2026-11-28, "todo auch mit mehr Funktionen"), on this device;
-    /// the Mac has the same in the list's head.
-    private var todoSortMenu: some View {
-        Menu {
-            Picker(selection: $todoGrouping) {
-                ForEach(TodoGrouping.allCases, id: \.self) { Text($0.title).tag($0) }
-            } label: {
-                Label("Group By", systemImage: "rectangle.3.group")
-            }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("TodosGroupBy")
-            Picker(selection: $todoSorting) {
-                ForEach(TodoSorting.allCases, id: \.self) { Text($0.title).tag($0) }
-            } label: {
-                Label("Sort By", systemImage: "arrow.up.arrow.down")
-            }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("TodosSortBy")
-            todoShowMenu
-        } label: {
-            Label("Group and Sort", systemImage: "arrow.up.arrow.down")
-        }
-        .menuStyle(.button)
-        .accessibilityIdentifier("TodosSort")
-        .help("Group and Sort")
-    }
-
-    /// Show (woday stage 4): All Bowls, Inbox Only, the pinned bowls, then the other bowls in "Other Bowl" (never an
-    /// archived one). The one chosen stands as a chip under the page's search field.
-    private var todoShowMenu: some View {
-        let offered = TodoBowlFilter.offered(projects)
-        let current = todoShow.resolved(among: projects)
-        let choice = Binding(get: { current }, set: { todoShow = $0 })
-        return Menu {
-            Picker("Show", selection: choice) {
-                Text("All Bowls").tag(TodoBowlFilter.all)
-                Text("Inbox Only").tag(TodoBowlFilter.inbox)
-                ForEach(offered.pinned) { bowl in
-                    Text(bowl.name).tag(TodoBowlFilter.bowl(Projects.key(bowl)))
-                }
-            }
-            .pickerStyle(.inline)
-            if !offered.others.isEmpty {
-                Picker(selection: choice) {
-                    ForEach(offered.others) { bowl in
-                        Text(bowl.name).tag(TodoBowlFilter.bowl(Projects.key(bowl)))
-                    }
-                } label: {
-                    Label(offered.pinned.isEmpty ? "Bowl" : "Other Bowl", systemImage: "folder")
-                }
-                .pickerStyle(.menu)
-                .accessibilityIdentifier("TodosShowBowl")
-            }
-        } label: {
-            Label("Show", systemImage: "line.3.horizontal.decrease")
-            Text(todoShow.resolved(among: projects).name(among: projects) ?? String(localized: "All Bowls"))
-        }
-        .accessibilityIdentifier("TodosShow")
     }
 
     /// Sort Bowls By as a menu in the Bowls bar (the same setting as Settings › General, on this device).
@@ -2239,9 +2150,6 @@ struct NotesView: View {
         case .openChat:
             selection = nil
             showChatPage()
-        case .openTodos:
-            selection = nil
-            goToTodos()
         case .search(let query):
             selection = nil
             go(.search)

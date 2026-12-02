@@ -231,19 +231,19 @@ private struct TodosWidgetView: View {
     /// Appointments on top (the one on now first, then those to come), the to-dos under them; what does not fit is
     /// counted. A tap on an appointment opens Today.
     private func withAppointments(_ appointments: [WidgetSnapshot.Appointment], todos: [WidgetSnapshot.Todo], overdue: Int) -> some View {
-        let full = WidgetSnapshot.todayRows(appointments: appointments.count, todos: todos.count, budget: limit, appointmentCap: appointmentCap)
         // As many rows as the widget is high: on an iPhone SE the medium widget had no room for three rows, the head
         // and "N more" (both were cut), so one or two rows fewer are tried until it fits (`ViewThatFits`).
         // Two rows without the "N more" line come before a single row: the room is used (test run on afc0fe8).
-        return ViewThatFits(in: .vertical) {
+        ViewThatFits(in: .vertical) {
             appointmentsContent(appointments, todos: todos, overdue: overdue, budget: limit)
             appointmentsContent(appointments, todos: todos, overdue: overdue, budget: limit - 1)
             appointmentsContent(appointments, todos: todos, overdue: overdue, budget: max(1, limit - 1), showsMore: false)
             appointmentsContent(appointments, todos: todos, overdue: overdue, budget: max(1, limit - 2))
         }
         .containerBackground(for: .widget) { Color(.systemBackground) }
-        // The small widget opens as a whole: on Today when it shows only appointments.
-        .widgetURL(family == .systemSmall && full.todos == 0 ? QuickAction.openToday.url : QuickAction.openTodos.url)
+        // The widget opens as a whole on Today, where the appointments and the to-dos due are (there is no page of every
+        // to-do since 2026-12-02).
+        .widgetURL(QuickAction.openToday.url)
     }
 
     private func appointmentsContent(_ appointments: [WidgetSnapshot.Appointment], todos: [WidgetSnapshot.Todo], overdue: Int, budget: Int,
@@ -303,7 +303,8 @@ private struct TodosWidgetView: View {
             }
         }
         .containerBackground(for: .widget) { Color(.systemBackground) }
-        .widgetURL(QuickAction.openTodos.url)
+        // On Today, where the to-dos due are.
+        .widgetURL(QuickAction.openToday.url)
     }
 
     private func todoRows(_ todos: [WidgetSnapshot.Todo], shown: Int) -> some View {
@@ -606,7 +607,8 @@ struct TodoCountWidget: Widget {
         StaticConfiguration(kind: WidgetStore.Kind.todoCount, provider: NotesProvider()) { entry in
             TodoCountView(entry: entry)
                 .containerBackground(for: .widget) { Color.clear }
-                .widgetURL(QuickAction.openTodos.url)
+                // On Today, where the open to-dos due are.
+                .widgetURL(QuickAction.openToday.url)
         }
         .configurationDisplayName("Open To-dos")
         .description("How many to-dos are open, and how many overdue.")

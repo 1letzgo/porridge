@@ -26,19 +26,22 @@ enum ListRoute: Hashable {
 }
 
 /// The places (owner revision 13: places per platform), the one state both layouts are drawn from. An iPad of regular
-/// width lists all five in its sidebar, each with a stack of its own: Today · Inbox · To-dos · Bowls · Search. A phone
+/// width lists all five in its sidebar, each with a stack of its own: Today · Inbox · Smart · Bowls · Search. A phone
 /// (and an iPad window of compact width) has four tabs, one page each (owner revision of 2026-11-27: no switches;
 /// owner, 2026-11-30: "Inbox soll keine eigene Tabbar View mehr sein, stattdessen zeige es als eigene Kategorie ganz
-/// oben in bowls"): Today · Bowls · To-dos · Search, and "+" right of them, which is no tab. The sidebar and its ⌘1–⌘5
+/// oben in bowls"): Today · Bowls · Smart · Search, and "+" right of them, which is no tab. Smart took the place of
+/// To-dos (owner, 2026-12-02: "Statt To-dos eigenen Tab zu geben, entferne diese. Stattdessen sollen die Smart Filters
+/// aus Buckets in eine eigene View 'Smart' wandern und den Platz einnehmen."): the open to-dos are in Today, in their
+/// bowls and in smart filters of one's own; there is no list of every to-do any more. The sidebar and its ⌘1–⌘5
 /// keep the order of `allCases`, also with a keyboard on a phone: a key opens its place, never "the n-th tab". On a
 /// phone the Inbox is a page pushed onto Bowls' stack (`tab`), from its row on top of Bowls; a window made narrow on
 /// the Inbox shows Bowls with that page on it, and made wide again the sidebar's Inbox. Chat is no place (owner,
 /// 2026-12-01: Chat and Search one page): it is Search in its conversation state (⌘6 opens it).
 enum Place: String, CaseIterable {
-    case today, inbox, todos, bowls, search
+    case today, inbox, smart, bowls, search
 
     /// The phone's tabs, from left to right ("+" right of them is no tab).
-    static let tabs: [Place] = [.today, .bowls, .todos, .search]
+    static let tabs: [Place] = [.today, .bowls, .smart, .search]
 
     /// The phone's tab that shows the place: the Inbox is a page of Bowls' stack, every other place its own tab.
     var tab: Place {
@@ -59,7 +62,7 @@ enum Place: String, CaseIterable {
         switch self {
         case .today: .today
         case .inbox: .inbox
-        case .todos: .todos
+        case .smart: .smart
         case .bowls: .bowls
         case .search: .search
         }
@@ -79,18 +82,16 @@ enum ListPage: Hashable {
     /// The inbox: what is new or in no bowl. A place on an iPad; on a phone a page pushed onto Bowls' stack from its
     /// row on top of Bowls.
     case inbox
-    /// Every open to-do (`OpenTodosList`). A place.
-    case todos
-    /// The done to-dos by the day they were done (`TodoLogbook`), pushed onto the To-dos stack from "Logbook" in its bar.
-    case logbook
-    /// Every bowl, the smart filters and the Archive row (`BowlsPlace`), on a phone with the Inbox's row on top. A place.
+    /// The smart filters (`SmartPlace`): each opens its entries. A place, where To-dos was (owner, 2026-12-02).
+    case smart
+    /// Every bowl and the Archive row (`BowlsPlace`), on a phone with the Inbox's row on top. A place.
     case bowls
     /// Search & Ask, one page with the chat (owner, 2026-12-01): the search through everything, the places, smart
     /// filters and bowls to go to, the answer card above them ("✦ Ask"), the conversation and All Chats. The last tab.
     case search
     /// One project with everything in it.
     case project(UUID)
-    /// A saved search (`SmartFilter`): the entries that fit it, wherever they are.
+    /// A saved search (`SmartFilter`): the entries that fit it, wherever they are. Pushed onto Smart's stack.
     case smartFilter(UUID)
     /// The archived bowls, pushed onto the Bowls stack from the Archive row.
     case archive
@@ -110,9 +111,9 @@ enum ListPage: Hashable {
         switch self {
         case .today, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount: .today
         case .inbox: .inbox
-        case .todos, .logbook: .todos
+        case .smart, .smartFilter: .smart
         case .search: .search
-        case .bowls, .project, .smartFilter, .archive, .trash: .bowls
+        case .bowls, .project, .archive, .trash: .bowls
         }
     }
 
@@ -121,8 +122,7 @@ enum ListPage: Hashable {
         switch self {
         case .today: .today
         case .inbox: .inbox
-        case .todos: .todos
-        case .logbook: .logbook
+        case .smart: .smart
         case .bowls: .bowls
         case .search: .search
         case .project: .project
@@ -167,6 +167,6 @@ extension EnvironmentValues {
     @Entry var usesSystemBars = false
     /// Every note of the list, for views that look up others (the to-dos made from a summary).
     @Entry var allNotes: [Note] = []
-    /// The list shows only open to-dos (Today, To-dos): a to-do ticked done leaves it, so the tick offers Undo.
+    /// The list shows only open to-dos (Today): a to-do ticked done leaves it, so the tick offers Undo.
     @Entry var ticksLeaveList = false
 }

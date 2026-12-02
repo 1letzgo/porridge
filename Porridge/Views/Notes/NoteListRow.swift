@@ -43,7 +43,7 @@ private struct NoteListRowBody: View {
     @Environment(\.entryRowBowls) private var bowls
 
     var body: some View {
-        // An entry deleted for good while this row was alive (Undo of "To-do made" with the To-dos page in another
+        // An entry deleted for good while this row was alive (Undo of "To-do made" with a list of it in another
         // tab): the list drops the row with its next update, but the row may be drawn once before, and reading its
         // bowls stopped the app (`Note.isGoneForGood`).
         if note.isGoneForGood {

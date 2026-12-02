@@ -2,7 +2,7 @@ import Foundation
 
 /// The rounds of a repeating to-do that were done (owner, 2026-11-28, "todo auch mit mehr Funktionen", part T7). A
 /// repeating to-do is never done itself: ticking it moves it on to its next due day (`Todos.rollOver`). So that the
-/// Logbook still shows what was done, every round ticked is written into the mark `@doneLog`: ISO 8601 moments in UTC
+/// "Done Today" still shows what was done, every round ticked is written into the mark `@doneLog`: ISO 8601 moments in UTC
 /// ("2026-11-28T14:03:12Z"), comma separated, oldest first, the last 30 (`limit`). A plain day ("2026-11-28", as an
 /// older or other version may write) counts as noon of that day. Undo of the tick puts back the mark as it was
 /// (`EntrySnapshot` keeps `todoSuggestionsRaw`). No field of its own; a to-do turned back into a note loses it.

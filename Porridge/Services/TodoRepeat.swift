@@ -203,7 +203,7 @@ extension Note {
 
 extension Todos {
     /// A repeating to-do was done: the due day moves to the next occurrence, the subtasks are unticked, it stays
-    /// open. Nothing is copied; the round done is written into `@doneLog` for the Logbook.
+    /// open. Nothing is copied; the round done is written into `@doneLog` for "Done Today".
     static func rollOver(_ note: Note, now: Date = Date(), calendar: Calendar = .current) {
         guard let rule = note.todoRepeat else { return }
         let today = dueKey(now, calendar: calendar)
@@ -215,7 +215,7 @@ extension Todos {
             if anchor != rule.anchorDay { note.todoRepeat = TodoRepeat(unit: rule.unit, interval: rule.interval, anchorDay: anchor) }
         }
         note.todoDueDay = next
-        // The round just done goes into the Logbook (`TodoDoneLog`): when it was ticked, or for a to-do done before it
+        // The round just done goes into "Done Today" (`TodoDoneLog`): when it was ticked, or for a to-do done before it
         // got its rule, when that was.
         note.logDoneRound(note.todoDoneAt ?? now)
         // The reminder comes along to the next round, at the same time.

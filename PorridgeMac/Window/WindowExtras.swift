@@ -36,7 +36,8 @@ enum DailyHintFeed {
         case .meetingTodos:
             if let id = hint.noteID, let note = Library.shared.note(id) { controller.state.reveal(note) }
         case .overdue:
-            controller.state.page = .todos
+            // The late to-dos are on Today (there is no page of every to-do since 2026-12-02).
+            controller.state.returnToToday()
         case .inbox:
             controller.state.page = .inbox
         }

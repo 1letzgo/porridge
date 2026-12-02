@@ -1,8 +1,8 @@
 import Foundation
 
 /// Finding to-dos by words (owner, 2026-11-28): those whose title and subtasks hold every word typed, case and
-/// diacritics aside ("pruf ol" finds "Prüfe Ölstand"). The Logbook's search and the Shortcuts' to-do query use it; the
-/// To-dos page has no search of its own any more (owner, 2026-11-29). Search & Ask stays as it is.
+/// diacritics aside ("pruf ol" finds "Prüfe Ölstand"). The Shortcuts' to-do query uses it (the Logbook's search went with
+/// the To-dos page, 2026-12-02). Search & Ask stays as it is.
 enum TodoSearch {
     /// The words typed, folded; empty when nothing but spaces was typed.
     static func words(_ query: String) -> [String] {

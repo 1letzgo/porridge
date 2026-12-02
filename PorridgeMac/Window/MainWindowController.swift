@@ -124,7 +124,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
         // The open bowl was deleted on another device.
         if case .project(let id) = state.page, library.project(id) == nil { state.page = .inbox }
-        if case .smartFilter(let id) = state.page, SmartFilterStore.shared.filter(id) == nil { state.page = .inbox }
+        if case .smartFilter(let id) = state.page, SmartFilterStore.shared.filter(id) == nil { state.page = .smart }
         // A note deleted for good (here or on another device) is no longer open.
         let kept = state.selection.filter { id in state.draft?.id == id || library.note(id) != nil }
         if kept != state.selection { state.selection = kept }
@@ -138,7 +138,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case .today: "Today"
         case .inbox: "Inbox"
         case .bowls: "Bowls"
-        case .todos: "To-dos"
+        case .smart: "Smart"
         case .chat: "Chat"
         case .project(let id): library.project(id)?.name ?? "Porridge"
         case .smartFilter(let id): SmartFilterStore.shared.filter(id)?.name ?? "Porridge"
@@ -598,7 +598,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     @objc func showInbox(_ sender: Any?) { state.page = .inbox }
     @objc func showBowls(_ sender: Any?) { state.page = .bowls }
     @objc func showChat(_ sender: Any?) { state.page = .chat }
-    @objc func showTodos(_ sender: Any?) { state.page = .todos }
+    @objc func showSmart(_ sender: Any?) { state.page = .smart }
     @objc func showArchive(_ sender: Any?) { state.page = .archive }
     @objc func showTrash(_ sender: Any?) { state.page = .trash }
 
@@ -682,11 +682,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         content.presentAsSheet(AppointmentEntryPickerController(appointment: appointment))
     }
 
-    /// A new note opens at once; it is stored once it has content. In a bowl it goes into it; in To-dos it is
-    /// a to-do, in no bowl. From the Bowls place, the chat or the search it goes into the Inbox, which opens.
-    private func addNote(todo asked: Bool) {
-        let todo = asked || state.page == .todos
-        if !state.page.allowsCreating || state.page == .chat || state.page == .search || state.page == .bowls { state.page = .inbox }
+    /// A new note opens at once; it is stored once it has content. In a bowl it goes into it. From the Bowls or the
+    /// Smart place, the chat or the search it goes into the Inbox, which opens.
+    private func addNote(todo: Bool) {
+        if !state.page.allowsCreating || state.page == .chat || state.page == .search || state.page == .bowls || state.page == .smart { state.page = .inbox }
         let note = Note()
         note.source = .note
         if todo { TodoBridge.makeTodo(note) }
@@ -701,7 +700,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         Alerts.ask("Add Link", message: "The page is saved as a note and summarized.", placeholder: "https://", action: "Add",
                    validate: { LinkImport.webAddress(from: $0) != nil }, in: window) { [weak self] text in
             guard let self, let address = LinkImport.webAddress(from: text) else { return }
-            if self.state.page == .search || self.state.page == .chat || self.state.page == .bowls { self.state.page = .inbox }
+            if self.state.page == .search || self.state.page == .chat || self.state.page == .bowls || self.state.page == .smart { self.state.page = .inbox }
             Intake.addLink(address, project: self.state.projectForNew, state: self.state)
         }
     }
@@ -934,8 +933,9 @@ extension MainWindowController {
 }
 
 /// What a window keeps across a restart.
+/// The page is not kept: a restored window starts on Today, and a state written before 2026-12-02 that names the
+/// To-dos page (`"page": {"todos": {}}`) still reads (a key that is not asked for is passed over).
 private struct RestoredState: Codable {
-    var page: SidebarPage
     var selection: [UUID]
     var chatID: UUID?
     /// The Inbox rail's scope and Filter, and whether the inspector showed the rail (woday stage 6). Optional: a state
@@ -946,7 +946,6 @@ private struct RestoredState: Codable {
 
     @MainActor
     init(_ state: WindowState, showsRail: Bool) {
-        page = state.page == .search ? .inbox : state.page
         selection = state.selection.filter { $0 != state.draft?.id }
         chatID = state.chatID
         railScope = state.railScope

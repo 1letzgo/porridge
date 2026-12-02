@@ -94,17 +94,16 @@ final class EntryRowModelTests: XCTestCase {
         XCTAssertEqual(done?.symbol, "calendar")
     }
 
-    func testAgendaRowLeavesTheDayToItsColumnAndNamesTheInbox() throws {
+    func testAgendaRowLeavesTheDayToItsHead() throws {
         let context = try TestStore.context()
         let todo = F.todo(due: F.day(0), in: context)
         todo.todoRepeat = .daily
-        let model = EntryRowModel(todo, agenda: .init(showsDueDay: false, namesInbox: true), style: .phone)
-        XCTAssertEqual(model.parts.map(\.role), [.repeats, .inboxName], "no date, no day; repeat stays")
-        XCTAssertEqual(model.parts[1].text, "Inbox")
-        let overdueBlock = EntryRowModel(todo, agenda: .init(showsDueDay: true, namesInbox: false), style: .mac)
+        let model = EntryRowModel(todo, agenda: .init(showsDueDay: false), style: .phone)
+        XCTAssertEqual(model.parts.map(\.role), [.repeats], "no date, no day; repeat stays; no \"Inbox\" (a bowl's agenda)")
+        let overdueBlock = EntryRowModel(todo, agenda: .init(showsDueDay: true), style: .mac)
         XCTAssertEqual(overdueBlock.parts.map(\.role), [.dueDay])
-        // A to-do in a bowl names it, and no "Inbox".
-        let named = EntryRowModel(todo, bucketNames: ["Kitchen"], agenda: .init(showsDueDay: false, namesInbox: true), style: .phone)
+        // A to-do in a bowl names it where it is asked to.
+        let named = EntryRowModel(todo, bucketNames: ["Kitchen"], agenda: .init(showsDueDay: false), style: .phone)
         XCTAssertEqual(named.parts.map(\.role), [.repeats, .bowls])
         XCTAssertEqual(named.parts[1].tone, .bowl)
     }

@@ -14,10 +14,10 @@ import SwiftUI
 /// "wir blenden jetzt earlyer appointments aus, das war nie angefordert. wollen alle sehen"); a timeline of to-dos
 /// alone has no heading; "To-dos", the other open to-dos due (on today the late ones too while the morning card is
 /// hidden); "Done Today", the to-dos done that day, ticked (owner, 2026-12-01: "Erledigte todo sollen auch angezeigt
-/// werden, aber in Done Today"; no line "1 done today · Logbook", the Logbook is on the To-dos page); then
+/// werden, aber in Done Today"; no line "1 done today · Logbook"; the Logbook went with the To-dos page, 2026-12-02); then
 /// "Captured Today", what came in that day (five, then Show All). No "Up
-/// Next" (owner decision of 2026-11-27): later to-dos are on the To-dos page and on their day when Today is paged
-/// forward. Paged a day at a time (`TodayDay`). A to-do ticked here leaves its place with the undo toast and stands
+/// Next" (owner decision of 2026-11-27): later to-dos are in their bowl's To-dos, in a smart filter and on their day when
+/// Today is paged forward. Paged a day at a time (`TodayDay`). A to-do ticked here leaves its place with the undo toast and stands
 /// under "Done Today"; unticked there, it goes back.
 /// Today as the places show it: `TodayPage`, not drawn again while the week strip is dragged or glides
 /// (`DayStripMotion`), and drawn with what came in meanwhile once it rests (owner, 2026-11-30, from the iPhone 17 Pro
@@ -317,14 +317,14 @@ struct TodayPage: View {
                 }
             }
             // What was done on the day, the newest first: ticked to-dos (unticked, one goes back to its place) and the
-            // rounds done of repeating ones (`LogbookRoundRow`, a tap opens the to-do).
+            // rounds done of repeating ones (`DoneRoundRow`, a tap opens the to-do).
             if !plan.done.isEmpty {
                 CardSection {
                     ForEach(plan.done) { entry in
                         let buckets = entry.note.projectIDs.compactMap { names[$0] }
                         Group {
                             if entry.isRound {
-                                LogbookRoundRow(note: entry.note, date: entry.date, buckets: buckets)
+                                DoneRoundRow(note: entry.note, date: entry.date, buckets: buckets)
                             } else {
                                 NoteListRow(note: entry.note, buckets: buckets) { onRemove(entry.note) }
                             }
@@ -520,5 +520,72 @@ extension View {
     /// `insets` (above and below together) included; the content in the middle, as the list placed it.
     func keepsListRowHeight(insets: CGFloat = 0) -> some View {
         frame(minHeight: 44 - insets)
+    }
+}
+
+/// A round done of a repeating to-do in Today's "Done Today" (`TodoDoneLog`): the to-do's title struck through, a
+/// `repeat` symbol with the time it was done and its bowl. Nothing to tick or swipe: the to-do itself is open again
+/// for its next round. A tap opens the to-do. (Until 2026-12-02 also a row of the Logbook, which went with the To-dos
+/// page.)
+struct DoneRoundRow: View {
+    let note: Note
+    let date: Date
+    var buckets: [String] = []
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // An entry deleted for good while this view was alive (`Note.isGoneForGood`): drawn once more before its list
+        // lets go of it, it draws nothing instead of reading what it no longer has.
+        if note.isGoneForGood {
+            EmptyView()
+        } else {
+            row
+        }
+    }
+
+    @ViewBuilder
+    private var row: some View {
+        ListRowLink(value: note.id) {
+            HStack(alignment: .top, spacing: Space.m) {
+                ThingsRowIcon(systemImage: note.kindSymbol, tint: .brandTask)
+                    .padding(.top, Space.xxs)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    Text(note.displayTitle)
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .strikethrough(true, color: .secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                    HStack(spacing: Space.s) {
+                        Label(date.formatted(date: .omitted, time: .shortened), systemImage: "repeat")
+                            .labelStyle(.tight)
+                        if let bowl = buckets.first {
+                            Label(bowl, systemImage: "folder")
+                                .labelStyle(.tight)
+                                .lineLimit(1)
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, Space.xxs)
+                }
+                Spacer(minLength: 0)
+                // Done, as the box of a done to-do shows it, but no control: the round cannot be undone here.
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(Color.brandTask)
+                    .frame(maxHeight: .infinity)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityLabel(roundLabel)
+        .accessibilityIdentifier("DoneRound")
+    }
+
+    /// "Water the plants, done at 9:41 AM, repeats, Garden".
+    private var roundLabel: String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        let bowl = buckets.first.map { ", \($0)" } ?? ""
+        return String(localized: "\(note.displayTitle), done at \(time), repeats\(bowl)")
     }
 }

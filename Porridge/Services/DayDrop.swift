@@ -4,7 +4,7 @@ import SwiftData
 // MARK: - Dragging onto a day (woday stage 5)
 
 /// A to-do dragged onto a day gets that day as its due day (woday stage 5, built with the plan's recommendation E1:
-/// no "Later"): the days of Today's week strip, the blocks of the To-dos agenda (and of a bowl's To-dos filter) and,
+/// no "Later"): the days of Today's week strip, the blocks of a bowl's To-dos agenda and,
 /// on the Mac and the iPad, the sidebar's "Today". Only to-dos take a day: notes, meetings and links dragged onto a
 /// day are refused with the hint "Only to-dos get a day" and never become to-dos. The day is set as from Today's
 /// cards (`Undoable.moveDue`, `Todos.setDue`): a reminder moves along at its time, a repeating to-do counts from its

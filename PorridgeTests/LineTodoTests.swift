@@ -313,7 +313,7 @@ final class LineTodoTests: XCTestCase {
         XCTAssertTrue(todos().isEmpty)
     }
 
-    /// The to-do the toast's Undo took away is gone for good: a row of a list that still holds it (the To-dos page in a
+    /// The to-do the toast's Undo took away is gone for good: a row of a list that still holds it (a list in a
     /// tab not shown) draws nothing instead of reading its bowls, which stopped the app (2026-11-29). A draft never
     /// stored and a stored entry are not gone.
     func testAToDoTakenAwayByUndoIsGoneForGoodADraftIsNot() throws {

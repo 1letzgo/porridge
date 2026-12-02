@@ -1,12 +1,12 @@
 import Foundation
 
-// MARK: - The To-dos page as an agenda (woday stage 4)
+// MARK: - The agenda of a bowl's To-dos (woday stage 4)
 
-/// The To-dos page grouped by Due Date (the default of "Group and Sort") is an agenda with a day column (woday stage 4,
-/// iPhone, iPad and Mac, built with the plan's recommendation E5): Overdue · Today · Tomorrow · each day up to today
-/// + 7 that has a to-do · Later (every day after that) · No Date. Only a view of the due day (`todoDueDay`): nothing is
-/// stored for it, "Later" is only the name of the block after the week, no state of its own. A bowl's To-dos filter
-/// shows the same agenda, its done to-dos in a last block "Done".
+/// A bowl's To-dos filter is an agenda (woday stage 4, iPhone, iPad and Mac, built with the plan's recommendation E5):
+/// Overdue · Today · Tomorrow · each day up to today + 7 that has a to-do · Later (every day after that) · No Date,
+/// the bowl's done to-dos in a last block "Done". Only a view of the due day (`todoDueDay`): nothing is stored for it,
+/// "Later" is only the name of the block after the week, no state of its own. Until 2026-12-02 the To-dos page of every
+/// open to-do was the same agenda; it went with the page (owner: Smart in its place).
 extension Todos {
     /// How many days after today still get a block of their own; later days are in "Later".
     static let agendaDays = 7
@@ -68,14 +68,14 @@ extension Todos {
         count == 1 ? String(localized: "1 to-do") : String(localized: "\(count) to-dos")
     }
 
-    /// The to-dos (not deleted) in the blocks of the agenda, empty blocks left out, each sorted as `sorting` says
-    /// (`Todos.sorted`: by default due day, reminder time, priority). Done ones only with `includesDone`, in a last block
+    /// The to-dos (not deleted) in the blocks of the agenda, empty blocks left out, each in the order of `byDue` (due
+    /// day, reminder time, priority). Done ones only with `includesDone`, in a last block
     /// "Done", the one done last first. The days count from the start of `now`'s day in `calendar`, so a day of 23 or
     /// 25 hours (daylight saving) is one day; a repeating to-do has one due day, its next round, and so one row.
     /// `emptyDays` (while a to-do is dragged, woday stage 5): every day from today to today + `agendaDays` and "No
     /// Date" stand even without a to-do, as places to drop on.
     static func agenda(
-        _ todos: [Note], sorting: TodoSorting = .dueDate, includesDone: Bool = false, emptyDays: Bool = false,
+        _ todos: [Note], includesDone: Bool = false, emptyDays: Bool = false,
         now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current
     ) -> [AgendaBlock] {
         let today = calendar.startOfDay(for: now)
@@ -110,7 +110,7 @@ extension Todos {
         var blocks: [AgendaBlock] = []
         if !overdue.isEmpty {
             let title = String(localized: "Overdue")
-            blocks.append(AgendaBlock(kind: .overdue, notes: sorted(overdue, by: sorting), title: title, date: nil, heading: title, spoken: title))
+            blocks.append(AgendaBlock(kind: .overdue, notes: byDue(overdue), title: title, date: nil, heading: title, spoken: title))
         }
         for offset in emptyDays ? Array(0...agendaDays) : days.keys.sorted() {
             let notes = days[offset] ?? []
@@ -120,25 +120,25 @@ extension Todos {
             switch offset {
             case 0:
                 let title = String(localized: "Today")
-                block = AgendaBlock(kind: .today, notes: sorted(notes, by: sorting), title: title, date: format("EEEd", day), heading: title,
+                block = AgendaBlock(kind: .today, notes: byDue(notes), title: title, date: format("EEEd", day), heading: title,
                                     spoken: title + ", " + long)
             case 1:
                 let title = String(localized: "Tomorrow")
-                block = AgendaBlock(kind: .tomorrow, notes: sorted(notes, by: sorting), title: title, date: format("EEEd", day), heading: title,
+                block = AgendaBlock(kind: .tomorrow, notes: byDue(notes), title: title, date: format("EEEd", day), heading: title,
                                     spoken: title + ", " + long)
             default:
-                block = AgendaBlock(kind: .day(day), notes: sorted(notes, by: sorting), title: format("EEE", day), date: format("dMMM", day),
+                block = AgendaBlock(kind: .day(day), notes: byDue(notes), title: format("EEE", day), date: format("dMMM", day),
                                     heading: format("EEEdMMM", day), spoken: long)
             }
             blocks.append(block)
         }
         if !later.isEmpty {
             let title = String(localized: "Later")
-            blocks.append(AgendaBlock(kind: .later, notes: sorted(later, by: sorting), title: title, date: nil, heading: title, spoken: title))
+            blocks.append(AgendaBlock(kind: .later, notes: byDue(later), title: title, date: nil, heading: title, spoken: title))
         }
         if !none.isEmpty || emptyDays {
             let title = String(localized: "No Date")
-            blocks.append(AgendaBlock(kind: .none, notes: sorted(none, by: sorting), title: title, date: nil, heading: title,
+            blocks.append(AgendaBlock(kind: .none, notes: byDue(none), title: title, date: nil, heading: title,
                                       spoken: String(localized: "No Due Date")))
         }
         if !done.isEmpty {

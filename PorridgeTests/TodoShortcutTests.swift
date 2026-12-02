@@ -3,7 +3,7 @@ import XCTest
 @testable import Porridge
 
 /// Part T7 (owner, 2026-11-28, "todo auch mit mehr Funktionen"): "Add To-do" for Shortcuts and Siri (`TodoShortcut`,
-/// `Todos.add`), the rounds of repeating to-dos in the Logbook (`TodoDoneLog`, `@doneLog`) and the ring of the box
+/// `Todos.add`), the rounds of repeating to-dos in "Done Today" (`TodoDoneLog`, `@doneLog`) and the ring of the box
 /// (`Todos.Progress.fraction`).
 @MainActor
 final class TodoShortcutTests: XCTestCase {
@@ -201,12 +201,12 @@ final class TodoShortcutTests: XCTestCase {
         context.insert(note)
         Todos.setRepeat(TodoRepeat(unit: .week, interval: 1), note, in: context)
         XCTAssertFalse(note.isDone)
-        XCTAssertEqual(note.todoDoneLog.map(\.timeIntervalSince1970), [doneAt.rounded(.down)], "it stays in the Logbook as a round")
+        XCTAssertEqual(note.todoDoneLog.map(\.timeIntervalSince1970), [doneAt.rounded(.down)], "it stays in Done Today as a round")
         XCTAssertEqual(TodoDoneLog.text(Date(timeIntervalSince1970: 1_764_338_592.999)), "2025-11-28T14:03:12Z", "cut off, never rounded up")
         XCTAssertEqual(TodoDoneLog.wholeSecond(Date(timeIntervalSince1970: -0.5)).timeIntervalSince1970, -1)
     }
 
-    func testTheLogbookListsRoundsOnTheirDays() {
+    func testDoneEntriesListRoundsNewestFirst() {
         let now = at("2026-11-28 10:00")
         let plants = Note()
         plants.title = "Water the plants"
@@ -228,24 +228,13 @@ final class TodoShortcutTests: XCTestCase {
         note.todoState = TodoState.none
         note.setMark(.doneLog, TodoDoneLog.text(at("2026-11-28 07:00")))
 
-        let book = Todos.logbookGroups([plants, offer, deleted, note], now: now, calendar: calendar, locale: Locale(identifier: "en_GB"))
-        XCTAssertEqual(book.groups.map(\.title), ["Today", "Thursday"])
-        XCTAssertEqual(book.groups[0].entries.map(\.note.title), ["Send the offer", "Water the plants"], "newest first")
-        XCTAssertEqual(book.groups[0].entries.map(\.isRound), [false, true])
-        XCTAssertEqual(book.groups[1].entries.map(\.note.title), ["Water the plants"])
-        XCTAssertEqual(book.total, 3, "not a deleted one, not a note")
-        XCTAssertEqual(Set(book.groups.flatMap(\.entries).map(\.id)).count, 3, "each round has an id of its own")
-
-        // Paged as before: the rounds count.
-        let first = Todos.logbookGroups([plants, offer], limit: 2, now: now, calendar: calendar)
-        XCTAssertEqual(first.shown, 2)
-        XCTAssertTrue(first.hasMore)
-
-        // The search finds rounds and done ones by title and subtasks.
-        XCTAssertEqual(Todos.logbookGroups([plants, offer], query: "PLANTS", now: now, calendar: calendar).total, 2)
-        XCTAssertEqual(Todos.logbookGroups([plants, offer], query: "offer", now: now, calendar: calendar).groups.flatMap(\.notes).map(\.title),
-                       ["Send the offer"])
-        XCTAssertTrue(Todos.logbookGroups([plants, offer], query: "nothing", now: now, calendar: calendar).isEmpty)
+        // What Today's "Done Today" reads (`TodayPlan.done`).
+        let entries = Todos.logbookEntries([plants, offer, deleted, note])
+        XCTAssertEqual(entries.map(\.note.title), ["Send the offer", "Water the plants", "Water the plants"], "newest first")
+        XCTAssertEqual(entries.map(\.isRound), [false, true, true])
+        XCTAssertEqual(entries.map(\.date), [at("2026-11-28 09:00"), at("2026-11-28 08:00"), at("2026-11-26 08:00")])
+        XCTAssertEqual(Set(entries.map(\.id)).count, 3, "each round has an id of its own; not a deleted one, not a note")
+        _ = now
     }
 
     // MARK: The ring

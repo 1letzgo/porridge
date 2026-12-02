@@ -129,7 +129,7 @@ struct TodayPlan {
     /// How many came in on the day (for "Show All 12").
     var capturedTotal = 0
     /// What was done on the day ("Done Today", "Done on This Day"; owner, 2026-12-01: "Erledigte todo sollen auch
-    /// angezeigt werden, aber in Done Today"), newest first, as the Logbook lists it (`Todos.logbookEntries`): each
+    /// angezeigt werden, aber in Done Today"), newest first (`Todos.logbookEntries`): each
     /// done to-do by the moment it was done, and each round done of a repeating to-do (`@doneLog`; the to-do itself
     /// is open again for its next round).
     var done: [Todos.LogbookEntry] = []
@@ -262,7 +262,7 @@ struct TodayPlan {
         return plan
     }
 
-    /// The to-dos done on a day, counted as the Logbook lists them (`Todos.logbookEntries`): each done to-do by its
+    /// The to-dos done on a day, counted as "Done Today" lists them (`Todos.logbookEntries`): each done to-do by its
     /// day done, and each round done of a repeating one (`@doneLog`). Only for today's ring in the week strip
     /// (`DayStrip`); Today lists them under "Done Today" (`done`).
     static func doneCount(_ notes: [Note], on day: (Date) -> Bool) -> Int {

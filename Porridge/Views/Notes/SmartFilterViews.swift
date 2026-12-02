@@ -1,9 +1,55 @@
 import SwiftData
 import SwiftUI
 
-// MARK: - In the Bowls place
+// MARK: - The place Smart
 
-/// A smart filter in the Bowls place: its name, what it asks for, how many entries fit.
+/// Smart, a place where To-dos was (owner, 2026-12-02: "Statt To-dos eigenen Tab zu geben, entferne diese. Stattdessen
+/// sollen die Smart Filters aus Buckets in eine eigene View 'Smart' wandern und den Platz einnehmen."): the smart
+/// filters, each with what it asks for and how many entries fit, then "New Smart Filter…". A filter opens on Smart's
+/// stack (`SmartFilterPage`). Only views: nothing is moved into them. Without a filter the page invites to make one.
+struct SmartPlace: View {
+    let notes: [Note]
+    var onOpen: (SmartFilter) -> Void
+    var onNew: () -> Void
+    var onEdit: (SmartFilter) -> Void
+    var onRename: (SmartFilter) -> Void
+    var onDelete: (SmartFilter) -> Void
+
+    var body: some View {
+        let filters = SmartFilterStore.shared.filters
+        if filters.isEmpty {
+            EmptyStateView(
+                title: String(localized: "No Smart Filters"),
+                message: String(localized: "A smart filter shows every entry that fits what it looks for, wherever it is filed: open to-dos of a bowl, the invoices of a year, everything with a tag."),
+                systemImage: "line.3.horizontal.decrease"
+            ) {
+                Button(action: onNew) { Text("New Smart Filter") }
+                    .buttonStyle(ChunkyButtonStyle())
+                    .accessibilityIdentifier("SmartEmptyNewSmartFilter")
+            }
+        } else {
+            List {
+                CardSection {
+                    ForEach(filters) { filter in
+                        SmartFilterRow(
+                            filter: filter, count: SmartFilters.count(filter.criteria, in: notes),
+                            onOpen: { onOpen(filter) }, onEdit: { onEdit(filter) },
+                            onRename: { onRename(filter) }, onDelete: { onDelete(filter) }
+                        )
+                    }
+                    PlaceLinkRow(title: String(localized: "New Smart Filter…"), systemImage: "plus", tint: .brandNavy, showsChevron: false, action: onNew)
+                        .lastInSection(true)
+                        .accessibilityIdentifier("NewSmartFilter")
+                } header: {
+                    ListHeader(title: String(localized: "Smart Filters"), count: filters.count, tint: .brandNavy, isFirst: true)
+                }
+            }
+            .cardList()
+        }
+    }
+}
+
+/// A smart filter on the page Smart: its name, what it asks for, how many entries fit.
 struct SmartFilterRow: View {
     let filter: SmartFilter
     let count: Int

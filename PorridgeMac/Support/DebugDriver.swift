@@ -5,7 +5,7 @@ import SwiftData
 /// Lets a developer drive the app from the command line in a debug build, for checking the interface without
 /// clicking: with PORRIDGE_DEBUG_DRIVER set, commands written to `commandFile` are run. Not part of release builds.
 ///
-/// Commands: `page today|inbox|bowls|todos|chat|archive|trash|search`, `search-ask <text>`, `search-ask-key …`,
+/// Commands: `page today|inbox|smart|bowls|chat|archive|trash|search|filter:<name>`, `search-ask <text>`, `search-ask-key …`,
 /// `shot-ask <path.png>`, `shot-settings <path.png>`, `bucket <name>`, `select <row>`, `menu <Top>/<Item>[/<Sub>]`,
 /// `search <text>`, `dump`, `shot <path.png>`, `now <HH:mm>|off` (Today's clock), `today-dump` (Today's timeline,
 /// card, done and captured), `today-card move|pick <yyyy-MM-dd>|hide|unhide`,
@@ -15,7 +15,7 @@ import SwiftData
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
-/// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `row-check [<pt>,…] [rail]` and `layout-watch [reset]` (rows inside their column, layout passes; `LayoutWatch`), `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `link-entry <query>|<title>` / `link-entry-close` (its Link Entry sheet), `find-replace-all <find>|<replace>` (the open note's find bar
+/// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `row-check [<pt>,…] [rail]` and `layout-watch [reset]` (rows inside their column, layout passes; `LayoutWatch`), `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `link-entry <query>|<title>` / `link-entry-close` (its Link Entry sheet), `find-replace-all <find>|<replace>` (the open note's find bar
 /// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo), and the editor's own
 /// `ed-…` commands (`DebugEditorDriver`: a note made, keys typed through the text view, commands by their selectors, the
 /// Markdown and Undo read back). Commands also run while a menu or a modal alert is open.
@@ -205,12 +205,16 @@ enum DebugDriver {
         case "page":
             switch argument {
             case "chat": state.page = .chat
-            case "todos": state.page = .todos
+            case "smart": state.page = .smart
             case "today": state.page = .today
             case "bowls": state.page = .bowls
             case "archive": state.page = .archive
             case "trash": state.page = .trash
             case "search": state.page = .search
+            // `page filter:<name>`: that smart filter opened, as from its row under Smart.
+            case let name where name.hasPrefix("filter:"):
+                let filter = SmartFilterStore.shared.filters.first { $0.name == String(name.dropFirst("filter:".count)) }
+                state.page = filter.map { .smartFilter($0.id) } ?? .smart
             default: state.page = .inbox
             }
         case "bucket":
@@ -469,12 +473,12 @@ enum DebugDriver {
             strip.page(by: Int(argument) ?? 1)
             log("strip-page shown=\(Todos.dueKey(state.todayShownDay)) week=\(strip.debugWeek)")
         case "sidebar-click":
-            // `sidebar-click today|inbox|todos|bowls|search`: a click on that row of the sidebar (its selection, then the
+            // `sidebar-click today|inbox|smart|bowls|search`: a click on that row of the sidebar (its selection, then the
             // click's action, as the mouse does; also on the row already chosen).
             let page: SidebarPage? = switch argument {
             case "today": .today
             case "inbox": .inbox
-            case "todos": .todos
+            case "smart": .smart
             case "bowls": .bowls
             case "search": .search
             default: nil
@@ -852,9 +856,9 @@ enum DebugDriver {
             TestSeed.seedAppointmentKinds(library.context)
             library.setNeedsReload()
         case "tick":
-            // `tick <title>`: the box of that to-do's row, as a click on it does (in Today and To-dos it leaves with Undo).
+            // `tick <title>`: the box of that to-do's row, as a click on it does (in Today it leaves with Undo).
             guard let note = library.notes.first(where: { $0.title == argument }) else { log("tick: none"); return }
-            Todos.tick(note, leavesList: state.page == .today || state.page == .todos, in: library.context)
+            Todos.tick(note, leavesList: state.page == .today, in: library.context)
         case "seed-inbox":
             // The Inbox of the mockups (`TestSeed.seedInbox`); only on test data.
             guard DataLocation.testFolder != nil else { log("seed-inbox: test data only"); return }
@@ -930,23 +934,6 @@ enum DebugDriver {
             let words = argument.split(separator: " ").map(String.init)
             let widths = (words.first { $0.first?.isNumber == true } ?? "").split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
             rowCheck(widths, rail: words.contains("rail"), controller: controller, failures: 0)
-        case "logbook":
-            // `logbook on|off`: the To-dos page's Logbook, as its button in the list's head.
-            state.showsLogbook = argument != "off"
-        case "todo-search":
-            // `todo-search <text>`: the Logbook's search field, as typed (the open to-dos have none).
-            state.todoSearchText = argument
-        case "todo-show":
-            // `todo-show all|inbox|<bowl name>`: the To-dos page's Show, as its menu sets it.
-            switch argument {
-            case "", "all": TodoBowlFilter.current = .all
-            case "inbox": TodoBowlFilter.current = .inbox
-            default:
-                guard let bowl = library.projects.first(where: { $0.name == argument }) else { log("todo-show: no bowl \(argument)"); return }
-                TodoBowlFilter.current = .bowl(Projects.key(bowl))
-            }
-            library.setNeedsReload()
-            log("todo-show: \(TodoBowlFilter.current.rawValue)")
         case "layout":
             let views = controller.split.splitView.arrangedSubviews.map { "\(Int($0.frame.width))\($0.isHidden ? "(hidden)" : "")" }
             log("layout: window=\(Int(controller.window?.frame.width ?? 0)) columns=\(views) inspector=\(controller.split.isInspectorOpen ? "\(controller.split.inspector.mode)" : "closed")")
@@ -1074,7 +1061,7 @@ enum DebugDriver {
             controller.split.content.notes.debugBeginDayDrag()
         case "drop-day", "drop-sidebar":
             // `drop-day <yyyy-MM-dd|nodate|later> <title>[|<title>…]`: the entries of those titles dropped on a day
-            // (woday stage 5): on Today on the strip's day, on To-dos (or a bowl's To-dos) on the agenda's block.
+            // (woday stage 5): on Today on the strip's day, on a bowl's To-dos on the agenda's block.
             // `drop-sidebar today <title>[|…]`: dropped on the sidebar's Today. Both go through the views' own
             // dragging methods (`draggingEntered`, `prepareForDragOperation`, `performDragOperation`), so through the
             // same validate and accept code a drag with the mouse takes (the table and the outline: their data source's

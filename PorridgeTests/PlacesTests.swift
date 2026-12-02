@@ -44,7 +44,8 @@ final class PlacesTests: XCTestCase {
     }
 
     /// Today has no "Up Next" (owner decision of 2026-11-27): today shows only what is due today or before; the open
-    /// to-dos of the next days are on the To-dos page under "Upcoming" and on their own day when Today is paged.
+    /// to-dos of the next days are under "Upcoming" when Search lists to-dos (`Todos.dueGroups`) and on their own day
+    /// when Today is paged.
     func testLaterTodosAreUnderUpcomingAndOnTheirDay() {
         let notes = [
             todo("in eight", due: day(8)),
@@ -60,21 +61,25 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(TodayTodos.open(notes, on: inTwo, now: now).map(\.title), ["in two"])
     }
 
-    /// `porridge://today`, `porridge://bowls`, `porridge://todos` and `porridge://inbox` open their place.
+    /// `porridge://today`, `porridge://bowls` and `porridge://inbox` open their place; `porridge://todos`, the To-dos
+    /// page's link until 2026-12-02 (a widget, a shortcut or a link elsewhere may still hold it), opens Today, where the
+    /// open to-dos are.
     func testPlaceLinks() {
         XCTAssertEqual(QuickAction(url: URL(string: "porridge://today")!), .openToday)
         XCTAssertEqual(QuickAction(url: URL(string: "porridge://bowls")!), .openBowls)
-        XCTAssertEqual(QuickAction(url: URL(string: "porridge://todos")!), .openTodos)
+        XCTAssertEqual(QuickAction(url: URL(string: "porridge://todos")!), .openToday)
+        XCTAssertEqual(QuickAction(url: URL(string: "porridge://TODOS")!), .openToday)
         XCTAssertEqual(QuickAction(url: URL(string: "porridge://inbox")!), .openInbox)
         XCTAssertEqual(QuickAction.openToday.url.absoluteString, "porridge://today")
         XCTAssertEqual(QuickAction.openBowls.url.absoluteString, "porridge://bowls")
     }
 
-    /// Each page opened from elsewhere lands on its place's stack: the bowls' pages on Bowls, Settings on Today. To-dos and
-    /// the chat are places of their own (owner revision 13), on a phone shown by the Inbox and the Search tab.
+    /// Each page opened from elsewhere lands on its place's stack: the bowls' pages on Bowls, a smart filter on Smart
+    /// (owner, 2026-12-02), Settings on Today.
     func testPagesBelongToTheirPlace() {
         XCTAssertEqual(ListPage.project(UUID()).place, .bowls)
-        XCTAssertEqual(ListPage.smartFilter(UUID()).place, .bowls)
+        XCTAssertEqual(ListPage.smartFilter(UUID()).place, .smart)
+        XCTAssertEqual(ListPage.smartFilter(UUID()).place.tab, .smart, "a smart filter opens on Smart's tab")
         XCTAssertEqual(ListPage.archive.place, .bowls)
         XCTAssertEqual(ListPage.trash.place, .bowls)
         // Settings and its pages are on Today's stack, its bar has the gear (owner, 2026-12-01; before, Search's).
@@ -82,28 +87,30 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(ListPage.voices.place, .today)
         XCTAssertEqual(ListPage.acknowledgements.place, .today)
         XCTAssertEqual(ListPage.calendarAccount.place, .today)
-        XCTAssertEqual(ListPage.todos.place, .todos)
+        XCTAssertEqual(ListPage.smart.place, .smart)
         XCTAssertEqual(Place(root: .inbox), .inbox)
-        XCTAssertEqual(Place(root: .todos), .todos)
-        XCTAssertEqual(Place.allCases.map(\.root), [.today, .inbox, .todos, .bowls, .search])
+        XCTAssertEqual(Place(root: .smart), .smart)
+        XCTAssertNil(Place(root: .smartFilter(UUID())), "a smart filter is a page, no place")
+        XCTAssertEqual(Place.allCases.map(\.root), [.today, .inbox, .smart, .bowls, .search])
     }
 
     /// Places per platform (owner revision 13): the iPad's sidebar (and its ⌘1–⌘5) lists the five places in this order
     /// (owner, 2026-12-01: Chat is Search's conversation, no place of its own); a phone shows four of them as tabs, one
     /// page each (owner revision of 2026-11-27: no switches), the Inbox as a page of Bowls' (owner, 2026-11-30: no Inbox
     /// tab, its row on top of Bowls). One state, two drawings: a window made narrow on the Inbox shows Bowls with that
-    /// page on it.
+    /// page on it. Smart took To-dos' place (owner, 2026-12-02): third tab, ⌘3.
     func testFivePlacesInFourTabs() {
-        XCTAssertEqual(Place.allCases, [.today, .inbox, .todos, .bowls, .search])
-        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "To-dos", "Bowls", "Search"])
-        XCTAssertEqual(Place.allCases.map(\.tab), [.today, .bowls, .todos, .bowls, .search])
+        XCTAssertEqual(Place.allCases, [.today, .inbox, .smart, .bowls, .search])
+        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "Smart", "Bowls", "Search"])
+        XCTAssertEqual(Place.allCases.map(\.tab), [.today, .bowls, .smart, .bowls, .search])
         XCTAssertEqual(Place.allCases.filter(\.isPageOnPhone), [.inbox])
-        // The tabs' order: Today · Bowls · To-dos · Search; the sidebar keeps `allCases`.
-        XCTAssertEqual(Place.tabs, [.today, .bowls, .todos, .search])
-        XCTAssertEqual(Place.tabs.map(\.tabTitle), ["Today", "Bowls", "To-dos", "Search"])
+        // The tabs' order: Today · Bowls · Smart · Search; the sidebar keeps `allCases`.
+        XCTAssertEqual(Place.tabs, [.today, .bowls, .smart, .search])
+        XCTAssertEqual(Place.tabs.map(\.tabTitle), ["Today", "Bowls", "Smart", "Search"])
         XCTAssertFalse(Place.tabs.contains(.inbox), "the Inbox is a tab")
         for place in Place.tabs { XCTAssertEqual(place.tab, place, "\(place) is not a tab of its own") }
-        XCTAssertEqual(Place.todos.tabSymbol, "checklist", "To-dos wears the to-do's symbol")
+        XCTAssertEqual(Place.smart.tabSymbol, "line.3.horizontal.decrease.circle", "Smart wears the smart filters' symbol")
+        XCTAssertEqual(Place.allCases.firstIndex(of: .smart), 2, "⌘3 opens Smart")
     }
 
     /// An entry link waits until the entry can be opened (cold start: before the list has loaded it).
@@ -116,21 +123,21 @@ final class PlacesTests: XCTestCase {
         XCTAssertNil(EntryLinkRouter.waiting)
     }
 
-    /// The tab bar (owner revision of 2026-11-27; owner, 2026-11-30: no Inbox tab): Today · Bowls · To-dos · Search,
-    /// "+" right of them and no tab; the chat is Search itself, the Inbox a page pushed onto Bowls', the open to-dos a
-    /// tab of their own.
+    /// The tab bar (owner revision of 2026-11-27; owner, 2026-11-30: no Inbox tab; owner, 2026-12-02: Smart where
+    /// To-dos was): Today · Bowls · Smart · Search, "+" right of them and no tab; the chat is Search itself, the Inbox a
+    /// page pushed onto Bowls', the smart filters a tab of their own.
     func testTheTabBarIsFourPlacesWithPlusBeside() {
         XCTAssertEqual(ListPage.inbox.place.tab, .bowls, "the Inbox is not on Bowls' stack on a phone")
         XCTAssertEqual(Place(root: .inbox), .inbox, "the Inbox is no place of its own on an iPad")
-        XCTAssertEqual(ListPage.todos.place.tab, .todos)
+        XCTAssertEqual(ListPage.smart.place.tab, .smart)
         XCTAssertEqual(ListPage.search.place, .search)
         XCTAssertEqual(ListPage.settings.place, .today, "Settings is not on Today's stack")
-        XCTAssertEqual(Place(root: .todos), .todos)
+        XCTAssertEqual(Place(root: .smart), .smart)
     }
 
     /// "+" (owner revision of 2026-11-27, owner 2026-11-27: no taller than the bar): a round button of its own right
     /// of the bar, as tall as the bar with the same middle (same top and bottom edge), whole on screen; the four tabs keep room for their names, and a badge
-    /// "120" on Bowls (the Inbox's count) ends before the symbol of its right neighbour To-dos (which has no badge),
+    /// "120" on Bowls (the Inbox's count) ends before the symbol of its right neighbour Smart (which has no badge),
     /// before its name too, and inside the capsule.
     func testThePlusStandsBesideTheBarAndTheTabsKeepTheirRoom() {
         let font = UIFont.systemFont(ofSize: 10, weight: .semibold)
@@ -149,14 +156,14 @@ final class PlacesTests: XCTestCase {
                            "at \(width) pt the tabs do not fill the bar")
             XCTAssertGreaterThanOrEqual(layout.tabWidth, 53.5, "at \(width) pt the tabs are too narrow")
             XCTAssertLessThanOrEqual(longestTitle + 8, layout.tabWidth, "at \(width) pt a tab's name does not fit")
-            XCTAssertEqual(Place.tabs[TabBarLayout.bowlsIndex + 1], .todos, "To-dos is not right of Bowls")
+            XCTAssertEqual(Place.tabs[TabBarLayout.bowlsIndex + 1], .smart, "Smart is not right of Bowls")
             let badgeEnd = layout.bowlsBadgeEnd(width: TabBarLayout.threeDigitBadge)
             XCTAssertLessThanOrEqual(badgeEnd, layout.bowlsNeighbourSymbolStart,
-                                     "at \(width) pt a badge 120 reaches the symbol of To-dos")
-            // To-dos' name: the badge ends before it, or stands wholly above it.
-            let neighbourTitle = (Place.todos.tabTitle as NSString).size(withAttributes: [.font: font]).width
+                                     "at \(width) pt a badge 120 reaches the symbol of Smart")
+            // Smart's name: the badge ends before it, or stands wholly above it.
+            let neighbourTitle = (Place.smart.tabTitle as NSString).size(withAttributes: [.font: font]).width
             XCTAssertTrue(badgeEnd <= layout.bowlsNeighbourTitleStart(width: neighbourTitle) || TabBarLayout.badgeBottom < TabBarLayout.titleTop,
-                          "at \(width) pt a badge 120 reaches To-dos' name")
+                          "at \(width) pt a badge 120 reaches Smart's name")
             XCTAssertLessThanOrEqual(badgeEnd, layout.barInnerEnd, "at \(width) pt a badge 120 leaves the capsule")
             // The pages keep the bar and the circle free: the last rows stay reachable above them.
             XCTAssertGreaterThanOrEqual(layout.contentInset, layout.circleTopFromBottom)
@@ -243,19 +250,20 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(WhatsNew.places(mac: false)[3].text.contains("“✦ Ask” in its field"), "the onboarding's Search does not name ✦ Ask")
         XCTAssertTrue(phone.contains("“+” beside them"), "the + beside the tab bar is named")
         XCTAssertTrue(phone.contains("gear for Settings is in Today’s bar"), "the gear in Today is not named")
-        XCTAssertTrue(phone.contains("To-dos tab"), "the To-dos tab is named")
+        XCTAssertFalse(phone.contains("To-dos tab") || phone.contains("To-dos page"), "the To-dos tab is still named")
         XCTAssertFalse(phone.contains("side of") || phone.contains("Switch"), "a switch's side is still named")
         XCTAssertFalse(phone.contains("in the middle"), "+ is still in the middle")
         let mac = WhatsNew.items(mac: true).map(\.text).joined(separator: " ")
         XCTAssertFalse(phone.contains("Weekly Review") || mac.contains("Weekly Review"), "the Weekly Review is still named")
-        XCTAssertTrue(mac.contains("Today, Inbox, To-dos and Bowls lead the sidebar (⌘1–4)"), "the Mac's sidebar keys are named")
+        XCTAssertTrue(mac.contains("Today, Inbox, Smart and Bowls lead the sidebar (⌘1–4)"), "the Mac's sidebar keys are named")
         XCTAssertFalse(phone.contains("Chat tab"), "Chat has no tab of its own any more")
         // The onboarding's last page: the tab bar from left to right.
-        XCTAssertEqual(WhatsNew.places(mac: false).map(\.title), ["Today", "Bowls", "To-dos", "Search and Chat", "Add"])
+        XCTAssertEqual(WhatsNew.places(mac: false).map(\.title), ["Today", "Bowls", "Smart", "Search and Chat", "Add"])
         XCTAssertTrue(WhatsNew.places(mac: false)[1].text.hasPrefix("The Inbox on top"), "Bowls does not name the Inbox on top")
-        XCTAssertTrue(phone.contains("Today, Bowls, To-dos and Search are the tabs"), "the tabs are not named in their order")
+        XCTAssertTrue(phone.contains("Today, Bowls, Smart and Search are the tabs"), "the tabs are not named in their order")
         XCTAssertTrue(phone.contains("The Inbox is the first row of Bowls"), "where the Inbox went is not named")
-        XCTAssertEqual(WhatsNew.places(mac: true).map(\.title), ["Today", "Inbox", "To-dos", "Bowls", "Chat", "Search or Ask (⌘K)"])
+        XCTAssertEqual(WhatsNew.places(mac: true).map(\.title), ["Today", "Inbox", "Smart", "Bowls", "Chat", "Search or Ask (⌘K)"])
+        XCTAssertFalse(WhatsNew.places(mac: false)[1].text.contains("mart filter"), "Bowls still names the smart filters")
         XCTAssertTrue(phone.contains("Swipe"), "the Inbox swipes are named")
         XCTAssertTrue(phone.contains("Move · Done · More"), "the selection bar is named")
         XCTAssertFalse(phone.contains("Later"), "there is no Later any more")

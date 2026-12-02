@@ -30,7 +30,7 @@ struct TodoMark: Hashable, Sendable {
     static let priority = TodoMark("@priority", todoOnly: true)
 
     /// When a repeating to-do was done (`TodoDoneLog`): its rounds as ISO 8601 moments, comma separated, the last 30.
-    /// A repeating to-do is never done itself (`Todos.rollOver`), so this is what the Logbook lists for it.
+    /// A repeating to-do is never done itself (`Todos.rollOver`), so this is what "Done Today" lists for it.
     static let doneLog = TodoMark("@doneLog", todoOnly: true)
 
     /// The marks this version knows. Those with `isTodoOnly` are cleared when a to-do turns back into a note; marks

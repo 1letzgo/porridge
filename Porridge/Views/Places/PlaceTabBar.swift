@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Where the parts of the phone's tab bar go (owner revision 6: the app draws its own bar, the system's gave a big
 /// "+" no room; owner revision of 2026-11-27: the tabs and "+" beside the bar; owner, 2026-11-30: no Inbox tab). A
-/// capsule of glass holds the four tabs Today · Bowls · To-dos · Search (`Place.tabs`) in even slots; the round "+"
+/// capsule of glass holds the four tabs Today · Bowls · Smart · Search (`Place.tabs`) in even slots; the round "+"
 /// stands on its own right of it, as tall as the bar and level with it.
 struct TabBarLayout: Equatable {
     /// The screen's width.
@@ -64,7 +64,7 @@ struct TabBarLayout: Equatable {
         tabCenter(Self.bowlsIndex) + Self.badgeLead + badge
     }
 
-    /// Where the symbol of the tab right of Bowls (To-dos, no badge) starts, from the bar's leading edge.
+    /// Where the symbol of the tab right of Bowls (Smart, no badge) starts, from the bar's leading edge.
     var bowlsNeighbourSymbolStart: CGFloat { tabCenter(Self.bowlsIndex + 1) - Self.symbolWidth / 2 }
 
     /// Where the name of the tab right of Bowls starts, for a name `width` wide (centered in its slot).
@@ -77,16 +77,16 @@ struct TabBarLayout: Equatable {
     static let threeDigitBadge: CGFloat = 36
 }
 
-/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Bowls · To-dos · Search on a
+/// The phone's tab bar, drawn by the app (owner revision of 2026-11-27): Today · Bowls · Smart · Search on a
 /// floating capsule of glass, and the round "+" (`TabBarAddButton`) on its own right of it. Every tab has one page:
 /// its name and symbol never change. The selected tab sits in a soft capsule; Today and Bowls carry badges (Bowls the
-/// Inbox's entries, the Inbox being its first row), To-dos none (owner). Its symbols and words keep their size at every text size (a long press shows them in the
+/// Inbox's entries, the Inbox being its first row), Smart none. Its symbols and words keep their size at every text size (a long press shows them in the
 /// large content viewer), as in the system's tab bar. Tapping the tab in front takes its stack back to its start.
 struct PlaceTabBar: View {
     let layout: TabBarLayout
     let selection: Place
     var badges: [Place: Int] = [:]
-    /// What the round button does here (`TabBarAction.for`): "+", New To-do, Record Meeting, or record on a
+    /// What the round button does here (`TabBarAction.for`): "+", Record Meeting, or record on a
     /// note being edited.
     var action: TabBarAction = .add
     /// The open note's dictation, for the pulse while it records.
@@ -174,7 +174,7 @@ struct PlaceTabBar: View {
     }
 
     /// A red badge over the symbol's top right corner; it grows to the right, over the next tab's edge: a badge "120"
-    /// on Bowls ends before the symbol of To-dos (`TabBarLayout.bowlsBadgeEnd`), above its name.
+    /// on Bowls ends before the symbol of Smart (`TabBarLayout.bowlsBadgeEnd`), above its name.
     private func badge(_ count: Int) -> some View {
         Text(count > 999 ? "999+" : "\(count)")
             .font(.system(size: 13, weight: .semibold))

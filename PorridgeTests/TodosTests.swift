@@ -137,8 +137,8 @@ final class TodosTests: XCTestCase {
         [filed, loose, open].forEach(context.insert)
         let all = [filed, loose, open]
 
-        // Done: not on the To-dos page (only open ones are), but nowhere archived.
-        XCTAssertEqual(Todos.folder(all).groups.flatMap(\.notes).map(\.id), [open.id])
+        // Done: not among the open ones of the agenda, but nowhere archived.
+        XCTAssertEqual(Todos.agenda(all).flatMap(\.notes).map(\.id), [open.id])
         // In its bowl, like every note there, in every list of it.
         let content = ProjectContent(of: bucket, notes: all)
         XCTAssertEqual(Set(content.list(.all).map(\.id)), [filed.id, open.id])
@@ -422,10 +422,10 @@ extension TodosTests {
     }
 }
 
-// MARK: - The to-dos folder
+// MARK: - The agenda of the open to-dos
 
 extension TodosTests {
-    func testFolderHoldsEveryOpenTodoByDueDayAndNoDoneOnes() {
+    func testAgendaHoldsTheOpenTodosByDueDayAndNoDoneOnes() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
         let now = calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 10))!
@@ -450,31 +450,24 @@ extension TodosTests {
         let plain = Note()
         plain.title = "a note"
 
-        let folder = Todos.folder([undated, later, plain, doneEarlier, today, deleted, late, doneToday, filed], now: now, calendar: calendar)
-        // Grouped by Due Date the page is the agenda (woday stage 4): 1 December is 11 days on, so Later.
-        XCTAssertEqual(folder.groups.map(\.title), ["Overdue", "Today", "Later", "No Date"])
-        XCTAssertEqual(folder.agenda?.map(\.title), ["Overdue", "Today", "Later", "No Date"])
-        XCTAssertEqual(folder.groups.map { $0.notes.map(\.title) }, [["filed in a bowl", "late"], ["today"], ["later"], ["undated"]])
-        XCTAssertEqual(folder.open, 5)
-        XCTAssertEqual(folder.overdue, 2)
-        XCTAssertFalse(folder.isEmpty)
-
-        // Done ones are not on the page, also not those done today.
-        XCTAssertFalse(folder.groups.flatMap(\.notes).contains { $0.isDone })
+        let blocks = Todos.agenda([undated, later, plain, doneEarlier, today, deleted, late, doneToday, filed], now: now, calendar: calendar)
+        // 1 December is 11 days on, so Later.
+        XCTAssertEqual(blocks.map(\.title), ["Overdue", "Today", "Later", "No Date"])
+        XCTAssertEqual(blocks.map { $0.notes.map(\.title) }, [["filed in a bowl", "late"], ["today"], ["later"], ["undated"]])
+        // Done ones are not in it without `includesDone`, also not those done today.
+        XCTAssertFalse(blocks.flatMap(\.notes).contains { $0.isDone })
         // At midnight what was due today is late.
         let midnight = calendar.date(from: DateComponents(year: 2026, month: 11, day: 21))!
-        let next = Todos.folder([late, today, later, doneToday], now: midnight, calendar: calendar)
-        XCTAssertEqual(next.overdue, 2)
-        XCTAssertEqual(next.groups.map(\.title), ["Overdue", "Later"])
-
-        XCTAssertTrue(Todos.folder([plain, doneEarlier], now: now, calendar: calendar).isEmpty)
-        // Only done ones, even done today: empty ("Nothing to Do", Select off).
-        XCTAssertTrue(Todos.folder([doneToday, doneEarlier], now: now, calendar: calendar).isEmpty)
+        let next = Todos.agenda([late, today, later, doneToday], now: midnight, calendar: calendar)
+        XCTAssertEqual(next.map(\.title), ["Overdue", "Later"])
+        XCTAssertEqual(next.first?.notes.count, 2)
+        XCTAssertTrue(Todos.agenda([plain, doneEarlier], now: now, calendar: calendar).isEmpty)
+        XCTAssertTrue(Todos.agenda([doneToday, doneEarlier], now: now, calendar: calendar).isEmpty)
 
         // `archivedAt` of earlier versions does not count: notes are never archived.
         let formerlyArchived = todo("formerly archived")
         formerlyArchived.archivedAt = now
-        XCTAssertEqual(Todos.folder([formerlyArchived], now: now, calendar: calendar).open, 1)
+        XCTAssertEqual(Todos.agenda([formerlyArchived], now: now, calendar: calendar).flatMap(\.notes).count, 1)
     }
 }
 

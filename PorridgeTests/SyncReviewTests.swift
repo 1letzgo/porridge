@@ -217,16 +217,6 @@ final class SyncReviewTests: XCTestCase {
 
     // MARK: - Counts without building the lists
 
-    func testOpenToDoCountMatchesTheFolder() {
-        let open = Note(), done = Note(), deleted = Note(), plain = Note()
-        for todo in [open, done, deleted] { todo.todoStateRaw = "open" }
-        done.todoStateRaw = "done"
-        deleted.deletedAt = Date()
-        let notes = [open, done, deleted, plain]
-        XCTAssertEqual(Todos.openCount(notes), 1)
-        XCTAssertEqual(Todos.openCount(notes), Todos.folder(notes).open)
-    }
-
     func testSmartFilterCountMatchesItsResults() {
         let a = Note(), b = Note()
         a.labels = ["work"]

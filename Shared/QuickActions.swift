@@ -13,8 +13,6 @@ enum QuickAction: Equatable {
     case openBowls
     /// The chat (on the iPhone the chat page on Search's stack, a sidebar row on the iPad and the Mac).
     case openChat
-    /// "Open To-dos" (every open to-do by due day): the place To-dos (its tab on the iPhone).
-    case openTodos
     /// The search page with this query (on the iPhone the Search tab).
     case search(String)
     /// One entry (`Note.id`): `porridge://entry/<id>`, the form of the links between entries.
@@ -23,7 +21,9 @@ enum QuickAction: Equatable {
     static let scheme = PorridgeURL.scheme
 
     /// The link that asks for this action: `porridge://new`, `porridge://meeting`, `porridge://today`,
-    /// `porridge://inbox`, `porridge://bowls`, `porridge://chat`, `porridge://todos`, `porridge://search?q=…`, `porridge://entry/<id>` (`porridge://note/<id>` is read too).
+    /// `porridge://inbox`, `porridge://bowls`, `porridge://chat`, `porridge://search?q=…`, `porridge://entry/<id>` (`porridge://note/<id>` is read too).
+    /// `porridge://todos` (the To-dos page until 2026-12-02, which a widget or a shortcut may still hold) opens Today,
+    /// where the open to-dos are.
     var url: URL {
         var components = URLComponents()
         components.scheme = Self.scheme
@@ -34,7 +34,6 @@ enum QuickAction: Equatable {
         case .openInbox: components.host = "inbox"
         case .openBowls: components.host = "bowls"
         case .openChat: components.host = "chat"
-        case .openTodos: components.host = "todos"
         case .search(let query):
             components.host = "search"
             components.queryItems = [URLQueryItem(name: "q", value: query)]
@@ -54,7 +53,7 @@ enum QuickAction: Equatable {
         case "inbox": self = .openInbox
         case "bowls": self = .openBowls
         case "chat": self = .openChat
-        case "todos": self = .openTodos
+        case "todos": self = .openToday
         case "search":
             self = .search(components.queryItems?.first { $0.name == "q" }?.value ?? "")
         case PorridgeURL.entryHost, "note":

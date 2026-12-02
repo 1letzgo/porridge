@@ -194,7 +194,7 @@ final class NoteCellView: NSTableCellView {
         }
     }
 
-    /// A row of the To-dos agenda (nil: every other list): the kind's icon as in every list, the footer's due day only
+    /// A row of a bowl's To-dos agenda (nil: every other list): the kind's icon as in every list, the footer's due day only
     /// where the block's head does not say it (Overdue, Later). Set before `show`.
     var agenda: AgendaSlot?
 
@@ -259,7 +259,7 @@ final class NoteCellView: NSTableCellView {
         previewLabel.maximumNumberOfLines = document == nil ? 2 : 1
         let names = bucketNames(note)
         let model = EntryRowModel.current(note, bucketNames: names, showsInboxAge: showsSuggestions,
-                                          agenda: agenda.map { .init(showsDueDay: $0.showsDueDay, namesInbox: $0.namesInbox) },
+                                          agenda: agenda.map { .init(showsDueDay: $0.showsDueDay) },
                                           stage: processing.stages[note.id], style: .mac)
         footerLabel.attributedStringValue = footer(model)
         if let state = model.badge {

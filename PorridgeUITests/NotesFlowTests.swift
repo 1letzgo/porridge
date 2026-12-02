@@ -190,11 +190,12 @@ final class NotesFlowTests: XCTestCase {
     }
 
     /// The places and the search are four tabs with "+" right of them; Today has the gear (Bowls not), the Inbox
-    /// is the first row of Bowls (no tab, no switch), To-dos is a tab, Bowls ends in Smart Filters and the Archive row
-    /// and has the trash pill (both open pages, also when empty); Search's chat button opens the chat page.
+    /// is the first row of Bowls (no tab, no switch), Smart is a tab with the smart filters (owner, 2026-12-02), Bowls
+    /// ends in the Archive row and has the trash pill (both open pages, also when empty); Search's chat button opens
+    /// the chat page.
     func testThreePlacesAsTabs() throws {
         let app = launchApp()
-        for tab in ["Today", "To-dos", "Bowls", "Search", "Add"] {
+        for tab in ["Today", "Smart", "Bowls", "Search", "Add"] {
             XCTAssertTrue(app.tab(tab).waitForExistence(timeout: 30), "tab \(tab) missing")
         }
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
@@ -205,9 +206,11 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["PlaceSettings"].exists, "Today has no Settings gear")
         app.openTab("Inbox")
         XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "Inbox has no Select")
-        // The open to-dos are a tab of their own (owner revision of 2026-11-27; before, the Inbox tab's To-dos side).
-        app.openTodos()
-        XCTAssertTrue(app.tab("To-dos").waitForExistence(timeout: 5) && app.tab("To-dos").isSelected, "To-dos is not chosen")
+        // The smart filters are a tab of their own (owner, 2026-12-02; before, a section of Bowls).
+        app.openSmart()
+        XCTAssertTrue(app.tab("Smart").waitForExistence(timeout: 5) && app.tab("Smart").isSelected, "Smart is not chosen")
+        let newFilter = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["NewSmartFilter", "SmartEmptyNewSmartFilter"])).firstMatch
+        XCTAssertTrue(app.reveal(newFilter), "New Smart Filter missing on Smart")
         // Bowls comes back where it was left, on the Inbox; Back (or its tab once more) is Bowls itself.
         app.openTab("Bowls")
         XCTAssertTrue(app.buttons["InboxTriage"].waitForExistence(timeout: 5), "Bowls did not come back on the Inbox")
@@ -216,7 +219,7 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["BowlsInbox"].exists, "Bowls has no Inbox row")
         XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Bowls still has the Settings gear")
         XCTAssertTrue(app.buttons["BowlsTrash"].exists, "Bowls has no trash pill")
-        XCTAssertTrue(app.reveal(app.buttons["NewSmartFilter"]), "New Smart Filter… missing")
+        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Smart Filter…")
         // Archive is the last section's row, Recently Deleted the trash pill; both open pages (also when empty).
         app.openArchive()
         XCTAssertTrue(app.staticTexts["Nothing Archived"].exists || app.staticTexts["Bowls"].exists, "Archive did not open")

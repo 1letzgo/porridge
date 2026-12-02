@@ -87,34 +87,20 @@ final class TabBarPlacesTests: XCTestCase {
     }
 
     func testPlacesKeepPlus() {
-        for page: ListPage in [.inbox, .bowls, .settings, .project(UUID()), .today, .search] {
+        for page: ListPage in [.inbox, .bowls, .smart, .smartFilter(UUID()), .settings, .project(UUID()), .today, .search] {
             XCTAssertEqual(place(page), .page, "\(page) is no place of its own")
             XCTAssertEqual(TabBarAction.for(TabBarSituation(place: place(page))), .add)
         }
     }
 
-    func testTodosMakesATodo() {
-        XCTAssertEqual(place(.todos), .todos)
-        let action = TabBarAction.for(TabBarSituation(place: .todos))
-        XCTAssertEqual(action, .newTodo)
-        XCTAssertEqual(action.label, "New To-do")
-        XCTAssertEqual(action.identifier, "PlaceNewTodo")
-        XCTAssertNotEqual(action.symbol, "plus")
-        XCTAssertTrue(["checkmark.circle.badge.plus", "checklist"].contains(action.symbol))
-        XCTAssertFalse(action.hasLongPress, "New To-do has no long press")
-        XCTAssertTrue(action.isEnabled)
-        XCTAssertTrue(action.showsBar)
-    }
-
-    /// New To-do is green like the to-dos (owner, 2026-11-28: "sollte button grün sein nicht blau"), every other
-    /// action keeps the sky.
-    func testNewTodoIsGreenTheOthersSky() {
-        XCTAssertEqual(TabBarAction.newTodo.tint, .brandTask)
-        let appointment = CalendarAppointment(id: "m", title: "m", start: base, end: at(30), isAllDay: false, calendarName: "Test")
-        let others: [TabBarAction] = [.add, .recordMeeting(appointment), .record, .stopRecording, .polishing, .hidden]
-        for action in others {
-            XCTAssertEqual(action.tint, .brandSky, "\(action)")
-        }
+    /// Smart, where To-dos was (owner, 2026-12-02), shows the same "+" as every place: the green New To-do is gone.
+    func testSmartShowsPlus() {
+        XCTAssertEqual(place(.smart), .page)
+        let action = TabBarAction.for(TabBarSituation(place: place(.smart)))
+        XCTAssertEqual(action, .add)
+        XCTAssertEqual(action.identifier, "PlaceAdd")
+        XCTAssertEqual(action.symbol, "plus")
+        XCTAssertTrue(action.hasLongPress)
     }
 
     func testTodayRecordsTheMeetingOnlyOnToday() {
@@ -147,14 +133,14 @@ final class TabBarPlacesTests: XCTestCase {
 
     func testAnEntryInFrontIsNoPlace() {
         let meeting = appointment("Standup", from: 0, to: 30)
-        XCTAssertEqual(place(.todos, entryInFront: true), .page)
+        XCTAssertEqual(place(.smart, entryInFront: true), .page)
         XCTAssertEqual(place(.today, entryInFront: true, meeting: meeting), .page)
     }
 
     /// Choosing several > a running dictation (stop) > the note's page > the place.
     func testPrecedence() {
         let meeting = appointment("Standup", from: 0, to: 30)
-        for spot: TabBarPlace in [.page, .todos, .meeting(meeting)] {
+        for spot: TabBarPlace in [.page, .meeting(meeting)] {
             for phase: InlineDictation.Phase? in [nil, .idle, .recording, .polishing] {
                 let selecting = TabBarAction.for(TabBarSituation(place: spot, note: phase, isSelecting: true))
                 XCTAssertEqual(selecting, .hidden, "choosing several does not hide the button")

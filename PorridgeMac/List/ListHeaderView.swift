@@ -13,10 +13,6 @@ final class ListHeaderView: NSView {
     var onTriage: (() -> Void)?
     /// Today: back to today.
     var onToday: (() -> Void)?
-    /// The To-dos page's search field changed.
-    var onTodoSearch: ((String) -> Void)?
-    /// The To-dos page: its Logbook shown (true) or back to the open to-dos (false).
-    var onLogbook: ((Bool) -> Void)?
     /// Today: a day of the week strip clicked.
     var onPickDay: ((Date) -> Void)? {
         get { strip.onPick }
@@ -38,9 +34,6 @@ final class ListHeaderView: NSView {
     /// Today's date under its title.
     private let dateLine = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1), color: .secondaryLabelColor)
     private let filters = NSStackView()
-    /// The Logbook's search (title and subtasks of the done to-dos, `TodoSearch`); the open to-dos have none since
-    /// 2026-11-29 (owner). One field kept across reloads, so typing keeps its focus while the list follows.
-    private let todoSearch = NSSearchField()
     private let tags = NSStackView()
     private let trailing = NSStackView()
     /// Today's day picker and "Today" in one compact control (owner, 2026-11-29: a date picker in place of ‹ ›): the
@@ -113,15 +106,7 @@ final class ListHeaderView: NSView {
         triageKeys.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         triageKeys.isHidden = true
         dateLine.isHidden = true
-        todoSearch.placeholderString = String(localized: "Search To-dos")
-        todoSearch.controlSize = .regular
-        todoSearch.sendsSearchStringImmediately = true
-        todoSearch.target = self
-        todoSearch.action = #selector(todoSearchChanged(_:))
-        todoSearch.setAccessibilityIdentifier("TodosSearchField")
-        todoSearch.isHidden = true
-        strip.isHidden = true
-        let stack = NSStackView.vertical([titleRow, secondRow, strip, whatsNew, hintRow, triageKeys, todoSearch, filters, tags], spacing: 10)
+        let stack = NSStackView.vertical([titleRow, secondRow, strip, whatsNew, hintRow, triageKeys, filters, tags], spacing: 10)
         stack.setCustomSpacing(2, after: titleRow)
         stack.setCustomSpacing(6, after: secondRow)
         stack.setCustomSpacing(4, after: strip)
@@ -137,7 +122,6 @@ final class ListHeaderView: NSView {
             hintRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
             strip.widthAnchor.constraint(equalTo: stack.widthAnchor),
             whatsNew.widthAnchor.constraint(equalTo: stack.widthAnchor),
-            todoSearch.widthAnchor.constraint(equalTo: stack.widthAnchor),
             stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 18),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14),
             stack.topAnchor.constraint(equalTo: topAnchor, constant: 10),
@@ -164,20 +148,17 @@ final class ListHeaderView: NSView {
     /// `hidesOverdueHint`: the hint about late to-dos gives way while Today's card "From Yesterday" shows them.
     func show(page: SidebarPage, library: Library, state: WindowState, kindCounts: [KindFilter: Int], appointmentCount: Int = 0,
               hidesOverdueHint: Bool = false) {
-        // The head of the page (`PageKind`), named after what it shows where it is. To-dos is a place of its own (owner
-        // revision 13); its Logbook in the same place.
+        // The head of the page (`PageKind`), named after what it shows where it is.
         let head: PageKind.Head = switch page {
         case .today: page.kind.head(name: TodayDay.title(state.todayShownDay))
-        case .todos where state.showsLogbook: PageKind.logbook.head()
         case .project(let id): page.kind.head(name: library.project(id)?.name)
         case .smartFilter(let id): page.kind.head(name: SmartFilterStore.shared.filter(id)?.name)
         default: page.kind.head()
         }
         let (name, symbol, tint) = (head.title, head.symbol, NSColor.page(head.tint))
         title.stringValue = name
-        // To-dos and Logbook are short and always read whole, at the narrowest list too (its buttons are symbols only,
-        // its search a row of its own); a bowl's or a filter's long name still gives way to the buttons.
-        title.setContentCompressionResistancePriority(page == .todos ? .defaultHigh + 1 : .defaultLow, for: .horizontal)
+        // A bowl's or a filter's long name gives way to the buttons.
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         title.setAccessibilityLabel(page == .today ? TodayDay.fullDate(state.todayShownDay) : name)
         icon.image = .symbol(symbol, size: 11, weight: .bold)
         icon.contentTintColor = tint.onFill
@@ -211,30 +192,7 @@ final class ListHeaderView: NSView {
             sort.setAccessibilityIdentifier("BowlSort")
             trailing.addArrangedSubview(sort)
         }
-        // To-dos: the Logbook of the done ones (owner, 2026-11-28), and back from it; the search of the open ones.
-        if page == .todos {
-            let showsLogbook = state.showsLogbook
-            // A symbol beside the title, as the bowl's ⋯: the words left the title "To…".
-            let button = ActionButton(title: "", symbol: showsLogbook ? "chevron.backward" : "book.closed") { [weak self] in
-                self?.onLogbook?(!showsLogbook)
-            }
-            button.controlSize = .small
-            button.bezelStyle = .push
-            button.toolTip = showsLogbook ? String(localized: "Back to the open to-dos") : String(localized: "Logbook: the done to-dos, newest first")
-            button.setAccessibilityLabel(showsLogbook ? String(localized: "To-dos") : String(localized: "Logbook"))
-            button.setAccessibilityIdentifier(showsLogbook ? "LogbookBack" : "TodosLogbook")
-            trailing.addArrangedSubview(button)
-            // Group By and Sort By of the open to-dos (on this device, as the iPhone's menu in the bar).
-            if !showsLogbook { trailing.addArrangedSubview(todoSortMenu(bowls: library.projects)) }
-        }
-        // Only the Logbook has the field (owner, 2026-11-29: the open to-dos have no search of their own; a switch
-        // between them empties it, `WindowState`).
-        let showsTodoSearch = page == .todos && state.showsLogbook
-        todoSearch.isHidden = !showsTodoSearch
-        if todoSearch.stringValue != state.todoSearchText, todoSearch.currentEditor() == nil || !showsTodoSearch {
-            todoSearch.stringValue = state.todoSearchText
-        }
-        // No segment (owner revision 13: To-dos is a sidebar row of its own); the Inbox has its triage.
+        // No segment (owner revision 13); the Inbox has its triage.
         if page == .inbox {
             let waiting = Inbox.notes(library.notes).count
             let triage = ActionButton(title: state.isTriaging ? String(localized: "End Triage") : String(localized: "Triage"), symbol: "keyboard") { [weak self] in self?.onTriage?() }
@@ -367,18 +325,6 @@ final class ListHeaderView: NSView {
 
         // The search's tags: those chosen (a click removes one), and a menu of the others.
         tags.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        // To-dos: what Show narrows it to, as a chip under the search field; a click shows every bowl again.
-        if page == .todos, !state.showsLogbook {
-            let show = TodoBowlFilter.current.resolved(among: library.projects)
-            if let name = show.name(among: library.projects) {
-                let pill = PillButton(title: name, symbol: "xmark", tint: show == .inbox ? .brandSky : .brandProject, target: self, action: #selector(clearTodoShow))
-                pill.toolTip = String(localized: "Show the to-dos of every bowl")
-                pill.setAccessibilityLabel(String(localized: "Showing \(name)"))
-                pill.setAccessibilityHelp(String(localized: "Shows the to-dos of every bowl"))
-                pill.setAccessibilityIdentifier("TodosShowChip")
-                tags.addArrangedSubview(pill)
-            }
-        }
         if page == .search {
             for tag in state.searchTags {
                 let pill = PillButton(title: "#\(tag)", symbol: "xmark", tint: .brandSky, target: self, action: #selector(removeTag(_:)))
@@ -465,78 +411,11 @@ final class ListHeaderView: NSView {
     /// The open day picker, for the debug driver.
     var dayPicker: TodayDayPickerController? { dayPopover?.isShown == true ? dayPopover?.contentViewController as? TodayDayPickerController : nil }
 
-    /// "Group By" (Due Date, Bowl, Priority), "Sort By" (Due Date, Priority, Title, Date Created) and "Show" (All Bowls,
-    /// Inbox Only, the pinned bowls, Other Bowl ▸ the rest; never an archived one; woday stage 4), the current ones
-    /// ticked; a choice is kept on this device and the list is built again.
-    private func todoSortMenu(bowls: [NoteFolder]) -> NSPopUpButton {
-        let popup = NSPopUpButton(frame: .zero, pullsDown: true)
-        popup.controlSize = .small
-        popup.bezelStyle = .push
-        let menu = NSMenu()
-        let face = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-        face.image = NSImage(systemSymbolName: "arrow.up.arrow.down", accessibilityDescription: String(localized: "Group and Sort"))
-        menu.addItem(face)
-        menu.addItem(.sectionHeader(title: String(localized: "Group By")))
-        for grouping in TodoGrouping.allCases {
-            let item = menu.add(grouping.title) {
-                TodoGrouping.current = grouping
-                Library.shared.setNeedsReload()
-            }
-            item.state = grouping == TodoGrouping.current ? .on : .off
-        }
-        menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: String(localized: "Sort By")))
-        for sorting in TodoSorting.allCases {
-            let item = menu.add(sorting.title) {
-                TodoSorting.current = sorting
-                Library.shared.setNeedsReload()
-            }
-            item.state = sorting == TodoSorting.current ? .on : .off
-        }
-        menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: String(localized: "Show")))
-        let current = TodoBowlFilter.current.resolved(among: bowls)
-        func choice(_ title: String, _ filter: TodoBowlFilter, in menu: NSMenu) {
-            let item = menu.add(title) {
-                TodoBowlFilter.current = filter
-                Library.shared.setNeedsReload()
-            }
-            item.state = filter == current ? .on : .off
-        }
-        choice(String(localized: "All Bowls"), .all, in: menu)
-        choice(String(localized: "Inbox Only"), .inbox, in: menu)
-        let offered = TodoBowlFilter.offered(bowls)
-        for bowl in offered.pinned { choice(bowl.name, .bowl(Projects.key(bowl)), in: menu) }
-        if !offered.others.isEmpty {
-            let others = NSMenu()
-            for bowl in offered.others { choice(bowl.name, .bowl(Projects.key(bowl)), in: others) }
-            let item = NSMenuItem(title: offered.pinned.isEmpty ? String(localized: "Bowl") : String(localized: "Other Bowl"), action: nil, keyEquivalent: "")
-            item.submenu = others
-            // The bowl chosen is among them: the submenu says so.
-            if case .bowl(let key) = current, offered.others.contains(where: { Projects.key($0) == key }) { item.state = .mixed }
-            menu.addItem(item)
-        }
-        popup.menu = menu
-        popup.toolTip = String(localized: "Group and Sort")
-        popup.setAccessibilityLabel(String(localized: "Group and Sort"))
-        popup.setAccessibilityIdentifier("TodosSort")
-        return popup
-    }
-
-    @objc private func clearTodoShow() {
-        TodoBowlFilter.current = .all
-        Library.shared.setNeedsReload()
-    }
-
     @objc private func sortChanged(_ sender: NSPopUpButton) {
         let orders = HomeList.BowlOrder.allCases
         guard orders.indices.contains(sender.indexOfSelectedItem) else { return }
         UserDefaults.standard.set(orders[sender.indexOfSelectedItem].rawValue, forKey: HomeList.bowlOrderKey)
         Library.shared.setNeedsReload()
-    }
-
-    @objc private func todoSearchChanged(_ sender: NSSearchField) {
-        onTodoSearch?(sender.stringValue)
     }
 
     @objc private func emptyTrash() {

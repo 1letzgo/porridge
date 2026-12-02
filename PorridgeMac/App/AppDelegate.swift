@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: .porridgeOpenEntry, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AppDelegate.openRequestedEntry() }
         }
-        // The other `porridge://` links (new, meeting, inbox, todos, search): the same in the window in front.
+        // The other `porridge://` links (new, meeting, inbox, search; todos opens Today): the same in the window in front.
         NotificationCenter.default.addObserver(forName: .porridgeQuickAction, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AppDelegate.runQuickAction() }
         }
@@ -174,7 +174,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .openInbox: controller.showInbox(nil)
         case .openBowls: controller.showBowls(nil)
         case .openChat: controller.showChat(nil)
-        case .openTodos: controller.showTodos(nil)
         case .search(let query): controller.search(for: query)
         case .openNote(let id): EntryLinkRouter.request(id)
         }

@@ -166,12 +166,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             let appointments = calendar.status == .granted ? calendar.windowAppointments() : []
             return DayStrip.marks(for: days, notes: self.library.notes, appointments: appointments, now: TodayClock.now)
         }
-        header.onTodoSearch = { [weak self] text in self?.state.todoSearchText = text }
-        header.onLogbook = { [weak self] on in
-            guard let self else { return }
-            self.state.selection = []
-            self.state.showsLogbook = on
-        }
         table.onKey = { [weak self] event in
             guard let self else { return false }
             return self.handleTriageKey(event) || self.handleTodayKey(event)
@@ -237,9 +231,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             guard let self else { return }
             // Read what the list depends on, so a change of it rebuilds the list.
             _ = (self.state.page, self.state.kindFilter, self.state.searchText, self.state.searchTags, self.state.isTriaging)
-            _ = (self.state.todoSearchText, self.state.showsLogbook, self.state.logbookLimit)
             // A smart filter changed (here or on another device), and the index while it loads.
-            if self.state.page.smartFilterID != nil { _ = (SmartFilterStore.shared.filters, NoteIndex.shared.version) }
+            if self.state.page.smartFilterID != nil || self.state.page == .smart { _ = (SmartFilterStore.shared.filters, NoteIndex.shared.version) }
             self.reload()
         })
         observers.append(Observing { [weak self] in
@@ -348,13 +341,12 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             // appointment's title; set before `show`, which draws it.
             cell.isUnderAppointment = indented.contains(id)
             if let note = library.note(id) {
-                // A row of the agenda (To-dos by Due Date, a bowl's To-dos); set before `show`, which draws the footer.
+                // A row of a bowl's To-dos agenda; set before `show`, which draws the footer.
                 cell.agenda = agendaSlots[item]
-                // To-dos names each row's bowl, unless Show narrows it to one bowl or the Inbox.
-                let namesBowls = state.page == .todos && TodoBowlFilter.current.resolved(among: library.projects) == .all
-                cell.show(note, buckets: library.activeProjects, showsSuggestions: state.page == .inbox, namesBuckets: namesBowls || state.page.smartFilterID != nil)
-                // Today and To-dos show only what is open: a to-do ticked there leaves the list, so it comes with Undo.
-                let leaves = state.page == .today || state.page == .todos
+                // A smart filter names each row's bowl.
+                cell.show(note, buckets: library.activeProjects, showsSuggestions: state.page == .inbox, namesBuckets: state.page.smartFilterID != nil)
+                // Today shows only what is open: a to-do ticked there leaves the list, so it comes with Undo.
+                let leaves = state.page == .today
                 cell.onToggleDone = { [library] note in Todos.tick(note, leavesList: leaves, in: library.context) }
             }
 
@@ -825,7 +817,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .archive: state.page = .archive
         case .trash: state.page = .trash
         case .smartFilter(let id): state.page = .smartFilter(id)
-        case .showMoreLogbook: state.logbookLimit += Todos.logbookPage
         // A round of a repeating to-do: the to-do opens (it is open again, for its next round).
         case .logbookRound(let id, _): state.selection = [id]
         case .todayCardMore:
@@ -1035,10 +1026,11 @@ final class LinkCellView: NSTableCellView {
             detail = filter.map { SmartFilters.summary(of: $0.criteria) { names[$0] } }
             set(filter?.name ?? String(localized: "Smart Filter"), symbol: "line.3.horizontal.decrease", tint: .brandNavy)
         case .newSmartFilter:
+            // Smart without a filter says so under its only row.
+            if SmartFilterStore.shared.filters.isEmpty {
+                detail = String(localized: "No smart filters yet.")
+            }
             set(String(localized: "New Smart Filter…"), symbol: "plus", tint: .brandNavy)
-        case .showMoreLogbook(let left):
-            detail = String(localized: "\(left) older to-dos")
-            set(String(localized: "Show More"), symbol: "ellipsis", tint: .brandTask)
         case .logbookRound(let id, let date):
             // The round done: the to-do's title, `repeat` with the time and its bowl (as a done to-do's row names it).
             let note = library.note(id)
@@ -1059,7 +1051,7 @@ final class LinkCellView: NSTableCellView {
         count.stringValue = number > 0 ? "\(number)" : ""
         count.isHidden = number == 0
         let isMore = switch link {
-        case .showMoreLogbook, .logbookRound, .todayCardMore, .showAllCaptured: true
+        case .logbookRound, .todayCardMore, .showAllCaptured: true
         default: false
         }
         chevron.isHidden = link == .newSmartFilter || link == .newBowl || isMore

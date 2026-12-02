@@ -82,7 +82,7 @@ enum SearchAsk {
     /// Somewhere to go: a place or fixed view, a smart filter or a bowl.
     struct Target: Hashable, Identifiable, Sendable {
         enum Destination: Hashable, Sendable {
-            case today, inbox, bowls, openTodos, triage, archive, trash, settings, allChats
+            case today, inbox, smart, bowls, triage, archive, trash, settings, allChats
             case smartFilter(UUID)
             case bowl(UUID)
         }
@@ -113,14 +113,15 @@ enum SearchAsk {
         }
     }
 
-    /// The places and fixed views (iPhone: Go To rows; the Mac has them as commands): Today, Inbox, To-dos (owner
-    /// revision 13: a place; before "Open To-dos", a view), Bowls, Triage Inbox (a command), Archive, Recently Deleted, Settings, All Chats.
+    /// The places and fixed views (iPhone: Go To rows; the Mac has them as commands): Today, Inbox, Smart (owner,
+    /// 2026-12-02: the smart filters' place where To-dos was), Bowls, Triage Inbox (a command), Archive, Recently
+    /// Deleted, Settings, All Chats. "to-dos" finds Today, where the open to-dos are.
     static func places() -> [Target] {
         let place = String(localized: "Place"), view = String(localized: "View")
         return [
-            Target(destination: .today, title: String(localized: "Today"), subtitle: place, symbol: "calendar", keywords: "day due appointments"),
+            Target(destination: .today, title: String(localized: "Today"), subtitle: place, symbol: "calendar", keywords: "day due appointments to-dos todos tasks"),
             Target(destination: .inbox, title: String(localized: "Inbox"), subtitle: place, symbol: "tray.fill", keywords: "new unfiled"),
-            Target(destination: .openTodos, title: String(localized: "To-dos"), subtitle: place, symbol: "checklist", keywords: "open tasks todo"),
+            Target(destination: .smart, title: String(localized: "Smart"), subtitle: place, symbol: PageKind.smart.symbol, keywords: "smart filters saved searches"),
             Target(destination: .bowls, title: String(localized: "Bowls"), subtitle: place, symbol: Places.bowlsSymbol, keywords: "all"),
             Target(destination: .triage, title: String(localized: "Triage Inbox"), subtitle: String(localized: "Command"), symbol: "bolt.fill", keywords: "file sort one by one"),
             Target(destination: .archive, title: String(localized: "Archive"), subtitle: view, symbol: "archivebox.fill", keywords: "archived bowls"),

@@ -100,7 +100,7 @@ final class CalDAVSettingsFlowTests: XCTestCase {
         // The server's task is a to-do; ticked here, done there.
         app.goBack()
         app.goBack()
-        app.openTodos()
+        app.openTab("Inbox")
         let todo = app.staticTexts["From CalDAV"].firstMatch
         XCTAssertTrue(todo.waitForExistence(timeout: 15), "the task did not come in")
         todo.tap()

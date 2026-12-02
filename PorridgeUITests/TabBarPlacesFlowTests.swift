@@ -1,7 +1,7 @@
 import XCTest
 
-/// Owner, 2026-11-28: the round button right of the tab bar does what fits the place (`TabBarAction`): on To-dos New
-/// To-do, on Search Chat, on the chat page with a conversation New Chat, while choosing several it hides with the
+/// Owner, 2026-11-28: the round button right of the tab bar does what fits the place (`TabBarAction`): "+" on every
+/// place (Smart too since 2026-12-02, when New To-do went with the To-dos tab), while choosing several it hides with the
 /// whole bar (the selection bar takes its place). "+" in a bowl adds into it: `TabBarFlowTests.testPlusAddsIntoTheInboxOrTheOpenBowl`.
 /// Today's Record Meeting needs an appointment running now and is left to the unit tests (`TabBarPlacesTests`).
 final class TabBarPlacesFlowTests: XCTestCase {
@@ -18,46 +18,39 @@ final class TabBarPlacesFlowTests: XCTestCase {
         return false
     }
 
-    func testTodosButtonMakesATodo() {
+    /// Smart, where To-dos was (owner, 2026-12-02), keeps "+" in its place: the Add sheet, whose To-do lands in the
+    /// Inbox (there is no New To-do button any more).
+    func testSmartShowsPlusAndItsTodoLandsInTheInbox() {
         let app = launchApp()
         let plus = app.buttons["PlaceAdd"]
         XCTAssertTrue(plus.waitForExistence(timeout: 30), "+ is not on screen")
         let plusFrame = plus.frame
-        app.openTodos()
-        let newTodo = app.buttons["PlaceNewTodo"]
-        XCTAssertTrue(waitHittable(newTodo), "the round button is not New To-do on To-dos")
-        XCTAssertEqual(newTodo.label, "New To-do")
-        XCTAssertFalse(plus.exists, "+ still stands on To-dos")
-        XCTAssertEqual(newTodo.frame.midX, plusFrame.midX, accuracy: 1, "New To-do is not where + was")
-        XCTAssertEqual(newTodo.frame.width, plusFrame.width, accuracy: 1, "New To-do is not as big as +")
-        newTodo.tap()
-        XCTAssertTrue(app.waitForTitleField(), "New To-do opened nothing")
-        XCTAssertFalse(app.navigationBars["Add"].exists, "New To-do opened the Add sheet")
-        XCTAssertTrue(app.switches["To-do"].firstMatch.waitForExistence(timeout: 5), "New To-do made a note, not a to-do")
-        let title = unique("Tab bar to-do")
+        app.openSmart()
+        XCTAssertTrue(waitHittable(plus), "+ is not on Smart")
+        XCTAssertFalse(app.buttons["PlaceNewTodo"].exists, "New To-do is still there")
+        XCTAssertEqual(plus.frame.midX, plusFrame.midX, accuracy: 1, "+ moved on Smart")
+        app.create("To-do")
+        XCTAssertTrue(app.waitForTitleField(), "To-do opened nothing")
+        XCTAssertTrue(app.switches["To-do"].firstMatch.waitForExistence(timeout: 5), "To-do made a note, not a to-do")
+        let title = unique("Smart tab to-do")
         app.titleField.tap()
         app.titleField.typeText(title)
         app.buttons["Back"].firstMatch.tap()
-        XCTAssertTrue(waitHittable(newTodo), "back on To-dos the button is not New To-do")
-        XCTAssertTrue(app.reveal(app.staticTexts[title].firstMatch), "the new to-do is not on To-dos")
-        // The Inbox keeps "+".
+        XCTAssertTrue(waitHittable(plus), "back on Smart + is gone")
         app.openTab("Inbox")
-        XCTAssertTrue(waitHittable(plus), "+ did not come back on the Inbox")
-        XCTAssertFalse(newTodo.exists)
+        XCTAssertTrue(app.reveal(app.staticTexts[title].firstMatch), "the new to-do is not in the Inbox")
     }
 
     /// A day typed at the end of a new to-do's title (owner, 2026-11-28, `TodoDateParser`): Return takes it out of the
     /// title as the due day with the toast "Due Tomorrow"; Undo puts the title back without a day. Another new to-do
-    /// keeps its day and stands under Upcoming.
+    /// keeps its day and its short title. (Made with "+" now: New To-do went with the To-dos tab, 2026-12-02.)
     func testNewTodoTakesTheDayFromItsTitle() {
         let app = launchApp()
-        app.openTodos()
-        let newTodo = app.buttons["PlaceNewTodo"]
-        XCTAssertTrue(waitHittable(newTodo), "the round button is not New To-do on To-dos")
+        app.openTab("Inbox")
 
         // Undo first.
-        newTodo.tap()
-        XCTAssertTrue(app.waitForTitleField(), "New To-do opened nothing")
+        app.create("To-do")
+        XCTAssertTrue(app.waitForTitleField(), "To-do opened nothing")
         let kept = unique("Call Mom")
         app.titleField.tap()
         app.titleField.typeText(kept + " tomorrow\n")
@@ -69,9 +62,8 @@ final class TabBarPlacesFlowTests: XCTestCase {
         app.buttons["Back"].firstMatch.tap()
 
         // Then one that keeps its day.
-        XCTAssertTrue(waitHittable(newTodo), "back on To-dos the button is not New To-do")
-        newTodo.tap()
-        XCTAssertTrue(app.waitForTitleField(), "New To-do opened nothing")
+        app.create("To-do")
+        XCTAssertTrue(app.waitForTitleField(), "To-do opened nothing")
         let title = unique("Call Dad")
         app.titleField.tap()
         app.titleField.typeText(title + " tomorrow\n")
@@ -80,12 +72,7 @@ final class TabBarPlacesFlowTests: XCTestCase {
         wait(for: [shortened], timeout: 5)
         app.buttons["Back"].firstMatch.tap()
 
-        let row = app.cells.containing(.staticText, identifier: title).firstMatch
-        XCTAssertTrue(app.reveal(row), "the to-do is not on To-dos under its short title")
-        // The agenda's block Tomorrow (woday stage 4; before, the section Upcoming).
-        let tomorrow = app.staticTexts["AgendaBlock-Tomorrow"].firstMatch
-        XCTAssertTrue(tomorrow.exists, "no block Tomorrow")
-        XCTAssertGreaterThan(row.frame.minY, tomorrow.frame.minY, "the to-do is not under Tomorrow")
+        XCTAssertTrue(app.reveal(app.cells.containing(.staticText, identifier: title).firstMatch), "the to-do is not in the Inbox under its short title")
         // The undone one keeps its whole title and no day.
         XCTAssertTrue(app.reveal(app.staticTexts[kept + " tomorrow"].firstMatch), "the undone to-do lost its title")
     }

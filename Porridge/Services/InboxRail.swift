@@ -114,8 +114,7 @@ enum InboxRail {
         case link(String)
     }
 
-    /// Return makes a note, ⌘Return (`asTodo`) a to-do; in To-dos and No Due Date Return makes a to-do too (as New
-    /// on the To-dos page). A web address typed alone ("https://…", "www.…") becomes a link either way. Nothing for
+    /// Return makes a note, ⌘Return (`asTodo`) a to-do; in To-dos and No Due Date Return makes a to-do too. A web address typed alone ("https://…", "www.…") becomes a link either way. Nothing for
     /// empty text.
     static func capture(_ text: String, asTodo: Bool, scope: RailScope) -> Capture? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -2,9 +2,8 @@ import SwiftData
 import XCTest
 @testable import Porridge
 
-/// The priority of to-dos (`TodoPriority`, the mark `@priority`) and the order, groups and sorts of the To-dos page
-/// (`Todos.dueOrder`, `Todos.groups`, `TodoGrouping`, `TodoSorting`), its words in the chat, the export and the
-/// widget's copy. Fixed clock and zone (Berlin).
+/// The priority of to-dos (`TodoPriority`, the mark `@priority`), their order (`Todos.dueOrder`), its words in the
+/// chat, the export and the widget's copy. Fixed clock and zone (Berlin).
 @MainActor
 final class TodoPriorityTests: XCTestCase {
     private var calendar: Calendar = {
@@ -127,84 +126,6 @@ final class TodoPriorityTests: XCTestCase {
         let x = todo("x", due: "2026-11-25", priority: .low, in: context)
         let y = todo("y", due: "2026-11-25", priority: .low, in: context)
         XCTAssertEqual(titles(Todos.byDue([y, x])), ["y", "x"])
-    }
-
-    // MARK: Groups and sorts
-
-    func testGroupsByBowlAndByPriority() throws {
-        let context = try TestStore.context()
-        let zoo = EntryFixtures.bowl("Zoo", in: context)
-        let attic = EntryFixtures.bowl("attic", in: context)
-        let a = todo("in Zoo", due: "2026-11-26", in: context)
-        let b = todo("in attic", priority: .low, in: context)
-        let c = todo("loose", due: "2026-11-25", priority: .high, in: context)
-        let d = todo("in Zoo too", due: "2026-11-24", priority: .medium, in: context)
-        EntryFixtures.file(a, into: zoo)
-        EntryFixtures.file(d, into: zoo)
-        EntryFixtures.file(b, into: attic)
-        let names = [Projects.key(zoo): "Zoo", Projects.key(attic): "attic"]
-
-        let byBowl = Todos.groups([a, b, c, d], by: .bowl, sorting: .dueDate, bowlNames: names, now: now, calendar: calendar)
-        XCTAssertEqual(byBowl.map(\.title), ["Inbox", "attic", "Zoo"], "Inbox first, then the bowls by name")
-        XCTAssertEqual(titles(byBowl[2].notes), ["in Zoo too", "in Zoo"])
-
-        let byPriority = Todos.groups([a, b, c, d], by: .priority, sorting: .dueDate, bowlNames: names, now: now, calendar: calendar)
-        XCTAssertEqual(byPriority.map(\.title), ["High", "Medium", "Low", "No Priority"])
-        XCTAssertEqual(byPriority.map { titles($0.notes) }, [["loose"], ["in Zoo too"], ["in attic"], ["in Zoo"]])
-        // Empty ones fall away.
-        XCTAssertEqual(Todos.groups([a], by: .priority, sorting: .dueDate, bowlNames: names).map(\.title), ["No Priority"])
-
-        // The page: only open ones, grouped as chosen; by due date the agenda (woday stage 4).
-        let folder = Todos.folder([a, b, c, d], grouping: .priority, bowlNames: names, now: now, calendar: calendar)
-        XCTAssertEqual(folder.groups.first?.title, "High")
-        XCTAssertEqual(folder.open, 4)
-        XCTAssertEqual(Todos.folder([a, b, c, d], now: now, calendar: calendar).groups.map(\.title), ["Overdue", "Today", "Tomorrow", "No Date"])
-        XCTAssertTrue(Todos.isOverdueGroup("Overdue", grouping: .dueDate))
-        XCTAssertFalse(Todos.isOverdueGroup("Overdue", grouping: .bowl), "a bowl named so is no late group")
-    }
-
-    func testSorts() throws {
-        let context = try TestStore.context()
-        let b = todo("banana", due: "2026-11-27", priority: .low, in: context)
-        let a = todo("Apple", due: "2026-11-28", in: context)
-        let c = todo("cherry 10", due: "2026-11-26", priority: .high, in: context)
-        let c2 = todo("cherry 9", due: "2026-11-29", priority: .high, in: context)
-        a.createdAt = now.addingTimeInterval(-300)
-        b.createdAt = now.addingTimeInterval(-100)
-        c.createdAt = now.addingTimeInterval(-200)
-        c2.createdAt = now.addingTimeInterval(-400)
-        let all = [a, b, c, c2]
-
-        XCTAssertEqual(titles(Todos.sorted(all, by: .dueDate)), ["cherry 10", "banana", "Apple", "cherry 9"])
-        XCTAssertEqual(titles(Todos.sorted(all, by: .priority)), ["cherry 10", "cherry 9", "banana", "Apple"], "high first, then by due day")
-        XCTAssertEqual(titles(Todos.sorted(all, by: .title)), ["Apple", "banana", "cherry 9", "cherry 10"], "as the Finder sorts names")
-        XCTAssertEqual(titles(Todos.sorted(all, by: .created)), ["cherry 9", "Apple", "cherry 10", "banana"], "the oldest first")
-
-        // Within each group (all four in the Inbox; by due date each day is a block of its own).
-        let groups = Todos.groups(all, by: .bowl, sorting: .title, bowlNames: [:], now: now, calendar: calendar)
-        XCTAssertEqual(groups.map(\.title), ["Inbox"])
-        XCTAssertEqual(titles(groups[0].notes), ["Apple", "banana", "cherry 9", "cherry 10"])
-    }
-
-    func testChoicesAreKeptPerDevice() {
-        let defaults = UserDefaults.standard
-        let (oldGroup, oldSort) = (defaults.string(forKey: TodoGrouping.key), defaults.string(forKey: TodoSorting.key))
-        defer {
-            defaults.set(oldGroup, forKey: TodoGrouping.key)
-            defaults.set(oldSort, forKey: TodoSorting.key)
-        }
-        defaults.removeObject(forKey: TodoGrouping.key)
-        defaults.removeObject(forKey: TodoSorting.key)
-        XCTAssertEqual(TodoGrouping.current, .dueDate)
-        XCTAssertEqual(TodoSorting.current, .dueDate)
-        TodoGrouping.current = .priority
-        TodoSorting.current = .title
-        XCTAssertEqual(defaults.string(forKey: "todosGroupBy"), "priority")
-        XCTAssertEqual(TodoSorting.current, .title)
-        defaults.set("nonsense", forKey: TodoGrouping.key)
-        XCTAssertEqual(TodoGrouping.current, .dueDate)
-        XCTAssertEqual(TodoGrouping.allCases.map(\.title), ["Due Date", "Bowl", "Priority"])
-        XCTAssertEqual(TodoSorting.allCases.map(\.title), ["Due Date", "Priority", "Title", "Date Created"])
     }
 
     // MARK: Words elsewhere

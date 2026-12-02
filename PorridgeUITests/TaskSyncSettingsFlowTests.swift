@@ -34,6 +34,16 @@ final class TaskSyncSettingsFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["To-do Lists"].waitForExistence(timeout: 10), "the account page has no lists")
     }
 
+    /// The bowl `name` opened from Bowls (its to-dos are there; the To-dos tab went on 2026-12-02).
+    private func openBowl(_ app: XCUIApplication, _ name: String) {
+        app.openTab("Bowls")
+        let back = app.buttons["Back"].firstMatch
+        if back.exists, !app.buttons["BowlSort"].exists { back.tap() }
+        let bowl = app.cells.containing(.staticText, identifier: name).firstMatch
+        XCTAssertTrue(app.reveal(bowl), "the bowl \(name) is not in Bowls")
+        bowl.tap()
+    }
+
     func testChooseAListTickAndKeepAPause() throws {
         let prefix = "Sync \(UUID().uuidString.prefix(6))"
         let app = XCUIApplication()
@@ -84,7 +94,7 @@ final class TaskSyncSettingsFlowTests: XCTestCase {
         // The reminder is a to-do in the bowl.
         app.goBack()
         app.goBack()
-        app.openTodos()
+        openBowl(app, prefix)
         let imported = app.staticTexts["\(prefix) reminder A"].firstMatch
         XCTAssertTrue(imported.waitForExistence(timeout: 15), "the reminder did not come in")
         imported.tap()
@@ -123,7 +133,7 @@ final class TaskSyncSettingsFlowTests: XCTestCase {
         keep.tap()
         XCTAssertTrue(review.waitForNonExistence(timeout: 10), "the pause stays after Keep All")
         app.goBack()
-        app.openTodos()
+        openBowl(app, prefix)
         XCTAssertTrue(app.staticTexts["\(prefix) reminder A"].firstMatch.waitForExistence(timeout: 5), "Keep deleted the to-do")
     }
 }

@@ -17,11 +17,7 @@ extension MainWindowController {
 
     private func makeFromTemplate(_ template: NoteTemplate, title: String) {
         let note = NoteTemplates.create(from: template, title: title, fallbackBowl: state.projectForNew, in: Library.shared.context)
-        if state.page == .todos, note.isTodo, note.isInInbox {
-            state.selection = [note.id]
-        } else {
-            state.reveal(note)
-        }
+        state.reveal(note)
     }
 }
 

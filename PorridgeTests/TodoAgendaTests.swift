@@ -1,8 +1,8 @@
 import XCTest
 @testable import Porridge
 
-/// The To-dos page as an agenda (woday stage 4): its blocks by due day (`Todos.agenda`), their words, the order in a
-/// block, and the menu's Show (`TodoBowlFilter`).
+/// A bowl's To-dos as an agenda (woday stage 4; until 2026-12-02 also the To-dos page): its blocks by due day
+/// (`Todos.agenda`), their words, the order in a block.
 @MainActor
 final class TodoAgendaTests: XCTestCase {
     private var berlin: Calendar {
@@ -36,8 +36,8 @@ final class TodoAgendaTests: XCTestCase {
         return note
     }
 
-    private func agenda(_ notes: [Note], now: String, sorting: TodoSorting = .dueDate, includesDone: Bool = false) -> [Todos.AgendaBlock] {
-        Todos.agenda(notes, sorting: sorting, includesDone: includesDone, now: at(now), calendar: berlin, locale: english)
+    private func agenda(_ notes: [Note], now: String, includesDone: Bool = false) -> [Todos.AgendaBlock] {
+        Todos.agenda(notes, includesDone: includesDone, now: at(now), calendar: berlin, locale: english)
     }
 
     private func titles(_ blocks: [Todos.AgendaBlock]) -> [String] {
@@ -116,8 +116,6 @@ final class TodoAgendaTests: XCTestCase {
         let late = todo("at 15", due: "2026-11-30", remind: "2026-11-30T15:00")
         let early = todo("at 9", due: "2026-11-30", remind: "2026-11-30T09:00")
         XCTAssertEqual(titles(agenda([plain, high, late, early], now: "2026-11-30 08:00")), ["Today: at 9, at 15, high, plain"])
-        // Sort By Title within the day (numbers as the Finder sorts them).
-        XCTAssertEqual(titles(agenda([plain, high, late, early], now: "2026-11-30 08:00", sorting: .title)), ["Today: at 9, at 15, high, plain"])
         // Overdue: the earliest day first, whatever came first.
         let older = todo("older", due: "2026-11-01"), newer = todo("newer", due: "2026-11-29")
         XCTAssertEqual(titles(agenda([newer, older], now: "2026-11-30 08:00")), ["Overdue: older, newer"])
@@ -138,79 +136,5 @@ final class TodoAgendaTests: XCTestCase {
         XCTAssertEqual(titles(bowl), ["Today: open", "Done: done later, done earlier"])
         XCTAssertEqual(bowl.last?.kind, .done)
         XCTAssertEqual(bowl.last?.detail, "2")
-    }
-
-    // MARK: Show
-
-    func testShowInboxOneBowlAndAll() {
-        let kitchen = NoteFolder(name: "Kitchen Renovation")
-        let garden = NoteFolder(name: "Garden")
-        let names = [Projects.key(kitchen): kitchen.name, Projects.key(garden): garden.name]
-        let inKitchen = todo("tiler", due: "2026-11-29", bowls: [Projects.key(kitchen)])
-        let inGarden = todo("olive", due: "2026-12-02", bowls: [Projects.key(garden)])
-        let inInbox = todo("drill", due: "2026-12-01")
-        // Its bowl is gone: it counts as Inbox, as in Group By Bowl.
-        let orphan = todo("orphan", bowls: ["GONE"])
-        let all = [inKitchen, inGarden, inInbox, orphan]
-        let now = at("2026-11-30 09:00")
-
-        let everything = Todos.folder(all, bowlNames: names, now: now, calendar: berlin)
-        XCTAssertEqual(everything.shown, 4)
-        let inbox = Todos.folder(all, bowlNames: names, show: .inbox, now: now, calendar: berlin)
-        XCTAssertEqual(inbox.agenda?.flatMap(\.notes).map(\.title), ["drill", "orphan"])
-        XCTAssertEqual(inbox.open, 4)
-        XCTAssertEqual(inbox.shown, 2)
-        let one = Todos.folder(all, bowlNames: names, show: .bowl(Projects.key(kitchen)), now: now, calendar: berlin)
-        XCTAssertEqual(one.agenda?.map(\.title), ["Overdue"])
-        XCTAssertEqual(one.overdue, 1)
-        // Show narrows the other groupings too.
-        XCTAssertEqual(Todos.folder(all, grouping: .bowl, bowlNames: names, show: .bowl(Projects.key(garden)), now: now, calendar: berlin)
-            .groups.map(\.title), ["Garden"])
-        XCTAssertNil(Todos.folder(all, grouping: .priority, bowlNames: names, now: now, calendar: berlin).agenda)
-        // A bowl without an open to-do: nothing shown, though the page is not empty.
-        let empty = NoteFolder(name: "Empty")
-        let none = Todos.folder(all, bowlNames: names, show: .bowl(Projects.key(empty)), now: now, calendar: berlin)
-        XCTAssertEqual(none.shown, 0)
-        XCTAssertFalse(none.isEmpty)
-    }
-
-    func testShowFallsBackForAGoneOrArchivedBowl() {
-        let kitchen = NoteFolder(name: "Kitchen Renovation")
-        let old = NoteFolder(name: "Old")
-        old.archivedAt = Date()
-        let chosen = TodoBowlFilter.bowl(Projects.key(kitchen))
-        XCTAssertEqual(chosen.resolved(among: [kitchen, old]), chosen)
-        XCTAssertEqual(chosen.resolved(among: [old]), .all)
-        XCTAssertEqual(TodoBowlFilter.bowl(Projects.key(old)).resolved(among: [kitchen, old]), .all)
-        XCTAssertEqual(TodoBowlFilter.inbox.resolved(among: []), .inbox)
-        XCTAssertEqual(chosen.name(among: [kitchen]), "Kitchen Renovation")
-        XCTAssertEqual(TodoBowlFilter.inbox.name(among: []), "Inbox")
-        XCTAssertNil(TodoBowlFilter.all.name(among: [kitchen]))
-    }
-
-    func testShowOffersNoArchivedBowlPinnedFirst() {
-        let b = NoteFolder(name: "b bowl"), a = NoteFolder(name: "A bowl"), pinned = NoteFolder(name: "Pinned"), old = NoteFolder(name: "Old")
-        pinned.isPinned = true
-        old.archivedAt = Date()
-        let offered = TodoBowlFilter.offered([b, old, pinned, a])
-        XCTAssertEqual(offered.pinned.map(\.name), ["Pinned"])
-        XCTAssertEqual(offered.others.map(\.name), ["A bowl", "b bowl"])
-    }
-
-    func testShowIsKeptOnThisDevice() {
-        let defaults = UserDefaults.standard
-        let old = defaults.string(forKey: TodoBowlFilter.key)
-        defer { defaults.set(old, forKey: TodoBowlFilter.key) }
-        defaults.removeObject(forKey: TodoBowlFilter.key)
-        XCTAssertEqual(TodoBowlFilter.current, .all)
-        TodoBowlFilter.current = .bowl("ABC")
-        XCTAssertEqual(defaults.string(forKey: "todosShowBowl"), "bowl:ABC")
-        XCTAssertEqual(TodoBowlFilter.current, .bowl("ABC"))
-        TodoBowlFilter.current = .inbox
-        XCTAssertEqual(TodoBowlFilter.current, .inbox)
-        defaults.set("nonsense", forKey: TodoBowlFilter.key)
-        XCTAssertEqual(TodoBowlFilter.current, .all)
-        defaults.set("bowl:", forKey: TodoBowlFilter.key)
-        XCTAssertEqual(TodoBowlFilter.current, .all)
     }
 }

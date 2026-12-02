@@ -216,7 +216,7 @@ final class TodayFlowTests: XCTestCase {
     }
 
     /// Today has no "Up Next" (owner decision of 2026-11-27): a to-do due in five days is not due on today's page (made
-    /// today, Captured Today may list it) but on the To-dos tab, and on its own day when Today is paged forward.
+    /// today, Captured Today may list it) but on its own day when Today is paged forward.
     func testTodayHasNoUpNext() throws {
         let prefix = unique("Next")
         let app = XCUIApplication()
@@ -237,12 +237,6 @@ final class TodayFlowTests: XCTestCase {
         // Five days ahead it is there.
         app.showTodayDay(5)
         XCTAssertTrue(app.staticTexts["\(prefix) upcoming"].waitForExistence(timeout: 5), "the to-do is not on its day")
-        // And on the To-dos tab under its day (the agenda: a block of its own five days on).
-        app.openTab("To-dos")
-        XCTAssertTrue(app.staticTexts["\(prefix) upcoming"].waitForExistence(timeout: 5), "the to-do is not on the To-dos tab")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'AgendaBlock-' AND NOT identifier IN %@",
-                                                           ["AgendaBlock-Overdue", "AgendaBlock-Today", "AgendaBlock-Tomorrow", "AgendaBlock-No Date"]))
-                        .firstMatch.exists, "To-dos has no block for the day")
     }
 
     /// Plain headings in place of the greeting (owner, 2026-12-01: "Statt der Begrüßung lieber klassische Kategorie
@@ -286,9 +280,9 @@ final class TodayFlowTests: XCTestCase {
 
     /// Done Today (owner, 2026-12-01: "Erledigte todo sollen auch angezeigt werden, aber in Done Today"): "Book the
     /// venue", done today, stands ticked under "Done Today" after the to-dos and before "Captured Today", without the
-    /// old line "1 done today · Logbook"; unticked there it goes back to the to-dos with Undo, and the Logbook is still
-    /// the To-dos page's "Logbook" and lists the to-do.
-    func testDoneTodayShowsTheDoneTodoAndTheLogbookStaysOnTodos() throws {
+    /// old line "1 done today · Logbook"; unticked there it goes back to the to-dos with Undo. (The Logbook went with the
+    /// To-dos page, 2026-12-02.)
+    func testDoneTodayShowsTheDoneTodo() throws {
         let app = XCUIApplication()
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
                                 "-emptyStore", "YES", "-seedTimeline", "YES", "-todayNow", "2026-11-30T10:30"]
@@ -316,16 +310,11 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Book the venue"].firstMatch.exists, "the unticked to-do left Today")
         app.buttons["Undo"].tap()
         XCTAssertTrue(app.staticTexts["Done Today"].firstMatch.waitForExistence(timeout: 5), "Undo did not bring it back under Done Today")
-        app.openTodos()
-        let logbook = app.buttons["TodosLogbook"]
-        XCTAssertTrue(logbook.waitForExistence(timeout: 5), "the To-dos page has no Logbook")
-        logbook.tap()
-        XCTAssertTrue(app.staticTexts["Book the venue"].firstMatch.waitForExistence(timeout: 5), "the to-do done today is not in the Logbook")
     }
 
     /// A to-do ticked on Today leaves its place with the undo toast and stands ticked under "Done Today" (owner,
     /// 2026-12-01: "Erledigte todo sollen auch angezeigt werden, aber in Done Today"), Undo brings it back; another day
-    /// does not show it. The To-dos tab does not show it either (only open ones).
+    /// does not show it.
     func testTickedTodoLeavesToday() throws {
         let prefix = unique("Tick")
         let app = XCUIApplication()
@@ -368,13 +357,6 @@ final class TodayFlowTests: XCTestCase {
         app.showTodayDay(2, from: -1)
         XCTAssertEqual(done.count, 0, "tomorrow shows a done to-do")
         app.showTodayDay(-1, from: 1)
-
-        // The To-dos tab shows only open ones: not it, no Done Today.
-        app.openTodos()
-        // (The first box ticked above is "long overdue", due first; "no date" is never ticked.)
-        XCTAssertTrue(app.staticTexts["\(prefix) no date"].waitForExistence(timeout: 10), "the To-dos page did not open")
-        XCTAssertFalse(app.staticTexts["Done Today"].exists, "the To-dos page still has Done Today")
-        XCTAssertEqual(done.count, 0, "the ticked to-do is on the To-dos page")
     }
 
     /// The week strip under Today's bar (stage 3): a tap on a day shows it (the day is selected in the strip), a tap on

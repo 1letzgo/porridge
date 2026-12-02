@@ -2,18 +2,20 @@ import Foundation
 import Observation
 
 /// What the sidebar of a window shows; the Mac form of the list pages of iOS (`ListPage`). The places Today, Inbox,
-/// To-dos, Bowls and Chat come first in the sidebar (⌘1–5), Archive and Recently Deleted last (⌘6, ⌘7).
+/// Smart, Bowls and Chat come first in the sidebar (⌘1–5), Archive and Recently Deleted last (⌘6, ⌘7). Not kept
+/// across a restart (a restored window starts on Today), so no stored page can name one that is gone.
 enum SidebarPage: Hashable, Codable {
     /// The day's appointments with what is linked to them, and the to-dos due (`TodayCalendar`, `TodayTodos`).
     case today
     /// What is new or in no bowl.
     case inbox
-    /// Every bowl like the iPhone's Bowls place, the smart filters, Archive and Recently Deleted (`NoteListContent`).
+    /// Every bowl like the iPhone's Bowls place, Archive and Recently Deleted (`NoteListContent`).
     case bowls
-    /// To-dos, a sidebar row of its own after the Inbox (owner revision 13; owner revision 10 had it as the To-dos side
-    /// of a segment Bowls · To-dos): every open to-do by due day, wherever it is filed (`Todos.folder`). View ›
-    /// To-dos (⌘3), the command bar, the hint and the widgets lead here.
-    case todos
+    /// Smart, a sidebar row of its own after the Inbox where To-dos was (owner, 2026-12-02: "Statt To-dos eigenen Tab
+    /// zu geben, entferne diese. Stattdessen sollen die Smart Filters aus Buckets in eine eigene View 'Smart' wandern
+    /// und den Platz einnehmen."): the smart filters, each a row under it in the sidebar as the bowls under Bowls, and
+    /// "New Smart Filter…". View › Smart (⌘3) and the command bar lead here.
+    case smart
     /// The chats, the fifth place (⌘5; owner, 2026-12-01: the history, asking is Search or Ask's ⌘↩): the chats in the
     /// list column, the open one in the detail with Follow-up. Also Open Chat on Search or Ask's answer and Ask About
     /// This Bowl.
@@ -33,7 +35,7 @@ enum SidebarPage: Hashable, Codable {
         case .today: .today
         case .inbox: .inbox
         case .bowls: .bowls
-        case .todos: .todos
+        case .smart: .smart
         case .chat: .chat
         case .project: .project
         case .smartFilter: .smartFilter
@@ -67,10 +69,6 @@ final class WindowState {
             if oldValue == .search, page != .search { clearSearch() }
             kindFilter = nil
             if page != .inbox { isTriaging = false }
-            // The To-dos page opens on its open to-dos, without a search.
-            todoSearchText = ""
-            showsLogbook = false
-            logbookLimit = Todos.logbookPage
             // Today opens on today.
             todayDay = nil
             // What others added or changed in a shared bowl is seen as far as the bowl goes, on the way in and out.
@@ -98,23 +96,6 @@ final class WindowState {
     var searchTags: [String] = []
     /// Narrows a bowl's list or the search to one kind.
     var kindFilter: KindFilter?
-
-    /// The Logbook's search field (in the To-dos head while the Logbook shows): narrows the done to-dos by title and
-    /// subtasks (`TodoSearch`). The open to-dos have no search of their own (owner, 2026-11-29).
-    var todoSearchText = ""
-    /// The To-dos page shows its Logbook (the done to-dos, `Todos.logbookGroups`) in place of the open ones; the sidebar
-    /// stays on To-dos.
-    var showsLogbook = false {
-        didSet {
-            if showsLogbook != oldValue {
-                logbookLimit = Todos.logbookPage
-                // The Logbook's search starts empty each time.
-                todoSearchText = ""
-            }
-        }
-    }
-    /// How many done to-dos the Logbook shows ("Show More" adds `Todos.logbookPage`).
-    var logbookLimit = Todos.logbookPage
 
     /// The day Today shows; nil is today. Not kept: a window starts on today, and goes back to it when the day turns.
     var todayDay: Date?

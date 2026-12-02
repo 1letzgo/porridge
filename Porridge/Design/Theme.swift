@@ -44,7 +44,6 @@ extension Color {
         switch tint {
         case .navy: self = .brandNavy
         case .sky: self = .brandSky
-        case .task: self = .brandTask
         case .bowl: self = .brandProject
         case .danger: self = .red
         }

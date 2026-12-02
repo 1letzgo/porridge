@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// Where one is on the phone, as far as the round button right of the tab bar cares (`TabBarAction.for`): the place in
 /// front, an open note that takes dictation, choosing several.
@@ -9,7 +8,7 @@ struct TabBarSituation: Equatable {
     /// An entry's page in front with its Note tab, which takes dictation (`NoteDetailView`: editable, no job running):
     /// its dictation's phase; nil without such a page.
     var note: InlineDictation.Phase?
-    /// Choosing several (Inbox, To-dos, a bowl: `NoteSelectionBar`).
+    /// Choosing several (Inbox, a bowl: `NoteSelectionBar`).
     var isSelecting = false
 
     /// A page with nothing of its own for the button.
@@ -22,11 +21,9 @@ struct TabBarSituation: Equatable {
 
 /// The page in front, as far as the round button cares (owner, 2026-11-28).
 enum TabBarPlace: Equatable {
-    /// Any other page: the Inbox, a bowl ("+" adds into it), Bowls, Search (owner, 2026-12-01: "Auf Search dann auch
-    /// wieder "+" Button zeigen"; before, Chat), Settings, an entry that takes no dictation, …
+    /// Any other page: the Inbox, a bowl ("+" adds into it), Bowls, Smart, Search (owner, 2026-12-01: "Auf Search dann
+    /// auch wieder "+" Button zeigen"; before, Chat), Settings, an entry that takes no dictation, …
     case page
-    /// The To-dos page: "+" makes a to-do.
-    case todos
     /// Today, showing today, with an appointment running or about to begin (`TabBarMeeting.pick`).
     case meeting(CalendarAppointment)
 
@@ -36,13 +33,8 @@ enum TabBarPlace: Equatable {
     /// "+" (owner, 2026-12-01: Chat and Search one page; New Chat is a pill of its bar).
     static func of(page: ListPage, entryInFront: Bool, showsToday: Bool, meeting: CalendarAppointment?) -> TabBarPlace {
         guard !entryInFront else { return .page }
-        switch page {
-        case .todos: return .todos
-        case .today:
-            if showsToday, let meeting { return .meeting(meeting) }
-            return .page
-        default: return .page
-        }
+        guard page == .today, showsToday, let meeting else { return .page }
+        return .meeting(meeting)
     }
 }
 
@@ -80,8 +72,6 @@ enum TabBarMeeting {
 enum TabBarAction: Equatable {
     /// "+": the Add sheet (into the open bowl, else the Inbox), a long press makes a note at once.
     case add
-    /// To-dos: a new to-do at once (as the Add sheet's To-do), into the Inbox.
-    case newTodo
     /// Today: Record Meeting for the appointment running or about to begin (as its row's Record Meeting).
     case recordMeeting(CalendarAppointment)
     /// The open note's dictation (the editor bar's mic): starts it.
@@ -103,20 +93,14 @@ enum TabBarAction: Equatable {
         }
         switch situation.place {
         case .page: return .add
-        case .todos: return .newTodo
         case .meeting(let appointment): return .recordMeeting(appointment)
         }
     }
 
-    /// A check mark with a plus where the system has it (iOS 26), else the Add sheet's To-do symbol.
-    static let todoSymbol = UIImage(systemName: "checkmark.circle.badge.plus") != nil ? "checkmark.circle.badge.plus" : "checklist"
-
-    /// The symbol: "+", a to-do with a plus, the app's record symbol (`mic.fill`, as the Meeting tile and the dictation
-    /// button), stop.
+    /// The symbol: "+", the app's record symbol (`mic.fill`, as the Meeting tile and the dictation button), stop.
     var symbol: String {
         switch self {
         case .add, .hidden: "plus"
-        case .newTodo: Self.todoSymbol
         case .record, .polishing, .recordMeeting: "mic.fill"
         case .stopRecording: "stop.fill"
         }
@@ -125,7 +109,6 @@ enum TabBarAction: Equatable {
     var label: String {
         switch self {
         case .add, .hidden: String(localized: "Add")
-        case .newTodo: String(localized: "New To-do")
         case .recordMeeting: String(localized: "Record Meeting")
         case .record: String(localized: "Record")
         case .stopRecording: String(localized: "Stop Recording")
@@ -136,7 +119,6 @@ enum TabBarAction: Equatable {
     var hint: String {
         switch self {
         case .add, .hidden: String(localized: "Adds a note, to-do, meeting, link or file")
-        case .newTodo: String(localized: "Adds a to-do to the Inbox")
         case .recordMeeting(let appointment): String(localized: "Records \(appointment.title)")
         case .record: String(localized: "Dictates into this note")
         case .stopRecording: String(localized: "Stops and puts the text into the note")
@@ -148,7 +130,6 @@ enum TabBarAction: Equatable {
     var identifier: String {
         switch self {
         case .add, .hidden: "PlaceAdd"
-        case .newTodo: "PlaceNewTodo"
         case .recordMeeting: "PlaceRecordMeeting"
         case .record, .stopRecording, .polishing: "PlaceRecord"
         }
@@ -157,17 +138,12 @@ enum TabBarAction: Equatable {
     /// Red while recording, as the dictation's stop button; else the bar's sky.
     var isRecording: Bool { self == .stopRecording }
 
-    /// The circle's color when not recording (owner, 2026-11-28): New To-do in the to-dos' green (`brandTask`, as the
-    /// boxes, the To-dos row and the Add sheet's To-do), every other action in the bar's sky. Both take the navy symbol
-    /// (`brandOnFill`).
-    var tint: Color { self == .newTodo ? .brandTask : .brandSky }
-
     var isEnabled: Bool { self != .polishing && self != .hidden }
 
     /// Whether the tab bar shows at all: not while choosing several.
     var showsBar: Bool { self != .hidden }
 
-    /// Only "+" makes a note on a long press (also in a bowl, into it); New To-do has none.
+    /// Only "+" makes a note on a long press (also in a bowl, into it).
     var hasLongPress: Bool { self == .add }
 }
 

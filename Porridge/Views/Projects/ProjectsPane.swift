@@ -245,7 +245,7 @@ struct ProjectPage: View {
                 }
             }
         }
-        // The To-dos filter is the agenda of the To-dos page (woday stage 4), with the bowl's done to-dos in a last
+        // The To-dos filter is an agenda (woday stage 4; until 2026-12-02 also the To-dos page's), with the bowl's done to-dos in a last
         // block "Done"; the rows name no bowl.
         // While a to-do is dragged the empty days of the week stand as places (woday stage 5).
         let agenda = filter == .todos ? Todos.agenda(list, includesDone: true, emptyDays: DayDragState.shared.isActive && !isSelecting) : nil
@@ -319,7 +319,7 @@ struct ProjectPage: View {
     }
 
     private func agendaSections(_ blocks: [Todos.AgendaBlock]) -> some View {
-        AgendaSections(blocks: blocks, namesInbox: false) { note in
+        AgendaSections(blocks: blocks) { note in
             NoteListRow(note: note) { onRemove(note) }
                 .tag(note.id)
         }

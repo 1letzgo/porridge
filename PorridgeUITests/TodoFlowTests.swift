@@ -181,47 +181,5 @@ final class TodoFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Book the venue"].exists, "Anna's task became a to-do without being picked")
         XCTAssertFalse(app.staticTexts["3 suggested to-dos"].exists, "the row still says that to-dos wait")
     }
-
-    /// The to-dos folder, the To-dos tab: every open to-do by due day, the longest overdue first; ticked there, it
-    /// leaves the page with the undo toast (only open to-dos, owner 2026-11-27).
-    func testTodosFolderListsOpenTodosByDueDay() throws {
-        let prefix = unique("Folder")
-        let app = XCUIApplication()
-        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedTodos", prefix]
-        app.launch()
-
-        // Open To-dos is the To-dos tab (owner revision of 2026-11-27).
-        app.openTodos()
-
-        XCTAssertTrue(app.staticTexts["Overdue"].firstMatch.waitForExistence(timeout: 10), "no Overdue group")
-        let first = app.staticTexts["\(prefix) long overdue"]
-        XCTAssertTrue(first.waitForExistence(timeout: 5), "the longest overdue to-do is not on top")
-        // It names its bowl: the row's label holds the prefix twice, in the title and as the bowl.
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "\(prefix) long overdue, ")).firstMatch
-        XCTAssertTrue(row.exists, "row of the overdue to-do missing")
-        XCTAssertEqual(row.label.components(separatedBy: prefix).count - 1, 2, "the row does not name its bowl: \(row.label)")
-        screenshot("inbox-todos-folder", app)
-
-        // Ticked in the folder, it leaves the page with Undo; Undo brings it back.
-        let open = app.switches.matching(NSPredicate(format: "label == 'To-do' AND value BEGINSWITH 'Not Done'"))
-        XCTAssertTrue(open.firstMatch.waitForExistence(timeout: 5))
-        let before = open.count
-        let box = app.cells.containing(.staticText, identifier: "\(prefix) long overdue").firstMatch.switches["To-do"].firstMatch
-        XCTAssertTrue(box.exists, "no box on the overdue to-do")
-        box.tap()
-        XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 5), "ticking in To-dos offers no Undo")
-        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: first)
-        wait(for: [gone], timeout: 5)
-        XCTAssertFalse(app.staticTexts["Done Today"].exists, "the To-dos page still has Done Today")
-        XCTAssertEqual(app.switches.matching(NSPredicate(format: "label == 'To-do' AND value == 'Done'")).count, 0, "a done to-do is on the To-dos page")
-        app.buttons["Undo"].tap()
-        XCTAssertTrue(first.waitForExistence(timeout: 5), "Undo did not bring the to-do back")
-        XCTAssertEqual(open.count, before, "not every to-do is open again after Undo")
-
-        // A new to-do comes from the tab bar's round button, New To-do on this page (no own "+ To-do" in the bar).
-        app.create("To-do")
-        XCTAssertTrue(app.waitForTitleField(), "New To-do did not make a to-do")
-        XCTAssertTrue(app.switches["To-do"].firstMatch.waitForExistence(timeout: 5), "New To-do made a note, not a to-do")
-    }
 }
 
