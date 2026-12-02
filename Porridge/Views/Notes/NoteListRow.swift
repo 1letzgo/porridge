@@ -17,6 +17,9 @@ struct NoteListRow: View {
         // The sheets and the due day's dialog are the page's (`entryRowSheets`); a row outside such a page hosts them.
         NoteListRowBody(note: note, buckets: buckets, inInbox: inInbox, suggestion: suggestion, form: form, onRemove: onRemove)
             .modifier(EntryRowSheetsFallback())
+            // Also round the swipe and long press layers outside `ListRowLink`: with the keyboard's focus in Today's
+            // card the system still drew its square focus ring round the open row's mark (iPad, 2026-12-02).
+            .focusEffectDisabled()
     }
 }
 
