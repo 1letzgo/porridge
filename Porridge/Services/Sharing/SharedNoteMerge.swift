@@ -121,7 +121,9 @@ enum SharedNoteMerge {
     /// side changed in a line is taken from it; a line one side added stays at its place (after the line it followed,
     /// lines of the later side first); a line one side deleted stays deleted unless the other changed it (then the
     /// changed one stays); the ticks both sides set or cleared stay; where both changed the same line, `winner` (the
-    /// later change) wins. Lines are told apart by their text with the box of a subtask taken as unticked, so a tick
+    /// later change) wins. A line one side only moved (the same text taken out and put in elsewhere) is no deleted
+    /// line: it stands at its new place, with the tick or the new text the other side gave it (both moved it: the
+    /// later side's place). Lines are told apart by their text with the box of a subtask taken as unticked, so a tick
     /// is no change of the line itself. The result depends only on which side is `winner`, so every device that
     /// merges the same two versions gets the same text.
     static func mergeText(base: String, winner: String, loser: String) -> String {
@@ -129,13 +131,36 @@ enum SharedNoteMerge {
         let w = LineEdits(old: old, new: winner.components(separatedBy: "\n"))
         let l = LineEdits(old: old, new: loser.components(separatedBy: "\n"))
         var lines: [String] = []
+        /// A line one side moved (`a`, at its new place), with what the other side did to it.
+        func moved(_ a: String, from index: Int, other: LineEdits.Fate, isWinner: Bool) -> String? {
+            let line = old[index]
+            switch other {
+            case .kept(let b): return ticked(a, from: b, base: line)
+            case .changed(let b): return ticked(b, from: a, base: line)
+            case .deleted: return a != line ? a : nil
+            case .moved(let b): return isWinner ? ticked(a, from: b, base: line) : nil
+            }
+        }
         func insertions(at slot: Int) {
             let mine = w.inserted[slot] ?? [], theirs = l.inserted[slot] ?? []
-            lines += mine
+            for insert in mine {
+                if let from = insert.from {
+                    if let line = moved(insert.line, from: from, other: l.fate[from], isWinner: true) { lines.append(line) }
+                } else {
+                    lines.append(insert.line)
+                }
+            }
+            let added = mine.filter { $0.from == nil }.map { unticked($0.line) }
             // The same lines added on both sides: once.
-            if theirs.map(unticked) == mine.map(unticked) { return }
-            var left = mine.map(unticked)
-            for line in theirs {
+            let same = theirs.filter { $0.from == nil }.map { unticked($0.line) } == added
+            var left = added
+            for insert in theirs {
+                if let from = insert.from {
+                    if let line = moved(insert.line, from: from, other: w.fate[from], isWinner: false) { lines.append(line) }
+                    continue
+                }
+                guard !same else { continue }
+                let line = insert.line
                 // An empty line is no line of its own: a paragraph each side added keeps the one before it.
                 if !line.trimmingCharacters(in: .whitespaces).isEmpty, let index = left.firstIndex(of: unticked(line)) {
                     left.remove(at: index)
@@ -147,6 +172,9 @@ enum SharedNoteMerge {
         for (index, line) in old.enumerated() {
             insertions(at: index)
             switch (w.fate[index], l.fate[index]) {
+            case (.moved, _), (_, .moved):
+                // At its new place (`insertions`).
+                break
             case (.kept(let a), .kept(let b)):
                 lines.append(ticked(a, from: b, base: line))
             case (.changed(let a), .kept(let b)):
@@ -169,11 +197,14 @@ enum SharedNoteMerge {
     }
 
     /// What became of each line of the old text in the new one, and the lines added before each old line (by its
-    /// index; `old.count`: at the end). Deleted and added lines next to each other count as changed lines, one by one.
+    /// index; `old.count`: at the end). Deleted and added lines next to each other count as changed lines, one by one;
+    /// a deleted line that is added again elsewhere (the same text, ticked or not; not an empty line) was moved.
     private struct LineEdits {
-        enum Fate { case kept(String), changed(String), deleted }
+        enum Fate { case kept(String), changed(String), deleted, moved(String) }
+        /// A line added; `from`: the old line it is, moved here.
+        struct Insert { var line: String; var from: Int? }
         var fate: [Fate]
-        var inserted: [Int: [String]] = [:]
+        var inserted: [Int: [Insert]] = [:]
 
         init(old: [String], new: [String]) {
             fate = Array(repeating: .deleted, count: old.count)
@@ -191,7 +222,7 @@ enum SharedNoteMerge {
                 for (k, index) in gone.enumerated() {
                     fate[index] = k < came.count ? .changed(came[k]) : .deleted
                 }
-                if came.count > gone.count { inserted[slot, default: []] += came[gone.count...] }
+                if came.count > gone.count { inserted[slot, default: []] += came[gone.count...].map { Insert(line: $0) } }
                 gone = []
                 came = []
             }
@@ -208,6 +239,20 @@ enum SharedNoteMerge {
                 }
             }
             flush(slot: old.count)
+            let slots = inserted.keys.sorted()
+            for index in old.indices {
+                guard case .deleted = fate[index], !old[index].trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+                let text = unticked(old[index])
+                search: for slot in slots {
+                    for k in inserted[slot, default: []].indices {
+                        let insert = inserted[slot, default: []][k]
+                        guard insert.from == nil, unticked(insert.line) == text else { continue }
+                        inserted[slot, default: []][k].from = index
+                        fate[index] = .moved(insert.line)
+                        break search
+                    }
+                }
+            }
         }
     }
 

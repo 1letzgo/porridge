@@ -310,6 +310,31 @@ final class BowlSharingMergeTests: XCTestCase {
         XCTAssertEqual(merged.text, expected)
     }
 
+    /// One side moves "Milk" to the end, the other ticks it (or renames it): one "Milk", at its new place, with the
+    /// tick (or the new name), in both orders.
+    func testAMovedLineKeepsWhatTheOtherSideDidToIt() {
+        let base = "- [ ] Milk\n- [ ] Bread\n- [ ] Eggs"
+        let moved = "- [ ] Bread\n- [ ] Eggs\n- [ ] Milk"
+        let ticked = "- [x] Milk\n- [ ] Bread\n- [ ] Eggs"
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: moved, loser: ticked), "- [ ] Bread\n- [ ] Eggs\n- [x] Milk")
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: ticked, loser: moved), "- [ ] Bread\n- [ ] Eggs\n- [x] Milk")
+        let renamed = "- [ ] Oat milk\n- [ ] Bread\n- [ ] Eggs"
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: moved, loser: renamed), "- [ ] Bread\n- [ ] Eggs\n- [ ] Oat milk")
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: renamed, loser: moved), "- [ ] Bread\n- [ ] Eggs\n- [ ] Oat milk")
+        // Moved and ticked on the same side, a line added on the other.
+        let movedTicked = "- [ ] Bread\n- [x] Milk\n- [ ] Eggs"
+        let added = "- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter"
+        for (winner, loser) in [(movedTicked, added), (added, movedTicked)] {
+            XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: winner, loser: loser), "- [ ] Bread\n- [x] Milk\n- [ ] Eggs\n- [ ] Butter")
+        }
+        // Moved on one side, deleted on the other: gone. Moved to two places: the later side's place, once.
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: moved, loser: "- [ ] Bread\n- [ ] Eggs"), "- [ ] Bread\n- [ ] Eggs")
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: "- [ ] Bread\n- [ ] Eggs", loser: moved), "- [ ] Bread\n- [ ] Eggs")
+        let movedUp = "- [ ] Bread\n- [ ] Milk\n- [ ] Eggs"
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: moved, loser: movedUp), moved)
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: movedUp, loser: moved), movedUp)
+    }
+
     func testLinesAreMergedThreeWays() {
         let base = "Plan\n- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\nNotes"
         // Added at its place on one side, deleted on the other.
