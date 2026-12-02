@@ -168,9 +168,14 @@ final class ProofFlowTests: XCTestCase {
         log += "repeating row: \(row.label)\n"
         let labels = row.staticTexts.allElementsBoundByIndex.map(\.label)
         log += "repeating row texts: \(labels)\n"
+        // The day stands in the head of the row's block (`AgendaBlockHead`, "Tomorrow 1"), not in the row (f3f63b6):
+        // the nearest head above the row (a pinned one included) is the block "Tomorrow".
+        let heads = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'AgendaBlock-'")).allElementsBoundByIndex
+        let above = heads.filter { $0.frame.minY <= row.frame.minY }.max { $0.frame.minY < $1.frame.minY }
+        log += "repeating row's block: \(above?.identifier ?? "none") of \(heads.map(\.identifier))\n"
         shoot("A-repeating-next")
         note("A-log", log)
-        XCTAssertTrue(row.label.contains("Tomorrow") || labels.contains { $0.contains("Tomorrow") }, "the repeating to-do is not due tomorrow: \(row.label) \(labels)")
+        XCTAssertEqual(above?.identifier, "AgendaBlock-Tomorrow", "the repeating to-do is not due tomorrow: \(row.label) \(labels)")
     }
 
     // MARK: B. Add To-do
