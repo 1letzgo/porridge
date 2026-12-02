@@ -155,14 +155,18 @@ final class EntryRowModelTests: XCTestCase {
         meeting.statusRaw = ProcessingStatus.failed.rawValue
         XCTAssertEqual(EntryRowModel(meeting, stage: "Transcribing…", style: .phone).badge, .init(kind: .processing, text: "Transcribing…"))
         XCTAssertEqual(EntryRowModel(meeting, stage: "Transcribing…", style: .phone).badge?.isSpinning, true)
-        XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 2, style: .phone).badge?.kind, .failed)
+        XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 2, style: .phone).badge, .init(kind: .failed, text: "Failed", symbol: "exclamationmark.triangle.fill"))
         meeting.statusRaw = ProcessingStatus.recorded.rawValue
-        XCTAssertEqual(EntryRowModel(meeting, audioIsLocal: true, style: .phone).badge?.text, "Waiting for transcription")
-        XCTAssertEqual(EntryRowModel(meeting, audioIsLocal: false, style: .phone).badge?.text, "Processing on another device")
+        XCTAssertEqual(EntryRowModel(meeting, audioIsLocal: true, style: .phone).badge, .init(kind: .waiting, text: "Waiting for transcription", symbol: "clock"))
+        XCTAssertEqual(EntryRowModel(meeting, audioIsLocal: false, style: .phone).badge,
+                       .init(kind: .waiting, text: "Processing on another device", symbol: "laptopcomputer.and.iphone"))
         meeting.statusRaw = ProcessingStatus.ready.rawValue
-        XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 1, style: .phone).badge, .init(kind: .suggestedTodos, text: "1 suggested to-do"))
-        XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 3, style: .mac).badge, .init(kind: .suggestedTodos, text: "3 suggested to-dos", symbol: "checklist"))
-        XCTAssertEqual(EntryRowModel(meeting, style: .mac).badge, .init(kind: .summarized, text: "Summarized"))
+        // Every state but processing (a spinner) has its symbol, iPhone and Mac alike; the words are only spoken.
+        for style in [EntryRowModel.Style.phone, .mac] {
+            XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 1, style: style).badge, .init(kind: .suggestedTodos, text: "1 suggested to-do", symbol: "checklist", count: 1))
+            XCTAssertEqual(EntryRowModel(meeting, suggestedTodos: 3, style: style).badge, .init(kind: .suggestedTodos, text: "3 suggested to-dos", symbol: "checklist", count: 3))
+            XCTAssertEqual(EntryRowModel(meeting, style: style).badge, .init(kind: .summarized, text: "Summarized", symbol: "text.badge.checkmark"))
+        }
         meeting.summary = nil
         XCTAssertNil(EntryRowModel(meeting, style: .mac).badge)
     }

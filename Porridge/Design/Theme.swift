@@ -774,20 +774,38 @@ private struct FloatingActionButtonStyle: ButtonStyle {
     }
 }
 
+/// A list row's state as a small symbol in its color (a spinner while it is processed, a number beside the symbol
+/// where there is one), never as words (owner, 2026-12-02): VoiceOver says `text` as the words were said before.
 struct StatusBadge: View {
     let text: String
+    var symbol: String?
+    var count: Int?
     var color: Color = .secondary
     var spinning = false
 
     var body: some View {
-        HStack(spacing: Space.symbolGap) {
+        HStack(spacing: 2) {
             if spinning {
-                ProgressView().controlSize(.mini)
+                // In a symbol's place, so it stands on the line's baseline as the symbols do.
+                Image(systemName: "circle")
+                    .hidden()
+                    .overlay { ProgressView().controlSize(.mini) }
+            } else if let symbol {
+                Image(systemName: symbol)
             }
-            Text(text)
+            if let count {
+                Text(count, format: .number).monospacedDigit()
+            }
         }
         .font(.caption.weight(.semibold))
+        .imageScale(.medium)
+        // Grows with the text, but stays a small mark beside the largest titles.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .foregroundStyle(color.readable)
+        // Spoken and found as the words it shows no more ("Summarized", "3 suggested to-dos").
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+        .accessibilityAddTraits(.isStaticText)
     }
 }
 

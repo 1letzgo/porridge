@@ -27,11 +27,11 @@ final class NoteCellView: NSTableCellView {
     /// title, and at the end of the line the time made, the due day or the state (`EntryRowModel.linkedDetail`).
     private let symbolView = NSImageView()
     private let detailLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular), color: .secondaryLabelColor)
+    /// Under an appointment: the state's symbol in place of the detail, never left out.
+    private let detailBadge = StateBadge()
     private var row: NSStackView!
     private var footer: NSStackView!
     private var textStack: NSStackView!
-    /// The detail is not the state: it gives way where the whole title does not fit beside it (`layout`).
-    private var detailGivesWay = false
     private var suggestionKey: String?
     private var observing: Observing?
     private(set) var noteID: UUID?
@@ -55,7 +55,7 @@ final class NoteCellView: NSTableCellView {
         thumbnail.layer?.masksToBounds = true
         thumbnail.setAccessibilityElement(false)
         // Every part gives way before the row would measure wider than its column (`ListRowParts`): the texts first,
-        // then the suggested bowl, the state last ("Summ…").
+        // then the suggested bowl, the state's symbol last.
         badge.setResistance(.init(ListRowParts.stateResistance))
         badge.setContentHuggingPriority(.required, for: .horizontal)
         footerLabel.setContentCompressionResistancePriority(.init(ListRowParts.textResistance), for: .horizontal)
@@ -99,7 +99,11 @@ final class NoteCellView: NSTableCellView {
         detailLabel.setContentHuggingPriority(.required, for: .horizontal)
         detailLabel.setContentCompressionResistancePriority(.init(ListRowParts.detailResistance), for: .horizontal)
         detailLabel.setAccessibilityElement(false)
-        let row = NSStackView.horizontal([timeLabel, icon, symbolView, text, detailLabel, thumbnail, todoBox], spacing: KindIconView.titleGap, alignment: .top)
+        detailBadge.isHidden = true
+        detailBadge.setResistance(.init(ListRowParts.stateResistance))
+        detailBadge.setContentHuggingPriority(.required, for: .horizontal)
+        detailBadge.setAccessibilityElement(false)
+        let row = NSStackView.horizontal([timeLabel, icon, symbolView, text, detailLabel, detailBadge, thumbnail, todoBox], spacing: KindIconView.titleGap, alignment: .top)
         self.row = row
         row.setCustomSpacing(10, after: thumbnail)
         row.setCustomSpacing(Self.linkedSymbolGap, after: symbolView)
@@ -143,13 +147,13 @@ final class NoteCellView: NSTableCellView {
         #endif
         // The preview's two lines: measured at the width the row really has.
         fitWrappingLabels([previewLabel])
-        // Under an appointment the time or the due day stands only where the whole title fits beside it; the state
-        // only where it leaves the title `leastTitleWidth` (in Today's narrowest list the title kept 18 pt, "…").
-        // Decided in its row at its column's width only (`rowPlacement`), as the appointment's line.
+        // Under an appointment the time or the due day stands only where the whole title fits beside it; the state's
+        // symbol (`detailBadge`) always stands, the title gives way to it. Decided in its row at its column's width only
+        // (`rowPlacement`), as the appointment's line.
         if isUnderAppointment, !detailLabel.stringValue.isEmpty, decidesAtColumnWidth() {
             let room = textStack.frame.width + (detailLabel.isHidden ? 0 : detailLabel.frame.width + row.spacing)
             let detail = detailLabel.intrinsicContentSize.width + row.spacing
-            let fits = detailGivesWay ? titleLabel.intrinsicContentSize.width + detail <= room : room - detail >= Self.leastTitleWidth
+            let fits = titleLabel.intrinsicContentSize.width + detail <= room
             if detailLabel.isHidden == fits {
                 detailLabel.isHidden = !fits
                 needsLayout = true
@@ -166,8 +170,6 @@ final class NoteCellView: NSTableCellView {
     /// Mac's smaller text).
     static let linkedSymbolWidth: CGFloat = 16
     static let linkedSymbolGap: CGFloat = 7
-    /// Under an appointment: the least the title keeps beside the state before the state gives way.
-    static let leastTitleWidth: CGFloat = 60
 
     /// Under the appointment it is linked to (Today, a bowl; owner, 2026-11-30: chose proposal A): one line, the kind's
     /// symbol where the appointment's title starts (the row moved in by the tile and its gap, `KindIconView.titleLeading`),
@@ -178,6 +180,7 @@ final class NoteCellView: NSTableCellView {
             row.alignment = isUnderAppointment ? .centerY : .top
             symbolView.isHidden = !isUnderAppointment
             detailLabel.isHidden = !isUnderAppointment
+            if !isUnderAppointment { detailBadge.isHidden = true }
             footer.isHidden = isUnderAppointment
             placeFooter()
             icon.isHidden = isUnderAppointment
@@ -262,28 +265,21 @@ final class NoteCellView: NSTableCellView {
                                           agenda: agenda.map { .init(showsDueDay: $0.showsDueDay) },
                                           stage: processing.stages[note.id], style: .mac)
         footerLabel.attributedStringValue = footer(model)
-        if let state = model.badge {
-            badge.show(state.text, color: state.color, spinning: state.isSpinning, symbol: state.symbol)
-        } else {
-            badge.show(nil)
-        }
+        badge.show(model.badge)
 
-        // Under an appointment: the state when there is one (it keeps its place), else the time made or the due day.
+        // Under an appointment: the state's symbol when there is one (it keeps its place), else the time made or the
+        // due day.
         var detail = ""
-        detailGivesWay = model.badge == nil
         if isUnderAppointment {
             symbolView.image = .symbol(NoteKindStyle.symbol(for: note), size: 13, weight: .semibold)
             symbolView.contentTintColor = NoteKindStyle.tint(for: note).readable
-            if let state = model.badge {
-                detail = state.text
-                detailLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
-                detailLabel.textColor = state.color
-            } else if let part = EntryRowModel.linkedDetail(note) {
+            if model.badge == nil, let part = EntryRowModel.linkedDetail(note) {
                 detail = part.text
                 detailLabel.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: part.isBold ? .semibold : .regular)
                 detailLabel.textColor = part.tone == .task ? .brandTaskStrongText : .tone(part.tone)
             }
         }
+        detailBadge.show(isUnderAppointment ? model.badge : nil)
         detailLabel.stringValue = detail
         detailLabel.isHidden = !isUnderAppointment || detail.isEmpty
 
@@ -324,7 +320,7 @@ final class NoteCellView: NSTableCellView {
             suggestion.setAccessibilityLabel(String(localized: "File into \(suggested.name)"))
         }
 
-        let said = isUnderAppointment ? (isTodo ? "" : detail) : footerLabel.stringValue
+        let said = isUnderAppointment ? (isTodo ? "" : model.badge?.text ?? detail) : footerLabel.stringValue
         setAccessibilityLabel([isTodo ? (done ? "Done To-do" : "To-do") : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), said].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
@@ -475,6 +471,14 @@ final class TodoCheckboxButton: NSButton {
             context.strokePath()
         }
         context.restoreGState()
+    }
+}
+
+private extension StateBadge {
+    /// The row's state (`EntryRowModel.Badge`) as its symbol; nil hides it.
+    func show(_ state: EntryRowModel.Badge?) {
+        guard let state else { return show(nil as String?) }
+        show(state.text, color: state.color, spinning: state.isSpinning, symbol: state.symbol, count: state.count)
     }
 }
 

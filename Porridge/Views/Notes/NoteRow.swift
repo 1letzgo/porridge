@@ -161,7 +161,7 @@ struct NoteRow: View {
         // The state keeps its width; the domain gives way first.
         Group {
             if let badge = model.badge {
-                StatusBadge(text: badge.text, color: badge.color, spinning: badge.isSpinning)
+                StatusBadge(badge)
             }
         }
         .keepsWidth(!wraps)
@@ -302,7 +302,7 @@ private struct LinkedEntryRow: View {
     @ViewBuilder
     private func detail(_ model: EntryRowModel) -> some View {
         if let badge = model.badge {
-            StatusBadge(text: badge.text, color: badge.color, spinning: badge.isSpinning)
+            StatusBadge(badge)
         } else if let part = EntryRowModel.linkedDetail(note) {
             Text(part.text)
                 .font(.subheadline.weight(part.isBold ? .semibold : .regular).monospacedDigit())
@@ -332,6 +332,13 @@ private extension EntryRowModel.Badge {
         case .waiting: .secondary
         case .suggestedTodos: .brandTaskText
         }
+    }
+}
+
+private extension StatusBadge {
+    /// The row's state (`EntryRowModel.Badge`) as its symbol.
+    init(_ badge: EntryRowModel.Badge) {
+        self.init(text: badge.text, symbol: badge.symbol, count: badge.count, color: badge.color, spinning: badge.isSpinning)
     }
 }
 

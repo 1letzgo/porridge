@@ -82,10 +82,12 @@ struct EntryRowModel: Equatable {
         var isDuePart: Bool { role == .dueDay || role == .repeats || role == .reminder }
     }
 
-    /// The state at the end of the footer.
+    /// The state at the end of the footer, drawn as a small symbol in its color, never as words (owner, 2026-12-02:
+    /// "Summarized etc nicht ausschreiben sondern nur kleines Icon"; iPhone, iPad and Mac): `text` is what VoiceOver
+    /// says and the Mac's tooltip shows.
     struct Badge: Equatable {
         enum Kind: Equatable {
-            /// Being processed: the stage ("Transcribing…"), with a spinner.
+            /// Being processed: the stage ("Transcribing…"), a spinner in place of a symbol.
             case processing
             case failed
             /// A meeting waiting for its transcription, here or on another device.
@@ -96,11 +98,27 @@ struct EntryRowModel: Equatable {
         }
 
         let kind: Kind
+        /// The state in words: spoken, and the Mac's tooltip; never drawn in a row.
         let text: String
-        /// A symbol before the text (Mac, `Style.badgeSymbols`).
+        /// The state's symbol (`Symbol`); nil while processing, where a spinner stands.
         var symbol: String?
+        /// A number beside the symbol: how many to-dos are suggested.
+        var count: Int?
 
         var isSpinning: Bool { kind == .processing }
+
+        /// The symbols of the states, one place for iPhone, iPad and Mac.
+        enum Symbol {
+            static let failed = "exclamationmark.triangle.fill"
+            /// Waiting for its transcription on this device: queued.
+            static let waitingHere = "clock"
+            /// Its recording is on another device, which transcribes it.
+            static let waitingElsewhere = "laptopcomputer.and.iphone"
+            static let suggestedTodos = "checklist"
+            /// A summary is there: a text with a tick. Not sparkles: they stand for "let AI do this" (Summarize, ✦ AI)
+            /// and for the Inbox's suggested bowl at the end of the same footer.
+            static let summarized = "text.badge.checkmark"
+        }
     }
 
     /// A row of a bowl's To-dos agenda (iPhone `AgendaRowStyle`, Mac `AgendaSlot`).
@@ -123,11 +141,9 @@ struct EntryRowModel: Equatable {
         var activityInFooter: Bool
         /// A link's site has a link symbol before it (iPhone).
         var marksSite: Bool
-        /// "Suggested to-dos" has a checklist symbol (Mac).
-        var badgeSymbols: Bool
 
-        static let phone = Style(marksRepeat: true, boldsReminder: true, speakersAsWords: false, activityInFooter: false, marksSite: true, badgeSymbols: false)
-        static let mac = Style(marksRepeat: false, boldsReminder: false, speakersAsWords: true, activityInFooter: true, marksSite: false, badgeSymbols: true)
+        static let phone = Style(marksRepeat: true, boldsReminder: true, speakersAsWords: false, activityInFooter: false, marksSite: true)
+        static let mac = Style(marksRepeat: false, boldsReminder: false, speakersAsWords: true, activityInFooter: true, marksSite: false)
     }
 
     var parts: [Part] = []
@@ -208,14 +224,16 @@ struct EntryRowModel: Equatable {
         if let stage {
             badge = Badge(kind: .processing, text: stage)
         } else if note.status == .failed {
-            badge = Badge(kind: .failed, text: "Failed")
+            badge = Badge(kind: .failed, text: "Failed", symbol: Badge.Symbol.failed)
         } else if [.recorded, .transcribing].contains(note.status), note.isRecording {
-            badge = Badge(kind: .waiting, text: audioIsLocal ? "Waiting for transcription" : "Processing on another device")
+            badge = audioIsLocal
+                ? Badge(kind: .waiting, text: "Waiting for transcription", symbol: Badge.Symbol.waitingHere)
+                : Badge(kind: .waiting, text: "Processing on another device", symbol: Badge.Symbol.waitingElsewhere)
         } else if suggestedTodos > 0 {
             badge = Badge(kind: .suggestedTodos, text: suggestedTodos == 1 ? "1 suggested to-do" : "\(suggestedTodos) suggested to-dos",
-                          symbol: style.badgeSymbols ? "checklist" : nil)
+                          symbol: Badge.Symbol.suggestedTodos, count: suggestedTodos)
         } else if note.summary != nil {
-            badge = Badge(kind: .summarized, text: "Summarized")
+            badge = Badge(kind: .summarized, text: "Summarized", symbol: Badge.Symbol.summarized)
         }
     }
 

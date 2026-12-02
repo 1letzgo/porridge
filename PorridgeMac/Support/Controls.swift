@@ -160,7 +160,9 @@ extension NSImage {
     }
 }
 
-/// A small state in a row: "Summarized", "Failed", what the queue is doing.
+/// A small state in a row ("Summarized", "Failed", what the queue is doing) as its symbol in its color, a spinner while
+/// it is processed, a number beside the symbol where there is one; never as words (owner, 2026-12-02). The words are
+/// its tooltip and what VoiceOver says.
 final class StateBadge: NSView {
     private let label = NSTextField(labelWithString: "")
     private let spinner = NSProgressIndicator()
@@ -177,8 +179,12 @@ final class StateBadge: NSView {
         spinner.isDisplayedWhenStopped = false
         spinner.translatesAutoresizingMaskIntoConstraints = false
         icon.isHidden = true
+        icon.setAccessibilityElement(false)
+        label.setAccessibilityElement(false)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.staticText)
         let stack = NSStackView(views: [spinner, icon, label])
-        stack.spacing = 4
+        stack.spacing = 2
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -192,19 +198,25 @@ final class StateBadge: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    /// How hard its words resist being cut ("Summ…"); at the label's default (750) a list row measured wider than its
-    /// column (`ListRowParts.stateResistance`).
+    /// How hard its number resists being cut; at the label's default (750) a list row measured wider than its column
+    /// (`ListRowParts.stateResistance`).
     func setResistance(_ priority: NSLayoutConstraint.Priority) {
         label.setContentCompressionResistancePriority(priority, for: .horizontal)
+        icon.setContentCompressionResistancePriority(priority, for: .horizontal)
     }
 
-    func show(_ text: String?, color: NSColor = .secondaryLabelColor, spinning: Bool = false, symbol: String? = nil) {
+    /// `text`: the state in words (tooltip, VoiceOver), nil hides the badge; `symbol` stands unless `spinning`;
+    /// `count` beside it.
+    func show(_ text: String?, color: NSColor = .secondaryLabelColor, spinning: Bool = false, symbol: String? = nil, count: Int? = nil) {
         isHidden = text == nil
-        label.stringValue = text ?? ""
+        toolTip = text
+        setAccessibilityLabel(text)
+        label.stringValue = count.map { $0.formatted() } ?? ""
+        label.isHidden = count == nil
         label.textColor = color
-        icon.isHidden = symbol == nil
-        if let symbol {
-            icon.image = .symbol(symbol, size: NSFont.smallSystemFontSize - 1, weight: .semibold)
+        icon.isHidden = spinning || symbol == nil
+        if let symbol, !spinning {
+            icon.image = .symbol(symbol, size: NSFont.smallSystemFontSize, weight: .semibold)
             icon.contentTintColor = color
         }
         if spinning { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
