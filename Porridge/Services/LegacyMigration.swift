@@ -38,18 +38,23 @@ enum LegacyMigration {
         try? context.save()
     }
 
+    /// Of notes with the same id, the ones to delete: copies of a shared bowl by the rule of `SharedBowlMerge`, else all
+    /// but the one changed last.
+    static func duplicatesToDelete(_ group: [Note]) -> [Note] {
+        guard group.count > 1 else { return [] }
+        if group.contains(where: { $0.shareCopyToken != nil }) {
+            return SharedBowlMerge.duplicatesToDelete(group, token: \.shareCopyToken)
+        }
+        return Array(group.sorted(by: { $0.updatedAt > $1.updatedAt }).dropFirst())
+    }
+
     /// Two devices may copy the same meeting at the same time; keep one note per id. Copies taken from a shared
     /// bowl (`Note.shareCopyToken`) follow the rule every device follows alike (`SharedBowlMerge`).
     static func removeDuplicates(in context: ModelContext) {
         let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
         var removed = false
         for group in Dictionary(grouping: notes, by: \.id).values where group.count > 1 {
-            let extra: [Note]
-            if group.contains(where: { $0.shareCopyToken != nil }) {
-                extra = SharedBowlMerge.duplicatesToDelete(group, token: \.shareCopyToken)
-            } else {
-                extra = Array(group.sorted(by: { $0.updatedAt > $1.updatedAt }).dropFirst())
-            }
+            let extra = duplicatesToDelete(group)
             extra.forEach { NoteStore.deleteForGood($0, in: context) }
             removed = removed || !extra.isEmpty
         }

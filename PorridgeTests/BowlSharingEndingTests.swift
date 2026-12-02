@@ -269,4 +269,35 @@ final class BowlSharingEndingTests: XCTestCase {
         XCTAssertNil(loaded.copiedNotes)
         XCTAssertEqual(loaded.noteHashes, ["n": "h"])
     }
+
+    // MARK: The same fork on two of my devices
+
+    func testASecondForkFromAnotherOfMyDevicesGoesAtOnce() {
+        let forkID = SharedBowlEnding.forkID(of: UUID(), token: "t")
+        func fork(_ minutes: Double) -> Note {
+            let note = Note()
+            note.id = forkID
+            note.updatedAt = Date(timeIntervalSince1970: 1_700_000_000 + minutes * 60)
+            return note
+        }
+        let older = fork(0), newer = fork(1)
+        // Other notes with one id are left to the launch (`LegacyMigration.removeDuplicates`), and copies to their rule.
+        let unrelatedA = Note(), unrelatedB = Note()
+        unrelatedB.id = unrelatedA.id
+        let forks = [forkID.uuidString: Date()]
+        XCTAssertEqual(SharedBowlEnding.duplicateForks(forks, notes: [older, newer, unrelatedA, unrelatedB]).map(ObjectIdentifier.init),
+                       [ObjectIdentifier(older)], "the one changed last stays, as at launch")
+        XCTAssertEqual(LegacyMigration.duplicatesToDelete([older, newer]).map(ObjectIdentifier.init), [ObjectIdentifier(older)])
+        XCTAssertEqual(SharedBowlEnding.duplicateForks(forks, notes: [newer]), [])
+        XCTAssertEqual(SharedBowlEnding.duplicateForks([:], notes: [older, newer]), [])
+        // A copy with that id (it never has one, but in doubt) is not counted.
+        older.shareCopyToken = "x"
+        XCTAssertEqual(SharedBowlEnding.duplicateForks(forks, notes: [older, newer]), [])
+    }
+
+    func testForksAreWatchedForAMonth() {
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let forks = ["new": now.addingTimeInterval(-86400), "old": now.addingTimeInterval(-31 * 86400)]
+        XCTAssertEqual(SharedBowlEnding.watchedForks(forks, now: now), ["new": now.addingTimeInterval(-86400)])
+    }
 }

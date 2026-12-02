@@ -92,6 +92,21 @@ enum SharedBowlEnding {
         uuid(from: "fork|\(noteID.uuidString)|\(token)")
     }
 
+    /// Entries of my own made from copies (`forks`, by id) that are in the store twice, without a token: two of my
+    /// devices made the same one. All but one go, by the rule every device follows at launch
+    /// (`LegacyMigration.duplicatesToDelete`: the one changed last stays). Their files have the same names on each
+    /// device (`forkFileName`), so nothing of them goes.
+    static func duplicateForks(_ forks: [String: Date], notes: [Note]) -> [Note] {
+        guard !forks.isEmpty else { return [] }
+        let candidates = notes.filter { $0.shareCopyToken == nil && forks[$0.id.uuidString] != nil }
+        return Dictionary(grouping: candidates, by: \.id).values.flatMap(LegacyMigration.duplicatesToDelete)
+    }
+
+    /// The forks still watched for a second one (`SharedBowlInfo.forkWatch`).
+    static func watchedForks(_ forks: [String: Date], now: Date) -> [String: Date] {
+        forks.filter { now.timeIntervalSince($0.value) < SharedBowlInfo.forkWatch }
+    }
+
     /// The name of a file of that entry: as with the id, the same on each device.
     static func forkFileName(_ fileName: String, forkID: UUID) -> String {
         let ext = (fileName as NSString).pathExtension

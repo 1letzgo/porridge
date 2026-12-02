@@ -592,6 +592,9 @@ final class BowlSharing {
             isInBowl: note.projectIDs.contains(key), zoneHasIt: info.noteHashes[id] != nil || info.pendingRemovals[id] != nil
         ) else { return nil }
         let forkID = SharedBowlEnding.forkID(of: note.id, token: token)
+        var forks = info.forks ?? [:]
+        if forks[forkID.uuidString] == nil { forks[forkID.uuidString] = Date() }
+        info.forks = forks
         var made: Note?
         // Made already (another of my devices saw the same move first): not made twice.
         if ((try? context.fetchCount(FetchDescriptor<Note>(predicate: #Predicate { $0.id == forkID }))) ?? 0) == 0 {
@@ -770,6 +773,16 @@ final class BowlSharing {
                     guard let moved = forkIfMovedOut(note, info: &info, in: context) else { continue }
                     if let fork = moved.made { notes.append(fork) }
                     changed = true
+                }
+                // The same entry of my own made on two of my devices: one goes at once, by the rule of the launch.
+                for extra in SharedBowlEnding.duplicateForks(info.forks ?? [:], notes: notes.filter { !removed.contains(ObjectIdentifier($0)) }) {
+                    NoteStore.deleteForGood(extra, in: context)
+                    removed.insert(ObjectIdentifier(extra))
+                    changed = true
+                }
+                if let forks = info.forks {
+                    let kept = SharedBowlEnding.watchedForks(forks, now: Date())
+                    if kept != forks { info.forks = kept.isEmpty ? nil : kept }
                 }
             }
             let inBowl = notes.filter { $0.projectIDs.contains(key) && !removed.contains(ObjectIdentifier($0)) }

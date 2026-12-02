@@ -337,6 +337,13 @@ struct SharedBowlInfo: Codable, Equatable {
     /// (`SharedNoteMerge`). Nil in the state of earlier versions; without a base (or with one of another version) the
     /// later change wins whole, as before.
     var noteBases: [String: SharedNoteBase]?
+    /// Entries of my own made here from copies taken out of the bowl (`SharedBowlEnding.fork`), by id, since when.
+    /// Two of my devices that see the same move both make it, with the same id; when the private sync brings one the
+    /// other's, the second goes at once (`LegacyMigration.duplicatesToDelete`). Kept for `forkWatch`, then forgotten.
+    var forks: [String: Date]?
+
+    /// How long a fork is watched for a second one.
+    static let forkWatch: TimeInterval = 30 * 86400
 
     init(bowlID: UUID, role: SharedBowlRole, zoneOwnerName: String, name: String = "") {
         self.bowlID = bowlID
