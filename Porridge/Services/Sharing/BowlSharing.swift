@@ -412,7 +412,11 @@ final class BowlSharing {
     /// version again (`scan`, `SharedBowlPlanner.deviations`). Allowed to edit again: what differs is sent.
     private func permissionChanged(_ info: SharedBowlInfo, wasSending: Bool) {
         if wasSending, !info.maySend { dropPending(info) }
-        if wasSending != info.maySend { scanSoon() }
+        if wasSending != info.maySend {
+            scanSoon()
+            // Copies of a bowl I may only see do not ring (`TodoReminders.isSilenced`).
+            TodoReminderScheduler.shared.setNeedsRefresh()
+        }
     }
 
     /// The zones (`SharedBowlNames.zoneKey`) whose changes may not be sent (`SharedBowlInfo.maySend`).

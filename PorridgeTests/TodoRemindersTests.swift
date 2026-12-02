@@ -184,6 +184,35 @@ final class TodoRemindersTests: XCTestCase {
         XCTAssertTrue(center.shown.isEmpty)
     }
 
+    func testACopyInABowlIMayOnlySeeDoesNotRing() async throws {
+        let context = try TestStore.context()
+        let center = FakeNotificationCenter()
+        let copy = todo("The owner's", remind: "2026-11-26T15:00", in: context)
+        copy.shareCopyToken = "token"
+        let mine = todo("Mine", remind: "2026-11-26T16:00", in: context)
+        try context.save()
+        var viewOnly = true
+        let scheduler = scheduler(center, context)
+        scheduler.isSilenced = { $0.shareCopyToken != nil && viewOnly }
+        center.shown = [TodoReminders.identifier(copy.id)]
+        await scheduler.refresh()
+        XCTAssertEqual(Set(center.planned.keys), [TodoReminders.identifier(mine.id)])
+        XCTAssertTrue(center.shown.isEmpty, "one shown before goes as well")
+
+        // Allowed to edit the bowl: it rings like any to-do.
+        viewOnly = false
+        await scheduler.refresh()
+        XCTAssertEqual(Set(center.planned.keys), [TodoReminders.identifier(mine.id), TodoReminders.identifier(copy.id)])
+        XCTAssertEqual(TodoReminders.plans(for: [copy, mine], now: now, calendar: calendar) { $0 === copy }.map(\.noteID), [mine.id])
+    }
+
+    func testOnlyCopiesInABowlIMayNotEditAreSilenced() {
+        let note = Note()
+        XCTAssertFalse(TodoReminders.isSilenced(note), "nothing is shared here")
+        note.shareCopyToken = "token"
+        XCTAssertFalse(TodoReminders.isSilenced(note), "a copy in no bowl I may only see")
+    }
+
     func testAShownReminderStaysWhileTheToDoIsOpen() async throws {
         let context = try TestStore.context()
         let center = FakeNotificationCenter()

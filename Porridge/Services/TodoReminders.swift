@@ -148,6 +148,13 @@ enum TodoReminders {
         note.isTodo && !note.isDone && !note.isDeleted && note.todoReminder != nil
     }
 
+    /// A copy of someone else's to-do in a bowl shared with me that I may only see (or do not know yet that I may
+    /// edit): its reminder is the owner's, set for them, and I could neither tick it off nor move it from the
+    /// notification. It does not ring here. Where I may edit the bowl it rings as any to-do of mine.
+    @MainActor static func isSilenced(_ note: Note) -> Bool {
+        note.shareCopyToken != nil && BowlSharing.shared.isReadOnly(note)
+    }
+
     // MARK: Planning
 
     /// One notification as it is to be planned.
@@ -169,11 +176,12 @@ enum TodoReminders {
 
     /// The notifications that should be planned now: for every open, not deleted to-do whose reminder is still to
     /// come, the `limit` that ring first (then by entry, so the choice is stable). `bowlNames` maps a bowl's key to
-    /// its name: the notification's text names the bowl, otherwise it says "To-do".
+    /// its name: the notification's text names the bowl, otherwise it says "To-do". `isSilenced`: to-dos that do not
+    /// ring on this device (`isSilenced(_:)`).
     static func plans(for notes: [Note], bowlNames: [String: String] = [:], now: Date = Date(), calendar: Calendar = .current,
-                      limit: Int = limit) -> [Plan] {
+                      limit: Int = limit, isSilenced: (Note) -> Bool = { _ in false }) -> [Plan] {
         var result: [Plan] = []
-        for note in notes where rings(note) {
+        for note in notes where rings(note) && !isSilenced(note) {
             guard let reminder = note.todoReminder, let fire = reminder.date(calendar: calendar), fire > now else { continue }
             let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
             let bowl = note.projectIDs.lazy.compactMap { bowlNames[$0] }.first
@@ -386,6 +394,8 @@ final class TodoReminderScheduler {
     @ObservationIgnored var now: () -> Date = { Date() }
     @ObservationIgnored var calendar: () -> Calendar = { .current }
     @ObservationIgnored var isEnabled: () -> Bool = { TodoReminders.isEnabled }
+    /// To-dos that do not ring on this device (`TodoReminders.isSilenced`; tests set their own).
+    @ObservationIgnored var isSilenced: (Note) -> Bool = { TodoReminders.isSilenced($0) }
 
     init(center: TodoNotificationCenter) {
         self.center = center
@@ -451,6 +461,8 @@ final class TodoReminderScheduler {
             hasher.combine(note.todoSuggestionsRaw)
             hasher.combine(note.title)
             hasher.combine(note.projectIDs)
+            // What I may do in a shared bowl changes without a save of the entry.
+            hasher.combine(isSilenced(note))
         }
         for (key, name) in bowlNames().sorted(by: { $0.key < $1.key }) {
             hasher.combine(key)
@@ -477,7 +489,7 @@ final class TodoReminderScheduler {
         let notes = fetchNotes()
         let now = now(), calendar = calendar()
         let wanted = isEnabled() && permission == .allowed
-            ? TodoReminders.plans(for: notes, bowlNames: bowlNames(), now: now, calendar: calendar) : []
+            ? TodoReminders.plans(for: notes, bowlNames: bowlNames(), now: now, calendar: calendar, isSilenced: isSilenced) : []
         let change = TodoReminders.difference(wanted: wanted, pending: await center.pending())
         center.removePending(change.remove)
         for plan in change.add { await center.add(plan) }
@@ -485,7 +497,7 @@ final class TodoReminderScheduler {
         let byID = Dictionary(notes.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let stale = await center.delivered().filter { identifier in
             guard let id = TodoReminders.noteID(fromIdentifier: identifier), let note = byID[id], TodoReminders.rings(note),
-                  let fire = note.todoReminder?.date(calendar: calendar) else { return true }
+                  !isSilenced(note), let fire = note.todoReminder?.date(calendar: calendar) else { return true }
             return fire > now
         }
         center.removeDelivered(stale)
