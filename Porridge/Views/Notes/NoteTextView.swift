@@ -97,7 +97,10 @@ struct NoteTextView: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: NotePlatformTextView, context: Context) -> CGSize? {
         guard growsWithText, let width = proposal.width else { return nil }
         let fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
-        return CGSize(width: width, height: max(fitted.height, minimumGrowingHeight))
+        // The empty editor measures one line of (no) text; its placeholder may take more (two lines of
+        // "Notes and subtasks…" at the largest text sizes), so it gets its full height.
+        let placeholder = uiView.placeholderFittingHeight(forWidth: width)
+        return CGSize(width: width, height: max(fitted.height, placeholder, minimumGrowingHeight))
     }
 }
 

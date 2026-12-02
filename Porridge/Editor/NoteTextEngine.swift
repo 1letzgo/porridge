@@ -2633,9 +2633,23 @@ final class NotePlatformTextView: UITextView {
         super.layoutSubviews()
         guard let placeholderLabel, !placeholderLabel.isHidden else { return }
         let x = textContainerInset.left + textContainer.lineFragmentPadding
-        let width = max(0, bounds.width - x - textContainerInset.right - textContainer.lineFragmentPadding)
+        let width = placeholderWidth(in: bounds.width)
         let height = placeholderLabel.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height
         placeholderLabel.frame = CGRect(x: x, y: textContainerInset.top, width: width, height: height)
+    }
+
+    /// The height the empty editor needs at this width so its placeholder is not cut or covered: the placeholder's
+    /// lines (two or more at the largest text sizes) and the insets around them; 0 while no placeholder shows. A
+    /// view that grows with its text (`NoteTextView.sizeThatFits`) is at least this tall, so what follows it (a
+    /// to-do's "Add Subtask") stands under the whole placeholder.
+    func placeholderFittingHeight(forWidth width: CGFloat) -> CGFloat {
+        guard let placeholderLabel, !placeholderLabel.isHidden else { return 0 }
+        let height = placeholderLabel.sizeThatFits(CGSize(width: placeholderWidth(in: width), height: .greatestFiniteMagnitude)).height
+        return ceil(height) + textContainerInset.top + textContainerInset.bottom
+    }
+
+    private func placeholderWidth(in width: CGFloat) -> CGFloat {
+        max(0, width - textContainerInset.left - textContainerInset.right - 2 * textContainer.lineFragmentPadding)
     }
 
     func endEditing() {
