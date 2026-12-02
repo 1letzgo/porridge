@@ -8,6 +8,8 @@ import SwiftData
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
+    /// Shows what the sharing has to tell (`BowlSharing.notice`) whenever it is set.
+    private var sharingNotices: Observing?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         setvbuf(stdout, nil, _IONBF, 0)
@@ -55,6 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The undo toast, the hint of the day.
         UndoToastPanel.start()
         DailyHintFeed.start()
+        // What the sharing of bowls has to tell, whenever it comes: also the answer to an invitation accepted before
+        // iCloud was ready, which is opened later by `BowlSharing.start`.
+        sharingNotices = Observing { AppDelegate.showSharingNotice() }
         Task { @MainActor in
             await Library.shared.start()
             // The to-do sync with Reminders: only while a list goes into a bowl or the Inbox (`TaskSyncCoordinator`).
@@ -173,14 +178,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// An invitation to a shared bowl was opened: the bowl joins the sidebar.
+    /// An invitation to a shared bowl was opened: the bowl joins the sidebar. What comes of it is shown as an alert
+    /// (`showSharingNotice`), also when the bowl is opened only later, once iCloud is ready.
     func application(_ application: NSApplication, userDidAcceptCloudKitShareWith metadata: CKShare.Metadata) {
         Task { @MainActor in
             await BowlSharing.shared.accept(metadata)
-            if let notice = BowlSharing.shared.notice {
-                BowlSharing.shared.notice = nil
-                Alerts.inform(String(localized: "Sharing"), message: notice, in: MainWindowController.frontIfAny?.window)
-            }
+        }
+    }
+
+    /// Reads `BowlSharing.notice` (so `Observing` calls again when it changes) and shows it once as an alert.
+    private static func showSharingNotice() {
+        guard let notice = BowlSharing.shared.notice else { return }
+        // Not while being read: shown and cleared a moment later.
+        Task { @MainActor in
+            guard BowlSharing.shared.notice == notice else { return }
+            BowlSharing.shared.notice = nil
+            Alerts.inform(String(localized: "Sharing"), message: notice, in: MainWindowController.frontIfAny?.window)
         }
     }
 
