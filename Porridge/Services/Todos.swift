@@ -498,19 +498,20 @@ extension Todos {
     }
 
     /// Ticks or unticks the to-do itself. Done ticks every subtask; open leaves them as they are. A repeating
-    /// to-do is never done: it moves on to its next due day with its subtasks unticked (`rollOver`).
-    static func setDone(_ done: Bool, _ note: Note, in context: ModelContext) {
+    /// to-do is never done: it moves on to its next due day with its subtasks unticked (`rollOver`). `now` and
+    /// `calendar` decide the day it was done on (tests and the reminders' scheduler give their own clock).
+    static func setDone(_ done: Bool, _ note: Note, in context: ModelContext, now: Date = Date(), calendar: Calendar = .current) {
         // Entries in a bowl shared with me to view only stay as they are.
         guard !BowlSharing.shared.isReadOnly(note) else { return }
         guard note.isTodo, done != note.isDone else { return }
         if done, note.todoRepeat != nil {
-            rollOver(note)
+            rollOver(note, now: now, calendar: calendar)
             note.updatedAt = Date()
             save(note, in: context)
             return
         }
         note.todoState = done ? .done : .open
-        note.todoDoneAt = done ? Date() : nil
+        note.todoDoneAt = done ? now : nil
         if done { note.text = setAll(true, in: note.text) }
         note.updatedAt = Date()
         save(note, in: context)

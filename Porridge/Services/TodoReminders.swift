@@ -518,7 +518,7 @@ final class TodoReminderScheduler {
         if let note, let context {
             switch action {
             case TodoReminders.doneAction:
-                Todos.setDone(true, note, in: context)
+                Todos.setDone(true, note, in: context, now: now(), calendar: calendar())
             case TodoReminders.tomorrowAction:
                 Todos.remindTomorrow(note, in: context, now: now(), calendar: calendar())
             case UNNotificationDismissActionIdentifier:
