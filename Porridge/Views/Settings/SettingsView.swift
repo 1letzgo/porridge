@@ -36,6 +36,9 @@ struct SettingsView: View {
     @AppStorage(AppSettings.voiceRecognitionKey) private var voiceRecognition = true
     /// Recordings stay on this device after their transcript (`AudioRetention`); off: they are deleted.
     @AppStorage(AudioRetention.keepAudioKey) private var keepAudio = false
+    /// Recordings from before that "Delete Old Recordings…" would delete (`RecordingCleanup`).
+    @State private var oldRecordings = 0
+    @State private var askOldRecordings = false
     @State private var showTemplates = false
     @State private var showVocabulary = false
     @State private var vocabularyCount = VocabularyStore.shared.terms.count
@@ -312,9 +315,33 @@ struct SettingsView: View {
         SettingsCard(title: "Audio") {
             SettingsToggle(AudioRetention.settingTitle, isOn: $keepAudio)
                 .accessibilityIdentifier("KeepAudio")
+            // While there are recordings from before to delete and Keep Audio is off: the same question as at launch.
+            if !keepAudio, oldRecordings > 0 || cleanup.isRunning {
+                CardDivider()
+                SettingsActionRow(
+                    title: "Old Recordings",
+                    subtitle: cleanup.isRunning ? "Deleting…" : "\(oldRecordings) transcribed"
+                ) {
+                    // "Delete Old Recordings…" takes two lines in the pill; the row's title says what it deletes.
+                    Button("Delete…") { askOldRecordings = true }
+                        .accessibilityLabel(RecordingCleanup.settingsAction)
+                        .disabled(cleanup.isRunning)
+                        .accessibilityIdentifier("DeleteOldRecordings")
+                }
+            }
             SettingsFootnote(AudioRetention.settingFootnote)
         }
+        .task(id: "\(keepAudio)-\(cleanup.runs)") { oldRecordings = await RecordingCleanup.countForSettings() }
+        .alert(RecordingCleanup.title, isPresented: $askOldRecordings) {
+            Button(RecordingCleanup.deleteAction, role: .destructive) { RecordingCleanup.answer(.delete) }
+            Button(RecordingCleanup.keepAction) { RecordingCleanup.answer(.keepAudio) }
+            Button(RecordingCleanup.laterAction, role: .cancel) { RecordingCleanup.answer(.notNow) }
+        } message: {
+            Text(RecordingCleanup.message(count: oldRecordings))
+        }
     }
+
+    private var cleanup: RecordingCleanupOffer { RecordingCleanupOffer.shared }
 
     /// Who said what: speaker detection with its model, then known voices.
     private var speakersCard: some View {

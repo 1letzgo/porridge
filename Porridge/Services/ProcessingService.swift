@@ -140,7 +140,13 @@ final class ProcessingService {
 
     /// Picks up recordings that were interrupted (app killed while transcribing).
     func resumePending() {
-        let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
+        let fetched = try? context.fetch(FetchDescriptor<Note>())
+        let notes = fetched ?? []
+        // Recordings whose deleting a crash cut short after the save (`AudioRetention.deleteAfterSave`): only with a
+        // fetch that worked, never in the unit tests' host.
+        if let fetched, !RecordingCleanup.isTestHost {
+            AudioRetention.finishInterruptedDeletes(referenced: Set(fetched.flatMap(\.storedFileNames)))
+        }
         // Only a recording in the folder on this device was made here and is this device's work. One in iCloud
         // belongs to a note that was done before; another device may be the one working on it now.
         for note in notes where [.recorded, .transcribing].contains(note.status) && AudioStore.isLocal(note.audioFileName) && note.pendingAudioFileName == nil {
@@ -160,6 +166,9 @@ final class ProcessingService {
                 note.errorMessage = ASRPipelineError.missingAudio.localizedDescription
             } else {
                 note.status = .ready
+                // Its recording was never transcribed: the mark keeps it on every device (`AudioRetention`) until a
+                // transcript replaces the live one.
+                if stuck, note.audioFileName != nil { note.errorMessage = AudioRetention.liveTranscriptOnly }
             }
             released = true
         }
@@ -189,7 +198,7 @@ final class ProcessingService {
         }
         AutoSummary.pruneOrigins(keeping: notes)
         StuckWork.prune(keeping: notes)
-        // Recordings of transcribed notes from before `AudioRetention`, once per device, a while later.
+        // Recordings of transcribed notes from before `AudioRetention`: the question once per device, a while later.
         RecordingCleanup.start(container: container, processing: self)
         summarizeIncoming()
     }
@@ -538,11 +547,13 @@ final class ProcessingService {
     /// there (names, corrections) stays. The part waits in `pendingAudioFileName`, so a failure or restart loses nothing.
     private func processContinuation(_ meeting: Note, fileName: String) async {
         let id = meeting.id
+        // The meeting's own recording is judged by what it was before this part (its words, its error), never by the
+        // joined transcript; a transcript of it still waiting keeps it.
+        let baseReleasable = AudioRetention.isReleasable(meeting) && !queue.contains { $0.id == id && $0.kind == 0 }
+        let baseError = meeting.errorMessage
         meeting.status = .transcribing
         meeting.errorMessage = nil
         save()
-        // Recordings that are no longer needed once the meeting is stored (`NoteMerger.append`).
-        var obsolete: [String] = []
         do {
             let part = Note()
             part.createdAt = Date()
@@ -553,20 +564,37 @@ final class ProcessingService {
             try await transcribe(part, fileName: fileName, stageID: id)
             guard exists(id) else { return }
             stages[id] = "Adding to the meeting…"
-            obsolete = try await NoteMerger.append(part, to: meeting)
-            meeting.pendingAudioFileName = nil
-            meeting.errorMessage = part.errorMessage
-            meeting.updatedAt = Date()
+            meeting.errorMessage = baseError
+            try await Self.finishContinuation(part, of: meeting, baseReleasable: baseReleasable, save: { try context.save() })
         } catch {
             guard exists(id) else { return }
             meeting.status = .failed
             meeting.errorMessage = error.localizedDescription
+            save()
         }
-        // The parts go only once the joined transcript is stored; a failed save keeps them (the meeting may still
-        // name them).
-        let saved = trySave()
-        if saved { obsolete.forEach { AudioStore.delete($0) } }
-        releaseRecording(meeting, saved: saved)
+    }
+
+    /// The transcribed `part` joins `meeting` (`NoteMerger.append`), which is saved (checked); then the recordings no
+    /// longer needed go. Each recording is judged by itself: the part's by its own words and error, the meeting's by
+    /// `baseReleasable` (what it was before the part); without "Keep Audio" and with both no longer needed, only the
+    /// ones on this device only go (`AudioRetention.canDeleteAfterTranscript`). A part without words or with an error
+    /// keeps both (joined, or named in `audioFileNames`). A failed save deletes nothing. Returns the deleted names.
+    @discardableResult
+    static func finishContinuation(
+        _ part: Note, of meeting: Note, baseReleasable: Bool, keepAudio: Bool = AudioRetention.keepsAudio(),
+        canDelete: (String) -> Bool = { AudioRetention.canDeleteAfterTranscript($0) },
+        save: () throws -> Void, delete: (String) -> Void = { AudioStore.deleteLocal($0) },
+        defaults: UserDefaults = .standard
+    ) async throws -> [String] {
+        let partReleasable = part.status == .ready && AudioRetention.hasTranscript(part.segments)
+            && !AudioRetention.hasWords(part.errorMessage)
+        let obsolete = try await NoteMerger.append(
+            part, to: meeting, keepAudio: keepAudio, releasable: { $0 === part ? partReleasable : baseReleasable },
+            canDelete: canDelete)
+        meeting.pendingAudioFileName = nil
+        meeting.updatedAt = Date()
+        // The parts go only once the joined transcript is stored; a failed save keeps them.
+        return AudioRetention.deleteAfterSave(obsolete, save: save, delete: delete, defaults: defaults) ? obsolete : []
     }
 
     // MARK: - Notes
@@ -606,8 +634,8 @@ final class ProcessingService {
                 note.text = note.text.isEmpty ? text : note.text + "\n\n" + text
             }
             // Its words are in the text now: without "Keep Audio" the recording goes once that is stored
-            // (`AudioRetention`); nothing heard keeps it.
-            if text.isEmpty || AudioRetention.keepsAudio() {
+            // (`AudioRetention`), when it is on this device only; nothing heard keeps it.
+            if text.isEmpty || AudioRetention.keepsAudio() || !AudioRetention.canDeleteAfterTranscript(fileName) {
                 note.audioFileNames.append(fileName)
             } else {
                 dropped = fileName
@@ -621,9 +649,7 @@ final class ProcessingService {
             note.errorMessage = error.localizedDescription
         }
         if let dropped {
-            if trySave() {
-                AudioStore.delete(dropped)
-            } else {
+            if !AudioRetention.deleteAfterSave([dropped], save: { try context.save() }) {
                 // Not stored: the note keeps the recording, as before.
                 note.audioFileNames.append(dropped)
                 save()

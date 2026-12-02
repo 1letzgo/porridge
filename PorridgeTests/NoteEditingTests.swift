@@ -21,20 +21,36 @@ final class NoteEditingTests: XCTestCase {
         XCTAssertNil(NoteEditing.inserting(" \n ", into: "Text", at: 0), "nothing dictated changes nothing")
     }
 
-    func testDictationRecordingKeptOnlyWithKeepAudioAndSomethingInTheNote() throws {
+    func testDictationRecordingGoesOnlyWithWordsAfterTheNoteIsStored() throws {
         let context = try TestStore.context()
         let note = F.note("", in: context)
-        var deleted: [String] = []
-        NoteEditing.keepDictationRecording(nil, in: note, keepAudio: true) { deleted.append($0) }
+        let defaults = UserDefaults(suiteName: "NoteEditingTests-\(UUID().uuidString)")!
+        var events: [String] = []
+        struct SaveFailed: Error {}
+        func finish(_ name: String?, _ dictated: String, keep: Bool = false, canDelete: Bool = true, saveFails: Bool = false) {
+            NoteEditing.finishDictationRecording(
+                name, dictated: dictated, in: note, keepAudio: keep, canDelete: { _ in canDelete },
+                save: { if saveFails { throw SaveFailed() }; events.append("save") },
+                delete: { events.append("delete \($0)") }, defaults: defaults)
+        }
+        finish(nil, "words")
         XCTAssertEqual(note.audioFileNames, [])
-        NoteEditing.keepDictationRecording("empty.m4a", in: note, keepAudio: true) { deleted.append($0) }
-        XCTAssertEqual(deleted, ["empty.m4a"], "nothing recognized: nothing to keep")
+        finish("empty.m4a", " ")
+        XCTAssertEqual(events, ["delete empty.m4a"], "nothing recognized in an empty note: nothing to keep, as before")
         note.text = "Said something"
-        NoteEditing.keepDictationRecording("kept.m4a", in: note, keepAudio: true) { deleted.append($0) }
-        XCTAssertEqual(note.audioFileNames, ["kept.m4a"], "Keep Audio on: on this device")
-        NoteEditing.keepDictationRecording("gone.m4a", in: note, keepAudio: false) { deleted.append($0) }
-        XCTAssertEqual(note.audioFileNames, ["kept.m4a"])
-        XCTAssertEqual(deleted, ["empty.m4a", "gone.m4a"], "Keep Audio off: the words are in the note, the recording goes")
+        events = []
+        finish("silent.m4a", "")
+        XCTAssertEqual(note.audioFileNames, ["silent.m4a"], "nothing recognized: kept with the note, as before")
+        finish("kept.m4a", "More words", keep: true)
+        XCTAssertEqual(note.audioFileNames, ["silent.m4a", "kept.m4a"], "Keep Audio on: on this device")
+        finish("unsaved.m4a", "More words", saveFails: true)
+        XCTAssertEqual(note.audioFileNames, ["silent.m4a", "kept.m4a", "unsaved.m4a"], "not stored: kept")
+        finish("in-icloud.m4a", "More words", canDelete: false)
+        XCTAssertEqual(note.audioFileNames.last, "in-icloud.m4a", "not on this device only: kept")
+        XCTAssertEqual(events, [])
+        finish("gone.m4a", "More words")
+        XCTAssertEqual(events, ["save", "delete gone.m4a"], "the words are stored first, then the recording goes")
+        XCTAssertFalse(note.audioFileNames.contains("gone.m4a"))
     }
 
     func testNewEntryStoredOnceFilled() throws {

@@ -1,34 +1,78 @@
 import Foundation
+import Observation
 import SwiftData
 
-/// The recordings from before `AudioRetention`: once per device, a while after launch and only while "Keep Audio" is
-/// off, every recording of a transcribed note that this device can delete is deleted (here, and its copy in iCloud
-/// while sync is on), and the note lets go of it (owner, 2026-12-02: "Bestand auch löschen"). The same rule as right
-/// after a transcript (`AudioRetention.decide`): a note that failed, has an empty transcript, an error (speaker
-/// detection too), a part waiting or work running keeps its recording. A file is deleted only when every entry that
-/// names it may let go of it, never when an entry names it as an attachment or a part waiting, and never one of
-/// someone else's entries from a shared bowl. A recording that is only on another device is left to that device.
+/// The recordings from before `AudioRetention`, deleted only when the user says so (owner, 2026-12-02: "Bestand auch
+/// löschen"; after the review: an iCloud copy may be the only one, and another device may keep it with "Keep Audio").
+/// Nothing is deleted by itself: once per device, a while after launch and only while "Keep Audio" is off and there
+/// is something to delete, Porridge asks ("Delete Old Recordings?"): Delete Recordings, Keep Audio on This Device
+/// (turns it on, nothing is deleted) or Not Now (not asked again by itself; Settings › Recording › Audio keeps "Delete
+/// Old Recordings…" with the same question while there is something to delete). Never over the onboarding, a sheet or
+/// a recording (`canAskNow`), never in the unit tests' host, on test data only with `-askRecordingCleanup YES`.
 ///
-/// It runs in small steps on the main actor, saves before it deletes, and starts over from what is stored at the next
-/// launch until one pass went through (`doneKey`), so stopping it halfway loses nothing. Running it again finds
-/// nothing more to do.
+/// What goes once the user said yes: the recording (`audioFileName`) of every note that passes the rule of
+/// `AudioRetention.decide` and was last changed over a day ago (another device may be transcribing it again right
+/// now), here and its copy in iCloud while sync is on. A file is deleted only when every entry that names it may let
+/// go of it, never when an entry names it as an attachment, a part waiting or one of its other recordings
+/// (`audioFileNames`: parts without words, dictations kept), and never one of someone else's entries from a shared
+/// bowl. A recording only on another device is left to that device.
 ///
-/// Afterwards, at each launch with sync on: files in the iCloud container's `Recordings` folder that no entry names
-/// any more are noted and deleted after `orphanGrace`, if still no entry names them then. `Attachments` is never
-/// looked at.
+/// It runs in small steps on the main actor and saves before it deletes. It is done (`doneKey`) only after a pass
+/// that went through on a store that could be read and was not empty; running it again finds nothing more to do.
 @MainActor
 enum RecordingCleanup {
     static let doneKey = "recordingCleanupDone"
-    /// Files of the container's `Recordings` folder no entry named, with when that was first seen (seconds since 1970).
-    static let orphansKey = "orphanRecordings"
-    /// Long enough for every device to have synced its entries (a new device still catching up sees files as orphans).
-    static let orphanGrace: TimeInterval = 7 * 86_400
+    /// The question was answered on this device (any answer): it does not come up again by itself.
+    static let askedKey = "recordingCleanupAsked"
+    /// A note changed within this time keeps its recording: "Transcribe Again" on another device may be at it.
+    static let minimumAge: TimeInterval = 86_400
     /// After the first seconds of the launch, which belong to the first screen.
     static let launchDelay: Duration = .seconds(20)
     /// Files per step: one save each.
     static let stepSize = 20
 
     private static var task: Task<Void, Never>?
+    /// Of this run, for the answer and Settings (set by `start`).
+    private(set) static var container: ModelContainer?
+    private(set) static weak var processing: ProcessingService?
+    /// Set by each app: whether a question may come up now (no onboarding, no sheet or modal window, no recording).
+    static var canAskNow: (() -> Bool)?
+
+    // MARK: Words
+
+    static let title = "Delete Old Recordings?"
+    static let deleteAction = "Delete Recordings"
+    static let keepAction = "Keep Audio on This Device"
+    static let laterAction = "Not Now"
+    static let settingsAction = "Delete Old Recordings…"
+
+    static func message(count: Int) -> String {
+        let recordings = count == 1 ? "the transcribed recording" : "the \(count) transcribed recordings"
+        let they = count == 1 ? "It is" : "They are"
+        return "Porridge no longer keeps recordings once they are transcribed. Delete \(recordings) from this device "
+            + "and from iCloud? \(they) removed from all your devices and cannot be restored. Transcripts, speakers "
+            + "and summaries stay."
+    }
+
+    // MARK: Where it may run
+
+    /// The unit tests' host app: nothing here runs there.
+    nonisolated static var isTestHost: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    /// Whether this run may ask: never in the unit tests' host; on test data, the empty store and UI test runs
+    /// (`-onboardingDone`) only with `-askRecordingCleanup YES` (debug builds).
+    static var mayAsk: Bool {
+        if isTestHost { return false }
+        let defaults = UserDefaults.standard
+        let testRun = DataLocation.testFolder != nil || defaults.bool(forKey: "emptyStore")
+        #if DEBUG
+        if defaults.bool(forKey: "askRecordingCleanup") { return testRun }
+        if ProcessInfo.processInfo.arguments.contains("-onboardingDone") { return false }
+        #endif
+        return !testRun
+    }
 
     // MARK: The plan (no SwiftData)
 
@@ -40,6 +84,7 @@ enum RecordingCleanup {
         var audioFileNames: [String] = []
         var pendingAudioFileName: String?
         var attachments: [String] = []
+        var updatedAt: Date = .distantPast
     }
 
     /// A record of the former meeting type (`Meeting`) that names a recording. `isTranscribedCopy`: it was copied into
@@ -61,52 +106,106 @@ enum RecordingCleanup {
     }
 
     /// The recordings that can go. `canDelete`: the file can be deleted from this device (`AudioRetention.canDelete`).
-    static func plan(entries: [EntryFiles], legacy: [LegacyFile] = [], canDelete: (String) -> Bool) -> Plan {
+    static func plan(
+        entries: [EntryFiles], legacy: [LegacyFile] = [], now: Date = Date(), canDelete: (String) -> Bool
+    ) -> Plan {
         var blocked = Set<String>()
         var candidates = Set<String>()
         for entry in entries {
             blocked.formUnion(entry.attachments)
+            // Its other recordings are never judged by its transcript.
+            blocked.formUnion(entry.audioFileNames)
             if let pending = entry.pendingAudioFileName { blocked.insert(pending) }
-            let names = [entry.audioFileName].compactMap { $0 } + entry.audioFileNames
-            if AudioRetention.decide(entry.facts, keepAudio: false) == .delete, entry.pendingAudioFileName == nil {
-                candidates.formUnion(names)
+            guard let name = entry.audioFileName else { continue }
+            let settled = now.timeIntervalSince(entry.updatedAt) >= minimumAge
+            if settled, AudioRetention.decide(entry.facts, keepAudio: false) == .delete, entry.pendingAudioFileName == nil {
+                candidates.insert(name)
             } else {
-                blocked.formUnion(names)
+                blocked.insert(name)
             }
         }
         for record in legacy where !record.isTranscribedCopy { blocked.insert(record.audioFileName) }
         var plan = Plan()
         plan.files = candidates.subtracting(blocked).filter { FileLocations.isPlainName($0) && canDelete($0) }
         for entry in entries {
-            let names = Set([entry.audioFileName].compactMap { $0 } + entry.audioFileNames).intersection(plan.files)
-            if !names.isEmpty { plan.entries[entry.id] = names }
+            if let name = entry.audioFileName, plan.files.contains(name) { plan.entries[entry.id] = [name] }
         }
         plan.legacy = Set(legacy.map(\.audioFileName)).intersection(plan.files)
         return plan
     }
 
-    // MARK: Running
+    // MARK: Asking
 
-    /// At launch (both apps, `ProcessingService.resumePending`): the pass a while later, while "Keep Audio" is off.
-    /// Not on the empty store of a failed launch: it has no entries to tell which files are whose.
-    static func start(container: ModelContainer, processing: ProcessingService) {
-        guard task == nil, AppContainer.storeError == nil, !AudioRetention.keepsAudio() else { return }
+    /// At launch (both apps, `ProcessingService.resumePending`): the question a while later, once per device, while
+    /// "Keep Audio" is off and there is something to delete. Not on the empty store of a failed launch.
+    static func start(container: ModelContainer, processing: ProcessingService, defaults: UserDefaults = .standard) {
+        self.container = container
+        self.processing = processing
+        guard task == nil, mayAsk, AppContainer.storeError == nil, !AudioRetention.keepsAudio(defaults),
+              !defaults.bool(forKey: askedKey), !defaults.bool(forKey: doneKey) else { return }
         task = Task { @MainActor in
-            try? await Task.sleep(for: launchDelay)
-            guard !Task.isCancelled else { return }
+            var delay = launchDelay
+            #if DEBUG
+            if defaults.bool(forKey: "askRecordingCleanup") { delay = .seconds(3) }
+            #endif
+            try? await Task.sleep(for: delay)
             // Files in iCloud are known once the container was found.
             _ = await AudioStore.remoteStore()
-            let context = container.mainContext
-            if !UserDefaults.standard.bool(forKey: doneKey) {
-                let report = await cleanUp(in: context, busy: { processing.stages[$0] != nil })
-                print("[audio] cleanup: \(report.deleted.count) recordings deleted, finished: \(report.finished)")
+            guard !Task.isCancelled, let count = await count(in: container.mainContext, busy: busy), count > 0 else { return }
+            // Not over the onboarding, a sheet or a recording: when the screen is free.
+            while !(canAskNow?() ?? false) {
+                try? await Task.sleep(for: .seconds(5))
+                if Task.isCancelled { return }
             }
-            if UserDefaults.standard.bool(forKey: doneKey), SyncSettings.isSyncing, let root = await ICloudDriveFileStore.container() {
-                let deleted = await purgeOrphans(in: context, containerRoot: root)
-                if !deleted.isEmpty { print("[audio] \(deleted.count) recordings no entry names deleted from iCloud") }
+            guard !AudioRetention.keepsAudio(defaults), !defaults.bool(forKey: askedKey) else { return }
+            RecordingCleanupOffer.shared.asking = count
+        }
+    }
+
+    private static func busy(_ id: UUID) -> Bool { processing?.stages[id] != nil }
+
+    enum Answer { case delete, keepAudio, notNow }
+
+    /// The user's answer (the question at launch, or "Delete Old Recordings…" in Settings).
+    static func answer(_ answer: Answer, defaults: UserDefaults = .standard) {
+        RecordingCleanupOffer.shared.asking = nil
+        defaults.set(true, forKey: askedKey)
+        switch answer {
+        case .notNow:
+            break
+        case .keepAudio:
+            defaults.set(true, forKey: AudioRetention.keepAudioKey)
+        case .delete:
+            guard let container, !RecordingCleanupOffer.shared.isRunning else { return }
+            RecordingCleanupOffer.shared.isRunning = true
+            Task { @MainActor in
+                let report = await cleanUp(in: container.mainContext, busy: busy, defaults: defaults)
+                print("[audio] cleanup: \(report.deleted.count) recordings deleted, finished: \(report.finished)")
+                RecordingCleanupOffer.shared.isRunning = false
+                RecordingCleanupOffer.shared.runs += 1
             }
         }
     }
+
+    /// For Settings: how many recordings "Delete Old Recordings…" would delete now; 0 while Keep Audio is on.
+    static func countForSettings() async -> Int {
+        guard let container, !AudioRetention.keepsAudio() else { return 0 }
+        return await count(in: container.mainContext, busy: busy) ?? 0
+    }
+
+    /// How many recordings a clean-up would delete now; nil when the store could not be read.
+    static func count(
+        in context: ModelContext, busy: (UUID) -> Bool = { _ in false }, now: Date = Date(),
+        canDelete: @escaping @Sendable (String) -> Bool = { AudioRetention.canDelete($0) }
+    ) async -> Int? {
+        guard let stored = try? fetchAll(context) else { return nil }
+        let entries = stored.notes.map { entryFiles($0, busy: busy($0.id)) }
+        let names = Set(entries.compactMap(\.audioFileName))
+        let deletable = await Task.detached(priority: .utility) { names.filter(canDelete) }.value
+        return plan(entries: entries, legacy: stored.meetings.compactMap(legacyFile), now: now, canDelete: deletable.contains).files.count
+    }
+
+    // MARK: Running
 
     struct Report: Equatable {
         var deleted: [String] = []
@@ -114,46 +213,52 @@ enum RecordingCleanup {
         var finished = false
     }
 
-    /// One pass. `busy`: work on the note waits or runs. `keepAudio` is asked before each step: turned on meanwhile,
-    /// the pass stops (and runs again at a later launch once it is off).
+    private static func fetchAll(_ context: ModelContext) throws -> (notes: [Note], meetings: [Meeting]) {
+        (try context.fetch(FetchDescriptor<Note>()), try context.fetch(FetchDescriptor<Meeting>()))
+    }
+
+    /// One pass, only after the user said so. `busy`: work on the note waits or runs. `keepAudio` is asked before
+    /// each step: turned on meanwhile, the pass stops. A store that cannot be read or is empty (a new device still
+    /// syncing, a failed launch) deletes nothing and is not marked done.
     static func cleanUp(
         in context: ModelContext,
         busy: (UUID) -> Bool = { _ in false },
         keepAudio: () -> Bool = { AudioRetention.keepsAudio() },
+        now: Date = Date(),
         canDelete: @escaping @Sendable (String) -> Bool = { AudioRetention.canDelete($0) },
         delete: (String) -> Void = { AudioStore.delete($0) },
         defaults: UserDefaults = .standard
     ) async -> Report {
         var report = Report()
         guard !keepAudio() else { return report }
-        let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
-        let meetings = (try? context.fetch(FetchDescriptor<Meeting>())) ?? []
-        let entries = notes.map { entryFiles($0, busy: busy($0.id)) }
-        let legacy = meetings.compactMap(legacyFile)
+        guard let stored = try? fetchAll(context) else {
+            print("[audio] cleanup: the store could not be read, nothing deleted")
+            return report
+        }
+        guard !stored.notes.isEmpty || !stored.meetings.isEmpty else { return report }
+        let entries = stored.notes.map { entryFiles($0, busy: busy($0.id)) }
         // Where each file is, looked up off the main actor (one look at the disk per name).
-        let names = Set(entries.flatMap { [$0.audioFileName].compactMap { $0 } + $0.audioFileNames })
+        let names = Set(entries.compactMap(\.audioFileName))
         let deletable = await Task.detached(priority: .utility) { names.filter(canDelete) }.value
-        let plan = Self.plan(entries: entries, legacy: legacy, canDelete: deletable.contains)
+        let plan = Self.plan(entries: entries, legacy: stored.meetings.compactMap(legacyFile), now: now, canDelete: deletable.contains)
 
         let all = plan.files.sorted()
         for start in stride(from: 0, to: all.count, by: stepSize) {
             if Task.isCancelled || keepAudio() { return report }
             // Looked at again, fetched again: an entry may have changed or gone while the pass waited.
-            let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
-            let meetings = (try? context.fetch(FetchDescriptor<Meeting>())) ?? []
+            guard let current = try? fetchAll(context) else { return report }
             let recheck = Self.plan(
-                entries: notes.map { entryFiles($0, busy: busy($0.id)) }, legacy: meetings.compactMap(legacyFile),
-                canDelete: deletable.contains)
+                entries: current.notes.map { entryFiles($0, busy: busy($0.id)) },
+                legacy: current.meetings.compactMap(legacyFile), now: now, canDelete: deletable.contains)
             let files = Set(all[start..<min(start + stepSize, all.count)]).intersection(recheck.files)
             guard !files.isEmpty else { continue }
             var undo: [() -> Void] = []
-            for note in notes where recheck.entries[note.id]?.isDisjoint(with: files) == false {
-                let before = (note.audioFileName, note.audioFileNames)
-                undo.append { note.audioFileName = before.0; note.audioFileNames = before.1 }
-                if let name = note.audioFileName, files.contains(name) { note.audioFileName = nil }
-                note.audioFileNames.removeAll { files.contains($0) }
+            for note in current.notes where note.audioFileName.map(files.contains) == true {
+                let before = note.audioFileName
+                undo.append { note.audioFileName = before }
+                note.audioFileName = nil
             }
-            for meeting in meetings where meeting.audioFileName.map(files.contains) == true {
+            for meeting in current.meetings where meeting.audioFileName.map(files.contains) == true {
                 let before = meeting.audioFileName
                 undo.append { meeting.audioFileName = before }
                 meeting.audioFileName = nil
@@ -161,7 +266,7 @@ enum RecordingCleanup {
             do {
                 try context.save()
             } catch {
-                // Nothing is deleted and the entries keep their names; the next launch starts over from what is stored.
+                // Nothing is deleted and the entries keep their names.
                 print("[audio] cleanup not saved, recordings kept: \(error.localizedDescription)")
                 undo.forEach { $0() }
                 return report
@@ -184,7 +289,8 @@ enum RecordingCleanup {
             audioFileName: note.audioFileName,
             audioFileNames: note.audioFileNames,
             pendingAudioFileName: note.pendingAudioFileName,
-            attachments: note.attachmentsData == nil ? [] : note.attachments.map(\.fileName)
+            attachments: note.attachmentsData == nil ? [] : note.attachments.map(\.fileName),
+            updatedAt: note.updatedAt
         )
     }
 
@@ -192,57 +298,20 @@ enum RecordingCleanup {
         guard let name = meeting.audioFileName else { return nil }
         let segments = meeting.segmentsData.flatMap { try? JSONDecoder().decode([TranscriptSegment].self, from: $0) } ?? []
         let transcribed = meeting.migrated && meeting.statusRaw == ProcessingStatus.ready.rawValue
-            && AudioRetention.hasTranscript(segments) && (meeting.errorMessage ?? "").isEmpty
+            && AudioRetention.hasTranscript(segments) && !AudioRetention.hasWords(meeting.errorMessage)
         return LegacyFile(audioFileName: name, isTranscribedCopy: transcribed)
     }
+}
 
-    // MARK: Files no entry names
+/// The question about the recordings from before, while it is up, for the apps to show it (iPhone and iPad: the
+/// alert of `RootView`; Mac: `AppDelegate`), and the clean-up while it runs (Settings).
+@MainActor @Observable
+final class RecordingCleanupOffer {
+    static let shared = RecordingCleanupOffer()
 
-    /// One look at the names in the container's `Recordings` folder (`present`) against what the entries name
-    /// (`referenced`): a new orphan is noted with `now`, one named again or gone is forgotten, one noted at least
-    /// `grace` ago is due. Returns what stays noted and what is due.
-    static func orphanStep(
-        present: Set<String>, referenced: Set<String>, noted: [String: Double], now: Date, grace: TimeInterval = orphanGrace
-    ) -> (noted: [String: Double], due: [String]) {
-        var kept: [String: Double] = [:]
-        var due: [String] = []
-        for name in present where !referenced.contains(name) && FileLocations.isPlainName(name) {
-            let since = noted[name] ?? now.timeIntervalSince1970
-            if now.timeIntervalSince1970 - since >= grace { due.append(name) } else { kept[name] = since }
-        }
-        return (kept, due.sorted())
-    }
-
-    /// The names of the files in the container's `Recordings` folder (stand-ins of files not downloaded included).
-    nonisolated static func recordingNames(inContainer root: URL) -> Set<String> {
-        let folder = root.appendingPathComponent(StoredFileKind.recording.folder, isDirectory: true)
-        let items = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        return Set(items.compactMap { item in
-            // Older systems leave ".<name>.icloud" for a file that is not downloaded.
-            if item.hasPrefix("."), item.hasSuffix(".icloud") { return String(item.dropFirst().dropLast(".icloud".count)) }
-            return item.hasPrefix(".") ? nil : item
-        })
-    }
-
-    /// Deletes the recordings in the container's `Recordings` folder that no entry has named for `orphanGrace`.
-    /// Only that folder: `Attachments` is never touched. Returns the deleted names.
-    @discardableResult
-    static func purgeOrphans(
-        in context: ModelContext, containerRoot root: URL, now: Date = Date(), defaults: UserDefaults = .standard
-    ) async -> [String] {
-        let notes = (try? context.fetch(FetchDescriptor<Note>())) ?? []
-        let meetings = (try? context.fetch(FetchDescriptor<Meeting>())) ?? []
-        let referenced = Set(notes.flatMap(\.storedFileNames) + meetings.compactMap(\.audioFileName))
-        let present = await Task.detached(priority: .utility) { recordingNames(inContainer: root) }.value
-        let noted = defaults.dictionary(forKey: orphansKey) as? [String: Double] ?? [:]
-        let step = orphanStep(present: present, referenced: referenced, noted: noted, now: now)
-        defaults.set(step.noted, forKey: orphansKey)
-        guard !step.due.isEmpty else { return [] }
-        let locations = FileLocations(local: AudioStore.directory, cloud: root)
-        let due = step.due
-        await Task.detached(priority: .utility) {
-            for name in due { locations.deleteRecordingCopy(of: name) }
-        }.value
-        return due
-    }
+    /// The question is up, with this many recordings.
+    var asking: Int?
+    var isRunning = false
+    /// Clean-ups finished in this run: Settings counts again.
+    var runs = 0
 }

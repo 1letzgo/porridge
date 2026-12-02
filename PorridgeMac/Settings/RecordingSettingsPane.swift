@@ -40,9 +40,20 @@ final class RecordingSettingsPane: SettingsPane {
         UserDefaults.standard.set($0, forKey: AppSettings.recordsNewNotesKey)
     }
     /// Recordings stay on this Mac after their transcript (`AudioRetention`); off: they are deleted.
-    private lazy var keepAudio = SettingsCheckbox(AudioRetention.settingTitle) {
-        UserDefaults.standard.set($0, forKey: AudioRetention.keepAudioKey)
+    private lazy var keepAudio = SettingsCheckbox(AudioRetention.settingTitle) { [weak self] on in
+        UserDefaults.standard.set(on, forKey: AudioRetention.keepAudioKey)
+        self?.countOldRecordings()
     }
+    /// Recordings from before that "Delete Old Recordings…" would delete (`RecordingCleanup`); the row shows while
+    /// there are some and Keep Audio is off.
+    private var oldRecordings = 0
+    private var oldRecordingsRow: NSGridRow?
+    private let oldRecordingsLabel = NSTextField.label(color: .secondaryLabelColor)
+    private lazy var oldRecordingsButton = NSButton.push(RecordingCleanup.settingsAction) { [weak self] in
+        guard let self, self.oldRecordings > 0 else { return }
+        Alerts.askRecordingCleanup(count: self.oldRecordings, in: self.view.window)
+    }
+    private var cleanupToken: Observing?
     private let vocabularyCount = NSTextField.label(color: .secondaryLabelColor)
     private lazy var vocabularyButton = NSButton.push("Edit…") { [weak self] in
         self?.presentSheet(VocabularySheetController { [weak self] in self?.render() })
@@ -121,6 +132,8 @@ final class RecordingSettingsPane: SettingsPane {
 
         form.section("Audio")
         form.row("", keepAudio)
+        oldRecordingsRow = form.row("Old Recordings", NSStackView.horizontal([oldRecordingsLabel, oldRecordingsButton], spacing: Space.m))
+        oldRecordingsRow?.isHidden = true
         form.note(AudioRetention.settingFootnote)
 
         form.section("Speakers")
@@ -139,10 +152,25 @@ final class RecordingSettingsPane: SettingsPane {
         form.note("A small window when Zoom, Teams, FaceTime or another call app starts using the microphone, and again when the call seems to have ended. Porridge never starts or stops a recording by itself.")
 
         libraryToken = Library.shared.observe { [weak self] in self?.setNeedsRender() }
+        // Counted again after a clean-up, and shown as running meanwhile.
+        cleanupToken = Observing { [weak self] in
+            _ = RecordingCleanupOffer.shared.runs
+            _ = RecordingCleanupOffer.shared.isRunning
+            self?.countOldRecordings()
+        }
+    }
+
+    private func countOldRecordings() {
+        Task { @MainActor [weak self] in
+            let count = await RecordingCleanup.countForSettings()
+            self?.oldRecordings = count
+            self?.setNeedsRender()
+        }
     }
 
     override func viewWillAppear() {
         super.viewWillAppear()
+        countOldRecordings()
         microphoneLabel.stringValue = AVCaptureDevice.default(for: .audio)?.localizedName ?? "Default Microphone"
         refreshASR()
     }
@@ -165,6 +193,11 @@ final class RecordingSettingsPane: SettingsPane {
         }
         recordsNewNotes.isOn = defaults.bool(forKey: AppSettings.recordsNewNotesKey)
         keepAudio.isOn = AudioRetention.keepsAudio(defaults)
+        let running = RecordingCleanupOffer.shared.isRunning
+        let showsOld = !keepAudio.isOn && (oldRecordings > 0 || running)
+        if oldRecordingsRow?.isHidden != !showsOld { oldRecordingsRow?.isHidden = !showsOld }
+        oldRecordingsLabel.stringValue = running ? "Deleting…" : "\(oldRecordings) transcribed"
+        oldRecordingsButton.isEnabled = !running
         vocabularyCount.stringValue = Vocabulary.countText(VocabularyStore.shared.terms.count)
 
         let detection = defaults.bool(forKey: AppSettings.speakerDetectionKey)

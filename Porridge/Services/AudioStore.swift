@@ -126,6 +126,20 @@ enum AudioStore {
         }
     }
 
+    /// Deletes the file in the folder on this device only; a copy in iCloud is never touched. What happens on its own
+    /// after a transcript (`AudioRetention`).
+    static func deleteLocal(_ fileName: String) {
+        guard isPlainName(fileName) else { return }
+        try? FileManager.default.removeItem(at: localURL(for: fileName))
+    }
+
+    /// Whether iCloud has a copy of the file; nil while that is not known yet (the container is still looked for).
+    static func hasCloudCopy(_ fileName: String) -> Bool? {
+        guard ICloudDriveFileStore.isResolved else { return nil }
+        guard let root = ICloudDriveFileStore.current?.root else { return false }
+        return FileLocations(local: directory, cloud: root).hasCloudCopy(of: fileName)
+    }
+
     /// What "Delete Recording" does, for its confirmation. A recording is on the device it was made on
     /// (`AudioRetention`); only one an earlier version moved into iCloud is on every device.
     static func deleteRecordingMessage(for fileName: String?) -> String {

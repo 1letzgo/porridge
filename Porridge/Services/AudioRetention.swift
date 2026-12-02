@@ -5,9 +5,10 @@ import SwiftData
 /// nicht mehr mit syncronisieren und sie nach dem transcribe automatisch löschen"). Recordings never go to iCloud
 /// (`CloudFiles`, shared bowls) and stay on the device they were made on. Right after the transcript is stored, the
 /// recording is deleted there, unless "Keep Audio" is on (Settings › Recording, this device only); then it stays on
-/// this device. A recording is deleted only when that is safe (`decide`): the transcript is there and stored, nothing
-/// failed, and nothing else waits for the file. Otherwise it stays, so "Try Again" and "Transcribe Again" still work,
-/// and the rule is asked again after the next transcript.
+/// this device. A recording is deleted by itself only when that is safe (`decide`): the transcript is there and
+/// stored, nothing failed, nothing else waits for the file, and the file is on this device only (a copy in iCloud
+/// goes only when the user says so, `RecordingCleanup`). Otherwise it stays, so "Try Again" and "Transcribe Again"
+/// still work, and the rule is asked again after the next transcript.
 ///
 /// The decision knows nothing of SwiftData (`Facts`), so the tests ask it for every state.
 enum AudioRetention {
@@ -26,6 +27,10 @@ enum AudioRetention {
         + "no Transcribe Again and no Detect Speakers Again."
     /// On the page of a meeting whose recording is on another device only (recorded there, kept there).
     static let elsewhereHint = "The recording is only on the device it was made on."
+    /// The mark of a meeting that has only its live transcript: its transcription never finished and another device
+    /// let it go after a long while (`ProcessingService.resumePending`, `StuckWork`). As an error message it keeps
+    /// the recording (`decide`, `RecordingCleanup`) on every device; a transcript made later takes it away.
+    static let liveTranscriptOnly = "Only the live transcript is here: the recording was not transcribed."
 
     // MARK: Deciding
 
@@ -37,7 +42,8 @@ enum AudioRetention {
         case notReady
         /// The transcript is empty ("No speech was detected."): "Transcribe Again" needs the file.
         case noTranscript
-        /// Something went wrong on the way, speaker detection included ("Detect Speakers Again" needs the file).
+        /// Something went wrong on the way, speaker detection included ("Detect Speakers Again" needs the file), or
+        /// only the live transcript is there (`liveTranscriptOnly`).
         case hasError
         /// A part recorded later waits for its transcript (`pendingAudioFileName`).
         case pendingPart
@@ -86,15 +92,17 @@ enum AudioRetention {
         segments.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
+    static func hasWords(_ text: String?) -> Bool {
+        !(text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// The facts of `note` as it is now.
     @MainActor
     static func facts(of note: Note, hasMoreWork: Bool = false, isSaved: Bool = true) -> Facts {
         Facts(
             status: note.status,
-            hasTranscript: note.isRecording
-                ? hasTranscript(note.segments)
-                : !note.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            hasError: !(note.errorMessage ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            hasTranscript: note.isRecording ? hasTranscript(note.segments) : hasWords(note.text),
+            hasError: hasWords(note.errorMessage),
             hasPendingPart: note.pendingAudioFileName != nil,
             hasMoreWork: hasMoreWork,
             isSaved: isSaved,
@@ -104,9 +112,9 @@ enum AudioRetention {
 
     // MARK: Files
 
-    /// Whether this device can delete the file: here always; in iCloud only while it syncs (with sync off the copy
-    /// there is only read, `AudioStore.deletesCloudCopies`); nowhere known here (on another device) never. That
-    /// device deletes its own.
+    /// Whether the clean-up of the recordings from before (`RecordingCleanup`, only once the user said so) can
+    /// delete the file: here always; in iCloud only while it syncs (with sync off the copy there is only read,
+    /// `AudioStore.deletesCloudCopies`); nowhere known here (on another device) never.
     static func canDelete(_ state: StoredFileState, syncing: Bool) -> Bool {
         switch state {
         case .local: true
@@ -119,6 +127,63 @@ enum AudioRetention {
         AudioStore.isPlainName(name) && canDelete(AudioStore.state(of: name), syncing: AudioStore.deletesCloudCopies())
     }
 
+    /// Whether a recording may go by itself after a transcript: only a file in the folder on this device that iCloud
+    /// has no copy of. A copy in iCloud may be the only one (an earlier version moved recordings there) and may be
+    /// what another device keeps with "Keep Audio": it goes only when the user says so (`RecordingCleanup`).
+    /// `inCloud` nil: not known yet (the container is still looked for), so it stays.
+    static func isAutoDeletable(_ state: StoredFileState, inCloud: Bool?) -> Bool {
+        guard case .local = state else { return false }
+        return inCloud == false
+    }
+
+    static func canDeleteAfterTranscript(_ name: String) -> Bool {
+        AudioStore.isPlainName(name) && isAutoDeletable(AudioStore.state(of: name), inCloud: AudioStore.hasCloudCopy(name))
+    }
+
+    // MARK: Deleting after a save
+
+    /// Names about to be deleted after a save (UserDefaults, this device): the next launch finishes a deleting that a
+    /// crash cut short between the save and the files (`finishInterruptedDeletes`).
+    static let pendingDeletesKey = "recordingsToDelete"
+
+    /// Saves, then deletes `names`. A failed save deletes nothing and returns false.
+    @discardableResult
+    static func deleteAfterSave(
+        _ names: [String], save: () throws -> Void, delete: (String) -> Void = { AudioStore.deleteLocal($0) },
+        defaults: UserDefaults = .standard
+    ) -> Bool {
+        let noted = defaults.stringArray(forKey: pendingDeletesKey) ?? []
+        if !names.isEmpty { defaults.set(noted + names.filter { !noted.contains($0) }, forKey: pendingDeletesKey) }
+        defer {
+            let left = (defaults.stringArray(forKey: pendingDeletesKey) ?? []).filter { !names.contains($0) }
+            if left.isEmpty { defaults.removeObject(forKey: pendingDeletesKey) } else { defaults.set(left, forKey: pendingDeletesKey) }
+        }
+        do {
+            try save()
+        } catch {
+            print("[audio] not saved, recordings kept: \(error.localizedDescription)")
+            return false
+        }
+        names.forEach(delete)
+        return true
+    }
+
+    /// At launch: names left from a deleting that was cut short. One no entry names any more (the save went through)
+    /// is deleted when it may go by itself (`canDelete`); one an entry still names (the save did not go through)
+    /// stays. Either way it is forgotten. `referenced` must come from a fetch that worked. Returns the deleted names.
+    @discardableResult
+    static func finishInterruptedDeletes(
+        referenced: Set<String>, canDelete: (String) -> Bool = { AudioRetention.canDeleteAfterTranscript($0) },
+        delete: (String) -> Void = { AudioStore.deleteLocal($0) }, defaults: UserDefaults = .standard
+    ) -> [String] {
+        let names = defaults.stringArray(forKey: pendingDeletesKey) ?? []
+        guard !names.isEmpty else { return [] }
+        let due = names.filter { !referenced.contains($0) && canDelete($0) }
+        due.forEach(delete)
+        defaults.removeObject(forKey: pendingDeletesKey)
+        return due
+    }
+
     // MARK: Merging
 
     /// The line under the choice of Merge Recordings (both apps), if there is something to say about the audio of
@@ -127,7 +192,7 @@ enum AudioRetention {
     @MainActor
     static func mergeWarning(_ notes: [Note], keepAudio: Bool = keepsAudio()) -> String? {
         guard notes.count > 1, notes.contains(where: { $0.audioFileName != nil }) else { return nil }
-        if !keepAudio, notes.allSatisfy({ $0.audioFileName == nil || hasTranscript($0.segments) }) {
+        if !keepAudio, notes.allSatisfy({ $0.audioFileName == nil || isReleasable($0) }) {
             return "Keep Audio is off: the recordings are deleted and the merged meeting has no audio."
         }
         if !notes.allSatisfy(\.hasAudio) {
@@ -136,34 +201,34 @@ enum AudioRetention {
         return nil
     }
 
+    /// The recording of `note` is no longer needed for its own sake: words in its own transcript, no error (the mark
+    /// of a live transcript only included), not someone else's entry. Asked of each recording when meetings are
+    /// joined (`NoteMerger`), never of the joined transcript.
+    @MainActor
+    static func isReleasable(_ note: Note) -> Bool {
+        hasTranscript(note.segments) && !hasWords(note.errorMessage) && note.shareCopyToken == nil
+    }
+
     // MARK: After a transcript
 
-    /// Right after `note` got its transcript here: deletes its recordings when `decide` allows it. The note lets go
-    /// of them first and is saved (checked); only then are the files deleted, so a failed save keeps both the names
-    /// and the files. Names this device cannot delete (`canDelete`) stay with the note. Returns the deleted names.
+    /// Right after `note` got its transcript here: deletes its recording (`audioFileName`) when `decide` allows it and
+    /// it may go by itself (`canDelete`: on this device only, iCloud has no copy). The note lets go of it first and
+    /// is saved (checked); only then is the file deleted, so a failed save keeps both the name and the file. Other
+    /// recordings the note keeps (`audioFileNames`: parts without words, dictations kept) are never deleted here: the
+    /// transcript of the note says nothing about them. Returns the deleted names.
     @MainActor @discardableResult
     static func releaseAfterTranscript(
         _ note: Note, facts: Facts, keepAudio: Bool = keepsAudio(),
-        canDelete: (String) -> Bool = { AudioRetention.canDelete($0) },
-        save: () throws -> Void, delete: (String) -> Void = { AudioStore.delete($0) }
+        canDelete: (String) -> Bool = { AudioRetention.canDeleteAfterTranscript($0) },
+        save: () throws -> Void, delete: (String) -> Void = { AudioStore.deleteLocal($0) },
+        defaults: UserDefaults = .standard
     ) -> [String] {
-        guard decide(facts, keepAudio: keepAudio) == .delete else { return [] }
-        let main = note.audioFileName.flatMap { canDelete($0) ? $0 : nil }
-        let extra = note.audioFileNames.filter(canDelete)
-        let names = [main].compactMap { $0 } + extra
-        guard !names.isEmpty else { return [] }
-        let before = (note.audioFileName, note.audioFileNames)
-        if main != nil { note.audioFileName = nil }
-        note.audioFileNames.removeAll { extra.contains($0) }
-        do {
-            try save()
-        } catch {
-            print("[audio] transcript stored, recording kept: \(error.localizedDescription)")
-            note.audioFileName = before.0
-            note.audioFileNames = before.1
+        guard decide(facts, keepAudio: keepAudio) == .delete, let name = note.audioFileName, canDelete(name) else { return [] }
+        note.audioFileName = nil
+        guard deleteAfterSave([name], save: save, delete: delete, defaults: defaults) else {
+            note.audioFileName = name
             return []
         }
-        names.forEach(delete)
-        return names
+        return [name]
     }
 }

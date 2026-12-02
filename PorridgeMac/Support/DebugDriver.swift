@@ -844,10 +844,12 @@ enum DebugDriver {
             all[index].performClick(nil)
             DispatchQueue.main.async { log("page=\(state.page) open=\(state.openNoteID.flatMap { library.note($0)?.title } ?? "none")") }
         case "dismiss":
-            // Closes the sheet on the window (a notice) with its first button, and an alert running modally.
+            // Closes the sheet on the window (a notice) with its first button (`dismiss <n>`: its n-th), and an alert
+            // running modally.
+            let button = NSApplication.ModalResponse(rawValue: NSApplication.ModalResponse.alertFirstButtonReturn.rawValue + max(0, (Int(argument) ?? 1) - 1))
             if let window = controller.window, let sheet = window.attachedSheet {
                 log("dismiss: \(sheet.title.isEmpty ? (sheet.contentView.map(texts).map { $0.prefix(3).joined(separator: " · ") } ?? "sheet") : sheet.title)")
-                window.endSheet(sheet, returnCode: .alertFirstButtonReturn)
+                window.endSheet(sheet, returnCode: button)
             }
             if NSApp.modalWindow != nil {
                 log("dismiss: modal \(NSApp.modalWindow?.title ?? "")")
@@ -858,6 +860,19 @@ enum DebugDriver {
             // the window, closed with `dismiss`).
             guard let detail = controller.split.detail.noteDetail else { log("rewrite-bar: no entry"); return }
             log("rewrite-bar: \(detail.debugRewriteFromBar())")
+        case "seed-old-recording":
+            // "Old Recording": transcribed three days ago, its recording still here (`TestSeed.seedOldRecording`).
+            guard DataLocation.testFolder != nil else { log("seed-old-recording: test data only"); return }
+            TestSeed.seedOldRecording(library.context)
+            library.setNeedsReload()
+        case "ask-recording-cleanup":
+            // The question about the recordings from before, as at launch (`RecordingCleanup`); answered by hand.
+            guard DataLocation.testFolder != nil else { log("ask-recording-cleanup: test data only"); return }
+            Task { @MainActor in
+                let count = await RecordingCleanup.countForSettings()
+                log("ask-recording-cleanup: \(count)")
+                if count > 0 { RecordingCleanupOffer.shared.asking = count }
+            }
         case "seed-kinds":
             // One entry of every kind (`TestSeed.seedEntryKinds`); only on test data.
             guard DataLocation.testFolder != nil else { log("seed-kinds: test data only"); return }

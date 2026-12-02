@@ -22,18 +22,26 @@ enum NoteEditing {
         return text
     }
 
-    /// The recording of a dictation that ended: its words are in the note already, so it is deleted unless "Keep
-    /// Audio" is on (`AudioRetention`); then it is kept with the note (`audioFileNames`, on this device only). Deleted
-    /// as well when the note is still empty (nothing was recognized, so there is no note and nothing to keep).
-    static func keepDictationRecording(
-        _ fileName: String?, in note: Note, keepAudio: Bool = AudioRetention.keepsAudio(),
-        delete: (String) -> Void = { AudioStore.delete($0) }
+    /// The recording of a dictation that ended, called after its words were put into the note (`dictated`: what was
+    /// recognized). With words and without "Keep Audio" (`AudioRetention`) it is deleted once the note is stored
+    /// (`save`, checked), and only from this device (`canDelete`); a failed save keeps it with the note. Without
+    /// words, as before: kept with the note (`audioFileNames`, on this device only), or deleted when the note is still
+    /// empty (nothing was recognized, so there is no note and nothing to keep). The caller saves afterwards as before.
+    static func finishDictationRecording(
+        _ fileName: String?, dictated: String, in note: Note, keepAudio: Bool = AudioRetention.keepsAudio(),
+        canDelete: (String) -> Bool = { AudioRetention.canDeleteAfterTranscript($0) },
+        save: () throws -> Void, delete: (String) -> Void = { AudioStore.deleteLocal($0) },
+        defaults: UserDefaults = .standard
     ) {
         guard let fileName else { return }
-        if (note.text.isEmpty && note.title.isEmpty) || !keepAudio {
-            delete(fileName)
-        } else {
+        guard AudioRetention.hasWords(dictated) else {
+            if note.text.isEmpty && note.title.isEmpty { delete(fileName) } else { note.audioFileNames.append(fileName) }
+            return
+        }
+        guard !keepAudio, note.modelContext != nil, canDelete(fileName),
+              AudioRetention.deleteAfterSave([fileName], save: save, delete: delete, defaults: defaults) else {
             note.audioFileNames.append(fileName)
+            return
         }
     }
 

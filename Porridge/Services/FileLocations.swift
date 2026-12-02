@@ -151,13 +151,13 @@ struct FileLocations: Sendable {
         }
     }
 
-    /// Deletes the file in the container's `Recordings` folder only (and the stand-in of older systems), coordinated.
-    /// The `Attachments` folder is left alone (`RecordingCleanup.purgeOrphans`). Not on the main thread.
-    func deleteRecordingCopy(of name: String) {
-        guard let url = cloudURL(for: name, kind: .recording) else { return }
+    /// Whether the iCloud container has the file (downloaded or not, in either folder), whatever is on this device.
+    /// False without a container.
+    func hasCloudCopy(of name: String) -> Bool {
         let fileManager = FileManager.default
-        for url in [url, Self.placeholderURL(for: url)] where fileManager.fileExists(atPath: url.path) {
-            Self.coordinatedDelete(url)
+        return StoredFileKind.allCases.contains { kind in
+            guard let url = cloudURL(for: name, kind: kind) else { return false }
+            return fileManager.fileExists(atPath: url.path) || fileManager.fileExists(atPath: Self.placeholderURL(for: url).path)
         }
     }
 

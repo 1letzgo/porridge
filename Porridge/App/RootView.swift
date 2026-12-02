@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct RootView: View {
     @AppStorage(AppSettings.onboardingDoneKey) private var onboardingDone = false
@@ -60,6 +61,26 @@ struct RootView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text(BowlSharing.shared.notice ?? "")
+            }
+            // The recordings from before, once per device (`RecordingCleanup`).
+            .alert(
+                RecordingCleanup.title,
+                isPresented: Binding(get: { RecordingCleanupOffer.shared.asking != nil }, set: { _ in })
+            ) {
+                Button(RecordingCleanup.deleteAction, role: .destructive) { RecordingCleanup.answer(.delete) }
+                Button(RecordingCleanup.keepAction) { RecordingCleanup.answer(.keepAudio) }
+                Button(RecordingCleanup.laterAction, role: .cancel) { RecordingCleanup.answer(.notNow) }
+            } message: {
+                Text(RecordingCleanup.message(count: RecordingCleanupOffer.shared.asking ?? 0))
+            }
+            .onAppear {
+                // Not over the onboarding, a sheet or a recording.
+                RecordingCleanup.canAskNow = {
+                    guard UserDefaults.standard.bool(forKey: AppSettings.onboardingDoneKey), RecordingCenter.stop == nil else { return false }
+                    let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+                    guard let root = windows.first(where: \.isKeyWindow)?.rootViewController else { return false }
+                    return root.presentedViewController == nil
+                }
             }
     }
 }

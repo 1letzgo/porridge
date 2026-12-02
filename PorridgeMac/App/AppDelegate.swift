@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
     /// Shows what the sharing has to tell (`BowlSharing.notice`) whenever it is set.
     private var sharingNotices: Observing?
+    /// Asks about the recordings from before (`RecordingCleanupOffer.asking`) once that is set.
+    private var recordingCleanup: Observing?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         setvbuf(stdout, nil, _IONBF, 0)
@@ -62,6 +64,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // What the sharing of bowls has to tell, whenever it comes: also the answer to an invitation accepted before
         // iCloud was ready, which is opened later by `BowlSharing.start`.
         sharingNotices = Observing { AppDelegate.showSharingNotice() }
+        // The recordings from before: asked once the main window is free (no onboarding, sheet, alert or recording).
+        RecordingCleanup.canAskNow = {
+            guard UserDefaults.standard.bool(forKey: AppSettings.onboardingDoneKey), !MeetingRecorder.isRecording,
+                  NSApp.modalWindow == nil, let window = MainWindowController.frontIfAny?.window else { return false }
+            return window.isVisible && window.attachedSheet == nil
+        }
+        recordingCleanup = Observing { AppDelegate.askRecordingCleanup() }
         Task { @MainActor in
             await Library.shared.start()
             // The to-do sync with Reminders: only while a list goes into a bowl or the Inbox (`TaskSyncCoordinator`).
@@ -195,6 +204,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard BowlSharing.shared.notice == notice else { return }
             BowlSharing.shared.notice = nil
             Alerts.inform(String(localized: "Sharing"), message: notice, in: MainWindowController.frontIfAny?.window)
+        }
+    }
+
+    private static func askRecordingCleanup() {
+        guard let count = RecordingCleanupOffer.shared.asking else { return }
+        // Not while being read: shown a moment later.
+        Task { @MainActor in
+            guard RecordingCleanupOffer.shared.asking == count else { return }
+            Alerts.askRecordingCleanup(count: count, in: MainWindowController.frontIfAny?.window)
         }
     }
 

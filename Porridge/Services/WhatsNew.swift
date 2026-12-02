@@ -69,7 +69,7 @@ enum WhatsNew {
             // Owner, 2026-12-02: recordings are no longer synced and are deleted after the transcript (`AudioRetention`).
             Item(
                 symbol: "waveform", title: String(localized: "Recordings Stay Here"),
-                text: String(localized: "Recordings are no longer synced with iCloud and are deleted once they are transcribed; transcript, speakers and summary stay on all your devices. Settings › Recording › Keep Audio keeps them on this device.")
+                text: String(localized: "Recordings are no longer synced with iCloud and are deleted once they are transcribed; transcript, speakers and summary stay on all your devices. Older recordings in iCloud go only when you say so. Settings › Recording › Keep Audio keeps them on this device.")
             ),
         ]
     }

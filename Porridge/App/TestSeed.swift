@@ -100,6 +100,9 @@ enum TestSeed {
         if UserDefaults.standard.bool(forKey: "seedRecordingToTranscribe"), UserDefaults.standard.bool(forKey: "emptyStore") {
             seedRecordingToTranscribe(container.mainContext)
         }
+        if UserDefaults.standard.bool(forKey: "seedOldRecording"), UserDefaults.standard.bool(forKey: "emptyStore") {
+            seedOldRecording(container.mainContext)
+        }
         guard let title = UserDefaults.standard.string(forKey: "seedMeetingWithTasks"), !title.isEmpty else { return }
         let context = container.mainContext
         // Made again on every launch (the launch argument stays set): what an earlier launch left goes first.
@@ -133,14 +136,40 @@ enum TestSeed {
         UserDefaults.standard.removeObject(forKey: "seedMeetingWithTasks")
     }
 
-    @MainActor
-    private static func seedRecordingToTranscribe(_ context: ModelContext) {
+    /// A short silent recording in the folder on this device; nil when it could not be written.
+    private static func silentRecording() -> String? {
         let name = AudioStore.newFileName(extension: "caf")
         let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
         guard let file = try? AVAudioFile(forWriting: AudioStore.localURL(for: name), settings: format.settings),
-              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 32_000) else { return }
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 32_000) else { return nil }
         buffer.frameLength = 32_000
         try? file.write(from: buffer)
+        return name
+    }
+
+    /// `-seedOldRecording YES` (with `-emptyStore YES`; Mac: the driver's `seed-old-recording`): "Old Recording", a
+    /// meeting transcribed three days ago whose recording is still on this device, as the recordings from before
+    /// `AudioRetention` are; with `-askRecordingCleanup YES` the question about them comes a few seconds after launch.
+    @MainActor
+    static func seedOldRecording(_ context: ModelContext) {
+        guard let name = silentRecording() else { return }
+        let note = Note()
+        note.title = "Old Recording"
+        note.titleIsCustom = true
+        note.source = .meeting
+        note.audioFileName = name
+        note.duration = 2
+        note.segments = [TranscriptSegment(start: 0, end: 2, text: "A meeting from before, transcribed long ago.")]
+        note.statusRaw = ProcessingStatus.ready.rawValue
+        note.createdAt = Date().addingTimeInterval(-3 * 86_400)
+        note.updatedAt = note.createdAt
+        context.insert(note)
+        try? context.save()
+    }
+
+    @MainActor
+    private static func seedRecordingToTranscribe(_ context: ModelContext) {
+        guard let name = silentRecording() else { return }
         let note = Note()
         note.title = "Stub Recording"
         note.titleIsCustom = true

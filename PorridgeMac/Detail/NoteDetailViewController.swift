@@ -1159,10 +1159,11 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private func finishDictation() async {
         guard let result = await dictation.stop() else { return }
         insertDictated(result.text)
-        // Nothing was recognized: no note, so no recording to keep either.
-        NoteEditing.keepDictationRecording(result.fileName, in: note)
         liveText = ""
         saveIfFilled()
+        // The words are in the stored note first; then the recording goes (or stays: Keep Audio, nothing recognized).
+        let context = library.context
+        NoteEditing.finishDictationRecording(result.fileName, dictated: result.text, in: note, save: { try context.save() })
         if note.modelContext != nil { library.save() }
         render()
     }

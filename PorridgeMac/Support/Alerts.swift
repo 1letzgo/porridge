@@ -52,8 +52,8 @@ enum Alerts {
     /// A question with two answers and Cancel: `primary` is the default button, `destructive` (red, never the
     /// default) the other. `then` hears true for `destructive`, false for `primary`; Cancel calls `cancelled`.
     static func choose(
-        _ title: String, message: String, primary: String, destructive: String, in window: NSWindow?,
-        cancelled: @escaping () -> Void = {}, then: @escaping (_ destructive: Bool) -> Void
+        _ title: String, message: String, primary: String, destructive: String, cancel cancelTitle: String = "Cancel",
+        in window: NSWindow?, cancelled: @escaping () -> Void = {}, then: @escaping (_ destructive: Bool) -> Void
     ) {
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -63,7 +63,7 @@ enum Alerts {
         let danger = alert.addButton(withTitle: destructive)
         danger.hasDestructiveAction = true
         danger.keyEquivalent = ""
-        let cancel = alert.addButton(withTitle: "Cancel")
+        let cancel = alert.addButton(withTitle: cancelTitle)
         cancel.keyEquivalent = "\u{1b}"
         run(alert, in: window) { response in
             switch response {
@@ -128,5 +128,19 @@ private final class FieldValidator: NSObject, NSTextFieldDelegate {
 
     func controlTextDidChange(_ obj: Notification) {
         button.isEnabled = validate(field.stringValue)
+    }
+}
+
+extension Alerts {
+    /// The question about the recordings from before (`RecordingCleanup`), at launch and from Settings: Keep Audio on
+    /// This Device is the default, Delete Recordings red, Not Now answers Escape.
+    static func askRecordingCleanup(count: Int, in window: NSWindow?) {
+        choose(
+            RecordingCleanup.title, message: RecordingCleanup.message(count: count), primary: RecordingCleanup.keepAction,
+            destructive: RecordingCleanup.deleteAction, cancel: RecordingCleanup.laterAction, in: window,
+            cancelled: { RecordingCleanup.answer(.notNow) }
+        ) { delete in
+            RecordingCleanup.answer(delete ? .delete : .keepAudio)
+        }
     }
 }
