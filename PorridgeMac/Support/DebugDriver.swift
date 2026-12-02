@@ -15,7 +15,7 @@ import SwiftData
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
-/// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `link-entry <query>|<title>` / `link-entry-close` (its Link Entry sheet), `find-replace-all <find>|<replace>` (the open note's find bar
+/// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `row-check [<pt>,…] [rail]` and `layout-watch [reset]` (rows inside their column, layout passes; `LayoutWatch`), `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `link-entry <query>|<title>` / `link-entry-close` (its Link Entry sheet), `find-replace-all <find>|<replace>` (the open note's find bar
 /// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo), and the editor's own
 /// `ed-…` commands (`DebugEditorDriver`: a note made, keys typed through the text view, commands by their selectors, the
 /// Markdown and Undo read back). Commands also run while a menu or a modal alert is open.
@@ -877,12 +877,35 @@ enum DebugDriver {
             window.setFrame(frame, display: true)
         case "list-width":
             // `list-width <pt>`: the list column this wide (its narrowest, 260, and up), the sidebar as it is.
-            guard let width = Double(argument), let list = controller.split.splitView.arrangedSubviews.dropFirst().first,
-                  let sidebar = controller.split.splitView.arrangedSubviews.first else { return }
-            let start = sidebar.isHidden ? 0 : sidebar.frame.maxX + controller.split.splitView.dividerThickness
-            controller.split.splitView.setPosition(start + CGFloat(width), ofDividerAt: 1)
-            controller.split.splitView.layoutSubtreeIfNeeded()
-            log("list-width: \(Int(list.frame.width))")
+            guard let width = Double(argument), let list = setListWidth(CGFloat(width), controller: controller) else { return }
+            log("list-width: \(Int(list))")
+        case "layout-watch":
+            // `layout-watch [reset]`: how often the list's cells were laid out, by class, and the alarms (`LayoutWatch`).
+            if argument == "reset" { LayoutWatch.reset() } else { log("layout-watch:\n" + LayoutWatch.summary) }
+        case "row-explain":
+            // `row-explain <row>`: the list's row as a tree of views (frame, intrinsic width, how hard it resists being
+            // cut and hugs), and the constraints holding the cell's width.
+            guard let row = Int(argument), row < controller.split.content.notes.table.numberOfRows else { return }
+            let table = controller.split.content.notes.table
+            table.scrollRowToVisible(row)
+            table.enclosingScrollView?.layoutSubtreeIfNeeded()
+            guard let cell = table.view(atColumn: 0, row: row, makeIfNecessary: false) else { log("row-explain: none"); return }
+            func walk(_ view: NSView, _ indent: String) {
+                let text = (view as? NSTextField).map { " “\($0.stringValue.prefix(20))”" } ?? ""
+                log("\(indent)\(type(of: view))\(text) x=\(Int(view.frame.minX)) w=\(Int(view.frame.width)) y=\(Int(view.frame.minY)) h=\(Int(view.frame.height)) ih=\(Int(view.intrinsicContentSize.height)) iw=\(Int(view.intrinsicContentSize.width)) cr=\(Int(view.contentCompressionResistancePriority(for: .horizontal).rawValue)) hug=\(Int(view.contentHuggingPriority(for: .horizontal).rawValue))\((view as? NSStackView).map { " clip=\(Int($0.clippingResistancePriority(for: .horizontal).rawValue))" } ?? "")")
+                for sub in view.subviews where !sub.isHidden { walk(sub, indent + "  ") }
+            }
+            walk(cell, "")
+            let ids = (cell.constraints + (cell.superview?.constraints ?? [])).compactMap(\.identifier)
+            log("superview=\(cell.superview.map { "\(type(of: $0))" } ?? "nil") ids=\(ids)")
+            for constraint in cell.constraintsAffectingLayout(for: .horizontal) { log("  c: \(constraint)") }
+        case "row-check":
+            // `row-check [<pt>,<pt>,…] [rail]`: every row of the list (or the Inbox rail) inside its column, nothing over
+            // another, none cut (`RowCheck`); with widths, the list column set to each in turn, checked once it rests,
+            // and how often the cells were laid out meanwhile. Ends with "row-check: ok" or "row-check: FAIL n".
+            let words = argument.split(separator: " ").map(String.init)
+            let widths = (words.first { $0.first?.isNumber == true } ?? "").split(separator: ",").compactMap { Double($0) }.map { CGFloat($0) }
+            rowCheck(widths, rail: words.contains("rail"), controller: controller, failures: 0)
         case "logbook":
             // `logbook on|off`: the To-dos page's Logbook, as its button in the list's head.
             state.showsLogbook = argument != "off"
@@ -1098,6 +1121,60 @@ enum DebugDriver {
         default:
             log("unknown command \(command)")
         }
+    }
+
+    /// Sets the list column's width (the sidebar as it is); the width it has then.
+    @discardableResult
+    private static func setListWidth(_ width: CGFloat, controller: MainWindowController) -> CGFloat? {
+        guard let list = controller.split.splitView.arrangedSubviews.dropFirst().first,
+              let sidebar = controller.split.splitView.arrangedSubviews.first else { return nil }
+        let start = sidebar.isHidden ? 0 : sidebar.frame.maxX + controller.split.splitView.dividerThickness
+        controller.split.splitView.setPosition(start + width, ofDividerAt: 1)
+        controller.split.splitView.layoutSubtreeIfNeeded()
+        return list.frame.width
+    }
+
+    /// `row-check`: the widths one after the other. At each, after 0.6 s every row is scrolled into view, one a turn
+    /// of the run loop (as a scroll does, so reused cells count once a turn), then, once the heights measured again
+    /// are in, the layout passes are read and every row checked (`RowCheck`).
+    private static func rowCheck(_ widths: [CGFloat], rail: Bool, controller: MainWindowController, failures: Int) {
+        var widths = widths
+        let width = widths.isEmpty ? nil : widths.removeFirst()
+        let table = rail ? controller.split.inspector.rail.table : controller.split.content.notes.table
+        LayoutWatch.reset()
+        if let width { setListWidth(width, controller: controller) }
+        func visit(_ row: Int) {
+            guard row < table.numberOfRows else {
+                table.scrollRowToVisible(0)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { MainActor.assumeIsolated { report() } }
+                return
+            }
+            table.scrollRowToVisible(row)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { MainActor.assumeIsolated { visit(row + 1) } }
+        }
+        func report() {
+            let alarms = LayoutWatch.alarms
+            let peak = LayoutWatch.tallies.values.map(\.peakTurn).max() ?? 0
+            let peakSecond = LayoutWatch.tallies.values.map(\.peakSecond).max() ?? 0
+            let layouts = LayoutWatch.tallies.values.map(\.layouts).reduce(0, +)
+            let refits = LayoutWatch.tallies.values.map(\.refits).reduce(0, +)
+            let recent = LayoutWatch.recent
+            let result = RowCheck.problems(in: table) { cell in
+                (cell as? NoteCellView)?.noteID.flatMap { Library.shared.note($0)?.displayTitle } ?? (DebugDriver.texts(cell).first ?? "\(type(of: cell))")
+            }
+            let column = Int(table.tableColumns.first?.width ?? 0)
+            log("row-check list=\(Int(table.enclosingScrollView?.frame.width ?? 0)) column=\(column) rows=\(result.rows) layouts=\(layouts) refits=\(refits) peakTurn=\(peak) peakSecond=\(peakSecond) problems=\(result.problems.count) alarms=\(alarms.count)")
+            for problem in result.problems { log("  " + problem) }
+            for alarm in alarms { log("  ALARM " + alarm) }
+            if !alarms.isEmpty { log("  last refits: " + recent.joined(separator: ", ")) }
+            let total = failures + result.problems.count + alarms.count
+            if widths.isEmpty {
+                log(total == 0 ? "row-check: ok" : "row-check: FAIL \(total)")
+            } else {
+                rowCheck(widths, rail: rail, controller: controller, failures: total)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { MainActor.assumeIsolated { visit(0) } }
     }
 
     /// Writes a menu's rows: dimmed ones "(off)", hidden ones left out, ticks "✓", key equivalents in brackets.
