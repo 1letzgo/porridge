@@ -43,6 +43,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The alert a minute before a meeting, and the countdown in the menu bar.
         MeetingAlertController.shared.onTick = { [weak self] in self?.statusItem?.refreshCountdown() }
         MeetingAlertController.shared.start()
+        // The offer to record when a call app takes the microphone, and to stop when it lets go of it.
+        CallOfferController.shared.start()
         // Local notifications of to-dos with a reminder, kept in step with the store.
         TodoReminderScheduler.shared.start()
         // Which calendars show, followed between devices (`CalendarVisibility`).

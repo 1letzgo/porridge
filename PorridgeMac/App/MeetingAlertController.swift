@@ -13,6 +13,16 @@ final class MeetingAlertController: NSObject {
     private var timer: Timer?
     private var panel: MeetingAlertPanel?
     private var shown = Set<String>()
+    /// When an alert was last answered (Record, Join or dismissed).
+    private var lastAnswered: Date?
+
+    /// An alert is up, or one was answered within the last minutes: the call it is about is not offered a second
+    /// time when its app takes the microphone (`CallOfferController`).
+    func coversCall(now: Date = Date()) -> Bool {
+        if panel != nil { return true }
+        if let lastAnswered { return now.timeIntervalSince(lastAnswered) < CallDetector.eventWindow }
+        return false
+    }
 
     private let scheduler = MeetingAlertScheduler.shared
 
@@ -72,16 +82,23 @@ final class MeetingAlertController: NSObject {
     private func show(_ appointment: CalendarAppointment) {
         let panel = MeetingAlertPanel(appointment: appointment)
         panel.onRecord = { [weak self] in
+            self?.lastAnswered = Date()
             self?.close()
             Self.record(appointment)
         }
         panel.onJoin = { [weak self] in
+            self?.lastAnswered = Date()
             self?.close()
             Self.join(appointment)
         }
-        panel.onClose = { [weak self] in self?.close() }
+        panel.onClose = { [weak self] in
+            self?.lastAnswered = Date()
+            self?.close()
+        }
         panel.present()
         self.panel = panel
+        // An offer for a call that is up gives way to the meeting's own alert.
+        CallOfferController.shared.evaluate()
     }
 
     private func close() {
@@ -89,8 +106,8 @@ final class MeetingAlertController: NSObject {
         panel = nil
     }
 
-    /// A Record Meeting for the appointment, in the front window.
-    static func record(_ appointment: CalendarAppointment) {
+    /// A Record Meeting for the appointment (or for a call without one), in the front window.
+    static func record(_ appointment: CalendarAppointment?) {
         NSApp.activate()
         if MeetingRecorder.isRecording {
             MeetingRecorder.reveal()
@@ -103,99 +120,4 @@ final class MeetingAlertController: NSObject {
     static func join(_ appointment: CalendarAppointment) {
         if let url = appointment.videoURL { NSWorkspace.shared.open(url) }
     }
-}
-
-/// The panel itself: floats above other windows and on every Space, never becomes the key window unless a field
-/// asks for it (it has none), so typing elsewhere goes on.
-final class MeetingAlertPanel: NSPanel {
-    let appointment: CalendarAppointment
-    var onRecord: (() -> Void)?
-    var onJoin: (() -> Void)?
-    var onClose: (() -> Void)?
-
-    init(appointment: CalendarAppointment) {
-        self.appointment = appointment
-        super.init(
-            contentRect: NSRect(x: 0, y: 0, width: 320, height: 120),
-            styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView, .utilityWindow],
-            backing: .buffered, defer: true
-        )
-        isFloatingPanel = true
-        level = .floating
-        hidesOnDeactivate = false
-        becomesKeyOnlyIfNeeded = true
-        isReleasedWhenClosed = false
-        titleVisibility = .hidden
-        titlebarAppearsTransparent = true
-        isMovableByWindowBackground = true
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        standardWindowButton(.closeButton)?.isHidden = true
-        standardWindowButton(.miniaturizeButton)?.isHidden = true
-        standardWindowButton(.zoomButton)?.isHidden = true
-        setAccessibilityLabel(String(localized: "Meeting Alert"))
-        build()
-    }
-
-    override var canBecomeMain: Bool { false }
-
-    private func build() {
-        let background = NSVisualEffectView()
-        background.material = .popover
-        background.state = .active
-        background.blendingMode = .behindWindow
-
-        let time = appointment.start.formatted(.dateTime.hour().minute())
-        let caption = NSTextField.label(String(localized: "Meeting at \(time)"), font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
-        let title = NSTextField.label(appointment.title, font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold), color: .brandNavy, lines: 2)
-        title.preferredMaxLayoutWidth = 270
-        var lines: [NSView] = [caption, title]
-        if let people = MeetingAlerts.peopleLine(appointment.attendees) {
-            lines.append(NSTextField.label(String(localized: "With \(people)"), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor))
-        }
-
-        let record = PillButton(title: String(localized: "Record"), symbol: "mic.fill", tint: .brandSky, target: self, action: #selector(recordTapped))
-        record.isFilled = true
-        var buttons: [NSView] = [record]
-        if appointment.videoURL != nil {
-            buttons.append(PillButton(title: String(localized: "Join"), symbol: "video.fill", tint: .brandSky, target: self, action: #selector(joinTapped)))
-        }
-        buttons.append(NSView())
-        let dismiss = NSButton.symbolButton("xmark", label: String(localized: "Dismiss")) { [weak self] in self?.onClose?() }
-        buttons.append(dismiss)
-        let row = NSStackView.horizontal(buttons, spacing: Space.s)
-        lines.append(row)
-
-        let stack = NSStackView.vertical(lines, spacing: 6)
-        stack.setCustomSpacing(12, after: lines[lines.count - 2])
-        background.addSubview(stack)
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: Space.l),
-            stack.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -Space.m),
-            stack.topAnchor.constraint(equalTo: background.topAnchor, constant: 22),
-            stack.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -14),
-            row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -4),
-            background.widthAnchor.constraint(equalToConstant: 320),
-        ])
-        contentView = background
-    }
-
-    /// In the top right corner of the screen with the menu bar, without taking the focus.
-    func present() {
-        layoutIfNeeded()
-        let size = contentView?.fittingSize ?? frame.size
-        setContentSize(size)
-        if let screen = NSScreen.screens.first ?? NSScreen.main {
-            let visible = screen.visibleFrame
-            setFrameOrigin(NSPoint(x: visible.maxX - frame.width - 16, y: visible.maxY - frame.height - 12))
-        }
-        orderFrontRegardless()
-        NSAccessibility.post(element: self, notification: .announcementRequested, userInfo: [
-            .announcement: "\(appointment.title), \(String(localized: "Meeting Alert"))",
-            .priority: NSAccessibilityPriorityLevel.high.rawValue,
-        ])
-    }
-
-    @objc private func recordTapped() { onRecord?() }
-    @objc private func joinTapped() { onJoin?() }
 }

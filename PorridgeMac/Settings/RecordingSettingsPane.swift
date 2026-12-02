@@ -71,6 +71,10 @@ final class RecordingSettingsPane: SettingsPane {
         UserDefaults.standard.set($0, forKey: MeetingAlerts.countdownKey)
         MeetingAlertController.shared.tick()
     }
+    private lazy var callOffer = SettingsCheckbox("Offer to Record When a Call Starts") { on in
+        UserDefaults.standard.set(on, forKey: CallDetector.enabledKey)
+        CallOfferController.shared.applySetting()
+    }
     private let calendarList = NSStackView.vertical([], spacing: 6)
     private var calendarIDs: [String] = []
     private lazy var calendarAccessOff = NSStackView.vertical([
@@ -117,6 +121,8 @@ final class RecordingSettingsPane: SettingsPane {
         meetingRows.append(form.row("Calendars", calendarList, top: true))
         meetingRows.append(form.row("", countdown))
         accessRow = form.row("", calendarAccessOff)
+        form.row("", callOffer)
+        form.note("A small window when Zoom, Teams, FaceTime or another call app starts using the microphone, and again when the call seems to have ended. Porridge never starts or stops a recording by itself.")
 
         libraryToken = Library.shared.observe { [weak self] in self?.setNeedsRender() }
     }
@@ -165,6 +171,7 @@ final class RecordingSettingsPane: SettingsPane {
         let enabled = MeetingAlerts.isEnabled
         meetingAlerts.isOn = enabled
         countdown.isOn = MeetingAlerts.showsCountdown
+        callOffer.isOn = CallDetector.isEnabled()
         // Calendars of CalDAV accounts alert without EventKit's access.
         let access = CalendarHub.hasCalendars ? .granted : CalendarAccess.status
         // Only the calendars that show (Calendars & To-dos): a hidden one is not read, so it never alerts.
