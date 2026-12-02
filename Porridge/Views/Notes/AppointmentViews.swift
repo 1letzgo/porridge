@@ -3,7 +3,7 @@ import SwiftUI
 
 /// An appointment of the day (or, in its bowl, the next occurrence of its series): time, title, its bowl and how
 /// many entries are linked; a tap opens it (`AppointmentPage`), its menu files it into a bowl, records a meeting
-/// for it or starts a note or a to-do for it.
+/// for it, starts a note or a to-do for it or links an entry there already (Link Entry…).
 struct AppointmentRow: View {
     let appointment: CalendarAppointment
     let bowlName: String?
@@ -23,6 +23,9 @@ struct AppointmentRow: View {
     /// Today's appointment running or next (`TodayPlan.recordKey`, the Mac's Record button): a mic in the row, left of
     /// the ⋯ button, records a meeting for it (owner, 2026-11-30). Not with the largest text sizes: the menu has it.
     var showsRecord = false
+    /// The entries "Link Entry…" in its menu offers (`AppointmentEntryPicker`, as on its page); nil: not offered.
+    var linkCandidates: [Note]?
+    @State private var choosingEntry = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The bowl's folder and a few letters of its name ("📁 Jon…"), the least it is shown with.
     @ScaledMetric(relativeTo: .subheadline) private var minBowlWidth: CGFloat = 56
@@ -112,6 +115,9 @@ struct AppointmentRow: View {
             }
         }
         .cardListRow()
+        .sheet(isPresented: $choosingEntry) {
+            AppointmentEntryPicker(appointment: appointment, notes: linkCandidates ?? [])
+        }
     }
 
     /// The time ("12:30–13:30", "Now · until 13:30") with the repeat symbol; `fixed`: never cut or made smaller (the
@@ -171,6 +177,9 @@ struct AppointmentRow: View {
         }
         Button { onNewNote() } label: { Label("New Note", systemImage: "square.and.pencil") }
         Button { onNewTodo() } label: { Label("New To-do", systemImage: "checklist") }
+        if linkCandidates != nil {
+            Button { choosingEntry = true } label: { Label("Link Entry…", systemImage: "link.badge.plus") }
+        }
         AppointmentBowlMenu(projects: projects, current: bowlName, onChoose: onBowl)
     }
 }
