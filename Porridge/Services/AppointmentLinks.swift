@@ -210,7 +210,21 @@ enum BowlListing {
 @MainActor
 @Observable
 final class AppointmentLinks {
-    static let shared = AppointmentLinks()
+    static let shared: AppointmentLinks = {
+        #if DEBUG
+        // UI tests on the store in memory (`-emptyStore YES`): the links (and the appointments' bowls) are kept apart
+        // and emptied at each launch like the store, so those of a seed (`-seedAppointmentKinds`) do not outlive it
+        // and land on the next run's entries of the same identity. Debug builds only; the real ledger is not touched.
+        if UserDefaults.standard.bool(forKey: "emptyStore"), let defaults = UserDefaults(suiteName: testSuite) {
+            defaults.removePersistentDomain(forName: testSuite)
+            return AppointmentLinks(defaults: defaults, cloud: nil)
+        }
+        #endif
+        return AppointmentLinks()
+    }()
+    #if DEBUG
+    static let testSuite = "de.letzgo.porridge.emptyStore.appointmentLinks"
+    #endif
     static let storageKey = "appointmentLinks"
 
     private(set) var ledger = AppointmentLedger()

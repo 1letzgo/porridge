@@ -45,7 +45,8 @@ final class SmartPlaceFlowTests: XCTestCase {
 
         // A new filter opens on Smart's stack with what fits.
         XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].firstMatch.waitForExistence(timeout: 10), "the new filter shows not what fits")
-        XCTAssertTrue(app.tab("Smart").isSelected || app.usesSidebar(timeout: 1), "the filter did not open on Smart")
+        // The sidebar first: an iPad of regular width has no TabSmart, whose isSelected would fail the test there.
+        XCTAssertTrue(app.usesSidebar(timeout: 1) || app.tab("Smart").isSelected, "the filter did not open on Smart")
         shoot("smart-filter-opened", app)
         app.goBack()
 

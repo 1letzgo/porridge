@@ -31,6 +31,9 @@ struct AppointmentBriefingSection: View {
             content
                 .padding(.vertical, Space.s)
         }
+        // `.contain`: the section keeps its own identifier without covering those of its parts (the button, the
+        // waiting card, the text, the options), which UI tests and VoiceOver reach one by one.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("AppointmentBriefingSection")
         .onChange(of: run.phase) { copied = false }
     }
@@ -48,6 +51,7 @@ struct AppointmentBriefingSection: View {
                     .accessibilityIdentifier("BriefingCancel")
             }
             .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("BriefingWriting")
         } else if let result = run.result {
             briefing(result.text) {
@@ -86,7 +90,12 @@ struct AppointmentBriefingSection: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: onPrepare) {
+                // Longer than "Summarize": at the largest text sizes it takes two lines rather than being cut
+                // ("Prepare Br…"); the style's one line (`ChunkyButtonStyle`) stays for the shorter buttons.
                 Label(AppointmentBriefing.actionTitle(updating: false), systemImage: "sparkles")
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .buttonStyle(ChunkyButtonStyle())
             .disabled(!canPrepare)

@@ -123,7 +123,7 @@ final class BowlTodosTests: XCTestCase {
         let item = make.exists ? make : alsoButton
         XCTAssertTrue(item.waitForExistence(timeout: 5), "Make To-do missing in the menu")
         item.tap()
-        XCTAssertTrue(app.staticTexts["To-do made"].firstMatch.waitForExistence(timeout: 5) || app.buttons["Undo"].firstMatch.exists,
+        XCTAssertTrue(app.staticTexts["To-do made"].firstMatch.waitForExistence(timeout: 5) || app.toastUndo.exists,
                       "no toast")
         return editor
     }
@@ -137,7 +137,7 @@ final class BowlTodosTests: XCTestCase {
         app.openTab("Inbox")
         app.newNote(title: prefix)
         makeToDoFromALine(app)
-        let undo = app.buttons["Undo"].firstMatch
+        let undo = app.toastUndo
         XCTAssertTrue(undo.waitForExistence(timeout: 5), "the toast has no Undo")
         undo.tap()
         XCTAssertTrue(undo.waitForNonExistence(timeout: 5), "the toast stayed")

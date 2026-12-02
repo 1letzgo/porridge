@@ -66,6 +66,11 @@ extension XCUIApplication {
         XCTAssertTrue(buttons["Back"].firstMatch.waitForExistence(timeout: 5), "Archive did not open as a page")
     }
 
+    /// The undo toast's "Undo" (`UndoToastView`), not the editor's (`EditorUndo`, in the iPad's bar beside the note).
+    var toastUndo: XCUIElement {
+        buttons.matching(NSPredicate(format: "label == 'Undo' AND identifier != 'EditorUndo'")).firstMatch
+    }
+
     /// "+" right of the tab bar (on an iPad the last pill of the bar).
     var addButton: XCUIElement {
         buttons.matching(identifier: "PlaceAdd").allElementsBoundByIndex.first { $0.exists && $0.isHittable }
