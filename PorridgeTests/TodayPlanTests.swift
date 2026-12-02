@@ -383,4 +383,15 @@ final class TodayClockTests: XCTestCase {
         XCTAssertEqual(pick(300, bowl: nil, links: nil).bowl, .none)
         XCTAssertEqual(pick(160, bowl: 30, links: nil), .init(bowl: .whole, links: false), "a short bowl is never cut")
     }
+
+    /// The Mac's row: the parts of the line give way in the order of `choose` (bowl, then links, then time) and none
+    /// resists harder than the table holds the cell at its column's width. The links at 740 widened the cell past its
+    /// row, the line then measured narrower and hid them, then wider again, until AppKit ended the app with an
+    /// exception in layout (crash reports of 2026-12-02 13:10–13:19, a running appointment with six linked entries).
+    func testAppointmentLinePartsNeverWidenTheMacRow() {
+        XCTAssertLessThan(AppointmentLine.bowlResistance, AppointmentLine.linksResistance)
+        XCTAssertLessThan(AppointmentLine.linksResistance, AppointmentLine.timeResistance)
+        XCTAssertLessThan(AppointmentLine.timeResistance, AppointmentLine.cellWidthPriority)
+        XCTAssertEqual(AppointmentLine.cellWidthPriority, 500, "NSTableView's Cell_Width with automatic row heights")
+    }
 }

@@ -39,10 +39,12 @@ final class AppointmentCellView: NSTableCellView {
         timeText.lineBreakMode = .byTruncatingTail
         linksText.lineBreakMode = .byTruncatingTail
         // The bowl gives way first (cut at its end); the time only where it alone does not fit; the links are shown or
-        // left out whole (`fitLine`).
-        bowlText.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        linksText.setContentCompressionResistancePriority(.init(740), for: .horizontal)
-        timeText.setContentCompressionResistancePriority(.init(760), for: .horizontal)
+        // left out whole (`fitLine`). All below the priority holding the cell at its column's width: harder, the links
+        // made the cell wider than its row, `fitLine` then measured the line narrower and hid them, and so on without
+        // end until AppKit ended the app (`AppointmentLine.cellWidthPriority`).
+        bowlText.setContentCompressionResistancePriority(.init(AppointmentLine.bowlResistance), for: .horizontal)
+        linksText.setContentCompressionResistancePriority(.init(AppointmentLine.linksResistance), for: .horizontal)
+        timeText.setContentCompressionResistancePriority(.init(AppointmentLine.timeResistance), for: .horizontal)
         for label in [timeText, bowlText, linksText] {
             label.setContentHuggingPriority(.defaultHigh, for: .horizontal)
             label.setAccessibilityElement(false)

@@ -360,4 +360,16 @@ enum AppointmentLine {
         }
         return choices[choices.count - 1]
     }
+
+    /// Mac: the priority at which a table with automatic row heights holds a cell at its column's width
+    /// (`Cell_Width`, 500). A part of a row that resists being cut harder than this makes the cell wider than its row.
+    static let cellWidthPriority: Float = 500
+    /// Mac: how hard each part of the line resists being cut: the bowl gives way first, then the links, the time last;
+    /// all below `cellWidthPriority`. The time at 760 and the links at 740 widened the cell when the links were shown
+    /// (381 pt in a 252 pt column), the line then measured narrower and hid them again, then wider, and so on, until
+    /// AppKit gave up with an exception ("more Update Constraints in Window passes than there are views") and the app
+    /// ended (Today, a running appointment with linked entries in a narrow list).
+    static let bowlResistance: Float = 250
+    static let linksResistance: Float = 480
+    static let timeResistance: Float = 490
 }
