@@ -53,9 +53,14 @@ final class BowlSharingExtrasTests: XCTestCase {
         XCTAssertTrue(guest(readOnly: false).maySend)
         XCTAssertFalse(guest(readOnly: true).maySend)
         XCTAssertTrue(guest(readOnly: true).isReadOnly)
-        // Not known yet (state of an earlier version, or before the share was fetched): held, and still editable here.
+        // Not known yet (state of an earlier version, or before the share was fetched): held, and not editable here
+        // either (the zone's version would win over a change made now), but not shown as "view only".
         XCTAssertFalse(guest(readOnly: nil).maySend)
-        XCTAssertFalse(guest(readOnly: nil).isReadOnly)
+        XCTAssertTrue(guest(readOnly: nil).isReadOnly)
+        XCTAssertFalse(guest(readOnly: nil).isViewOnly)
+        XCTAssertTrue(guest(readOnly: true).isViewOnly)
+        XCTAssertFalse(guest(readOnly: false).isReadOnly)
+        XCTAssertFalse(owner().isViewOnly)
     }
 
     func testAViewOnlyBowlSendsNothing() {
@@ -192,7 +197,8 @@ final class BowlSharingExtrasTests: XCTestCase {
         XCTAssertNil(loaded.activity)
         XCTAssertNil(loaded.watchingSince)
         XCTAssertFalse(loaded.maySend, "held until the share says what I may do")
-        XCTAssertFalse(loaded.isReadOnly)
+        XCTAssertTrue(loaded.isReadOnly, "and not changed here until then")
+        XCTAssertFalse(loaded.isViewOnly)
     }
 
     func testNothingIsReadOnlyWithoutShares() {

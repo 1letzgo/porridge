@@ -361,8 +361,14 @@ struct SharedBowlInfo: Codable, Equatable {
     /// The others: everyone but me, those who left excluded (they are not in `people`).
     var others: [SharedBowlPerson] { people.filter { !$0.isCurrentUser } }
 
-    /// The bowl is shared with me to see only: its entries cannot be changed here.
-    var isReadOnly: Bool { role == .participant && readOnly == true }
+    /// The bowl is shared with me and may not be changed here: to see only ("Can view"), or while it is not known yet
+    /// what I may do (`readOnly` nil, e.g. joined on another of my devices and the share not fetched here yet). Nothing
+    /// is sent for it then (`maySend`) and the zone's version always wins (`SharedBowlMerge.decide`), so a change
+    /// made here would only be lost. My own bowls are never read-only.
+    var isReadOnly: Bool { role == .participant && readOnly != false }
+
+    /// The share said that I may only see the bowl ("Can view"): what is shown with it ("view only", the eye).
+    var isViewOnly: Bool { role == .participant && readOnly == true }
 
     /// Changes made here may go to the zone: always for my own bowl; for someone else's only once the share said
     /// that I may edit it. A bowl I may only see never sends anything.
@@ -382,9 +388,9 @@ struct SharedBowlInfo: Codable, Equatable {
             return String(localized: "Shared with \(ListFormatter.localizedString(byJoining: joined))")
         case .participant:
             guard let owner = people.first(where: \.isOwner) else {
-                return isReadOnly ? String(localized: "Shared with you, view only") : String(localized: "Shared with you")
+                return isViewOnly ? String(localized: "Shared with you, view only") : String(localized: "Shared with you")
             }
-            return isReadOnly ? String(localized: "Shared by \(owner.name), view only") : String(localized: "Shared by \(owner.name)")
+            return isViewOnly ? String(localized: "Shared by \(owner.name), view only") : String(localized: "Shared by \(owner.name)")
         }
     }
 }
@@ -568,6 +574,19 @@ enum SharedBowlPlanner {
         }
         return result
     }
+
+    /// The copies of a bowl from which nothing may be sent (`SharedBowlInfo.maySend` false) that differ from the zone's
+    /// version: they are fetched again and take it (a change made before the bowl became "Can view", or one that
+    /// was refused). Never while the share ends, never for an entry the zone does not have or of my own.
+    static func deviations(bowlID: UUID, info: SharedBowlInfo, notes: [Note]) -> [UUID] {
+        guard info.endingSince == nil, !info.maySend else { return [] }
+        let key = SharedBowlNames.bowlKey(bowlID)
+        return notes.filter { note in
+            guard note.shareCopyToken != nil, note.projectIDs.contains(key), isSendable(note),
+                  let zonePrint = info.noteHashes[note.id.uuidString] else { return false }
+            return SharedNotePayload(note).fingerprint != zonePrint
+        }.map(\.id)
+    }
 }
 
 /// How what comes in from a shared zone meets what is here.
@@ -588,9 +607,13 @@ enum SharedBowlMerge {
 
     /// `lastSynced`: the fingerprint of the zone's version this device knew before (`SharedBowlInfo.noteHashes`).
     /// `isInBowl`: the note here is in the shared bowl. `mayInsert`: see `mayInsert(role:createdByMe:)`.
-    static func decide(local: Note?, isInBowl: Bool, lastSynced: String?, incoming: SharedNotePayload, mayInsert: Bool) -> Decision {
+    /// `maySend`: changes made here may go to the zone (`SharedBowlInfo.maySend`); when not, nothing made here can
+    /// ever reach the others, so the zone's version always wins.
+    static func decide(local: Note?, isInBowl: Bool, lastSynced: String?, incoming: SharedNotePayload, mayInsert: Bool,
+                       maySend: Bool = true) -> Decision {
         guard let local else { return mayInsert ? .insert : .skip }
         if !isInBowl, lastSynced != nil { return .keepOut }
+        if !maySend { return .apply }
         let localPrint = SharedNotePayload(local).fingerprint
         // Nothing changed here since the zone's last version, or both say the same: the zone's version is taken.
         if localPrint == lastSynced || localPrint == incoming.fingerprint { return .apply }

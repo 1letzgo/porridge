@@ -408,9 +408,11 @@ final class BowlSharing {
         permissionChanged(info, wasSending: wasSending)
     }
 
+    /// Allowed to only see the bowl now: what waits to be sent is dropped and the copies changed here take the zone's
+    /// version again (`scan`, `SharedBowlPlanner.deviations`). Allowed to edit again: what differs is sent.
     private func permissionChanged(_ info: SharedBowlInfo, wasSending: Bool) {
         if wasSending, !info.maySend { dropPending(info) }
-        if !wasSending, info.maySend { scanSoon() }
+        if wasSending != info.maySend { scanSoon() }
     }
 
     /// The zones (`SharedBowlNames.zoneKey`) whose changes may not be sent (`SharedBowlInfo.maySend`).
@@ -811,6 +813,10 @@ final class BowlSharing {
                 store(info)
                 continue
             }
+            // Nothing may be sent from here: a copy that differs from the zone takes the zone's version again.
+            for noteID in SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes) {
+                refetch(SharedBowlRecords.recordID(.note(noteID), in: SharedBowlRecords.zoneID(info)), scope: info.role == .owner ? .private : .shared)
+            }
             // The bowl is not in the store (yet, on a device the private sync has not reached): nothing is sent.
             if let folder {
                 let kinds = Self.fileKinds(notes.filter { $0.projectIDs.contains(key) })
@@ -1169,7 +1175,8 @@ final class BowlSharing {
         let createdByMe = record.creatorUserRecordID.map { $0.recordName == CKCurrentUserDefaultName } ?? true
         let decision = SharedBowlMerge.decide(
             local: local, isInBowl: local?.projectIDs.contains(bowlKey) ?? false, lastSynced: info.noteHashes[key],
-            incoming: payload, mayInsert: SharedBowlMerge.mayInsert(role: info.role, createdByMe: createdByMe)
+            incoming: payload, mayInsert: SharedBowlMerge.mayInsert(role: info.role, createdByMe: createdByMe),
+            maySend: info.maySend
         )
         switch decision {
         case .insert:

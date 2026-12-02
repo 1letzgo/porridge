@@ -254,10 +254,10 @@ struct BowlSharedMark: View {
 
     var body: some View {
         if let info = BowlSharing.shared.info(for: bowlID) {
-            Image(systemName: info.isReadOnly ? "eye.fill" : "person.2.fill")
+            Image(systemName: info.isViewOnly ? "eye.fill" : "person.2.fill")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
-                .accessibilityLabel(info.role == .owner ? Text("Shared") : info.isReadOnly ? Text("Shared with you to view only") : Text("Shared with you"))
+                .accessibilityLabel(info.role == .owner ? Text("Shared") : info.isViewOnly ? Text("Shared with you to view only") : Text("Shared with you"))
             if SharedBowlActivity.hasNewSinceLastVisit(info) {
                 BowlNewMark()
             }

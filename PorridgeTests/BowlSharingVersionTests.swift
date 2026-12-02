@@ -97,3 +97,67 @@ final class BowlSharingVersionTests: XCTestCase {
         XCTAssertTrue(SharedBowlMerge.isStale(zoneDate, zoneUpdatedAt: zoneDate.addingTimeInterval(0.002)))
     }
 }
+
+/// A bowl shared with me that I may only see (or do not know yet that I may edit): the zone's version always wins.
+@MainActor
+final class BowlSharingViewOnlyTests: XCTestCase {
+    private let bowlID = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+    private var bowlKey: String { SharedBowlNames.bowlKey(bowlID) }
+
+    private func copy(_ title: String, updatedAt: Date) -> Note {
+        let note = Note()
+        note.title = title
+        note.updatedAt = updatedAt
+        note.projectIDs = [bowlKey]
+        note.shareCopyToken = "t"
+        return note
+    }
+
+    private func guest(readOnly: Bool?) -> SharedBowlInfo {
+        var info = SharedBowlInfo(bowlID: bowlID, role: .participant, zoneOwnerName: "_owner", name: "Garden")
+        info.readOnly = readOnly
+        return info
+    }
+
+    func testTheZoneWinsWhenNothingMayBeSent() {
+        let local = copy("changed here later", updatedAt: Date(timeIntervalSince1970: 2_000_000_000))
+        var older = SharedNotePayload(local)
+        older.title = "the zone's"
+        older.updatedAt = Date(timeIntervalSince1970: 1_000_000_000)
+        // With the right to edit the later change stays (and is sent) ...
+        XCTAssertEqual(SharedBowlMerge.decide(local: local, isInBowl: true, lastSynced: "before", incoming: older, mayInsert: true), .keepLocal)
+        // ... without it nothing made here can reach anyone: the zone's version is taken.
+        for readOnly in [true, nil] as [Bool?] {
+            let info = guest(readOnly: readOnly)
+            XCTAssertEqual(
+                SharedBowlMerge.decide(local: local, isInBowl: true, lastSynced: "before", incoming: older, mayInsert: true, maySend: info.maySend),
+                .apply, "\(String(describing: readOnly))"
+            )
+        }
+        // A copy taken out of the bowl here still stays out (it becomes mine first).
+        XCTAssertEqual(SharedBowlMerge.decide(local: local, isInBowl: false, lastSynced: "before", incoming: older, mayInsert: true, maySend: false), .keepOut)
+    }
+
+    func testCopiesThatDifferAreTakenBackWhenNothingMayBeSent() {
+        let changed = copy("changed", updatedAt: Date(timeIntervalSince1970: 1_000))
+        let same = copy("same", updatedAt: Date(timeIntervalSince1970: 1_000))
+        let unknown = copy("not in the zone", updatedAt: Date(timeIntervalSince1970: 1_000))
+        let mine = copy("mine", updatedAt: Date(timeIntervalSince1970: 1_000))
+        mine.shareCopyToken = nil
+        var info = guest(readOnly: true)
+        info.noteHashes[changed.id.uuidString] = "zone"
+        info.noteHashes[same.id.uuidString] = SharedNotePayload(same).fingerprint
+        info.noteHashes[mine.id.uuidString] = "zone"
+        let notes = [changed, same, unknown, mine]
+        XCTAssertEqual(SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes), [changed.id])
+        info.readOnly = nil
+        XCTAssertEqual(SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes), [changed.id])
+        // Allowed to edit: it is sent instead.
+        info.readOnly = false
+        XCTAssertEqual(SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes), [])
+        // While the share ends nothing is fetched for it.
+        info.readOnly = true
+        info.endingSince = Date()
+        XCTAssertEqual(SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes), [])
+    }
+}

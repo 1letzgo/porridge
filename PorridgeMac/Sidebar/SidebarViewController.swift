@@ -626,7 +626,7 @@ private final class SidebarCell: NSTableCellView {
         title: String, symbol: String, tint: NSColor, badge count: Int, pinned: Bool = false, alert: Int = 0, shared info: SharedBowlInfo? = nil
     ) {
         shared.isHidden = info == nil
-        shared.image = .symbol(info?.isReadOnly == true ? "eye.fill" : "person.2.fill", size: 9, weight: .semibold, label: "Shared")
+        shared.image = .symbol(info?.isViewOnly == true ? "eye.fill" : "person.2.fill", size: 9, weight: .semibold, label: "Shared")
         let isNew = info.map(SharedBowlActivity.hasNewSinceLastVisit) ?? false
         newDot.isHidden = !isNew
         let sharedText: String? = switch info?.role {
