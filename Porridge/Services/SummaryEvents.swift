@@ -525,7 +525,7 @@ extension Note {
     /// Whether appointments are offered for this note: a summary, no saved web page (a link never gives tasks or
     /// appointments), no to-do, not deleted. Files, images and shared text are offered theirs (a date plan as a PDF).
     var offersEventSuggestions: Bool {
-        summary != nil && !isLink && !isTodo && !isDeleted
+        summary != nil && !isLink && !isBriefing && !isTodo && !isDeleted
     }
 
     /// The appointments waiting on this note.

@@ -408,6 +408,8 @@ struct NotesView: View {
                 }
         }
         .environment(\.openAppointment, { openAppointment($0) })
+        // What a list opens by itself (an appointment's briefing from its row's menu).
+        .environment(\.openNote, { openNote($0) })
     }
 
     /// An appointment as a page (`AppointmentPage`), like an entry's: what it opens goes on top of it.
@@ -418,7 +420,8 @@ struct NotesView: View {
             onNewNote: { addNote(for: $0) },
             onNewTodo: { addNote(for: $0, todo: true) },
             onBack: onBack,
-            onDeleted: { closeDeletedAppointment() }
+            onDeleted: { closeDeletedAppointment() },
+            briefingBowl: projectForNew
         )
         .keepsTabBarRoom()
         .environment(\.openNote, { openNote($0) })

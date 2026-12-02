@@ -255,6 +255,15 @@ enum AppointmentActions {
         } else {
             views.append(LinkedEntriesList(notes: linked, onOpen: onOpenNote))
         }
+        // The briefing in the appointment's notes (`BriefingBlock`), selectable, under a head as "Linked Entries".
+        let saved = AppointmentBriefing.saved(in: appointment)
+        if let saved {
+            views.append(NSTextField.label(String(localized: "Briefing"), font: MacType.font(.callout, weight: .semibold), color: .secondaryLabelColor))
+            let text = NSTextField.label(saved, font: MacType.font(.callout), color: .labelColor, lines: 0)
+            text.isSelectable = true
+            text.setAccessibilityIdentifier("AppointmentBriefingText")
+            views.append(text)
+        }
         var buttons: [NSView] = []
         if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
             buttons.append(ActionButton(title: String(localized: "Record Meeting"), symbol: "mic") {
@@ -274,6 +283,14 @@ enum AppointmentActions {
         }
         linkEntry.setAccessibilityIdentifier("AppointmentLinkEntry")
         buttons.append(linkEntry)
+        // Prepare Briefing (Update Briefing while one is in its notes), while something linked can be briefed from.
+        if AppointmentBriefing.isOffered(linked: linked) {
+            let briefing = ActionButton(title: AppointmentBriefing.actionTitle(updating: saved != nil), symbol: AppointmentBriefing.symbol) {
+                controller()?.prepareBriefing(for: appointment)
+            }
+            briefing.setAccessibilityIdentifier("AppointmentBriefing")
+            buttons.append(briefing)
+        }
         // Edit Appointment, where Porridge may change it (`AppointmentEditActions`).
         if let edit = AppointmentEditActions.pageButton(for: appointment, controller: controller) { buttons.append(edit) }
         // Side by side, onto another line where the column is too narrow for all four.
@@ -305,6 +322,12 @@ enum AppointmentActions {
         menu.addItem(ActionMenuItem(String(localized: "Link Entry"), symbol: "link.badge.plus") { [weak controller] in
             controller?.chooseEntry(for: appointment)
         })
+        // Its sheet says whether it replaces a briefing in the notes (the menu does not read the calendar).
+        if AppointmentBriefing.isOffered(linked: AppointmentLinks.shared.notes(for: appointment, among: Library.shared.notes)) {
+            menu.addItem(ActionMenuItem(AppointmentBriefing.actionTitle(updating: false), symbol: AppointmentBriefing.symbol) { [weak controller] in
+                controller?.prepareBriefing(for: appointment)
+            })
+        }
         menu.addItem(.separator())
         let bowlItem = NSMenuItem(title: String(localized: "Bowl"), action: nil, keyEquivalent: "")
         bowlItem.image = .symbol("folder", size: 13, weight: .regular)

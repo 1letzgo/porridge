@@ -25,9 +25,10 @@ enum TaskDetection {
     /// Lines longer than this are prose, not a task.
     static let maxLineLength = 140
 
-    /// Whether the note is looked at: the user's own words only. Links and other saved things never produce tasks.
+    /// Whether the note is looked at: the user's own words only. Links and other saved things never produce tasks,
+    /// nor does an appointment's briefing (`AppointmentBriefing`).
     static func applies(to note: Note) -> Bool {
-        !note.isSaved && !note.isLink && !note.isStored && !note.isRecording && !note.isDeleted && !note.isEmptyLeftover
+        !note.isSaved && !note.isBriefing && !note.isLink && !note.isStored && !note.isRecording && !note.isDeleted && !note.isEmptyLeftover
     }
 
     // MARK: Reading the text

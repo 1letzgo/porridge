@@ -474,7 +474,8 @@ struct TodayPage: View {
             onOpen: { openAppointment(appointment) },
             isOver: isOver, runningUntil: isRunning ? appointment.end : nil,
             showsRecord: appointment.key == recordKey,
-            linkCandidates: notes
+            linkCandidates: notes,
+            linkedEntries: linked
         )
         .timelineSlot(time: time, isDimmed: isOver, isRunning: isRunning, bar: bars?.first)
         // What belongs to it, one line each with its symbol where the appointment's title starts, the appointment's bar

@@ -159,7 +159,7 @@ enum SummaryService {
             header: (hasTranscript ? header(for: note)
                 : "Date: \(note.createdAt.formatted(date: .long, time: .shortened))" + (note.url.map { "\nSource: \($0)" } ?? "")) + spelling,
             material: material, language: language,
-            system: (hasTranscript ? systemPrompt(language, template: template) : notePrompt(language, isLink: note.isSaved, isDocument: !note.isLink))
+            system: (hasTranscript ? systemPrompt(language, template: template) : notePrompt(language, isLink: note.isSaved || note.isBriefing, isDocument: !note.isLink && !note.isBriefing))
                 + Inbox.promptLine(buckets) + (isDocument ? DocumentLine.prompt : ""),
             noun: hasTranscript ? "meeting" : "note", focus: hasTranscript ? template.focus : "", progress: progress
         )

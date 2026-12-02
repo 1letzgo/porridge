@@ -231,7 +231,9 @@ struct ProjectPage: View {
                     onNewTodo: { onNewTodo(appointment) },
                     onOpen: { openAppointment(appointment) },
                     showsDay: true,
-                    linkCandidates: notes
+                    linkCandidates: notes,
+                    linkedEntries: linked,
+                    briefingBowl: Projects.key(project)
                 )
                 // No line between the appointment and what belongs to it: the group's line comes after its last entry.
                 .listRowSeparator(linked.isEmpty && row.id != lastID ? .automatic : .hidden, edges: .bottom)

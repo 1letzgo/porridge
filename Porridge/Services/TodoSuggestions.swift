@@ -275,7 +275,7 @@ extension Note {
     var offersTodoSuggestions: Bool {
         guard let raw = todoSuggestionsRaw else { return false }
         // Only the leftover of a "Later" in it (`InboxSnooze.unofferedKey`): nothing was offered.
-        return !raw.contains(InboxSnooze.unofferedKey) && !isSaved && !isTodo && summary != nil && !isDeleted
+        return !raw.contains(InboxSnooze.unofferedKey) && !isSaved && !isBriefing && !isTodo && summary != nil && !isDeleted
     }
 
     /// The summary as its page shows it, given the suggestions the page's card shows (`offered`, empty when it shows
@@ -285,7 +285,7 @@ extension Note {
     func summaryShown(offered: [TaskSuggestion], made: [Note]) -> String? {
         guard let summary else { return nil }
         // The appointments are on the card of suggested appointments, never in the text (`SummaryEvents`).
-        guard !isSaved, !isTodo else { return SummaryEvents.withoutSection(summary) }
+        guard !isSaved, !isBriefing, !isTodo else { return SummaryEvents.withoutSection(summary) }
         let lines = TodoSuggestions.linesShownElsewhere(
             in: summary,
             offered: offered,
@@ -311,7 +311,7 @@ extension Note {
 extension TodoSuggestions {
     /// A summary was written: its tasks are offered. What was taken or dismissed before stays so.
     static func offer(_ note: Note) {
-        guard !note.isSaved else { return }
+        guard !note.isSaved, !note.isBriefing else { return }
         if note.todoSuggestionsRaw == nil {
             note.todoSuggestionsRaw = encode([:])
         } else if note.todoSuggestionsRaw?.contains(InboxSnooze.unofferedKey) == true {
@@ -322,7 +322,7 @@ extension TodoSuggestions {
 
     /// "Suggest To-dos": the dismissed tasks come back; taken ones stay taken.
     static func suggestAgain(_ note: Note, in context: ModelContext) {
-        guard !note.isSaved else { return }
+        guard !note.isSaved, !note.isBriefing else { return }
         // Asked for now: offered from here on, also when the object was only there for a "Later" (`@unoffered`).
         note.todoSuggestionsRaw = encode(InboxSnooze.pruned(states(note.todoSuggestionsRaw))
             .filter { ($0.value != dismissed || $0.key.hasPrefix("@")) && $0.key != InboxSnooze.unofferedKey })
@@ -343,7 +343,7 @@ extension TodoSuggestions {
     /// The ones not chosen are dismissed. The to-dos are in the note's bowls and point back to it.
     @discardableResult
     static func take(_ chosen: [TaskSuggestion], dismissing rest: [TaskSuggestion], from note: Note, asOne: Bool, in context: ModelContext) -> [Note] {
-        guard !note.isSaved, !chosen.isEmpty else { return [] }
+        guard !note.isSaved, !note.isBriefing, !chosen.isEmpty else { return [] }
         var made: [Note] = []
         if asOne {
             let todo = newTodo(title: String(localized: "Follow-ups: \(note.displayTitle)"), from: note)

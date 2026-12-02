@@ -25,9 +25,18 @@ struct AppointmentRow: View {
     var showsRecord = false
     /// The entries "Link Entry" in its menu offers (`AppointmentEntryPicker`, as on its page); nil: not offered.
     var linkCandidates: [Note]?
+    /// The entries shown under it: "Prepare Briefing" is in its menu while one of them can be briefed from
+    /// (`AppointmentBriefing`); the briefing reads the appointment's own links among `linkCandidates`. (The row does not
+    /// read the calendar's notes at each drawing: its sheet says when it replaces a briefing saved before.)
+    var linkedEntries: [Note] = []
+    /// Where a briefing note ("Save as Note") goes when the appointment has no bowl (the bowl open).
+    var briefingBowl: String?
     @State private var choosingEntry = false
+    /// "Prepare Briefing" (`AppointmentBriefingFlow`).
+    @State private var briefing = false
     /// "Edit Appointment" (`AppointmentEditSheet`).
     @State private var editing = false
+    @Environment(\.openAppointment) private var openAppointment
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The bowl's folder and a few letters of its name ("📁 Jon…"), the least it is shown with.
     @ScaledMetric(relativeTo: .subheadline) private var minBowlWidth: CGFloat = 56
@@ -123,6 +132,10 @@ struct AppointmentRow: View {
         .sheet(isPresented: $editing) {
             AppointmentEditSheet(mode: .edit(appointment))
         }
+        // Saved: its page opens and shows it.
+        .appointmentBriefing(appointment, notes: linkCandidates ?? linkedEntries, fallbackBowl: briefingBowl, isAsked: $briefing) {
+            openAppointment($0)
+        }
     }
 
     /// The time ("12:30–13:30", "Now · until 13:30") with the repeat symbol; `fixed`: never cut or made smaller (the
@@ -185,6 +198,11 @@ struct AppointmentRow: View {
         if linkCandidates != nil {
             Button { choosingEntry = true } label: { Label("Link Entry", systemImage: "link.badge.plus") }
         }
+        if AppointmentBriefing.isOffered(linked: linkedEntries) {
+            Button { briefing = true } label: {
+                Label(AppointmentBriefing.actionTitle(updating: false), systemImage: AppointmentBriefing.symbol)
+            }
+        }
         // Only where Porridge may change it (`AppointmentEditing.canEdit`: a writable calendar, not an invitation).
         if AppointmentEditing.canEdit(appointment) {
             Button { editing = true } label: { Label("Edit Appointment", systemImage: "pencil") }
@@ -218,6 +236,8 @@ struct AppointmentPage: View {
     var onBack: (() -> Void)?
     /// The appointment was deleted here: the page closes.
     var onDeleted: (() -> Void)?
+    /// Where a briefing note ("Save as Note") goes when the appointment has no bowl (the bowl open; nil: the Inbox).
+    var briefingBowl: String?
     @Environment(\.modelContext) private var context
     @Environment(\.usesSystemBars) private var usesSystemBars
     /// "Link Entry": the entries of every kind to link to it (`AppointmentEntryPicker`).
@@ -225,6 +245,11 @@ struct AppointmentPage: View {
     /// "Edit Appointment" (`AppointmentEditSheet`), and Delete Appointment's question from ⋯ More.
     @State private var editing = false
     @State private var confirmingDelete = false
+    /// "Prepare Briefing" / "Update Briefing" (`AppointmentBriefingFlow`).
+    @State private var briefing = false
+    /// The briefing in the appointment's notes (`BriefingBlock`), read from the calendar as the page opens and after
+    /// a save or an edit.
+    @State private var savedBriefing: String?
     /// Deleted in the form: the page closes once the form is gone.
     @State private var closesAfterSheet = false
     /// The appointment as saved in the form (`AppointmentEditing.save`), until another one is opened here.
@@ -232,8 +257,9 @@ struct AppointmentPage: View {
 
     init(appointment: CalendarAppointment, notes: [Note], projects: [NoteFolder], onRecord: @escaping (CalendarAppointment) -> Void,
          onNewNote: @escaping (CalendarAppointment) -> Void, onNewTodo: @escaping (CalendarAppointment) -> Void,
-         onBack: (() -> Void)? = nil, onDeleted: (() -> Void)? = nil) {
+         onBack: (() -> Void)? = nil, onDeleted: (() -> Void)? = nil, briefingBowl: String? = nil) {
         opened = appointment
+        self.briefingBowl = briefingBowl
         self.notes = notes
         self.projects = projects
         self.onRecord = onRecord
@@ -306,6 +332,10 @@ struct AppointmentPage: View {
                     }
                 }
 
+                if let savedBriefing {
+                    AppointmentBriefingSection(text: savedBriefing)
+                }
+
                 // The actions in a section of their own, one under the other, each a row as those under "Linked
                 // Entries" (owner, 2026-12-02: the loose row of links under the entries was not like the app).
                 VStack(alignment: .leading, spacing: 0) {
@@ -333,9 +363,14 @@ struct AppointmentPage: View {
                 onDeleted?()
             }
         }) {
-            AppointmentEditSheet(mode: .edit(appointment), onSaved: { edited = $0 }, onDeleted: { closesAfterSheet = true })
+            AppointmentEditSheet(mode: .edit(appointment), onSaved: { edited = $0; readBriefing() }, onDeleted: { closesAfterSheet = true })
         }
         .modifier(AppointmentDeleteConfirmation(appointment: appointment, isPresented: $confirmingDelete) { onDeleted?() })
+        .appointmentBriefing(appointment, notes: notes, fallbackBowl: briefingBowl, isAsked: $briefing) { updated in
+            edited = updated
+            readBriefing()
+        }
+        .task(id: appointment) { readBriefing() }
         // Another appointment opened in the same place (the iPad's entry column): what was saved here is let go.
         .onChange(of: opened) { edited = nil }
     }
@@ -410,10 +445,24 @@ struct AppointmentPage: View {
         actions.append(.init(title: "New Note", systemImage: "square.and.pencil", identifier: "AppointmentNewNote") { onNewNote(appointment) })
         actions.append(.init(title: "New To-do", systemImage: "checklist", identifier: "AppointmentNewTodo") { onNewTodo(appointment) })
         actions.append(.init(title: "Link Entry", systemImage: "link.badge.plus", identifier: "AppointmentLinkEntry") { choosingEntry = true })
+        if let title = briefingTitle {
+            actions.append(.init(title: LocalizedStringKey(title), systemImage: AppointmentBriefing.symbol, identifier: "AppointmentBriefing") { briefing = true })
+        }
         if canEdit {
             actions.append(.init(title: "Edit Appointment", systemImage: "pencil", identifier: "AppointmentEdit") { editing = true })
         }
         return actions
+    }
+
+    private func readBriefing() {
+        savedBriefing = AppointmentBriefing.saved(in: appointment)
+    }
+
+    /// "Prepare Briefing", "Update Briefing" while one is in its notes; nil while nothing linked can be briefed from.
+    private var briefingTitle: String? {
+        let linked = AppointmentLinks.shared.notes(for: appointment, among: notes)
+        guard AppointmentBriefing.isOffered(linked: linked) else { return nil }
+        return AppointmentBriefing.actionTitle(updating: savedBriefing != nil)
     }
 
     private func setBowl(_ folder: NoteFolder?) {
@@ -436,6 +485,9 @@ struct AppointmentPage: View {
             Button { onNewNote(appointment) } label: { Label("New Note", systemImage: "square.and.pencil") }
             Button { onNewTodo(appointment) } label: { Label("New To-do", systemImage: "checklist") }
             Button { choosingEntry = true } label: { Label("Link Entry", systemImage: "link.badge.plus") }
+            if let title = briefingTitle {
+                Button { briefing = true } label: { Label(title, systemImage: AppointmentBriefing.symbol) }
+            }
             if canEdit {
                 Button { editing = true } label: { Label("Edit Appointment", systemImage: "pencil") }
             }

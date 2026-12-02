@@ -546,6 +546,27 @@ enum DebugDriver {
                 log("link-entry: " + (rows.isEmpty ? "none" : rows.joined(separator: "\n  ")) + "\n  links=\(AppointmentLinks.shared.ledger.notes.count)")
                 DispatchQueue.main.async { appointmentDump(controller) }
             }
+        case "prepare-briefing":
+            // `prepare-briefing` on the appointment open: its sheet (`AppointmentBriefingSheetController`; the model's
+            // stand-in with `-chatStub YES`); then `prepare-briefing save|note|copy|cancel` acts on the sheet open and
+            // `prepare-briefing dump` logs it; each logs the appointment's notes after. Test data only.
+            guard DataLocation.testFolder != nil else { log("prepare-briefing: test data only"); return }
+            guard let sheet = controller.briefingSheet else {
+                guard let appointment = controller.state.openAppointment else { log("prepare-briefing: no appointment open"); return }
+                controller.prepareBriefing(for: appointment)
+                log("prepare-briefing: sheet open")
+                return
+            }
+            switch argument {
+            case "save": sheet.save()
+            case "note": sheet.saveAsNote()
+            case "copy": sheet.copyBriefing()
+            case "cancel": sheet.dismiss(nil)
+            default: break
+            }
+            let state = sheet.failure.map { "failed: \($0)" } ?? sheet.briefing.map { "preview:\n\($0)" } ?? "writing"
+            let notes = controller.state.openAppointment.flatMap { AppointmentEditing.editor.draft(for: $0)?.notes } ?? "-"
+            log("prepare-briefing \(argument): \(state)\n  notes:\n\(notes)")
         case "link-entry-close":
             for sheet in controller.window?.contentViewController?.presentedViewControllers ?? [] where sheet is AppointmentEntryPickerController {
                 sheet.dismiss(nil)

@@ -105,6 +105,7 @@ final class AppointmentDetailViewController: NSViewController {
     private var libraryToken: UUID?
     /// The links to entries (here, from the page's Link Entry, and from other devices).
     private var linksObserver: Observing?
+    private var briefingObserver: NSObjectProtocol?
 
     init(appointment: CalendarAppointment, state: WindowState) {
         self.appointment = appointment
@@ -139,6 +140,10 @@ final class AppointmentDetailViewController: NSViewController {
             _ = AppointmentLinks.shared.ledger
             // The first pass only starts the tracking: the page was just filled.
             if first { first = false } else { self?.fill() }
+        }
+        // A briefing saved into its notes shows at once.
+        briefingObserver = NotificationCenter.default.addObserver(forName: AppointmentBriefing.savedNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.fill() }
         }
     }
 
