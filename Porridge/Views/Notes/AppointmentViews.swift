@@ -286,9 +286,11 @@ struct AppointmentPage: View {
         let facts = Self.facts(appointment)
         return WrapLayout(spacing: Space.s, lineSpacing: Space.xs) {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
+                // One line where it fits; a fact wider than the page (the day and hours at the largest text
+                // sizes) wraps instead of being cut.
                 Text(index < facts.count - 1 ? fact + " ·" : fact)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Menu {
                 AppointmentBowlItems(projects: projects, current: bowl?.name, onChoose: setBowl)
@@ -471,38 +473,77 @@ struct AppointmentPicker: View {
 
 // MARK: - Related entries
 
-/// Entries under an entry ("Similar", the same appointment): symbol, title and day, each opening the entry.
+/// Entries under an entry ("Similar", the same appointment): symbol, title and day, each opening the entry. At the
+/// accessibility text sizes the title wraps and the day stands under it, the symbol in a column that grows with the
+/// text, so nothing is cut and the symbol stays on the page's margin.
 struct RelatedEntryRows: View {
     let notes: [Note]
 
     @Environment(\.openNote) private var openNote
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// The symbol's column: 20 pt at the default size, growing with the text so a large symbol is not centered
+    /// over the page's margin.
+    @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = 20
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(notes.stillStored) { other in
                 Button { openNote(other.id) } label: {
-                    HStack(spacing: Space.m) {
-                        Image(systemName: other.kindSymbol)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 20)
-                        Text(other.displayTitle)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        Spacer(minLength: Space.s)
-                        Text(other.createdAt.formatted(.dateTime.day().month(.abbreviated)))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .padding(.vertical, Space.s)
-                    .contentShape(Rectangle())
+                    row(other)
+                        .padding(.vertical, Space.s)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Open \(other.displayTitle)")
                 if other.id != notes.last?.id { Divider() }
             }
         }
+    }
+
+    @ViewBuilder
+    private func row(_ other: Note) -> some View {
+        if typeSize.isAccessibilitySize {
+            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                symbol(other)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    title(other)
+                    day(other)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                chevron
+            }
+        } else {
+            HStack(spacing: Space.m) {
+                symbol(other)
+                title(other).lineLimit(1)
+                Spacer(minLength: Space.s)
+                day(other)
+                chevron
+            }
+        }
+    }
+
+    private func symbol(_ other: Note) -> some View {
+        Image(systemName: other.kindSymbol)
+            .foregroundStyle(.secondary)
+            .frame(width: symbolWidth)
+    }
+
+    private func title(_ other: Note) -> some View {
+        Text(other.displayTitle)
+            .foregroundStyle(.primary)
+            .multilineTextAlignment(.leading)
+    }
+
+    private func day(_ other: Note) -> some View {
+        Text(other.createdAt.formatted(.dateTime.day().month(.abbreviated)))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.tertiary)
     }
 }
