@@ -223,8 +223,8 @@ final class BowlSharingMergeTests: XCTestCase {
         local.updatedAt = start.addingTimeInterval(120)
         let incoming = theirs(of: base, minutes: 1) { $0.text = "- [ ] Milk\n- [ ] Bread\n- [x] Eggs\n- [ ] Butter" }
         guard case .merged(let merged) = decide(local, base: base, incoming: incoming) else { return XCTFail("merged") }
-        // The text of the later change (here), with the tick made there.
-        XCTAssertEqual(merged.text, "- [x] Milk\n- [ ] Bread\n- [x] Eggs")
+        // The text of the later change (here), with the tick and the new line made there.
+        XCTAssertEqual(merged.text, "- [x] Milk\n- [ ] Bread\n- [x] Eggs\n- [ ] Butter")
 
         // The other way round: the later one is theirs, with its new line, and my tick is kept.
         let other = entry()
@@ -234,6 +234,67 @@ final class BowlSharingMergeTests: XCTestCase {
         let later = theirs(of: base, minutes: 2) { $0.text = "- [ ] Milk\n- [ ] Bread\n- [x] Eggs\n- [ ] Butter" }
         guard case .merged(let second) = decide(other, base: base, incoming: later) else { return XCTFail("merged") }
         XCTAssertEqual(second.text, "- [x] Milk\n- [ ] Bread\n- [x] Eggs\n- [ ] Butter")
+    }
+
+    /// The review's case: one adds "Butter", the other (later, without having seen it) ticks "Milk". Both orders give
+    /// the same list, on the device that merges and on the one that takes the merge.
+    func testASubtaskAddedOnOneSideSurvivesATickOnTheOther() {
+        let base = "- [ ] Milk\n- [ ] Bread\n- [ ] Eggs"
+        let added = "- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter"
+        let ticked = "- [x] Milk\n- [ ] Bread\n- [ ] Eggs"
+        let expected = "- [x] Milk\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter"
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: ticked, loser: added), expected)
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: added, loser: ticked), expected)
+
+        // Through `decide`: the tick is later and made here, "Butter" came in.
+        let local = entry()
+        let payload = SharedNotePayload(local)
+        local.text = ticked
+        local.updatedAt = start.addingTimeInterval(120)
+        let incoming = theirs(of: payload, minutes: 1) { $0.text = added }
+        guard case .merged(let merged) = decide(local, base: payload, incoming: incoming) else { return XCTFail("merged") }
+        XCTAssertEqual(merged.text, expected)
+    }
+
+    func testLinesAreMergedThreeWays() {
+        let base = "Plan\n- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\nNotes"
+        // Added at its place on one side, deleted on the other.
+        XCTAssertEqual(
+            SharedNoteMerge.mergeText(base: base, winner: "Plan\n- [ ] Milk\n- [ ] Eggs\nNotes",
+                                      loser: "Plan\n- [ ] Milk\n- [ ] Jam\n- [ ] Bread\n- [ ] Eggs\nNotes"),
+            "Plan\n- [ ] Milk\n- [ ] Jam\n- [ ] Eggs\nNotes"
+        )
+        // Deleted on one side and changed on the other: the changed line stays.
+        let changed = "Plan\n- [ ] Milk\n- [ ] Brown bread\n- [ ] Eggs\nNotes"
+        let deleted = "Plan\n- [ ] Milk\n- [ ] Eggs\nNotes"
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: deleted, loser: changed), changed)
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: changed, loser: deleted), changed)
+        // Ticked on one side and deleted on the other: the ticked line stays (a tick is a change).
+        let tickedBread = "Plan\n- [ ] Milk\n- [x] Bread\n- [ ] Eggs\nNotes"
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: deleted, loser: tickedBread), tickedBread)
+        // The same line changed on both sides: the later one wins, once.
+        let mine = "Plan\n- [ ] Oat milk\n- [ ] Bread\n- [ ] Eggs\nNotes"
+        let theirs = "Plan\n- [ ] Soy milk\n- [ ] Bread\n- [ ] Eggs\nNotes"
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: mine, loser: theirs), mine)
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: theirs, loser: mine), theirs)
+        // One changes a line's text, the other ticks it: both stay.
+        XCTAssertEqual(
+            SharedNoteMerge.mergeText(base: base, winner: mine, loser: "Plan\n- [x] Milk\n- [ ] Bread\n- [ ] Eggs\nNotes"),
+            "Plan\n- [x] Oat milk\n- [ ] Bread\n- [ ] Eggs\nNotes"
+        )
+        // Both add the same line at the same place: once. Both add different lines: the later side's first.
+        let butter = "Plan\n- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter\nNotes"
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: butter, loser: butter), butter)
+        XCTAssertEqual(
+            SharedNoteMerge.mergeText(base: base, winner: butter, loser: "Plan\n- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\n- [ ] Salt\nNotes"),
+            "Plan\n- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter\n- [ ] Salt\nNotes"
+        )
+        // Different paragraphs of the text changed on each side: both kept.
+        XCTAssertEqual(
+            SharedNoteMerge.mergeText(base: base, winner: base.replacingOccurrences(of: "Plan", with: "Plan for Saturday"),
+                                      loser: base.replacingOccurrences(of: "Notes", with: "Notes: ask Ben")),
+            "Plan for Saturday\n- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\nNotes: ask Ben"
+        )
     }
 
     func testTheSameFieldChangedOnBothSidesGoesToTheLaterChange() {

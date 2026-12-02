@@ -66,8 +66,8 @@ enum SharedNoteMerge {
     }
 
     /// `local` and `incoming` merged against `base` (the version both started from): per group of fields, the side
-    /// that changed it; both, the later one (`incoming` on a tie, as it was there first), with the ticks of the
-    /// other side's subtasks kept where the later one left them alone. `updatedAt` is the later of the two. Nil when
+    /// that changed it; both, the later one (`incoming` on a tie, as it was there first), and the text of a to-do
+    /// with subtasks line by line (`mergeText`). `updatedAt` is the later of the two. Nil when
     /// the base does not know a group (kept by another version) or the result cannot be read.
     static func merge(local: SharedNotePayload, incoming: SharedNotePayload, base: SharedNoteBase) -> SharedNotePayload? {
         let mine = fields(of: local), theirs = fields(of: incoming)
@@ -80,17 +80,123 @@ enum SharedNoteMerge {
             let changedThere = hash(theirs, group.keys) != was
             guard changedHere, !changedThere || localIsLater else {
                 if group.name == "text", changedHere, changedThere, let baseText = base.text {
-                    merged["text"] = Todos.mergeTicks(base: baseText, winner: incoming.text, loser: local.text)
+                    merged["text"] = mergeText(base: baseText, winner: incoming.text, loser: local.text)
                 }
                 continue
             }
             for key in group.keys { merged[key] = mine[key] }
             if group.name == "text", changedThere, let baseText = base.text {
-                merged["text"] = Todos.mergeTicks(base: baseText, winner: local.text, loser: incoming.text)
+                merged["text"] = mergeText(base: baseText, winner: local.text, loser: incoming.text)
             }
         }
         merged["updatedAt"] = SharedNotePayload.milliseconds(max(local.updatedAt, incoming.updatedAt))
         guard let data = try? JSONSerialization.data(withJSONObject: merged, options: [.sortedKeys]) else { return nil }
         return SharedNotePayload.decode(data)
+    }
+
+    // MARK: Text line by line
+
+    /// A text both sides changed since `base` (kept only for texts with subtasks), merged line by line: what only one
+    /// side changed in a line is taken from it; a line one side added stays at its place (after the line it followed,
+    /// lines of the later side first); a line one side deleted stays deleted unless the other changed it (then the
+    /// changed one stays); the ticks both sides set or cleared stay; where both changed the same line, `winner` (the
+    /// later change) wins. Lines are told apart by their text with the box of a subtask taken as unticked, so a tick
+    /// is no change of the line itself. The result depends only on which side is `winner`, so every device that
+    /// merges the same two versions gets the same text.
+    static func mergeText(base: String, winner: String, loser: String) -> String {
+        let old = base.components(separatedBy: "\n")
+        let w = LineEdits(old: old, new: winner.components(separatedBy: "\n"))
+        let l = LineEdits(old: old, new: loser.components(separatedBy: "\n"))
+        var lines: [String] = []
+        func insertions(at slot: Int) {
+            let mine = w.inserted[slot] ?? [], theirs = l.inserted[slot] ?? []
+            lines += mine
+            var left = mine.map(unticked)
+            for line in theirs {
+                if let index = left.firstIndex(of: unticked(line)) { left.remove(at: index) } else { lines.append(line) }
+            }
+        }
+        for (index, line) in old.enumerated() {
+            insertions(at: index)
+            switch (w.fate[index], l.fate[index]) {
+            case (.kept(let a), .kept(let b)):
+                lines.append(ticked(a, from: b, base: line))
+            case (.changed(let a), .kept(let b)):
+                lines.append(ticked(a, from: b, base: line))
+            case (.kept(let a), .changed(let b)):
+                lines.append(ticked(b, from: a, base: line))
+            case (.changed(let a), .changed):
+                lines.append(a)
+            case (.deleted, .kept(let b)), (.deleted, .changed(let b)):
+                // Deleted by the later side: gone, unless the other side changed it (its text or its tick).
+                if b != line { lines.append(b) }
+            case (.kept(let a), .deleted), (.changed(let a), .deleted):
+                if a != line { lines.append(a) }
+            case (.deleted, .deleted):
+                break
+            }
+        }
+        insertions(at: old.count)
+        return lines.joined(separator: "\n")
+    }
+
+    /// What became of each line of the old text in the new one, and the lines added before each old line (by its
+    /// index; `old.count`: at the end). Deleted and added lines next to each other count as changed lines, one by one.
+    private struct LineEdits {
+        enum Fate { case kept(String), changed(String), deleted }
+        var fate: [Fate]
+        var inserted: [Int: [String]] = [:]
+
+        init(old: [String], new: [String]) {
+            fate = Array(repeating: .deleted, count: old.count)
+            let difference = new.map(unticked).difference(from: old.map(unticked))
+            var removed = Set<Int>(), added = Set<Int>()
+            for change in difference {
+                switch change {
+                case .remove(let offset, _, _): removed.insert(offset)
+                case .insert(let offset, _, _): added.insert(offset)
+                }
+            }
+            var i = 0, j = 0
+            var gone: [Int] = [], came: [String] = []
+            func flush(slot: Int) {
+                for (k, index) in gone.enumerated() {
+                    fate[index] = k < came.count ? .changed(came[k]) : .deleted
+                }
+                if came.count > gone.count { inserted[slot, default: []] += came[gone.count...] }
+                gone = []
+                came = []
+            }
+            while i < old.count || j < new.count {
+                if j < new.count, added.contains(j) {
+                    came.append(new[j]); j += 1
+                } else if i < old.count, removed.contains(i) {
+                    gone.append(i); i += 1
+                } else if i < old.count, j < new.count {
+                    flush(slot: i)
+                    fate[i] = .kept(new[j]); i += 1; j += 1
+                } else {
+                    break
+                }
+            }
+            flush(slot: old.count)
+        }
+    }
+
+    /// The line with the box of a subtask unticked: what a line is, apart from its tick.
+    private static func unticked(_ line: String) -> String {
+        guard Todos.subtasks(in: line).count == 1 else { return line }
+        return Todos.setLine(0, done: false, in: line)
+    }
+
+    private static func isTicked(_ line: String) -> Bool? {
+        Todos.subtasks(in: line).first?.done
+    }
+
+    /// `line` with the tick of `other` where `other` changed it from `base` and `line` did not.
+    private static func ticked(_ line: String, from other: String, base: String) -> String {
+        guard let was = isTicked(base), let theirs = isTicked(other), let mine = isTicked(line),
+              theirs != was, mine == was else { return line }
+        return Todos.setLine(0, done: theirs, in: line)
     }
 }
