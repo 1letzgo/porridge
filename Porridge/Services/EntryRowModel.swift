@@ -105,9 +105,9 @@ struct EntryRowModel: Equatable {
         var isSpinning: Bool { kind == .processing }
     }
 
-    /// The day column of the To-dos agenda, as a row takes it (iPhone `AgendaRowStyle`, Mac `AgendaSlot`).
+    /// A row of the To-dos agenda (iPhone `AgendaRowStyle`, Mac `AgendaSlot`).
     struct Agenda: Equatable {
-        /// The footer says the due day (Overdue, Later); elsewhere the column says it.
+        /// The footer says the due day (Overdue, Later); elsewhere the block's head (iPhone) or the column (Mac) says it.
         var showsDueDay: Bool
         /// A to-do in no bowl says "Inbox".
         var namesInbox: Bool

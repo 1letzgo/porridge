@@ -445,7 +445,7 @@ struct ListRowLink<Content: View>: View {
     @Environment(\.timelineSlot) private var timelineSlot
     /// Today's card: the ground of its rows (`TodayCardWash`).
     @Environment(\.cardRowWash) private var cardRowWash
-    /// The To-dos agenda: the day column before the row (`agendaRow`).
+    /// The To-dos agenda: a to-do dragged over the row's block washes it (`agendaRow`).
     @Environment(\.agendaRow) private var agendaRow
 
     var body: some View {
@@ -460,12 +460,11 @@ struct ListRowLink<Content: View>: View {
                 .environment(\.backgroundProminence, .standard)
         }
         .timelineSlotIfAny(timelineSlot)
-        .agendaColumnIfAny(agendaRow)
+        .agendaTargetWashIfAny(agendaRow)
         // For VoiceOver one thing to press, not a symbol, two texts and a nameless button.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
         .cardListRow(highlighted: isOpen, wash: cardRowWash)
-        .agendaSeparatorIfAny(agendaRow)
     }
 }
 

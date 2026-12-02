@@ -244,43 +244,25 @@ private struct DayDragSource: ViewModifier {
     }
 }
 
-/// An empty day of the agenda while a to-do is dragged: the day column and a dashed place ("Due Thu 3 Dec" when the
+/// An empty day of the agenda while a to-do is dragged: a dashed place under the day's head ("Due Thu 3 Dec" when the
 /// finger is over it).
 struct AgendaDropSlot: View {
     let block: Todos.AgendaBlock
     let isTargeted: Bool
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .footnote) private var width = TodoAgendaColumn.width
 
     var body: some View {
-        let column = !typeSize.isAccessibilitySize
-        HStack(alignment: .top, spacing: TodoAgendaColumn.gap) {
-            if column {
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(block.title)
-                        .font(.footnote.weight(.heavy))
-                        .foregroundStyle(block.isToday ? Color.brandTaskStrongText : .primary)
-                    Text(block.date ?? "")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .strokeBorder(Color.brandSky.opacity(isTargeted ? 1 : 0.6), style: StrokeStyle(lineWidth: isTargeted ? 2 : 1.5, dash: isTargeted ? [] : [5, 4]))
+            .background(Color.brandSky.opacity(isTargeted ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .frame(height: 36)
+            .overlay {
+                if isTargeted, let target = DayDrop.target(for: block.kind) {
+                    Text(DayDrop.label(target, count: DayDragState.shared.notes.count))
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.brandSkyText)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .frame(width: min(width, TodoAgendaColumn.maxWidth), alignment: .leading)
             }
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(Color.brandSky.opacity(isTargeted ? 1 : 0.6), style: StrokeStyle(lineWidth: isTargeted ? 2 : 1.5, dash: isTargeted ? [] : [5, 4]))
-                .background(Color.brandSky.opacity(isTargeted ? 0.16 : 0), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .frame(height: 36)
-                .overlay {
-                    if isTargeted, let target = DayDrop.target(for: block.kind) {
-                        Text(DayDrop.label(target, count: DayDragState.shared.notes.count))
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Color.brandSkyText)
-                    }
-                }
-        }
-        .padding(.vertical, Space.xs)
+            .padding(.vertical, Space.xs)
         .accessibilityHidden(true)
     }
 }

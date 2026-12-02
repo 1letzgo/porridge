@@ -230,7 +230,7 @@ final class TodosPageTests: XCTestCase {
         }, evaluatedWith: nil)
         wait(for: [moved], timeout: 5)
         assertBetween(app, title, header: "AgendaBlock-Tomorrow", below: row(app, "\(prefix) upcoming"))
-        // The day column says Tomorrow (the row's footer leaves it out; VoiceOver hears it from the block's head).
+        // The block's head says Tomorrow (the row's footer leaves it out).
         assertNoOverlap(app, prefix)
         shoot("due-moved")
     }
