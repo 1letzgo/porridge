@@ -365,13 +365,11 @@ enum DebugDriver {
                 for item in items {
                     switch item {
                     case .note(let id):
-                        // A row of the agenda with its day column's words: "Today Mon 30: Title".
-                        let column = built.agenda[item].flatMap { $0.title.map { "\($0) \(built.agenda[item]?.detail ?? ""): " } } ?? ""
-                        rows.append(column + (library.note(id)?.displayTitle ?? "?"))
+                        rows.append(library.note(id)?.displayTitle ?? "?")
                     case .project(let id): rows.append("bowl " + (library.project(id)?.name ?? "?"))
                     case .appointment(let key): rows.append("appointment " + key)
                     case .link(let link): rows.append("link \(link)")
-                    case .daySlot: rows.append("empty day " + [built.agenda[item]?.title, built.agenda[item]?.detail].compactMap { $0 }.joined(separator: " "))
+                    case .daySlot: rows.append("empty day")
                     case .todayCardHead: rows.append("card head")
                     case .todayCardActions: rows.append("card actions")
                     case .timelineGap: rows.append("free")

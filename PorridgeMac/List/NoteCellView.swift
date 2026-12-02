@@ -13,10 +13,6 @@ final class NoteCellView: NSTableCellView {
     /// Today's timeline: the bar between the time and the icon, its place fixed whether the row is moved in or not.
     private let barView = TimelineBarView()
     private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
-    /// The To-dos agenda: the day column ("Today" / "Mon 30") in place of the icon; its words on a block's first row.
-    private let agendaTitle = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .heavy))
-    private let agendaDetail = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
-    private let agendaColumn = NSStackView()
     private let todoBox = TodoCheckboxButton()
     private let titleLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium))
     private let previewLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize), color: .secondaryLabelColor, lines: 2)
@@ -96,19 +92,6 @@ final class NoteCellView: NSTableCellView {
         timeLabel.isHidden = true
         timeLabel.alignment = .left
         timeLabel.setAccessibilityElement(false)
-        agendaColumn.orientation = .vertical
-        agendaColumn.alignment = .leading
-        agendaColumn.spacing = 2
-        [agendaTitle, agendaDetail].forEach { label in
-            label.lineBreakMode = .byTruncatingTail
-            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            agendaColumn.addArrangedSubview(label)
-        }
-        agendaColumn.isHidden = true
-        // The block's head says it to VoiceOver.
-        agendaColumn.setAccessibilityElement(false)
-        agendaTitle.setAccessibilityElement(false)
-        agendaDetail.setAccessibilityElement(false)
         symbolView.translatesAutoresizingMaskIntoConstraints = false
         symbolView.isHidden = true
         symbolView.setAccessibilityElement(false)
@@ -116,7 +99,7 @@ final class NoteCellView: NSTableCellView {
         detailLabel.setContentHuggingPriority(.required, for: .horizontal)
         detailLabel.setContentCompressionResistancePriority(.init(ListRowParts.detailResistance), for: .horizontal)
         detailLabel.setAccessibilityElement(false)
-        let row = NSStackView.horizontal([timeLabel, agendaColumn, icon, symbolView, text, detailLabel, thumbnail, todoBox], spacing: KindIconView.titleGap, alignment: .top)
+        let row = NSStackView.horizontal([timeLabel, icon, symbolView, text, detailLabel, thumbnail, todoBox], spacing: KindIconView.titleGap, alignment: .top)
         self.row = row
         row.setCustomSpacing(10, after: thumbnail)
         row.setCustomSpacing(Self.linkedSymbolGap, after: symbolView)
@@ -139,7 +122,6 @@ final class NoteCellView: NSTableCellView {
             thumbnail.widthAnchor.constraint(equalToConstant: 44),
             thumbnail.heightAnchor.constraint(equalToConstant: 44),
             timeLabel.widthAnchor.constraint(equalToConstant: TimelineSlot.columnWidth),
-            agendaColumn.widthAnchor.constraint(equalToConstant: AgendaSlot.columnWidth),
         ])
         // The status ends at the row's trailing edge in every row, also under a picture.
         footerBesideText = footer.widthAnchor.constraint(equalTo: text.widthAnchor)
@@ -198,7 +180,7 @@ final class NoteCellView: NSTableCellView {
             detailLabel.isHidden = !isUnderAppointment
             footer.isHidden = isUnderAppointment
             placeFooter()
-            if isUnderAppointment { icon.isHidden = true } else { icon.isHidden = agenda != nil }
+            icon.isHidden = isUnderAppointment
         }
     }
 
@@ -212,22 +194,9 @@ final class NoteCellView: NSTableCellView {
         }
     }
 
-    /// A row of the To-dos agenda (nil: every other list): the day column in place of the kind's icon (E5), and the
-    /// footer's due day only where the column does not say it. Set before `show`.
-    var agenda: AgendaSlot? {
-        didSet {
-            agendaColumn.isHidden = agenda?.showsColumn != true
-            icon.isHidden = agenda != nil || isUnderAppointment
-            agendaTitle.stringValue = agenda?.title ?? ""
-            agendaDetail.stringValue = agenda?.detail ?? ""
-            agendaTitle.textColor = switch agenda?.tone {
-            case .late?: .brandDangerText
-            case .today?: .brandTaskStrongText
-            case .quiet?: .secondaryLabelColor
-            default: .labelColor
-            }
-        }
-    }
+    /// A row of the To-dos agenda (nil: every other list): the kind's icon as in every list, the footer's due day only
+    /// where the block's head does not say it (Overdue, Later). Set before `show`.
+    var agenda: AgendaSlot?
 
     /// `showsSuggestions`: the Inbox's list (how long it waits, "✦ Bowl").
     func show(_ note: Note, buckets: [NoteFolder], showsSuggestions: Bool, namesBuckets: Bool = false) {

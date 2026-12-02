@@ -34,25 +34,15 @@ struct TimelineSlot: Hashable {
     static let columnWidth: CGFloat = 52
 }
 
-/// A row of the To-dos agenda (woday stage 4; the To-dos page grouped by Due Date, a bowl's To-dos filter): the day
-/// column, its words on the first row of a block only, in place of the kind's icon (E5).
+/// A row of the To-dos agenda (woday stage 4; the To-dos page grouped by Due Date, a bowl's To-dos filter): the
+/// ordinary row under its block's head, its footer without the day the head says. From 2026-11-29 to 2026-12-02 a day
+/// column of 74 pt stood in place of the kind's icon and the heads were empty (except in a list under 320 pt); the
+/// owner missed the headings (2026-12-02: "Todo View fehlen die Überschriften", "Ja, Mac auch").
 struct AgendaSlot: Hashable {
-    enum Tone: Hashable { case late, today, plain, quiet }
-
-    var title: String?
-    var detail: String?
-    var tone: Tone = .plain
-    /// The footer says the due day (Overdue, Later); elsewhere the column says it.
+    /// The footer says the due day (Overdue, Later); elsewhere the block's head says it.
     var showsDueDay = false
     /// A to-do in no bowl says "Inbox" (All Bowls); with a bowl filter or in a bowl the footer names no place.
     var namesInbox = false
-    /// The column is drawn (a list of `minListWidth` and more); narrower, the block has a head instead.
-    var showsColumn = true
-
-    /// The width of the day column ("Tomorrow", "Overdue").
-    static let columnWidth: CGFloat = 74
-    /// Below this width of the list the column gives way to a head over each block.
-    static let minListWidth: CGFloat = 320
 }
 
 /// Where a fixed row of the list leads.
@@ -72,8 +62,8 @@ enum ListLink: Hashable {
 
 /// A section of the middle column: its header and color.
 struct ListSection: Hashable {
-    /// `taskStrong`: the green of small text that must read on its own (the agenda's "Today").
-    enum Tint: Hashable { case sky, navy, project, link, red, task, taskStrong }
+    /// `quiet`: grey (a bowl's agenda's "Done").
+    enum Tint: Hashable { case sky, navy, project, link, red, task, quiet }
     let id: String
     let title: String
     let tint: Tint
@@ -81,9 +71,6 @@ struct ListSection: Hashable {
     var footnote: String?
     /// How many entries the section holds, beside its title (the to-dos folder's groups).
     var count: Int?
-    /// A block of the agenda while its day column says the day: the head shows nothing (a little air between the
-    /// blocks) and only VoiceOver reads it (`spoken`).
-    var hidesTitle = false
     /// What VoiceOver reads for the head, when not its title and count ("Wednesday, 2 December, 1 to-do").
     var spoken: String?
 }
@@ -109,7 +96,7 @@ enum NoteListContent {
         var card: TodayPlan.Card?
         /// The hint about late to-dos gives way while "From Yesterday" shows them.
         var hidesOverdueHint = false
-        /// The To-dos agenda: the day column of its rows.
+        /// The To-dos agenda: how its rows' footers read.
         var agenda: [ListItem: AgendaSlot] = [:]
         /// The agenda's blocks that take a dragged to-do, by their section's id (woday stage 5, `DayDrop`).
         var dayTargets: [String: DayDrop.Target] = [:]
@@ -121,11 +108,9 @@ enum NoteListContent {
         var allCaptured = false
     }
 
-    /// `opened`: what of Today is shown opened (`TodayOpened`). `narrow`: the list is narrower than
-    /// `AgendaSlot.minListWidth`, so the agenda's blocks get heads instead of the day column. `emptyDays`: a to-do is
-    /// dragged, so the agenda's empty days of the week stand as places (woday stage 5).
-    static func build(for state: WindowState, library: Library, opened: TodayOpened = TodayOpened(), narrow: Bool = false,
-                      emptyDays: Bool = false) -> Built {
+    /// `opened`: what of Today is shown opened (`TodayOpened`). `emptyDays`: a to-do is dragged, so the agenda's empty
+    /// days of the week stand as places (woday stage 5).
+    static func build(for state: WindowState, library: Library, opened: TodayOpened = TodayOpened(), emptyDays: Bool = false) -> Built {
         let notes = library.notes
         switch state.page {
         case .today:
@@ -155,8 +140,8 @@ enum NoteListContent {
                 emptyMessage: "Open to-dos from the inbox and every bowl show up here.", emptySymbol: "checklist"
             )
             if let agenda = folder.agenda {
-                // Grouped by Due Date: the agenda with its day column.
-                built.sections = agendaSections(agenda, prefix: "folder", narrow: narrow, namesInbox: show == .all, into: &built.agenda,
+                // Grouped by Due Date: the agenda, each block under its head.
+                built.sections = agendaSections(agenda, prefix: "folder", namesInbox: show == .all, into: &built.agenda,
                                                 targets: &built.dayTargets)
             } else {
                 built.sections = folder.groups.enumerated().map { index, group -> (ListSection, [ListItem]) in
@@ -199,8 +184,7 @@ enum NoteListContent {
             if state.kindFilter == .todos {
                 var agenda: [ListItem: AgendaSlot] = [:]
                 var targets: [String: DayDrop.Target] = [:]
-                let sections = agendaSections(Todos.agenda(sorted, includesDone: true, emptyDays: emptyDays), prefix: "bowl", narrow: narrow,
-                                              namesInbox: false, into: &agenda, targets: &targets)
+                let sections = agendaSections(Todos.agenda(sorted, includesDone: true, emptyDays: emptyDays), prefix: "bowl", namesInbox: false, into: &agenda, targets: &targets)
                 var built = Built(
                     sections: sections, emptyTitle: "Nothing Here Yet",
                     emptyMessage: "Add meetings, notes and links to the bowl, or drop them on it in the sidebar.",
@@ -488,38 +472,26 @@ enum NoteListContent {
         }
     }
 
-    /// The agenda's blocks as sections: wide, each row with the day column (its words on the block's first row) and a
-    /// head only VoiceOver reads; narrow (`narrow`), a head over each block ("Wed 2 Dec 2") and no column. `targets`
-    /// gets what each block takes when a to-do is dropped on it (`DayDrop.target`); an empty block (a day while a to-do
-    /// is dragged) is one dashed place (`ListItem.daySlot`).
+    /// The agenda's blocks as sections, each under a head as the other sections of the list ("Overdue 1" red, "Today 3",
+    /// "Mon 7 Dec 1", "No Date 7" in the to-dos' green, a bowl's "Done" grey; as iPhone and iPad, `AgendaBlockHead`),
+    /// the rows with the kind's icon. `targets` gets what each block takes when a to-do is dropped on it
+    /// (`DayDrop.target`); an empty block (a day while a to-do is dragged) is one dashed place under its head
+    /// (`ListItem.daySlot`).
     static func agendaSections(
-        _ blocks: [Todos.AgendaBlock], prefix: String, narrow: Bool, namesInbox: Bool, into slots: inout [ListItem: AgendaSlot],
+        _ blocks: [Todos.AgendaBlock], prefix: String, namesInbox: Bool, into slots: inout [ListItem: AgendaSlot],
         targets: inout [String: DayDrop.Target]
     ) -> [(ListSection, [ListItem])] {
         blocks.map { block in
-            let tone: AgendaSlot.Tone = block.isLate ? .late : block.isToday ? .today : block.kind == .done ? .quiet : .plain
-            let tint: ListSection.Tint = switch tone {
-            case .late: .red
-            case .today: .taskStrong
-            case .plain, .quiet: .navy
+            let tint: ListSection.Tint = block.isLate ? .red : block.kind == .done ? .quiet : .task
+            for note in block.notes {
+                slots[.note(note.id)] = AgendaSlot(showsDueDay: block.showsDueDay, namesInbox: namesInbox)
             }
-            for (index, note) in block.notes.enumerated() {
-                slots[.note(note.id)] = AgendaSlot(
-                    title: index == 0 ? block.title : nil, detail: index == 0 ? block.detail : nil, tone: tone,
-                    showsDueDay: block.showsDueDay, namesInbox: namesInbox, showsColumn: !narrow
-                )
-            }
-            // The id changes with the width, so the heads are made again when the column comes or goes.
             let section = ListSection(
-                id: "\(prefix)-agenda-\(narrow ? "narrow" : "wide")-" + block.id, title: block.heading, tint: tint, count: block.notes.isEmpty ? nil : block.notes.count,
-                hidesTitle: !narrow, spoken: block.accessibilityLabel
+                id: "\(prefix)-agenda-" + block.id, title: block.heading, tint: tint, count: block.notes.isEmpty ? nil : block.notes.count,
+                spoken: block.accessibilityLabel
             )
             if let target = DayDrop.target(for: block.kind) { targets[section.id] = target }
-            if block.notes.isEmpty {
-                let slot = ListItem.daySlot(section.id)
-                slots[slot] = AgendaSlot(title: block.title, detail: block.date, tone: tone, showsColumn: !narrow)
-                return (section, [slot])
-            }
+            if block.notes.isEmpty { return (section, [.daySlot(section.id)]) }
             return (section, block.notes.map { .note($0.id) })
         }
     }

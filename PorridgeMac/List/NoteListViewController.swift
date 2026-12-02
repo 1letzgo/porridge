@@ -24,13 +24,12 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private var isApplying = 0
     /// Today's timeline: the time column of its rows, the folded appointments (`Built`).
     private var slots: [ListItem: TimelineSlot] = [:]
-    /// The To-dos agenda: the day column of its rows (`Built.agenda`), and whether the list is too narrow for it.
+    /// The To-dos agenda: how its rows' footers read (`Built.agenda`).
     private var agendaSlots: [ListItem: AgendaSlot] = [:]
     /// The agenda's blocks that take a dragged to-do, by section id (woday stage 5).
     private var dayTargets: [String: DayDrop.Target] = [:]
     /// A to-do is dragged: the agenda's empty days of the week stand as places.
     private var showsEmptyDays = false
-    private var isNarrow = false
     /// What of Today is opened (the card's "And 4 More", Captured's "Show All"), for the day
     /// it was opened on.
     private var todayOpened = NoteListContent.TodayOpened()
@@ -270,8 +269,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             openedDay = state.todayShownDay
             todayOpened = NoteListContent.TodayOpened()
         }
-        isNarrow = table.bounds.width > 0 && table.bounds.width < AgendaSlot.minListWidth
-        let built = NoteListContent.build(for: state, library: library, opened: todayOpened, narrow: isNarrow, emptyDays: showsEmptyDays)
+        let built = NoteListContent.build(for: state, library: library, opened: todayOpened, emptyDays: showsEmptyDays)
         let pageChanged = shownPage != state.page
         shownMinute = Self.minute(TodayClock.now)
         shownPage = state.page
@@ -290,7 +288,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         // again too.
         let oldSlots = slots
         slots = built.slots
-        // A to-do that moved to another block of the agenda (or to its head) shows other words in its column.
+        // A to-do that moved to another block of the agenda says its due day in the footer or leaves it to the head.
         let oldAgenda = agendaSlots
         agendaSlots = built.agenda
         dayTargets = built.dayTargets
@@ -350,7 +348,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             // appointment's title; set before `show`, which draws it.
             cell.isUnderAppointment = indented.contains(id)
             if let note = library.note(id) {
-                // The agenda's day column (To-dos by Due Date, a bowl's To-dos); set before `show`, which draws the footer.
+                // A row of the agenda (To-dos by Due Date, a bowl's To-dos); set before `show`, which draws the footer.
                 cell.agenda = agendaSlots[item]
                 // To-dos names each row's bowl, unless Show narrows it to one bowl or the Inbox.
                 let namesBowls = state.page == .todos && TodoBowlFilter.current.resolved(among: library.projects) == .all
@@ -393,9 +391,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         case .timelineGap:
             return table.makeView(withIdentifier: TimelineGapCellView.identifier, owner: nil) as? TimelineGapCellView ?? TimelineGapCellView()
         case .daySlot:
-            let cell = table.makeView(withIdentifier: DaySlotCellView.identifier, owner: nil) as? DaySlotCellView ?? DaySlotCellView()
-            cell.show(agendaSlots[item])
-            return cell
+            return table.makeView(withIdentifier: DaySlotCellView.identifier, owner: nil) as? DaySlotCellView ?? DaySlotCellView()
         case .todayCardHead:
             let cell = table.makeView(withIdentifier: TodayCardHeadCellView.identifier, owner: nil) as? TodayCardHeadCellView ?? TodayCardHeadCellView()
             if let card = todayCard {
@@ -412,14 +408,6 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             }
             return cell
         }
-    }
-
-    /// The agenda's day column comes or goes with the width of the list (`AgendaSlot.minListWidth`).
-    override func viewDidLayout() {
-        super.viewDidLayout()
-        let width = table.bounds.width
-        guard width > 0, (width < AgendaSlot.minListWidth) != isNarrow, !agendaSlots.isEmpty else { return }
-        reload()
     }
 
     // MARK: Dropping a to-do on a day of the agenda (woday stage 5)
@@ -975,12 +963,11 @@ private final class SectionHeaderCell: NSTableCellView {
         case .link: .brandLinkText
         case .red: .brandDangerText
         case .task: .brandTaskText
-        case .taskStrong: .brandTaskStrongText
+        case .quiet: .secondaryLabelColor
         }
-        // A block of the agenda while its day column says the day: only air between the blocks, read by VoiceOver.
-        title.isHidden = section.title.isEmpty || section.hidesTitle
+        title.isHidden = section.title.isEmpty
         count.stringValue = section.count.map { "\($0)" } ?? ""
-        count.isHidden = section.count == nil || section.hidesTitle
+        count.isHidden = section.count == nil
         footnote.stringValue = section.footnote ?? ""
         footnote.isHidden = section.footnote == nil
         setAccessibilityLabel(section.spoken ?? section.count.map { "\(section.title), \($0)" } ?? section.title)
@@ -1126,28 +1113,19 @@ final class BucketCellView: NSTableCellView {
     }
 }
 
-/// An empty day of the agenda while a to-do is dragged (woday stage 5): the day column's words and a dashed place.
+/// An empty day of the agenda while a to-do is dragged (woday stage 5): a dashed place under the day's head (its
+/// section, "Tue 8 Dec"), as wide as the rows.
 final class DaySlotCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("daySlot")
-    private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .heavy))
-    private let detail = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
     private let place = DashedPlaceView()
-    private var leading: NSLayoutConstraint!
 
     init() {
         super.init(frame: .zero)
         identifier = Self.identifier
-        let column = NSStackView.vertical([title, detail], spacing: 1)
-        column.translatesAutoresizingMaskIntoConstraints = false
         place.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(column)
         addSubview(place)
-        leading = place.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10 + AgendaSlot.columnWidth)
         NSLayoutConstraint.activate([
-            column.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            column.topAnchor.constraint(equalTo: topAnchor, constant: 6),
-            column.widthAnchor.constraint(lessThanOrEqualToConstant: AgendaSlot.columnWidth - 6),
-            leading,
+            place.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
             place.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             place.topAnchor.constraint(equalTo: topAnchor, constant: Space.xs),
             place.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Space.xs),
@@ -1159,13 +1137,6 @@ final class DaySlotCellView: NSTableCellView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func show(_ slot: AgendaSlot?) {
-        let column = slot?.showsColumn ?? true
-        title.stringValue = column ? slot?.title ?? "" : ""
-        detail.stringValue = column ? slot?.detail ?? "" : ""
-        title.textColor = slot?.tone == .today ? .brandTaskStrongText : .labelColor
-        leading.constant = column ? 10 + AgendaSlot.columnWidth : 10
-    }
 }
 
 /// The dashed place of an empty day.
