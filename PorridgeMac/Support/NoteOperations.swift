@@ -79,6 +79,25 @@ enum NoteOperations {
         buckets.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
         buckets.submenu = bucketMenu(for: notes, window: window)
         menu.addItem(buckets)
+        // Its appointment, as the inspector's row and Entry › Appointment: one entry at a time, of any kind.
+        if notes.count == 1, let note = notes.first, AppointmentEntryChoice.canChangeAppointment(of: note, isReadOnly: false) {
+            let linked = AppointmentLinks.shared.appointment(for: note.id) != nil
+            let choose = NSMenuItem(title: AppointmentEntryChoice.chooseTitle(isLinked: linked, opensSubmenu: true), action: nil, keyEquivalent: "")
+            choose.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: nil)
+            let appointments = AppointmentActions.linkMenu(for: note)
+            // "Remove Appointment" stands beside it, as in the Entry menu.
+            if let remove = appointments.items.last(where: { $0.title == String(localized: "Remove Appointment") }) {
+                appointments.removeItem(remove)
+                if appointments.items.last?.isSeparatorItem == true { appointments.removeItem(at: appointments.items.count - 1) }
+            }
+            choose.submenu = appointments
+            menu.addItem(choose)
+            if linked {
+                menu.add("Remove Appointment", symbol: "calendar.badge.minus", isDestructive: true) {
+                    AppointmentLinks.shared.link(note, to: nil, in: nil)
+                }
+            }
+        }
         addDocumentItems(for: notes, to: menu, window: window)
         menu.addSeparator()
         menu.add("Copy", symbol: "doc.on.doc") { copy(notes) }

@@ -94,14 +94,16 @@ final class DetailViewController: NSViewController {
 
 /// An appointment in the detail column, read only, like an entry (owner, 2026-12-01: "Today appointments auch als View
 /// öffnen nicht als popup genauso wie zb todos"; it was a popover by its row): its facts, the entries linked to it and
-/// Record Meeting, New Note and New To-do (`AppointmentActions.pageViews`). Drawn again when the library changes (a
-/// bowl chosen, an entry linked).
+/// Record Meeting, New Note, New To-do and Link Entry… (`AppointmentActions.pageViews`). Drawn again when the library or the links
+/// change (a bowl chosen, an entry linked).
 final class AppointmentDetailViewController: NSViewController {
     private let appointment: CalendarAppointment
     private let state: WindowState
     private let library = Library.shared
     private var stack: NSStackView?
     private var libraryToken: UUID?
+    /// The links to entries (here, from the page's Link Entry…, and from other devices).
+    private var linksObserver: Observing?
 
     init(appointment: CalendarAppointment, state: WindowState) {
         self.appointment = appointment
@@ -131,6 +133,12 @@ final class AppointmentDetailViewController: NSViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         libraryToken = library.observe { [weak self] in self?.fill() }
+        var first = true
+        linksObserver = Observing { [weak self] in
+            _ = AppointmentLinks.shared.ledger
+            // The first pass only starts the tracking: the page was just filled.
+            if first { first = false } else { self?.fill() }
+        }
     }
 
     private func fill() {
@@ -146,7 +154,7 @@ final class AppointmentDetailViewController: NSViewController {
         for view in views {
             stack.addArrangedSubview(view)
             // Long titles and places wrap at the column's width.
-            if view is MetaLineView || view is LinkedEntriesList {
+            if view is MetaLineView || view is LinkedEntriesList || view is FlowView {
                 view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -inset).isActive = true
             } else if view is NSTextField {
                 view.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor, constant: -inset).isActive = true

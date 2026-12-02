@@ -674,6 +674,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         split.detail.noteDetail?.focusTitle()
     }
 
+    /// "Link Entry…" of an appointment: the entries of every kind to link to it, as a sheet on this window
+    /// (`AppointmentEntryPickerController`).
+    func chooseEntry(for appointment: CalendarAppointment) {
+        guard let content = window?.contentViewController else { return }
+        content.presentAsSheet(AppointmentEntryPickerController(appointment: appointment))
+    }
+
     /// A new note opens at once; it is stored once it has content. In a bowl it goes into it; in To-dos it is
     /// a to-do, in no bowl. From the Bowls place, the chat or the search it goes into the Inbox, which opens.
     private func addNote(todo asked: Bool) {

@@ -75,6 +75,12 @@ enum EntryMeta {
         }
     }
 
+    /// What VoiceOver says for a row that opens the entry (the entries of an appointment, "Same Appointment", "Similar"):
+    /// its kind as its head names it, then its title: "Open PDF: Invoice", "Open Link: The Case for Slow Software".
+    static func openLabel(for note: Note) -> String {
+        String(localized: "Open \(kindWord(for: note)): \(note.displayTitle)")
+    }
+
     /// "Today 10:00", "Yesterday 18:30", "23 Nov", "23 Nov 2025".
     static func dateText(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
         let time = date.formatted(date: .omitted, time: .shortened)

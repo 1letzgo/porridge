@@ -204,7 +204,8 @@ enum AppointmentActions {
     /// The appointment opened with a click on its row, read only (the calendar is never changed), as a page of the
     /// detail column like an entry (`AppointmentDetailViewController`; owner, 2026-12-01: "Today appointments auch
     /// als View öffnen nicht als popup genauso wie zb todos"): title, when, where, the calendar, its bowl, the entries
-    /// linked to it (a click opens one), Record Meeting, New Note and New To-do. `controller` is asked at the click,
+    /// linked to it (a click opens one), Record Meeting, New Note, New To-do and Link Entry… (wrapping onto another line
+    /// where the column is narrow). `controller` is asked at the click,
     /// once the page is in its window.
     static func pageViews(for appointment: CalendarAppointment, controller: @escaping () -> MainWindowController?, onOpenNote: @escaping (Note) -> Void) -> [NSView] {
         let links = AppointmentLinks.shared
@@ -260,12 +261,24 @@ enum AppointmentActions {
         buttons.append(ActionButton(title: String(localized: "New To-do"), symbol: "checklist") {
             controller()?.addNote(for: appointment, todo: true)
         })
-        views.append(NSStackView.horizontal(buttons, spacing: Space.s))
+        // An entry there already, of whatever kind, linked as from its own Details.
+        let linkEntry = ActionButton(title: String(localized: "Link Entry…"), symbol: "link.badge.plus") {
+            controller()?.chooseEntry(for: appointment)
+        }
+        linkEntry.setAccessibilityIdentifier("AppointmentLinkEntry")
+        buttons.append(linkEntry)
+        // Side by side, onto another line where the column is too narrow for all four.
+        let actions = FlowView()
+        actions.spacing = Space.s
+        actions.translatesAutoresizingMaskIntoConstraints = false
+        actions.setViews(buttons)
+        actions.setAccessibilityIdentifier("AppointmentActions")
+        views.append(actions)
         return views
     }
 
     /// Record Meeting (today's appointments, also once over, and those to come: `TodayPlan.offersRecording`), New Note,
-    /// New To-do, and Bowl with the active bowls.
+    /// New To-do, Link Entry… (`AppointmentEntryPickerController`), and Bowl with the active bowls.
     static func menu(for appointment: CalendarAppointment, in controller: MainWindowController?) -> NSMenu {
         let menu = NSMenu()
         if TodayPlan.offersRecording(appointment, now: TodayClock.now) {
@@ -279,6 +292,9 @@ enum AppointmentActions {
         })
         menu.addItem(ActionMenuItem(String(localized: "New To-do"), symbol: "checklist") { [weak controller] in
             controller?.addNote(for: appointment, todo: true)
+        })
+        menu.addItem(ActionMenuItem(String(localized: "Link Entry…"), symbol: "link.badge.plus") { [weak controller] in
+            controller?.chooseEntry(for: appointment)
         })
         menu.addItem(.separator())
         let bowlItem = NSMenuItem(title: String(localized: "Bowl"), action: nil, keyEquivalent: "")
@@ -428,7 +444,7 @@ private final class LinkedEntryRow: NSButton {
         target = self
         action = #selector(open)
 
-        let icon = NSImageView(image: .symbol(note.kindSymbol, size: 13, weight: .regular, label: note.kindName))
+        let icon = NSImageView(image: .symbol(note.kindSymbol, size: 13, weight: .regular, label: EntryMeta.kindWord(for: note)))
         icon.contentTintColor = .secondaryLabelColor
         icon.widthAnchor.constraint(equalToConstant: 20).isActive = true
         let name = NSTextField.label(note.displayTitle, font: MacType.font(.body), color: .labelColor)
@@ -445,7 +461,7 @@ private final class LinkedEntryRow: NSButton {
         heightAnchor.constraint(greaterThanOrEqualToConstant: 28).isActive = true
 
         toolTip = note.displayTitle
-        setAccessibilityLabel(String(localized: "Open \(note.displayTitle)"))
+        setAccessibilityLabel(EntryMeta.openLabel(for: note))
         setAccessibilityIdentifier("AppointmentLinkedEntry")
     }
 
@@ -463,4 +479,168 @@ private final class LinkedEntryRow: NSButton {
         onOpen()
         return true
     }
+}
+
+/// "Link Entry…" of an appointment (its page, its menu): the entries of every kind to link to it
+/// (`AppointmentEntryChoice`), the most recently changed first, a search field over their titles; each row with the
+/// kind's symbol, the title and the day, and where it is linked already. A double click, or Link (Return) on the
+/// chosen row, links it as its Details would (`AppointmentLinks.linkChosen`) and closes the sheet; one linked here
+/// already is ticked and cannot be chosen.
+final class AppointmentEntryPickerController: SheetViewController, NSSearchFieldDelegate, NSTableViewDataSource, NSTableViewDelegate {
+    private let appointment: CalendarAppointment
+    private let search = NSSearchField()
+    private let table = NSTableView()
+    private let empty = NSTextField.label(font: MacType.font(.callout), color: .secondaryLabelColor)
+    private var candidates: [AppointmentEntryChoice.Candidate] = []
+    private var linkButton: ActionButton!
+
+    init(appointment: CalendarAppointment) {
+        self.appointment = appointment
+        super.init(nibName: nil, bundle: nil)
+        title = String(localized: "Link Entry to “\(appointment.title)”")
+        width = 480
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func build() {
+        search.placeholderString = String(localized: "Search Entries")
+        search.delegate = self
+        search.translatesAutoresizingMaskIntoConstraints = false
+        stack.addArrangedSubview(search)
+        let column = NSTableColumn(identifier: .init("entry"))
+        table.addTableColumn(column)
+        table.headerView = nil
+        table.style = .inset
+        table.usesAutomaticRowHeights = true
+        table.dataSource = self
+        table.delegate = self
+        table.target = self
+        table.doubleAction = #selector(chooseClicked)
+        table.setAccessibilityLabel(String(localized: "Entries"))
+        table.setAccessibilityIdentifier("AppointmentLinkCandidates")
+        let scroll = NSScrollView()
+        scroll.documentView = table
+        scroll.hasVerticalScroller = true
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        stack.addArrangedSubview(scroll)
+        stack.addArrangedSubview(empty)
+        NSLayoutConstraint.activate([
+            search.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            scroll.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            scroll.heightAnchor.constraint(equalToConstant: 340),
+        ])
+        addCancel()
+        addSpacer()
+        linkButton = addDefault(String(localized: "Link")) { [weak self] in self?.chooseSelected() }
+        reload()
+    }
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        view.window?.makeFirstResponder(search)
+    }
+
+    private func reload() {
+        candidates = AppointmentLinks.shared.candidates(for: appointment, query: search.stringValue, among: Library.shared.notes)
+        table.reloadData()
+        empty.stringValue = search.stringValue.isEmpty ? String(localized: "No entries yet") : String(localized: "No entries found")
+        empty.isHidden = !candidates.isEmpty
+        if let first = candidates.firstIndex(where: \.canChoose) {
+            table.selectRowIndexes([first], byExtendingSelection: false)
+        }
+        updateButton()
+    }
+
+    private func updateButton() {
+        let row = table.selectedRow
+        linkButton.isEnabled = row >= 0 && row < candidates.count && candidates[row].canChoose
+    }
+
+    func controlTextDidChange(_ obj: Notification) { reload() }
+
+    /// The arrow keys in the search field move through the rows, Return links the chosen one.
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        switch selector {
+        case #selector(NSResponder.moveDown(_:)), #selector(NSResponder.moveUp(_:)):
+            let step = selector == #selector(NSResponder.moveDown(_:)) ? 1 : -1
+            var row = table.selectedRow
+            repeat { row += step } while row >= 0 && row < candidates.count && !candidates[row].canChoose
+            if row >= 0, row < candidates.count {
+                table.selectRowIndexes([row], byExtendingSelection: false)
+                table.scrollRowToVisible(row)
+            }
+            return true
+        case #selector(NSResponder.insertNewline(_:)):
+            chooseSelected()
+            return true
+        default:
+            return false
+        }
+    }
+
+    func numberOfRows(in tableView: NSTableView) -> Int { candidates.count }
+
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { candidates[row].canChoose }
+
+    func tableViewSelectionDidChange(_ notification: Notification) { updateButton() }
+
+    func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
+        let candidate = candidates[row]
+        let note = candidate.note
+        let icon = NSImageView(image: .symbol(note.kindSymbol, size: 13, weight: .regular, label: EntryMeta.kindWord(for: note)))
+        icon.contentTintColor = .secondaryLabelColor
+        icon.widthAnchor.constraint(equalToConstant: 20).isActive = true
+        let title = NSTextField.label(note.displayTitle, font: MacType.font(.body), color: candidate.canChoose ? .labelColor : .secondaryLabelColor, lines: 2)
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let day = note.createdAt.formatted(.dateTime.day().month(.abbreviated))
+        let detail = NSTextField.label([day, AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: " · "),
+                                       font: MacType.font(.caption1), color: .secondaryLabelColor)
+        detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let text = NSStackView.vertical([title, detail], spacing: Space.xxs)
+        var views: [NSView] = [icon, text, NSView()]
+        if candidate.state == .linkedHere {
+            let tick = NSImageView(image: .symbol("checkmark", size: 12, weight: .semibold, label: String(localized: "Linked")))
+            tick.contentTintColor = .brandNavy
+            views.append(tick)
+        }
+        let line = NSStackView.horizontal(views, spacing: Space.s, alignment: .top)
+        let cell = NSTableCellView()
+        cell.addSubview(line)
+        line.pinEdges(to: cell, insets: NSEdgeInsets(top: Space.xs, left: Space.xs, bottom: Space.xs, right: Space.xs))
+        cell.setAccessibilityLabel([EntryMeta.kindWord(for: note), note.displayTitle, AppointmentEntryChoice.detail(candidate.state)]
+            .compactMap { $0 }.joined(separator: ", "))
+        return cell
+    }
+
+    @objc private func chooseClicked() {
+        let row = table.clickedRow
+        guard row >= 0, row < candidates.count else { return }
+        choose(candidates[row])
+    }
+
+    private func chooseSelected() {
+        let row = table.selectedRow
+        guard row >= 0, row < candidates.count else { return }
+        choose(candidates[row])
+    }
+
+    private func choose(_ candidate: AppointmentEntryChoice.Candidate) {
+        guard candidate.canChoose else { return }
+        AppointmentLinks.shared.linkChosen(candidate.note, to: appointment, in: Library.shared.context)
+        Library.shared.save()
+        dismiss(nil)
+    }
+
+    #if DEBUG
+    /// The debug driver: types `query` and chooses the row titled `title`; returns the rows offered before.
+    func debugChoose(query: String, title: String?) -> [String] {
+        search.stringValue = query
+        reload()
+        let rows = candidates.map { "\(EntryMeta.kindWord(for: $0.note)) | \($0.note.displayTitle) | \(AppointmentEntryChoice.detail($0.state) ?? "-")" }
+        if let title, let found = candidates.first(where: { $0.note.displayTitle == title }) { choose(found) }
+        return rows
+    }
+    #endif
 }

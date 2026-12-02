@@ -1,13 +1,15 @@
 import SwiftData
 import SwiftUI
 
-/// A sheet or dialog an entry's row in a list asks for: the due day's picker, the reminder's time, the bowl list, and
-/// the swipe's quick due days. The page shows it (`entryRowSheets`), not the row: a row leaves its list or moves to
+/// A sheet or dialog an entry's row in a list asks for: the due day's picker, the reminder's time, the bowl list, the
+/// appointment, and the swipe's quick due days. The page shows it (`entryRowSheets`), not the row: a row leaves its list or moves to
 /// another section when its entry is filed or gets another day, and a sheet hosted by the row went with it.
 enum EntryRowRequest {
     case pickDue(Note)
     case pickReminder(Note)
     case chooseBowl(Note)
+    /// The appointment to link the entry to, or another one (`AppointmentPicker`, as Details' "+ Appointment").
+    case chooseAppointment(Note)
     /// The quick due days (Today, Tomorrow, …), from the swipe's "Due…" (when it was tapped: the day is set once the
     /// swipe has closed) or VoiceOver's "Move to Day…" (`.distantPast`).
     case chooseDue(Note, swipedAt: Date)
@@ -18,12 +20,14 @@ private enum EntryRowSheet: Identifiable {
     case pickDue(Note)
     case pickReminder(Note)
     case chooseBowl(Note)
+    case chooseAppointment(Note)
 
     var id: String {
         switch self {
         case .pickDue(let note): "due-\(note.id)"
         case .pickReminder(let note): "reminder-\(note.id)"
         case .chooseBowl(let note): "bowl-\(note.id)"
+        case .chooseAppointment(let note): "appointment-\(note.id)"
         }
     }
 }
@@ -77,6 +81,7 @@ private struct EntryRowSheets: ViewModifier {
                 case .pickDue(let note): DueDatePickerSheet(note: note)
                 case .pickReminder(let note): ReminderSheet(note: note)
                 case .chooseBowl(let note): BowlPickerSheet(notes: [note])
+                case .chooseAppointment(let note): AppointmentPicker(note: note)
                 }
             }
     }
@@ -86,6 +91,7 @@ private struct EntryRowSheets: ViewModifier {
         case .pickDue(let note): sheet = .pickDue(note)
         case .pickReminder(let note): sheet = .pickReminder(note)
         case .chooseBowl(let note): sheet = .chooseBowl(note)
+        case .chooseAppointment(let note): sheet = .chooseAppointment(note)
         case .chooseDue(let note, let swipedAt): choosingDue = (note, swipedAt)
         }
     }

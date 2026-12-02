@@ -424,3 +424,91 @@ final class AppointmentLinks {
         save()
     }
 }
+
+/// Linking from the appointment's side (owner, 2026-12-02: "alle arten von bowl objekte auch terminen zuordnen können
+/// genauso wie wir das mit notes und todos können"): "Link Entry…" on its page offers the entries of every kind (a
+/// note, a to-do, a meeting, a link, an image, a PDF or another file), the most recently changed first, found by their
+/// title as typed (`FuzzyMatch`); the one chosen is linked by `AppointmentLinks.link` as from the entry's own Details.
+/// What may not change is not offered: entries in Recently Deleted or deleted for good, and those in a bowl shared with
+/// me to view only (their Details lock the appointment too). An entry linked to this appointment already is shown
+/// ticked and cannot be chosen again; one linked to another appointment can, and moves here (its row says where it is).
+enum AppointmentEntryChoice {
+    enum State: Equatable {
+        case available
+        /// Linked to this appointment (this occurrence): ticked, not chosen again.
+        case linkedHere
+        /// Linked to another appointment: choosing it moves it here.
+        case linkedElsewhere(AppointmentRef)
+    }
+
+    struct Candidate: Identifiable {
+        let note: Note
+        let state: State
+        var id: UUID { note.id }
+        var canChoose: Bool { state != .linkedHere }
+    }
+
+    /// How many rows the choice shows at most (the search finds the others).
+    static let limit = 60
+
+    /// The entries to offer for `query` (empty: the most recently changed), at most `limit`. `linkOf`: the appointment
+    /// an entry is linked to; `isReadOnly`: in a bowl shared with me to view only.
+    @MainActor
+    static func candidates(for appointment: CalendarAppointment, query: String, among notes: [Note],
+                           linkOf: (Note) -> AppointmentRef?, isReadOnly: (Note) -> Bool, limit: Int = limit) -> [Candidate] {
+        let living = notes.filter { !$0.isDeleted && !$0.isGoneForGood && !isReadOnly($0) }
+            .sorted { $0.updatedAt > $1.updatedAt }
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let ranked = query.isEmpty ? living : FuzzyMatch.rank(living, query: query) { $0.displayTitle }
+        return ranked.prefix(limit).map { note in
+            let state: State
+            if let ref = linkOf(note) {
+                state = ref.matches(appointment) ? .linkedHere : .linkedElsewhere(ref)
+            } else {
+                state = .available
+            }
+            return Candidate(note: note, state: state)
+        }
+    }
+
+    /// What a row says under its title: "Linked" (to this appointment), the other appointment ("Standup · Today, 9:00"),
+    /// or nothing.
+    static func detail(_ state: State) -> String? {
+        switch state {
+        case .available: nil
+        case .linkedHere: String(localized: "Linked")
+        case .linkedElsewhere(let ref): "\(ref.title) · \(ref.when)"
+        }
+    }
+
+    /// The entry may get an appointment, another one or none from a menu of its row (as its Details row allows): not in
+    /// Recently Deleted, not deleted for good, stored, and not in a bowl shared with me to view only.
+    static func canChangeAppointment(of note: Note, isReadOnly: Bool) -> Bool {
+        !note.isDeleted && !note.isGoneForGood && note.modelContext != nil && !isReadOnly
+    }
+
+    /// The menu item that opens the appointments to choose from: "Link Appointment…" while the entry has none, else
+    /// "Change Appointment…" (as Details' row and its menu say). `opensSubmenu`: the Mac's item whose submenu lists
+    /// the appointments, without "…" (as Entry › Appointment › Link Appointment).
+    static func chooseTitle(isLinked: Bool, opensSubmenu: Bool = false) -> String {
+        if opensSubmenu { return isLinked ? String(localized: "Change Appointment") : String(localized: "Link Appointment") }
+        return isLinked ? String(localized: "Change Appointment…") : String(localized: "Link Appointment…")
+    }
+}
+
+extension AppointmentLinks {
+    /// `AppointmentEntryChoice.candidates` with the links of this device and the bowls shared with me.
+    func candidates(for appointment: CalendarAppointment, query: String, among notes: [Note]) -> [AppointmentEntryChoice.Candidate] {
+        let ledger = ledger
+        return AppointmentEntryChoice.candidates(for: appointment, query: query, among: notes,
+                                                 linkOf: { ledger.notes[$0.id.uuidString]?.ref },
+                                                 isReadOnly: { BowlSharing.shared.isReadOnly($0) })
+    }
+
+    /// Links the entry chosen on the appointment's page ("Link Entry…"), as its Details would; nothing for one that
+    /// may not change (`AppointmentEntryChoice.canChangeAppointment`).
+    func linkChosen(_ note: Note, to appointment: CalendarAppointment, in context: ModelContext?) {
+        guard AppointmentEntryChoice.canChangeAppointment(of: note, isReadOnly: BowlSharing.shared.isReadOnly(note)) else { return }
+        link(note, to: appointment, in: note.modelContext ?? context)
+    }
+}

@@ -181,8 +181,10 @@ struct AppointmentRow: View {
 /// the navy calendar square and "Appointment" as a to-do's says "To-do"; Share and ⋯ More as pills), then on the page itself, without cards, the title where an entry has its title and in its font,
 /// the meta line under it as an entry's (`EntryMetaLine`'s form: when, repeats, place and calendar in grey, the bowl as
 /// a coloured value that opens the bowl menu), and "Linked Entries" in the rows of Details' "Same Appointment"
-/// (`RelatedEntryRows`) with Record Meeting, New Note and New To-do under them in the form of a to-do's "Add Subtask". Record Meeting
-/// (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do and Bowl are in ⋯ More too. On a
+/// (`RelatedEntryRows`) with Record Meeting, New Note, New To-do and Link Entry… (an entry of any kind there already,
+/// `AppointmentEntryPicker`) under them in the form of a to-do's "Add Subtask", wrapping onto more lines where they do
+/// not fit. Record Meeting (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do, Link Entry…
+/// and Bowl are in ⋯ More too. On a
 /// phone pushed onto the stack, on an iPad of regular width in the entry column under the system's bar. What it opens
 /// (a linked entry, a new note or to-do, the recorder) comes on top of it; back returns to it.
 struct AppointmentPage: View {
@@ -196,6 +198,8 @@ struct AppointmentPage: View {
     var onBack: (() -> Void)?
     @Environment(\.modelContext) private var context
     @Environment(\.usesSystemBars) private var usesSystemBars
+    /// "Link Entry…": the entries of every kind to link to it (`AppointmentEntryPicker`).
+    @State private var choosingEntry = false
 
     /// "18:00–22:00", "All Day"; with the day "Mon 24 Nov, 18:00–22:00" ("Today, …").
     static func time(_ appointment: CalendarAppointment, showsDay: Bool) -> String {
@@ -261,6 +265,9 @@ struct AppointmentPage: View {
                         addButton("New Note", systemImage: "square.and.pencil", color: .brandNavy) { onNewNote(appointment) }
                         addButton("New To-do", systemImage: "checklist", color: .brandTaskText) { onNewTodo(appointment) }
                             .accessibilityIdentifier("AppointmentNewTodo")
+                        // An entry there already, of whatever kind, linked as from its own Details.
+                        addButton("Link Entry…", systemImage: "link.badge.plus", color: .brandNavy) { choosingEntry = true }
+                            .accessibilityIdentifier("AppointmentLinkEntry")
                     }
                     .padding(.top, Space.s)
                 }
@@ -278,6 +285,7 @@ struct AppointmentPage: View {
             tint: .brandNavy, onBack: onBack
         ) { actions })
         .accessibilityIdentifier("AppointmentPage")
+        .sheet(isPresented: $choosingEntry) { AppointmentEntryPicker(appointment: appointment, notes: notes) }
     }
 
     /// The meta line in `EntryMetaLine`'s form: the facts in grey, then the bowl as a coloured value (or "Bowl" in the
@@ -338,6 +346,7 @@ struct AppointmentPage: View {
             }
             Button { onNewNote(appointment) } label: { Label("New Note", systemImage: "square.and.pencil") }
             Button { onNewTodo(appointment) } label: { Label("New To-do", systemImage: "checklist") }
+            Button { choosingEntry = true } label: { Label("Link Entry…", systemImage: "link.badge.plus") }
             Divider()
             AppointmentBowlMenu(projects: projects, current: bowl?.name, onChoose: setBowl)
         } label: {
@@ -471,6 +480,85 @@ struct AppointmentPicker: View {
     }
 }
 
+// MARK: - Linking an entry from the appointment
+
+/// "Link Entry…" on an appointment's page: the entries of every kind to link to it (`AppointmentEntryChoice`), the most
+/// recently changed first, searched by title; each row as in "Linked Entries" (`RelatedEntryRows`: the kind's symbol,
+/// the title, the day) with where it is linked already. A tap links it (`AppointmentLinks.linkChosen`, as Details
+/// would: from the Inbox into the appointment's bowl) and closes the sheet; one linked here already is ticked and
+/// cannot be chosen again.
+struct AppointmentEntryPicker: View {
+    let appointment: CalendarAppointment
+    let notes: [Note]
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = 20
+    @State private var query = ""
+
+    var body: some View {
+        let candidates = AppointmentLinks.shared.candidates(for: appointment, query: query, among: notes)
+        NavigationStack {
+            List {
+                if candidates.isEmpty {
+                    Text(query.isEmpty ? "No entries yet" : "No entries found").foregroundStyle(.secondary)
+                }
+                ForEach(candidates) { candidate in
+                    Button {
+                        AppointmentLinks.shared.linkChosen(candidate.note, to: appointment, in: context)
+                        dismiss()
+                    } label: {
+                        row(candidate).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!candidate.canChoose)
+                    .accessibilityLabel(label(candidate))
+                    .accessibilityAddTraits(candidate.state == .linkedHere ? .isSelected : [])
+                    .accessibilityIdentifier("AppointmentLinkCandidate")
+                }
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search Entries"))
+            .navigationTitle("Link Entry")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func row(_ candidate: AppointmentEntryChoice.Candidate) -> some View {
+        let note = candidate.note
+        return HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            Image(systemName: note.kindSymbol)
+                .foregroundStyle(.secondary)
+                .frame(width: symbolWidth)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(note.displayTitle)
+                    .foregroundStyle(.primary)
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                    .multilineTextAlignment(.leading)
+                let day = note.createdAt.formatted(.dateTime.day().month(.abbreviated))
+                Text([day, AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if candidate.state == .linkedHere {
+                Image(systemName: "checkmark").foregroundStyle(Color.brandNavy.readable)
+            }
+        }
+        .padding(.vertical, Space.xxs)
+    }
+
+    private func label(_ candidate: AppointmentEntryChoice.Candidate) -> String {
+        let note = candidate.note
+        let base = "\(EntryMeta.kindWord(for: note)), \(note.displayTitle)"
+        return [base, AppointmentEntryChoice.detail(candidate.state)].compactMap { $0 }.joined(separator: ", ")
+    }
+}
+
 // MARK: - Related entries
 
 /// Entries under an entry ("Similar", the same appointment): symbol, title and day, each opening the entry. At the
@@ -494,7 +582,7 @@ struct RelatedEntryRows: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Open \(other.displayTitle)")
+                .accessibilityLabel(EntryMeta.openLabel(for: other))
                 if other.id != notes.last?.id { Divider() }
             }
         }

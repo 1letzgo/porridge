@@ -144,6 +144,20 @@ private struct NoteListRowBody: View {
                     }
                 }
                 ProjectMenu(assigned: note.projectIDs, projects: bowls ?? []) { Undoable.toggle($0, on: note, in: context) }
+                // Its appointment, as Details' row: link one (or another), or remove it; for every kind.
+                if AppointmentEntryChoice.canChangeAppointment(of: note, isReadOnly: readOnly) {
+                    let linked = AppointmentLinks.shared.appointment(for: note.id) != nil
+                    Button { requestSheet?(.chooseAppointment(note)) } label: {
+                        Label(AppointmentEntryChoice.chooseTitle(isLinked: linked), systemImage: "calendar")
+                    }
+                    if linked {
+                        Button(role: .destructive) {
+                            withAnimation(.snappy) { AppointmentLinks.shared.link(note, to: nil, in: context) }
+                        } label: {
+                            Label("Remove Appointment", systemImage: "calendar.badge.minus")
+                        }
+                    }
+                }
                 if EntryAction.canConvert(note) {
                     let convert = EntryAction.convert(isTodo: note.isTodo)
                     Button { withAnimation(.snappy) { EntryAction.convert(note, in: context) } } label: {

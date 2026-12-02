@@ -15,7 +15,7 @@ import SwiftData
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
-/// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `find-replace-all <find>|<replace>` (the open note's find bar
+/// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `link-entry <query>|<title>` / `link-entry-close` (its Link Entry… sheet), `find-replace-all <find>|<replace>` (the open note's find bar
 /// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo), and the editor's own
 /// `ed-…` commands (`DebugEditorDriver`: a note made, keys typed through the text view, commands by their selectors, the
 /// Markdown and Undo read back). Commands also run while a menu or a modal alert is open.
@@ -533,6 +533,23 @@ enum DebugDriver {
             DispatchQueue.main.async { appointmentDump(controller) }
         case "appointment-dump":
             appointmentDump(controller)
+        case "link-entry":
+            // `link-entry <query>|<title>` on the appointment open: "Link Entry…" (its sheet), the search typed, the
+            // rows offered logged, then the row titled so chosen (none: the sheet stays); `link-entry-close` closes it.
+            guard let appointment = controller.state.openAppointment else { log("link-entry: no appointment open"); return }
+            let pieces = argument.components(separatedBy: "|")
+            controller.chooseEntry(for: appointment)
+            DispatchQueue.main.async {
+                guard let sheet = controller.window?.contentViewController?.presentedViewControllers?
+                    .compactMap({ $0 as? AppointmentEntryPickerController }).first else { log("link-entry: no sheet"); return }
+                let rows = sheet.debugChoose(query: pieces[0], title: pieces.count > 1 ? pieces[1] : nil)
+                log("link-entry: " + (rows.isEmpty ? "none" : rows.joined(separator: "\n  ")) + "\n  links=\(AppointmentLinks.shared.ledger.notes.count)")
+                DispatchQueue.main.async { appointmentDump(controller) }
+            }
+        case "link-entry-close":
+            for sheet in controller.window?.contentViewController?.presentedViewControllers ?? [] where sheet is AppointmentEntryPickerController {
+                sheet.dismiss(nil)
+            }
         case "fake-appointment-clear":
             // Takes the links of `fake-appointment` away again.
             for note in library.notes where AppointmentLinks.shared.appointment(for: note.id)?.seriesID.hasPrefix("debug-") == true {
@@ -1357,6 +1374,10 @@ enum DebugDriver {
                 lines.append("\(kind) [\(size)]: \(field.stringValue)")
             case let row as NSStackView:
                 let titles = row.arrangedSubviews.compactMap { ($0 as? NSButton)?.title }
+                lines.append("buttons [\(size)]: " + titles.joined(separator: " | "))
+            case let flow as FlowView:
+                // The actions, each with the line it stands on (its top).
+                let titles = flow.subviews.compactMap { view in (view as? NSButton).map { "\($0.title)@\(Int(view.frame.minY))" } }
                 lines.append("buttons [\(size)]: " + titles.joined(separator: " | "))
             default:
                 lines.append("\(type(of: view)) [\(size)]: " + (texts(view) + textViews(view)).joined(separator: " "))

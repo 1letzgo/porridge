@@ -377,4 +377,96 @@ final class AppointmentLinkTests: XCTestCase {
         for entry in others { XCTAssertNil(links.appointment(for: entry.id), "\(entry.kindName)") }
         XCTAssertTrue(links.ledger.notes.isEmpty, "not even a tombstone")
     }
+
+    // MARK: Link Entry… on the appointment's page
+
+    /// "Link Entry…" (owner, 2026-12-02): every kind is offered, the most recently changed first, found by its title;
+    /// one linked here is ticked and cannot be chosen, one linked elsewhere can and says where; entries in Recently
+    /// Deleted and in a bowl to view only are not offered.
+    func testLinkEntryOffersEveryKindAndMarksWhatIsLinked() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let links = links()
+        let review = appointment()
+        let standup = appointment(id: "standup", series: "standup-series", title: "Standup", start: review.start.addingTimeInterval(86400))
+        let note = F.note("Packing list", in: context), todo = F.todo("Book table", in: context), meeting = F.meeting(in: context)
+        let link = F.link(in: context), image = F.image(in: context), pdf = F.pdf("Invoice", in: context)
+        let deleted = F.note("Old draft", in: context)
+        deleted.deletedAt = Date()
+        let viewOnly = F.note("Their recipe", in: context)
+        let all = [note, todo, meeting, link, image, pdf, deleted, viewOnly]
+        for (index, entry) in all.enumerated() { entry.updatedAt = Date(timeIntervalSince1970: 1_700_000_000 + Double(index) * 60) }
+        links.link(pdf, to: review, in: context)
+        links.link(link, to: standup, in: context)
+
+        func offered(_ query: String = "") -> [AppointmentEntryChoice.Candidate] {
+            AppointmentEntryChoice.candidates(for: review, query: query, among: all,
+                                              linkOf: { links.appointment(for: $0.id) }, isReadOnly: { $0.id == viewOnly.id })
+        }
+        let shown = offered()
+        XCTAssertEqual(shown.map(\.note.id), [pdf, image, link, meeting, todo, note].map(\.id), "every kind, latest change first")
+        XCTAssertEqual(Set(shown.map { EntryKind($0.note) }), Set(EntryKind.allCases), "one of each kind")
+        XCTAssertFalse(shown.contains { $0.note.id == deleted.id }, "not from Recently Deleted")
+        XCTAssertFalse(shown.contains { $0.note.id == viewOnly.id }, "not from a bowl to view only")
+        let byID = Dictionary(uniqueKeysWithValues: shown.map { ($0.note.id, $0) })
+        XCTAssertEqual(byID[pdf.id]?.state, .linkedHere)
+        XCTAssertEqual(byID[pdf.id]?.canChoose, false, "not chosen twice")
+        XCTAssertEqual(AppointmentEntryChoice.detail(.linkedHere), "Linked")
+        XCTAssertEqual(byID[link.id]?.state, .linkedElsewhere(AppointmentRef(standup)))
+        XCTAssertEqual(byID[link.id]?.canChoose, true, "moves here")
+        XCTAssertEqual(AppointmentEntryChoice.detail(byID[link.id]!.state), "Standup · \(AppointmentRef(standup).when)")
+        XCTAssertEqual(byID[note.id]?.state, .available)
+        XCTAssertNil(AppointmentEntryChoice.detail(.available))
+
+        // Found by title, accents and case aside.
+        XCTAssertEqual(offered("invoice").map(\.note.id), [pdf.id])
+        XCTAssertEqual(offered("PACKING").map(\.note.id), [note.id])
+        XCTAssertTrue(offered("nothing like it").isEmpty)
+        XCTAssertEqual(AppointmentEntryChoice.candidates(for: review, query: "", among: all, linkOf: { _ in nil }, isReadOnly: { _ in false }, limit: 2).count, 2)
+    }
+
+    /// Choosing on the page links as Details would: from the Inbox into the appointment's bowl, from another
+    /// appointment over to this one; an entry of a bowl to view only or in Recently Deleted is not linked.
+    func testLinkingAChosenEntryIsLinkingFromItsDetails() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        let links = links()
+        let bowl = F.bowl("Studio North", in: context)
+        let review = appointment()
+        links.setBowl(Projects.key(bowl), for: review, notes: [], in: context)
+        let link = F.link(in: context), pdf = F.pdf(in: context)
+        links.link(pdf, to: appointment(id: "other", series: "other-series", title: "Other"), in: context)
+        links.linkChosen(link, to: review, in: context)
+        links.linkChosen(pdf, to: review, in: context)
+        XCTAssertEqual(links.appointment(for: link.id)?.key, review.key)
+        XCTAssertEqual(links.appointment(for: pdf.id)?.key, review.key, "moved over")
+        XCTAssertEqual(link.projectIDs, [Projects.key(bowl)], "from the Inbox into the appointment's bowl")
+        XCTAssertEqual(Set(links.notes(for: review, among: [link, pdf]).map(\.id)), [link.id, pdf.id])
+
+        let deleted = F.image(in: context)
+        deleted.deletedAt = Date()
+        links.linkChosen(deleted, to: review, in: context)
+        XCTAssertNil(links.appointment(for: deleted.id), "Recently Deleted stays as it is")
+        XCTAssertFalse(AppointmentEntryChoice.canChangeAppointment(of: deleted, isReadOnly: false))
+        XCTAssertFalse(AppointmentEntryChoice.canChangeAppointment(of: link, isReadOnly: true), "view only: no menu item, as Details locks it")
+        XCTAssertTrue(AppointmentEntryChoice.canChangeAppointment(of: link, isReadOnly: false))
+    }
+
+    /// The menu item of a row: "Link Appointment…" until it has one, then "Change Appointment…"; the Mac's item with
+    /// the appointments as its submenu without "…".
+    func testTheRowMenuNamesTheAppointmentItemAsDetailsDo() {
+        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: false), "Link Appointment…")
+        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: true), "Change Appointment…")
+        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: false, opensSubmenu: true), "Link Appointment")
+        XCTAssertEqual(AppointmentEntryChoice.chooseTitle(isLinked: true, opensSubmenu: true), "Change Appointment")
+    }
+
+    /// The rows that open an entry name its kind as its head does: a PDF is "PDF", not "File".
+    func testOpenLabelNamesTheKindAsTheHeadDoes() throws {
+        typealias F = EntryFixtures
+        let context = try TestStore.context()
+        XCTAssertEqual(EntryMeta.openLabel(for: F.pdf("Invoice", in: context)), "Open PDF: Invoice")
+        XCTAssertEqual(EntryMeta.openLabel(for: F.link(in: context)), "Open Link: Page")
+        XCTAssertEqual(EntryMeta.openLabel(for: F.todo("Book table", in: context)), "Open To-do: Book table")
+    }
 }
