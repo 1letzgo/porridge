@@ -651,3 +651,339 @@ final class BowlSharingPrivacyTests: XCTestCase {
         XCTAssertNil(copy.taskLink)
     }
 }
+
+// MARK: Text merged line by line: moved paragraphs, empty lines, and properties over random edits
+
+extension BowlSharingMergeTests {
+    private func merged(_ base: String, _ a: String, _ b: String) -> [String] {
+        [SharedNoteMerge.mergeText(base: base, winner: a, loser: b), SharedNoteMerge.mergeText(base: base, winner: b, loser: a)]
+    }
+
+    /// The review's case: one side swaps the first and the last paragraph, the other lengthens the first. Before, the
+    /// swap counted as two changed lines ("First" changed into "Third" and back), so ", longer" was lost, or "Third".
+    func testSwappedParagraphsKeepWhatTheOtherSideChanged() {
+        let base = "First paragraph.\n\nSecond paragraph.\n\nThird paragraph."
+        let swapped = "Third paragraph.\n\nSecond paragraph.\n\nFirst paragraph."
+        let longer = "First paragraph, longer.\n\nSecond paragraph.\n\nThird paragraph."
+        XCTAssertEqual(merged(base, swapped, longer), Array(repeating: "Third paragraph.\n\nSecond paragraph.\n\nFirst paragraph, longer.", count: 2))
+
+        // The first two swapped, against the first, the second, or both changed.
+        let swapTwo = "Second paragraph.\n\nFirst paragraph.\n\nThird paragraph."
+        XCTAssertEqual(merged(base, swapTwo, longer), Array(repeating: "Second paragraph.\n\nFirst paragraph, longer.\n\nThird paragraph.", count: 2))
+        let second = "First paragraph.\n\nSecond paragraph, longer.\n\nThird paragraph."
+        XCTAssertEqual(merged(base, swapTwo, second), Array(repeating: "Second paragraph, longer.\n\nFirst paragraph.\n\nThird paragraph.", count: 2))
+        let both = "First paragraph, longer.\n\nSecond paragraph, longer.\n\nThird paragraph."
+        XCTAssertEqual(merged(base, swapTwo, both), Array(repeating: "Second paragraph, longer.\n\nFirst paragraph, longer.\n\nThird paragraph.", count: 2))
+        XCTAssertEqual(merged(base, swapped, both), Array(repeating: "Third paragraph.\n\nSecond paragraph, longer.\n\nFirst paragraph, longer.", count: 2))
+
+        // The same paragraph twice: one of them changed, the text around it swapped.
+        let twice = "Intro.\n\nSame.\n\nSame.\n\nEnd."
+        XCTAssertEqual(merged(twice, "End.\n\nSame.\n\nSame.\n\nIntro.", "Intro.\n\nSame, edited.\n\nSame.\n\nEnd."),
+                       Array(repeating: "End.\n\nSame, edited.\n\nSame.\n\nIntro.", count: 2))
+
+        // Moved and changed on one side, changed on the other: nothing is lost, the two versions stand apart.
+        let movedChanged = "Second paragraph.\n\nThird paragraph.\n\nFirst paragraph, moved."
+        for result in merged(base, movedChanged, longer) {
+            XCTAssertTrue(result.contains("First paragraph, moved.") && result.contains("First paragraph, longer."), result)
+            XCTAssertFalse(result.contains("\n\n\n"), result)
+        }
+    }
+
+    /// The same with subtasks: the first and the last of five swapped, the first ticked, deleted or renamed on the other side.
+    func testSwappedSubtasksKeepWhatTheOtherSideDid() {
+        let base = "- [ ] Milk\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter\n- [ ] Jam"
+        let swapped = "- [ ] Jam\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter\n- [ ] Milk"
+        XCTAssertEqual(merged(base, swapped, base.replacingOccurrences(of: "[ ] Milk", with: "[x] Milk")),
+                       Array(repeating: "- [ ] Jam\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter\n- [x] Milk", count: 2))
+        XCTAssertEqual(merged(base, swapped, "- [ ] Bread\n- [ ] Eggs\n- [ ] Butter\n- [ ] Jam"),
+                       Array(repeating: "- [ ] Jam\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter", count: 2))
+        XCTAssertEqual(merged(base, swapped, base.replacingOccurrences(of: "Milk", with: "Oat milk")),
+                       Array(repeating: "- [ ] Jam\n- [ ] Bread\n- [ ] Eggs\n- [ ] Butter\n- [ ] Oat milk", count: 2))
+    }
+
+    /// The review's second case: both delete paragraphs next to each other, each with one empty line, not the same;
+    /// an empty line at the start was left over. Empty lines now go with the paragraph before them.
+    func testNoEmptyLineIsLeftOverOrLost() {
+        let base = (0...6).map { "Paragraph \($0)." }.joined(separator: "\n\n")
+        let a = "Paragraph 1.\n\nParagraph 3.\n\nAdded after 3.\n\nParagraph 4.\n\nParagraph 6."
+        let b = "Paragraph 0.\n\nParagraph 2.\n\nParagraph 3.\n\nChanged 4 in round 43.\n\nParagraph 5.\n\nParagraph 6."
+        XCTAssertEqual(merged(base, a, b), Array(repeating: "Paragraph 3.\n\nAdded after 3.\n\nChanged 4 in round 43.\n\nParagraph 6.", count: 2))
+
+        // A paragraph appended on each side: both, apart; a subtask on each side: one under the other.
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: "Plan.", winner: "Plan.\n\nMine.", loser: "Plan.\n\nTheirs."), "Plan.\n\nMine.\n\nTheirs.")
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: "- [ ] Milk", winner: "- [ ] Milk\n- [ ] Jam", loser: "- [ ] Milk\n- [ ] Salt"),
+                       "- [ ] Milk\n- [ ] Jam\n- [ ] Salt")
+        // The last paragraph deleted on one side, one appended after it on the other: still apart.
+        XCTAssertEqual(merged("One.\n\nTwo.\n\nThree.", "One.\n\nTwo.", "One.\n\nTwo.\n\nThree.\n\nFour."),
+                       Array(repeating: "One.\n\nTwo.\n\nFour.", count: 2))
+        // The same paragraph added on both sides at different places: once, at the later side's place.
+        XCTAssertEqual(SharedNoteMerge.mergeText(base: "One.\n\nTwo.", winner: "New.\n\nOne.\n\nTwo.", loser: "One.\n\nTwo.\n\nNew."),
+                       "New.\n\nOne.\n\nTwo.")
+    }
+
+    // MARK: Properties
+
+    /// Thousands of random edits of small texts on two sides, each line of its own (`identity`): what one side wrote
+    /// stays unless the later side changed the same line otherwise, what one deleted and the other left alone stays
+    /// deleted, no line is doubled, no empty line made up, and one side's text alone comes out as it is.
+    func testMergedTextsKeepTheirPropertiesOverRandomEdits() {
+        var random = SeededRandom(seed: 20261202)
+        for round in 0..<4000 {
+            let base = RandomText.base(&random)
+            let a = base.edited(&random), b = base.edited(&random)
+            let label = "round \(round)\nbase: \(base.text.debugDescription)\nA: \(a.text.debugDescription)\nB: \(b.text.debugDescription)"
+            checkCommon(base.text, a.text, b.text, label)
+            for (winner, loser) in [(a, b), (b, a)] {
+                let result = SharedNoteMerge.mergeText(base: base.text, winner: winner.text, loser: loser.text)
+                let lines = result.components(separatedBy: "\n")
+                let keys = Set(lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.map(RandomText.key))
+                let message = "\(label)\nwinner: \(winner === a ? "A" : "B")\nresult: \(result.debugDescription)"
+                for (side, other, otherIsLater) in [(winner, loser, false), (loser, winner, true)] {
+                    for item in side.items {
+                        let was = base.item(item.id)
+                        if was == nil || RandomText.key(item.text) != RandomText.key(was!.text) {
+                            // Written here: it stays, unless the later side changed the same line otherwise.
+                            if otherIsLater, let was, let theirs = other.item(item.id),
+                               RandomText.key(theirs.text) != RandomText.key(was.text) { continue }
+                            XCTAssertTrue(keys.contains(RandomText.key(item.text)), "lost \(item.text)\n\(message)")
+                        } else if let was, item.text != was.text, other.item(item.id).map({ $0.text == was.text }) ?? true {
+                            // Only ticked here, left alone or deleted there: it stays ticked.
+                            XCTAssertTrue(lines.contains(item.text), "tick lost \(item.text)\n\(message)")
+                        }
+                    }
+                    // Deleted here, left alone there: gone.
+                    for was in base.items where side.item(was.id) == nil && other.item(was.id)?.text == was.text {
+                        XCTAssertFalse(keys.contains(RandomText.key(was.text)), "came back \(was.text)\n\(message)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// Random edits of texts made of a few lines that recur, empty lines among them: the properties that do not need
+    /// to tell lines apart, and the same result on both devices through `SharedNoteMerge.merge`.
+    func testMergedTextsWithRecurringLinesKeepTheirProperties() {
+        var random = SeededRandom(seed: 4711)
+        for round in 0..<4000 {
+            let base = RandomText.recurring(&random, count: Int.random(in: 0...7, using: &random))
+            let a = RandomText.editedRecurring(base, &random), b = RandomText.editedRecurring(base, &random)
+            let label = "round \(round)\nbase: \(base.debugDescription)\nA: \(a.debugDescription)\nB: \(b.debugDescription)"
+            checkCommon(base, a, b, label)
+            if round % 10 == 0 { checkBothDevices(base, a, b, label) }
+        }
+        var other = SeededRandom(seed: 99)
+        for _ in 0..<300 {
+            let base = RandomText.base(&other)
+            checkBothDevices(base.text, base.edited(&other).text, base.edited(&other).text, base.text)
+        }
+    }
+
+    /// What holds for any three texts.
+    private func checkCommon(_ base: String, _ a: String, _ b: String, _ label: String) {
+        // One side alone, or both the same: exactly that text.
+        for side in [a, b] {
+            XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: side, loser: base), side, label)
+            XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: base, loser: side), side, label)
+            XCTAssertEqual(SharedNoteMerge.mergeText(base: base, winner: side, loser: side), side, label)
+        }
+        for (winner, loser) in [(a, b), (b, a)] {
+            let result = SharedNoteMerge.mergeText(base: base, winner: winner, loser: loser)
+            let message = "\(label)\nwinner: \(winner == a ? "A" : "B")\nresult: \(result.debugDescription)"
+            // No line more often than in the side that has it most often.
+            let counts = [result, a, b].map(RandomText.counts)
+            for (key, n) in counts[0] {
+                XCTAssertLessThanOrEqual(n, max(counts[1][key] ?? 0, counts[2][key] ?? 0), "\(key) too often\n\(message)")
+            }
+            // No run of empty lines longer than a side wrote (one, where only the base had one).
+            let allowed = max(RandomText.emptyRun(a), RandomText.emptyRun(b), min(1, RandomText.emptyRun(base)))
+            XCTAssertLessThanOrEqual(RandomText.emptyRun(result), allowed, "empty lines made up\n\(message)")
+            // Paragraphs that stand apart in all three texts stay apart (a list of the base the sides cut down to one
+            // line each keeps its lines together).
+            if [base, a, b].allSatisfy(RandomText.isApart), [base, a, b].contains(where: { RandomText.lineCount($0) > 1 }) {
+                XCTAssertTrue(RandomText.isApart(result), "paragraphs run together\n\(message)")
+            }
+        }
+    }
+
+    /// Each device merges the other's version into its own: the same text, the later side's merge.
+    private func checkBothDevices(_ baseText: String, _ a: String, _ b: String, _ label: String) {
+        let note = entry()
+        note.text = baseText
+        let base = SharedNotePayload(note)
+        let later = theirs(of: base, minutes: 2) { $0.text = a }, earlier = theirs(of: base, minutes: 1) { $0.text = b }
+        let here = SharedNoteMerge.merge(local: later, incoming: earlier, base: SharedNoteBase(base))?.text
+        let there = SharedNoteMerge.merge(local: earlier, incoming: later, base: SharedNoteBase(base))?.text
+        XCTAssertEqual(here, there, label)
+        if !baseText.isEmpty, baseText.utf8.count <= SharedNoteBaseTexts.limit {
+            XCTAssertEqual(here, SharedNoteMerge.mergeText(base: baseText, winner: a, loser: b), label)
+        }
+    }
+}
+
+/// A random number generator that gives the same numbers for the same seed (SplitMix64).
+private struct SeededRandom: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+/// Small random texts: lines of their own (a paragraph or a subtask of two random words, with the empty lines after
+/// it), and edits of them as a person makes them.
+private final class RandomText {
+    struct Item { var id: Int; var text: String; var gap: [String] }
+    var head: [String] = []
+    var items: [Item] = []
+    var tail: [String] = []
+    nonisolated(unsafe) private static var nextID = 0
+
+    var text: String {
+        var lines = head
+        for (k, item) in items.enumerated() {
+            lines.append(item.text)
+            if k < items.count - 1 { lines += item.gap }
+        }
+        if !items.isEmpty { lines += tail }
+        return lines.joined(separator: "\n")
+    }
+
+    func item(_ id: Int) -> Item? { items.first { $0.id == id } }
+
+    private static func word(_ random: inout SeededRandom) -> String {
+        String((0..<4).map { _ in "abcdefghijklmnopqrstuvwxyz".randomElement(using: &random)! })
+    }
+
+    private static func fresh(_ random: inout SeededRandom, subtask: Bool, gap: [String]) -> Item {
+        nextID += 1
+        let words = "\(word(&random)) \(word(&random))"
+        return Item(id: nextID, text: subtask ? "- [ ] \(words)" : words.capitalized, gap: gap)
+    }
+
+    private static func gap(_ random: inout SeededRandom, list: Bool) -> [String] {
+        switch Int.random(in: 0..<10, using: &random) {
+        case 0: return list ? [""] : []
+        case 1: return list ? [] : ["", ""]
+        default: return list ? [] : [""]
+        }
+    }
+
+    static func base(_ random: inout SeededRandom) -> RandomText {
+        let text = RandomText()
+        let list = Bool.random(using: &random)
+        for _ in 0..<Int.random(in: 0...6, using: &random) {
+            text.items.append(fresh(&random, subtask: list || Int.random(in: 0..<5, using: &random) == 0, gap: gap(&random, list: list)))
+        }
+        if Int.random(in: 0..<8, using: &random) == 0 { text.head = [""] }
+        if Int.random(in: 0..<4, using: &random) == 0 { text.tail = [""] }
+        return text
+    }
+
+    func edited(_ random: inout SeededRandom) -> RandomText {
+        let copy = RandomText()
+        copy.head = head
+        copy.items = items
+        copy.tail = tail
+        let list = items.contains { $0.text.hasPrefix("- [") }
+        for _ in 0..<Int.random(in: 0...3, using: &random) {
+            let at = Int.random(in: 0...copy.items.count, using: &random)
+            let some = copy.items.isEmpty ? nil : Int.random(in: 0..<copy.items.count, using: &random)
+            switch Int.random(in: 0..<7, using: &random) {
+            case 0:
+                copy.items.insert(Self.fresh(&random, subtask: list, gap: Self.gap(&random, list: list)), at: at)
+            case 1:
+                if let some { copy.items.remove(at: some) }
+            case 2, 3:
+                if let some { copy.items[some].text += " " + Self.word(&random) }
+            case 4:
+                if let some {
+                    let item = copy.items.remove(at: some)
+                    copy.items.insert(item, at: Int.random(in: 0...copy.items.count, using: &random))
+                }
+            case 5:
+                if let some {
+                    let text = copy.items[some].text
+                    if text.hasPrefix("- [ ]") { copy.items[some].text = "- [x]" + text.dropFirst(5) }
+                    else if text.hasPrefix("- [x]") { copy.items[some].text = "- [ ]" + text.dropFirst(5) }
+                }
+            default:
+                if let some { copy.items[some].gap = copy.items[some].gap.isEmpty ? [""] : [] }
+                else { copy.tail = copy.tail.isEmpty ? [""] : [] }
+            }
+        }
+        return copy
+    }
+
+    // Texts of lines that recur.
+
+    private static let vocabulary = ["Milk", "Bread", "Eggs", "Jam", "Milk and honey", "- [ ] Milk", "- [x] Milk",
+                                     "- [ ] Salt", "- [ ] Salt and pepper", "", "", "", "  "]
+
+    static func recurring(_ random: inout SeededRandom, count: Int) -> String {
+        (0..<count).map { _ in vocabulary.randomElement(using: &random)! }.joined(separator: "\n")
+    }
+
+    static func editedRecurring(_ text: String, _ random: inout SeededRandom) -> String {
+        var lines = text.isEmpty ? [] : text.components(separatedBy: "\n")
+        for _ in 0..<Int.random(in: 0...3, using: &random) {
+            let at = Int.random(in: 0...lines.count, using: &random)
+            let some = lines.isEmpty ? nil : Int.random(in: 0..<lines.count, using: &random)
+            switch Int.random(in: 0..<5, using: &random) {
+            case 0: lines.insert(vocabulary.randomElement(using: &random)!, at: at)
+            case 1: if let some { lines.remove(at: some) }
+            case 2: if let some { lines[some] = vocabulary.randomElement(using: &random)! }
+            case 3:
+                if let some {
+                    let line = lines.remove(at: some)
+                    lines.insert(line, at: Int.random(in: 0...lines.count, using: &random))
+                }
+            default:
+                if let some {
+                    if lines[some].hasPrefix("- [ ]") { lines[some] = "- [x]" + lines[some].dropFirst(5) }
+                    else if lines[some].hasPrefix("- [x]") { lines[some] = "- [ ]" + lines[some].dropFirst(5) }
+                }
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    // Measures.
+
+    /// A line apart from its tick.
+    static func key(_ line: String) -> String {
+        line.replacingOccurrences(of: "- [x]", with: "- [ ]")
+    }
+
+    static func counts(_ text: String) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for line in text.components(separatedBy: "\n") where !line.trimmingCharacters(in: .whitespaces).isEmpty {
+            counts[key(line), default: 0] += 1
+        }
+        return counts
+    }
+
+    /// The longest run of empty lines.
+    static func emptyRun(_ text: String) -> Int {
+        guard !text.isEmpty else { return 0 }
+        var longest = 0, run = 0
+        for line in text.components(separatedBy: "\n") {
+            run = line.trimmingCharacters(in: .whitespaces).isEmpty ? run + 1 : 0
+            longest = max(longest, run)
+        }
+        return longest
+    }
+
+    static func lineCount(_ text: String) -> Int {
+        text.components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.count
+    }
+
+    /// No two lines that are not empty next to each other.
+    static func isApart(_ text: String) -> Bool {
+        let full = text.components(separatedBy: "\n").map { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        return !zip(full, full.dropFirst()).contains { $0 && $1 }
+    }
+}

@@ -117,142 +117,287 @@ enum SharedNoteMerge {
 
     // MARK: Text line by line
 
-    /// A text both sides changed since `base`, merged line by line: what only one
-    /// side changed in a line is taken from it; a line one side added stays at its place (after the line it followed,
-    /// lines of the later side first); a line one side deleted stays deleted unless the other changed it (then the
-    /// changed one stays); the ticks both sides set or cleared stay; where both changed the same line, `winner` (the
-    /// later change) wins. A line one side only moved (the same text taken out and put in elsewhere) is no deleted
-    /// line: it stands at its new place, with the tick or the new text the other side gave it (both moved it: the
-    /// later side's place). Lines are told apart by their text with the box of a subtask taken as unticked, so a tick
-    /// is no change of the line itself. The result depends only on which side is `winner`, so every device that
+    /// A text both sides changed since `base`, merged line by line: what only one side changed in a line is taken from
+    /// it; a line one side added stays at its place (after the line it followed, lines of the later side first); a line
+    /// one side deleted stays deleted unless the other changed it (then the changed one stays); the ticks both sides set
+    /// or cleared stay; where both changed the same line, `winner` (the later change) wins. A line one side only moved
+    /// (the same text taken out and put in elsewhere, also next to other changed lines) is no deleted line: it stands at
+    /// its new place, with the tick or the new text the other side gave it (both moved it: the later side's place). A
+    /// line counts as changed into another only when the two are alike (`similar`); a line put where an unlike one was
+    /// taken out is a new line, so a conflict keeps both rather than lose one. Empty lines are no lines of their own: the
+    /// empty lines after a line (its gap) go with it and are merged as one of its parts, so a paragraph keeps its
+    /// separation wherever it goes and no side's empty line is doubled or lost. No line stands more often than in the
+    /// side that has it most often. Lines are told apart by their text with the box of a subtask taken as unticked, so a
+    /// tick is no change of the line itself. The result depends only on which side is `winner`, so every device that
     /// merges the same two versions gets the same text.
     static func mergeText(base: String, winner: String, loser: String) -> String {
-        let old = base.components(separatedBy: "\n")
-        let w = LineEdits(old: old, new: winner.components(separatedBy: "\n"))
-        let l = LineEdits(old: old, new: loser.components(separatedBy: "\n"))
-        var lines: [String] = []
-        /// A line one side moved (`a`, at its new place), with what the other side did to it.
-        func moved(_ a: String, from index: Int, other: LineEdits.Fate, isWinner: Bool) -> String? {
-            let line = old[index]
-            switch other {
-            case .kept(let b): return ticked(a, from: b, base: line)
-            case .changed(let b): return ticked(b, from: a, base: line)
-            case .deleted: return a != line ? a : nil
-            case .moved(let b): return isWinner ? ticked(a, from: b, base: line) : nil
+        let old = Layout(base), w = Layout(winner), l = Layout(loser)
+        let we = LineEdits(old: old, new: w), le = LineEdits(old: old, new: l)
+        /// A line of the result: its text, its gap (nil: not known), and whether it is the loser's own.
+        struct Placed { var line: String; var gap: [String]?; var isLoser: Bool; var isNew: Bool }
+        var placed: [Placed] = []
+
+        /// What becomes of the old line `i` (nil: gone).
+        func merged(_ i: Int) -> Placed? {
+            let line = old.lines[i]
+            let a = we.fate[i].new.map { (line: w.lines[$0], gap: w.gaps[$0]) }
+            let b = le.fate[i].new.map { (line: l.lines[$0], gap: l.gaps[$0]) }
+            let gap = mergedGap(a?.gap, b?.gap, base: old.gaps[i])
+            switch (a, b) {
+            case (nil, nil):
+                return nil
+            case (nil, let b?):
+                // Deleted by the later side: gone, unless the other side changed it (its text or its tick).
+                return b.line != line ? Placed(line: b.line, gap: gap, isLoser: true, isNew: false) : nil
+            case (let a?, nil):
+                return a.line != line ? Placed(line: a.line, gap: gap, isLoser: false, isNew: false) : nil
+            case (let a?, let b?):
+                if unticked(a.line) == old.keys[i], unticked(b.line) != old.keys[i] {
+                    return Placed(line: ticked(b.line, from: a.line, base: line), gap: gap, isLoser: true, isNew: false)
+                }
+                return Placed(line: ticked(a.line, from: b.line, base: line), gap: gap, isLoser: false, isNew: false)
             }
         }
         func insertions(at slot: Int) {
-            let mine = w.inserted[slot] ?? [], theirs = l.inserted[slot] ?? []
-            for insert in mine {
-                if let from = insert.from {
-                    if let line = moved(insert.line, from: from, other: l.fate[from], isWinner: true) { lines.append(line) }
+            for j in we.inserted[slot] ?? [] {
+                if let i = we.movedFrom[j] {
+                    if let item = merged(i) { placed.append(item) }
                 } else {
-                    lines.append(insert.line)
+                    placed.append(Placed(line: w.lines[j], gap: w.gaps[j], isLoser: false, isNew: true))
                 }
             }
-            let added = mine.filter { $0.from == nil }.map { unticked($0.line) }
-            // The same lines added on both sides: once.
-            let same = theirs.filter { $0.from == nil }.map { unticked($0.line) } == added
-            var left = added
-            for insert in theirs {
-                if let from = insert.from {
-                    if let line = moved(insert.line, from: from, other: w.fate[from], isWinner: false) { lines.append(line) }
-                    continue
-                }
-                guard !same else { continue }
-                let line = insert.line
-                // An empty line is no line of its own: a paragraph each side added keeps the one before it.
-                if !line.trimmingCharacters(in: .whitespaces).isEmpty, let index = left.firstIndex(of: unticked(line)) {
-                    left.remove(at: index)
+            for j in le.inserted[slot] ?? [] {
+                if let i = le.movedFrom[j] {
+                    // Moved on both sides: at the later side's place.
+                    if !we.fate[i].isMoved, let item = merged(i) { placed.append(item) }
                 } else {
-                    lines.append(line)
+                    placed.append(Placed(line: l.lines[j], gap: l.gaps[j], isLoser: true, isNew: true))
                 }
             }
         }
-        for (index, line) in old.enumerated() {
-            insertions(at: index)
-            switch (w.fate[index], l.fate[index]) {
-            case (.moved, _), (_, .moved):
-                // At its new place (`insertions`).
-                break
-            case (.kept(let a), .kept(let b)):
-                lines.append(ticked(a, from: b, base: line))
-            case (.changed(let a), .kept(let b)):
-                lines.append(ticked(a, from: b, base: line))
-            case (.kept(let a), .changed(let b)):
-                lines.append(ticked(b, from: a, base: line))
-            case (.changed(let a), .changed):
-                lines.append(a)
-            case (.deleted, .kept(let b)), (.deleted, .changed(let b)):
-                // Deleted by the later side: gone, unless the other side changed it (its text or its tick).
-                if b != line { lines.append(b) }
-            case (.kept(let a), .deleted), (.changed(let a), .deleted):
-                if a != line { lines.append(a) }
-            case (.deleted, .deleted):
-                break
+        for i in old.lines.indices {
+            insertions(at: i)
+            // A moved line stands at its new place (`insertions`).
+            if !we.fate[i].isMoved, !le.fate[i].isMoved, let item = merged(i) { placed.append(item) }
+        }
+        insertions(at: old.lines.count)
+
+        // No line more often than in the side that has it most often (the same line added on both sides, at the same
+        // place or not, or made of two different lines): the loser's own, added ones first, go.
+        var most: [String: Int] = [:]
+        for side in [w, l] {
+            var count: [String: Int] = [:]
+            for key in side.keys { count[key, default: 0] += 1 }
+            for (key, n) in count { most[key] = max(most[key] ?? 0, n) }
+        }
+        var count: [String: Int] = [:]
+        for item in placed { count[unticked(item.line), default: 0] += 1 }
+        var dropped = Set<Int>()
+        for added in [true, false] {
+            for k in placed.indices.reversed() where placed[k].isLoser && placed[k].isNew == added {
+                let key = unticked(placed[k].line)
+                guard count[key, default: 0] > most[key, default: 0] else { continue }
+                count[key, default: 0] -= 1
+                dropped.insert(k)
             }
         }
-        insertions(at: old.count)
+        let result = placed.indices.filter { !dropped.contains($0) }.map { placed[$0] }
+
+        // Empty lines: at the start and the end as either side changed them, between lines the line's gap, else the
+        // gap seen most in the texts (at most one empty line when only the base had one).
+        var lines = mergedEdge(w.head, l.head, base: old.head)
+        guard !result.isEmpty else { return lines.joined(separator: "\n") }
+        let usual = w.usualGap ?? l.usualGap ?? old.usualGap.map { Array($0.prefix(1)) } ?? []
+        for (k, item) in result.enumerated() {
+            lines.append(item.line)
+            if k < result.count - 1 { lines += item.gap ?? usual }
+        }
+        lines += mergedEdge(w.tail, l.tail, base: old.tail)
         return lines.joined(separator: "\n")
     }
 
-    /// What became of each line of the old text in the new one, and the lines added before each old line (by its
-    /// index; `old.count`: at the end). Deleted and added lines next to each other count as changed lines, one by one;
-    /// a deleted line that is added again elsewhere (the same text, ticked or not; not an empty line) was moved.
-    private struct LineEdits {
-        enum Fate { case kept(String), changed(String), deleted, moved(String) }
-        /// A line added; `from`: the old line it is, moved here.
-        struct Insert { var line: String; var from: Int? }
-        var fate: [Fate]
-        var inserted: [Int: [Insert]] = [:]
+    /// The gap of a line both sides may have (nil: the side does not have the line, or has it last): the one a side
+    /// changed, the later side's first; nil when neither has it.
+    private static func mergedGap(_ w: [String]?, _ l: [String]?, base: [String]?) -> [String]? {
+        if let w, w != base { return w }
+        if let l, l != base { return l }
+        return w ?? l
+    }
 
-        init(old: [String], new: [String]) {
-            fate = Array(repeating: .deleted, count: old.count)
-            let difference = new.map(unticked).difference(from: old.map(unticked))
-            var removed = Set<Int>(), added = Set<Int>()
-            for change in difference {
+    /// The empty lines at the start or the end: as a side changed them, the later side first.
+    private static func mergedEdge(_ w: [String], _ l: [String], base: [String]) -> [String] {
+        w != base ? w : l
+    }
+
+    private static func isBlank(_ line: String) -> Bool {
+        line.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    /// A text as its lines that are not empty, each with the empty lines after it (its gap; nil for the last), and the
+    /// empty lines before the first and after the last. A text of empty lines only is all start.
+    private struct Layout {
+        var head: [String] = []
+        var lines: [String] = []
+        var gaps: [[String]?] = []
+        var tail: [String] = []
+        /// The lines as they are told apart: unticked.
+        var keys: [String] = []
+
+        init(_ text: String) {
+            if !text.isEmpty {
+                var pending: [String] = []
+                for line in text.components(separatedBy: "\n") {
+                    if SharedNoteMerge.isBlank(line) { pending.append(line); continue }
+                    if lines.isEmpty { head = pending } else { gaps.append(pending) }
+                    lines.append(line)
+                    pending = []
+                }
+                if lines.isEmpty { head = pending } else { gaps.append(nil); tail = pending }
+            }
+            keys = lines.map(SharedNoteMerge.unticked)
+        }
+
+        /// The gap seen most often between two lines (the first of equals); nil with fewer than two lines.
+        var usualGap: [String]? {
+            var seen: [[String]: Int] = [:]
+            var best: [String]?, most = 0
+            for case let gap? in gaps {
+                seen[gap, default: 0] += 1
+                if seen[gap]! > most { best = gap; most = seen[gap]! }
+            }
+            return best
+        }
+    }
+
+    /// What became of each line of the old text in the new one (empty lines aside, `Layout`), and the lines added
+    /// before each old line (by its index; `old.count`: at the end). A deleted line that is added again elsewhere (the
+    /// same text, ticked or not) was moved; this is found first, so a moved line is never taken for a changed one.
+    /// Deleted and added lines next to each other count as changed lines, in their order, where they are alike.
+    private struct LineEdits {
+        enum Fate {
+            case kept(Int), changed(Int), deleted, moved(Int)
+            /// The index of the line in the new text.
+            var new: Int? {
+                switch self {
+                case .kept(let j), .changed(let j), .moved(let j): return j
+                case .deleted: return nil
+                }
+            }
+            var isMoved: Bool {
+                if case .moved = self { return true }
+                return false
+            }
+        }
+        var fate: [Fate]
+        /// The new lines added before each old line, by their index in the new text.
+        var inserted: [Int: [Int]] = [:]
+        /// The old line a new line is, moved here.
+        var movedFrom: [Int: Int] = [:]
+
+        init(old: Layout, new: Layout) {
+            fate = Array(repeating: .deleted, count: old.lines.count)
+            var removed: [Int] = [], added = Set<Int>()
+            for change in new.keys.difference(from: old.keys) {
                 switch change {
-                case .remove(let offset, _, _): removed.insert(offset)
+                case .remove(let offset, _, _): removed.append(offset)
                 case .insert(let offset, _, _): added.insert(offset)
                 }
             }
+            var addedByKey: [String: [Int]] = [:]
+            for j in added.sorted() { addedByKey[new.keys[j], default: []].append(j) }
+            for i in removed.sorted() {
+                guard var candidates = addedByKey[old.keys[i]], !candidates.isEmpty else { continue }
+                let j = candidates.removeFirst()
+                addedByKey[old.keys[i]] = candidates
+                fate[i] = .moved(j)
+                movedFrom[j] = i
+            }
+            let removedSet = Set(removed)
             var i = 0, j = 0
-            var gone: [Int] = [], came: [String] = []
+            var gone: [Int] = [], came: [Int] = []
             func flush(slot: Int) {
-                for (k, index) in gone.enumerated() {
-                    fate[index] = k < came.count ? .changed(came[k]) : .deleted
+                let free = gone.filter { !fate[$0].isMoved }
+                let fresh = came.filter { movedFrom[$0] == nil }
+                var pairedWith: [Int: Int] = [:]
+                for (g, c) in SharedNoteMerge.pairs(free.map { old.lines[$0] }, fresh.map { new.lines[$0] }) {
+                    fate[free[g]] = .changed(fresh[c])
+                    pairedWith[fresh[c]] = free[g]
                 }
-                if came.count > gone.count { inserted[slot, default: []] += came[gone.count...].map { Insert(line: $0) } }
+                // Each other line goes before the next changed one, or before the next kept one.
+                var pending: [Int] = []
+                for c in came {
+                    if let g = pairedWith[c] {
+                        if !pending.isEmpty { inserted[g, default: []] += pending }
+                        pending = []
+                    } else {
+                        pending.append(c)
+                    }
+                }
+                if !pending.isEmpty { inserted[slot, default: []] += pending }
                 gone = []
                 came = []
             }
-            while i < old.count || j < new.count {
-                if j < new.count, added.contains(j) {
-                    came.append(new[j]); j += 1
-                } else if i < old.count, removed.contains(i) {
+            while i < old.lines.count || j < new.lines.count {
+                if j < new.lines.count, added.contains(j) {
+                    came.append(j); j += 1
+                } else if i < old.lines.count, removedSet.contains(i) {
                     gone.append(i); i += 1
-                } else if i < old.count, j < new.count {
+                } else if i < old.lines.count, j < new.lines.count {
                     flush(slot: i)
-                    fate[i] = .kept(new[j]); i += 1; j += 1
+                    fate[i] = .kept(j); i += 1; j += 1
                 } else {
                     break
                 }
             }
-            flush(slot: old.count)
-            let slots = inserted.keys.sorted()
-            for index in old.indices {
-                guard case .deleted = fate[index], !old[index].trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-                let text = unticked(old[index])
-                search: for slot in slots {
-                    for k in inserted[slot, default: []].indices {
-                        let insert = inserted[slot, default: []][k]
-                        guard insert.from == nil, unticked(insert.line) == text else { continue }
-                        inserted[slot, default: []][k].from = index
-                        fate[index] = .moved(insert.line)
-                        break search
-                    }
-                }
+            flush(slot: old.lines.count)
+        }
+    }
+
+    /// The lines of `a` and `b` that are one line changed: the most pairs of alike lines in their order (none for
+    /// very long runs, where every line counts as deleted and added).
+    private static func pairs(_ a: [String], _ b: [String]) -> [(Int, Int)] {
+        guard !a.isEmpty, !b.isEmpty, a.count * b.count <= 10_000 else { return [] }
+        let ga = a.map(Bigrams.init), gb = b.map(Bigrams.init)
+        let alike = ga.map { x in gb.map { y in x.isAlike(y) } }
+        var table = Array(repeating: Array(repeating: 0, count: b.count + 1), count: a.count + 1)
+        for x in stride(from: a.count - 1, through: 0, by: -1) {
+            for y in stride(from: b.count - 1, through: 0, by: -1) {
+                table[x][y] = alike[x][y] ? table[x + 1][y + 1] + 1 : max(table[x + 1][y], table[x][y + 1])
             }
+        }
+        var result: [(Int, Int)] = []
+        var x = 0, y = 0
+        while x < a.count, y < b.count {
+            if alike[x][y], table[x][y] == table[x + 1][y + 1] + 1 {
+                result.append((x, y)); x += 1; y += 1
+            } else if table[x + 1][y] >= table[x][y + 1] {
+                x += 1
+            } else {
+                y += 1
+            }
+        }
+        return result
+    }
+
+    /// The pairs of letters of a line's text (of a subtask: without its box), to tell whether two lines are alike.
+    private struct Bigrams {
+        var counts: [String: Int] = [:]
+        var total = 0
+
+        init(_ line: String) {
+            let text = (Todos.subtasks(in: line).first?.text ?? line).lowercased().trimmingCharacters(in: .whitespaces)
+            let letters = Array(text)
+            guard letters.count > 1 else { return }
+            for k in 0..<(letters.count - 1) { counts[String([letters[k], letters[k + 1]]), default: 0] += 1 }
+            total = letters.count - 1
+        }
+
+        /// At least half the pairs of letters in common (Dice). A line of a letter or none is alike to any: such a line
+        /// is told by its place, as before.
+        func isAlike(_ other: Bigrams) -> Bool {
+            guard total > 0, other.total > 0 else { return true }
+            let common = counts.reduce(0) { $0 + min($1.value, other.counts[$1.key] ?? 0) }
+            return 4 * common >= total + other.total
         }
     }
 
