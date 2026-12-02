@@ -319,3 +319,58 @@ final class BowlSharingMergeTests: XCTestCase {
         XCTAssertNil(info.noteBases)
     }
 }
+
+/// What is one person's own is never shared: the device a recording was made with and the link of a to-do to a task
+/// of their account.
+@MainActor
+final class BowlSharingPrivacyTests: XCTestCase {
+    private let bowlKey = SharedBowlNames.bowlKey(UUID(uuidString: "11111111-2222-3333-4444-555555555555")!)
+
+    private func entry() -> Note {
+        let note = Note()
+        note.title = "Call"
+        note.inputName = "Anna's iPhone Microphone"
+        note.todoStateRaw = TodoState.open.rawValue
+        note.setMark(.remind, "2026-12-03T09:00")
+        note.taskLink = TaskLinkMark(accountID: "reminders-anna", listID: "list-1", taskID: "task-9")
+        note.projectIDs = [bowlKey]
+        return note
+    }
+
+    func testTheDeviceNameAndTheTaskLinkAreNotSent() throws {
+        let payload = SharedNotePayload(entry())
+        XCTAssertNil(payload.inputName)
+        XCTAssertNil(TodoMarks.value(.task, in: payload.todoSuggestionsRaw))
+        XCTAssertEqual(TodoMarks.value(.remind, in: payload.todoSuggestionsRaw), "2026-12-03T09:00", "the other marks are shared")
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: payload.encoded()) as? [String: Any])
+        XCTAssertNil(json["inputName"])
+        XCTAssertEqual(json["version"] as? Int, 1, "the payload stays the version earlier builds read")
+        XCTAssertFalse(String(decoding: payload.encoded(), as: UTF8.self).contains("task-9"))
+    }
+
+    func testWhatComesInDoesNotTakeOrSetThem() {
+        let mine = entry()
+        // Someone else's version, as an earlier build wrote it: with their device name and task link.
+        var theirs = SharedNotePayload(entry())
+        theirs.id = mine.id
+        theirs.title = "Call back"
+        theirs.inputName = "Ben's Mac"
+        theirs.todoSuggestionsRaw = TodoMarks.setting(.task, to: TaskLinkMark(accountID: "ben", listID: "l", taskID: "t").raw, in: theirs.todoSuggestionsRaw)
+        let read = SharedNotePayload.decode(theirs.encoded())
+        XCTAssertNil(read?.inputName, "not taken from an earlier build's payload either")
+        XCTAssertNil(TodoMarks.value(.task, in: read?.todoSuggestionsRaw))
+
+        theirs.apply(to: mine, bowlKey: bowlKey)
+        XCTAssertEqual(mine.title, "Call back")
+        XCTAssertEqual(mine.inputName, "Anna's iPhone Microphone", "mine stays")
+        XCTAssertEqual(mine.taskLink?.taskID, "task-9", "my link stays")
+        XCTAssertEqual(mine.mark(.remind), "2026-12-03T09:00")
+        XCTAssertEqual(SharedNotePayload(mine).fingerprint, read?.fingerprint, "the same entry as the zone's: nothing to send")
+
+        // A copy made from it has neither.
+        let copy = Note()
+        theirs.apply(to: copy, bowlKey: bowlKey)
+        XCTAssertNil(copy.inputName)
+        XCTAssertNil(copy.taskLink)
+    }
+}

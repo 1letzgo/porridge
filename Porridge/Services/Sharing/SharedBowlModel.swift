@@ -64,7 +64,11 @@ enum SharedBowlNames {
 }
 
 /// A note as the payload of its `SharedNote` record: everything the other person needs to see and change it.
-/// Not in it: which bowl it is in (the zone says that), the suggested bowls, and whether it is pinned (each person's own).
+/// Not in it: which bowl it is in (the zone says that), the suggested bowls, and whether it is pinned (each person's own);
+/// nor what belongs to one person's devices: the name of the microphone or device a recording was made with
+/// (`inputName`) and the link of a to-do to a task of their Reminders or CalDAV account (the `@task` mark). Both stay
+/// on the entry here, are never sent and are never taken from what comes in (`private`); the payload stays version 1,
+/// which earlier builds read as before (both fields are optional there).
 /// Encoded with sorted keys, so the same note is the same bytes on every device (`fingerprint` compares them).
 struct SharedNotePayload: Codable, Equatable {
     /// Raised when the payload changes in a way older versions cannot read.
@@ -121,7 +125,7 @@ struct SharedNotePayload: Codable, Equatable {
         summarizedAt = note.summarizedAt
         titleIsCustom = note.titleIsCustom
         duration = note.duration
-        inputName = note.inputName
+        inputName = nil
         channelCount = note.channelCount
         speakerModeRaw = note.speakerModeRaw
         audioFileName = note.audioFileName
@@ -134,7 +138,20 @@ struct SharedNotePayload: Codable, Equatable {
         todoDoneAt = note.todoDoneAt
         todoSourceID = note.todoSourceID
         todoDueDay = note.todoDueDay
-        todoSuggestionsRaw = note.todoSuggestionsRaw
+        todoSuggestionsRaw = Self.sharedMarks(note.todoSuggestionsRaw)
+    }
+
+    /// The marks of an entry as they are shared: without the link to a task of one person's account (`@task`).
+    static func sharedMarks(_ raw: String?) -> String? {
+        TodoMarks.setting(.task, to: nil, in: raw)
+    }
+
+    /// Takes out what is one person's own (`inputName`, `@task`), from a payload an earlier build wrote.
+    func withoutPrivateFields() -> SharedNotePayload {
+        var payload = self
+        payload.inputName = nil
+        payload.todoSuggestionsRaw = Self.sharedMarks(todoSuggestionsRaw)
+        return payload
     }
 
     /// Writes the payload into `note`, which is then in the bowl with the key `bowlKey` and in that one only (an
@@ -157,7 +174,7 @@ struct SharedNotePayload: Codable, Equatable {
         note.summarizedAt = summarizedAt
         note.titleIsCustom = titleIsCustom
         note.duration = duration
-        note.inputName = inputName
+        // The device name of a recording stays as it is here (`private`).
         note.channelCount = channelCount
         note.speakerModeRaw = speakerModeRaw
         note.audioFileName = audioFileName.flatMap { FileLocations.isPlainName($0) ? $0 : nil }
@@ -170,7 +187,9 @@ struct SharedNotePayload: Codable, Equatable {
         note.todoDoneAt = todoDoneAt
         note.todoSourceID = todoSourceID
         note.todoDueDay = todoDueDay
-        note.todoSuggestionsRaw = todoSuggestionsRaw
+        // The link of the to-do to a task of my account stays as it is here; one that came in is not taken.
+        let ownTask = TodoMarks.value(.task, in: note.todoSuggestionsRaw)
+        note.todoSuggestionsRaw = TodoMarks.setting(.task, to: ownTask, in: Self.sharedMarks(todoSuggestionsRaw))
         if note.projectIDs != [bowlKey] { note.projectIDs = [bowlKey] }
         if !note.suggestedProjectIDs.isEmpty { note.suggestedProjectIDs = [] }
         note.folderID = nil
@@ -210,9 +229,9 @@ struct SharedNotePayload: Codable, Equatable {
 
     static func decode(_ data: Data) -> SharedNotePayload? {
         guard var payload = try? decoder.decode(SharedNotePayload.self, from: data) else { return nil }
-        // Written by a version that still sent the links to voices.
+        // Written by a version that still sent the links to voices, the device name and the task links.
         payload.speakersData = sharedSpeakers(payload.speakersData)
-        return payload
+        return payload.withoutPrivateFields()
     }
 
     /// The speakers of a meeting as they are shared: names, colors and voice prints, without the link to a person
