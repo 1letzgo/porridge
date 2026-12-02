@@ -26,17 +26,11 @@ struct AppointmentRow: View {
     /// The entries "Link Entry" in its menu offers (`AppointmentEntryPicker`, as on its page); nil: not offered.
     var linkCandidates: [Note]?
     /// The entries shown under it: "Prepare Briefing" is in its menu while one of them can be briefed from
-    /// (`AppointmentBriefing`); the briefing reads the appointment's own links among `linkCandidates`. (The row does not
-    /// read the calendar's notes at each drawing: its sheet says when it replaces a briefing saved before.)
+    /// (`AppointmentBriefing`); it opens the appointment's page and starts there (`AppointmentBriefingRequest`).
     var linkedEntries: [Note] = []
-    /// Where a briefing note ("Save as Note") goes when the appointment has no bowl (the bowl open).
-    var briefingBowl: String?
     @State private var choosingEntry = false
-    /// "Prepare Briefing" (`AppointmentBriefingFlow`).
-    @State private var briefing = false
     /// "Edit Appointment" (`AppointmentEditSheet`).
     @State private var editing = false
-    @Environment(\.openAppointment) private var openAppointment
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The bowl's folder and a few letters of its name ("📁 Jon…"), the least it is shown with.
     @ScaledMetric(relativeTo: .subheadline) private var minBowlWidth: CGFloat = 56
@@ -132,10 +126,6 @@ struct AppointmentRow: View {
         .sheet(isPresented: $editing) {
             AppointmentEditSheet(mode: .edit(appointment))
         }
-        // Saved: its page opens and shows it.
-        .appointmentBriefing(appointment, notes: linkCandidates ?? linkedEntries, fallbackBowl: briefingBowl, isAsked: $briefing) {
-            openAppointment($0)
-        }
     }
 
     /// The time ("12:30–13:30", "Now · until 13:30") with the repeat symbol; `fixed`: never cut or made smaller (the
@@ -199,7 +189,11 @@ struct AppointmentRow: View {
             Button { choosingEntry = true } label: { Label("Link Entry", systemImage: "link.badge.plus") }
         }
         if AppointmentBriefing.isOffered(linked: linkedEntries) {
-            Button { briefing = true } label: {
+            // On its page, in its section "Briefing", as there.
+            Button {
+                AppointmentBriefingRequest.ask(for: appointment)
+                onOpen()
+            } label: {
                 Label(AppointmentBriefing.actionTitle(updating: false), systemImage: AppointmentBriefing.symbol)
             }
         }
@@ -217,7 +211,8 @@ struct AppointmentRow: View {
 /// the navy calendar square and "Appointment" as a to-do's says "To-do"; Share and ⋯ More as pills), then on the page itself, without cards, the title where an entry has its title and in its font,
 /// the meta line under it as an entry's (`EntryMetaLine`'s form: when, repeats, place and calendar in grey, the bowl as
 /// a coloured value that opens the bowl menu; a place on a line of its own), "Linked Entries" in the rows of Details'
-/// "Same Appointment" (`RelatedEntryRows`), then "Actions": Record Meeting, New Note, New To-do and Link Entry (an entry
+/// "Same Appointment" (`RelatedEntryRows`), "Briefing" while something is linked (`AppointmentBriefingSection`: Prepare
+/// Briefing in place, as a note's Summarize), then "Actions": Record Meeting, New Note, New To-do and Link Entry (an entry
 /// of any kind there already, `AppointmentEntryPicker`) one under the other in rows of the same form
 /// (`AppointmentActionRows`), and Edit Appointment where Porridge may change it (`AppointmentEditSheet`). Record Meeting
 /// (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do, Link Entry, Edit Appointment and Bowl
@@ -245,8 +240,10 @@ struct AppointmentPage: View {
     /// "Edit Appointment" (`AppointmentEditSheet`), and Delete Appointment's question from ⋯ More.
     @State private var editing = false
     @State private var confirmingDelete = false
-    /// "Prepare Briefing" / "Update Briefing" (`AppointmentBriefingFlow`).
-    @State private var briefing = false
+    /// "Prepare Briefing" / "Update Briefing", written in the section "Briefing"; it ends with the page.
+    @State private var briefingRun = AppointmentBriefingRun()
+    /// The question before a briefing goes into the notes invited people may see.
+    @State private var askingShared = false
     /// The briefing in the appointment's notes (`BriefingBlock`), read from the calendar as the page opens and after
     /// a save or an edit.
     @State private var savedBriefing: String?
@@ -332,8 +329,15 @@ struct AppointmentPage: View {
                     }
                 }
 
-                if let savedBriefing {
-                    AppointmentBriefingSection(text: savedBriefing)
+                let briefingNote = AppointmentBriefing.existing(among: linked)
+                if AppointmentBriefing.isOffered(linked: linked) || savedBriefing != nil || briefingNote != nil || briefingRun.phase != .idle {
+                    AppointmentBriefingSection(
+                        appointment: appointment, run: briefingRun,
+                        sourceCount: AppointmentBriefing.sourceNotes(linked).count,
+                        savedText: savedBriefing, note: briefingNote,
+                        canPrepare: AppointmentBriefing.isOffered(linked: linked),
+                        onPrepare: requestBriefing, onSaveAsNote: saveBriefingAsNote
+                    )
                 }
 
                 // The actions in a section of their own, one under the other, each a row as those under "Linked
@@ -366,13 +370,36 @@ struct AppointmentPage: View {
             AppointmentEditSheet(mode: .edit(appointment), onSaved: { edited = $0; readBriefing() }, onDeleted: { closesAfterSheet = true })
         }
         .modifier(AppointmentDeleteConfirmation(appointment: appointment, isPresented: $confirmingDelete) { onDeleted?() })
-        .appointmentBriefing(appointment, notes: notes, fallbackBowl: briefingBowl, isAsked: $briefing) { updated in
-            edited = updated
+        .confirmationDialog(AppointmentBriefing.askTitle, isPresented: $askingShared, titleVisibility: .visible) {
+            Button(AppointmentBriefing.saveTitle) { startBriefing() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(AppointmentBriefing.sharedNotesHint(appointment) ?? "")
+        }
+        .alert("Briefing Failed", isPresented: .shown(briefingRun.failure != nil, dismiss: { briefingRun.dismissFailure() })) {
+            Button("OK") { briefingRun.dismissFailure() }
+        } message: {
+            Text(briefingRun.failure ?? "")
+        }
+        // Saved into its notes: the appointment as it is now, the block read back.
+        .onChange(of: briefingRun.result) {
+            guard briefingRun.result?.isSaved == true else { return }
+            if let saved = briefingRun.saved { edited = saved }
             readBriefing()
         }
-        .task(id: appointment) { readBriefing() }
+        .task(id: appointment) {
+            readBriefing()
+            if AppointmentBriefingRequest.take(appointment) { requestBriefing() }
+        }
+        // Prepare Briefing from the row's menu while this page is open already (the iPad's entry column).
+        .onReceive(NotificationCenter.default.publisher(for: AppointmentBriefingRequest.notification)) { _ in
+            if AppointmentBriefingRequest.take(appointment) { requestBriefing() }
+        }
         // Another appointment opened in the same place (the iPad's entry column): what was saved here is let go.
-        .onChange(of: opened) { edited = nil }
+        .onChange(of: opened) {
+            edited = nil
+            briefingRun.reset()
+        }
     }
 
     /// The meta line in `EntryMetaLine`'s form: the facts in grey, then the bowl as a coloured value (or "Bowl" in the
@@ -445,9 +472,6 @@ struct AppointmentPage: View {
         actions.append(.init(title: "New Note", systemImage: "square.and.pencil", identifier: "AppointmentNewNote") { onNewNote(appointment) })
         actions.append(.init(title: "New To-do", systemImage: "checklist", identifier: "AppointmentNewTodo") { onNewTodo(appointment) })
         actions.append(.init(title: "Link Entry", systemImage: "link.badge.plus", identifier: "AppointmentLinkEntry") { choosingEntry = true })
-        if let title = briefingTitle {
-            actions.append(.init(title: LocalizedStringKey(title), systemImage: AppointmentBriefing.symbol, identifier: "AppointmentBriefing") { briefing = true })
-        }
         if canEdit {
             actions.append(.init(title: "Edit Appointment", systemImage: "pencil", identifier: "AppointmentEdit") { editing = true })
         }
@@ -458,11 +482,37 @@ struct AppointmentPage: View {
         savedBriefing = AppointmentBriefing.saved(in: appointment)
     }
 
-    /// "Prepare Briefing", "Update Briefing" while one is in its notes; nil while nothing linked can be briefed from.
+    /// "Prepare Briefing", "Update Briefing" while one is shown; nil while nothing linked can be briefed from.
     private var briefingTitle: String? {
         let linked = AppointmentLinks.shared.notes(for: appointment, among: notes)
         guard AppointmentBriefing.isOffered(linked: linked) else { return nil }
-        return AppointmentBriefing.actionTitle(updating: savedBriefing != nil)
+        let shown = savedBriefing != nil || briefingRun.result != nil || AppointmentBriefing.existing(among: linked) != nil
+        return AppointmentBriefing.actionTitle(updating: shown)
+    }
+
+    /// The section's button, ⋯ More, the row's menu: asks first where invited people may see the notes it goes into
+    /// (`AppointmentBriefing.asksBeforeSaving`), else starts at once.
+    private func requestBriefing() {
+        guard !briefingRun.isWriting else { return }
+        let editability = AppointmentEditing.editor.editability(of: appointment)
+        if AppointmentBriefing.asksBeforeSaving(appointment, editability: editability) {
+            askingShared = true
+        } else {
+            startBriefing()
+        }
+    }
+
+    private func startBriefing() {
+        briefingRun.start(appointment, linked: AppointmentLinks.shared.notes(for: appointment, among: notes))
+    }
+
+    /// "Save as Note", where the appointment cannot be changed: the note linked to it, its text shown in the section.
+    private func saveBriefingAsNote(_ text: String) {
+        // The links as they are now (an entry linked meanwhile, a briefing note made on another device).
+        let current = (try? context.fetch(FetchDescriptor<Note>())) ?? notes
+        AppointmentBriefing.store(text, for: appointment, linked: AppointmentLinks.shared.notes(for: appointment, among: current),
+                                  fallbackBowl: briefingBowl, in: context)
+        briefingRun.reset()
     }
 
     private func setBowl(_ folder: NoteFolder?) {
@@ -486,7 +536,8 @@ struct AppointmentPage: View {
             Button { onNewTodo(appointment) } label: { Label("New To-do", systemImage: "checklist") }
             Button { choosingEntry = true } label: { Label("Link Entry", systemImage: "link.badge.plus") }
             if let title = briefingTitle {
-                Button { briefing = true } label: { Label(title, systemImage: AppointmentBriefing.symbol) }
+                Button { requestBriefing() } label: { Label(title, systemImage: AppointmentBriefing.symbol) }
+                    .disabled(briefingRun.isWriting)
             }
             if canEdit {
                 Button { editing = true } label: { Label("Edit Appointment", systemImage: "pencil") }

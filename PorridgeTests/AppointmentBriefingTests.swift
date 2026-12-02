@@ -276,6 +276,109 @@ final class AppointmentBriefingTests: XCTestCase {
         XCTAssertNil(AutoSummary.kind(of: note), "no summary by itself")
     }
 
+    // MARK: In place on the page (`AppointmentBriefingRun`, in memory)
+
+    private func editableKickoff(_ editor: MemoryEventEditor, notes: String = "Join: https://zoom.us/j/123") throws -> CalendarAppointment {
+        try editor.create(AppointmentDraft(title: "Kickoff", isAllDay: false, start: start, end: start.addingTimeInterval(3600),
+                                           notes: notes, calendarID: "cal-work"))
+    }
+
+    func testTheButtonWritesStraightIntoTheNotesWithoutAPreview() async throws {
+        let context = try TestStore.context()
+        let editor = MemoryEventEditor(appointments: [], calendars: [work])
+        let kickoff = try editableKickoff(editor)
+        let agenda = note("Agenda", text: "Budget", in: context)
+        let run = AppointmentBriefingRun()
+        run.start(kickoff, linked: [agenda], editor: editor, links: links()) { _, _ in "Key points\n- One" }
+        XCTAssertTrue(run.isWriting, "the section waits in place")
+        await run.finished()
+        let result = try XCTUnwrap(run.result)
+        XCTAssertTrue(result.isSaved)
+        XCTAssertNil(result.reason)
+        XCTAssertEqual(AppointmentBriefing.saved(in: kickoff, editor: editor), "Key points\n- One")
+        XCTAssertTrue(try XCTUnwrap(editor.draft(for: kickoff)?.notes).hasPrefix("Join: https://zoom.us/j/123\n\n"), "the notes before stay")
+        XCTAssertNotNil(run.saved)
+        // Update Briefing: the block replaced, never a second one.
+        run.start(kickoff, linked: [agenda], editor: editor, links: links()) { _, _ in "Key points\n- Two" }
+        await run.finished()
+        let notes = try XCTUnwrap(editor.draft(for: kickoff)?.notes)
+        XCTAssertEqual(notes.components(separatedBy: BriefingBlock.headPrefix).count, 2)
+        XCTAssertEqual(AppointmentBriefing.saved(in: kickoff, editor: editor), "Key points\n- Two")
+        XCTAssertEqual(run.result?.text, "Key points\n- Two")
+    }
+
+    func testOnlyInvitedPeopleOnAnAppointmentICanChangeAreAskedFor() {
+        let alone = appointment()
+        let withPeople = appointment(attendees: ["Anna"])
+        XCTAssertFalse(AppointmentBriefing.asksBeforeSaving(alone, editability: .editable))
+        XCTAssertTrue(AppointmentBriefing.asksBeforeSaving(withPeople, editability: .editable))
+        // Not written into the calendar: nothing to ask.
+        for editability in [AppointmentEditability.invitation, .readOnlyCalendar, .otherProvider, .notFound] {
+            XCTAssertFalse(AppointmentBriefing.asksBeforeSaving(withPeople, editability: editability))
+        }
+    }
+
+    func testAnAppointmentThatCannotBeChangedKeepsTheBriefingInTheSectionOnly() async throws {
+        let context = try TestStore.context()
+        let invited = appointment(attendees: ["Anna"])
+        let editor = MemoryEventEditor(appointments: [invited], calendars: [work])
+        let before = editor.draft(for: invited)?.notes
+        let agenda = note("Agenda", text: "Budget", in: context)
+        let run = AppointmentBriefingRun()
+        run.start(invited, linked: [agenda], editor: editor, links: links()) { _, _ in "Key points" }
+        await run.finished()
+        let result = try XCTUnwrap(run.result)
+        XCTAssertFalse(result.isSaved)
+        XCTAssertEqual(result.reason, AppointmentBriefing.whyNotSaved(.invitation))
+        XCTAssertEqual(editor.draft(for: invited)?.notes, before, "nothing written")
+        XCTAssertNil(run.saved)
+        // Save as Note: the section shows the note from now on.
+        run.reset()
+        XCTAssertEqual(run.phase, .idle)
+    }
+
+    func testCancelWritesNothing() async throws {
+        let context = try TestStore.context()
+        let editor = MemoryEventEditor(appointments: [], calendars: [work])
+        let kickoff = try editableKickoff(editor, notes: "Agenda in the invite")
+        let agenda = note("Agenda", text: "Budget", in: context)
+        let run = AppointmentBriefingRun()
+        run.start(kickoff, linked: [agenda], editor: editor, links: links()) { _, _ in
+            try await Task.sleep(for: .seconds(30))
+            return "Too late"
+        }
+        run.cancel()
+        await run.finished()
+        XCTAssertEqual(run.phase, .idle)
+        XCTAssertNil(run.failure)
+        XCTAssertEqual(editor.draft(for: kickoff)?.notes, "Agenda in the invite")
+    }
+
+    func testAFailureIsSaidOnceAndTheSectionIsAsBefore() async throws {
+        let context = try TestStore.context()
+        let editor = MemoryEventEditor(appointments: [], calendars: [work])
+        let kickoff = try editableKickoff(editor, notes: "")
+        let agenda = note("Agenda", text: "Budget", in: context)
+        let run = AppointmentBriefingRun()
+        run.start(kickoff, linked: [agenda], model: .cloud(.openRouter, "none"), editor: editor, links: links()) { _, _ in
+            throw SummaryError.emptyResponse
+        }
+        await run.finished()
+        XCTAssertEqual(run.phase, .idle)
+        XCTAssertNotNil(run.failure)
+        run.dismissFailure()
+        XCTAssertNil(run.failure)
+        XCTAssertEqual(editor.draft(for: kickoff)?.notes, "")
+    }
+
+    func testTheRowMenuAsksThePageOfItsAppointment() {
+        let kickoff = appointment()
+        AppointmentBriefingRequest.ask(for: kickoff)
+        XCTAssertFalse(AppointmentBriefingRequest.take(appointment(id: "other")))
+        XCTAssertTrue(AppointmentBriefingRequest.take(kickoff))
+        XCTAssertFalse(AppointmentBriefingRequest.take(kickoff), "used up")
+    }
+
     // MARK: Writing (the stand-in, no model, no network)
 
     func testWritingWithTheStandIn() async throws {

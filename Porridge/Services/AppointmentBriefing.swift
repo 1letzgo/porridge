@@ -1,16 +1,19 @@
 import Foundation
+import Observation
 import SwiftData
 
 /// Meeting preparation for an appointment (owner, 2026-12-02: "Appointment brauchen jetzt noch eine Funktion für die
 /// Meeting Vorbereitung. Dafür wollen wir alle angehängten Dateien nutzen für ein Briefing.", then "Wir wollen das in
-/// die Meeting Details schreiben. Also direkt in den Kalendereintrag."): "Prepare Briefing" on the appointment's page,
-/// in its ⋯ More and in its row's menu (the Mac: the page's button and the appointment's menu) has the summaries' model
-/// (`SummaryModel.current`, on the device or the cloud model with the user's own key) write a briefing from every entry
-/// linked to the appointment. It is shown first; only "Save to Appointment" writes it into the appointment's notes in
-/// the calendar (`save`, this occurrence only), as a block of its own (`BriefingBlock`): what the notes said before
-/// stays as it was, and a briefing saved before is replaced, never added twice. Where Porridge may not change the
-/// appointment (`AppointmentEditability`) the briefing can be copied or kept as a note "Briefing: <title>" instead
-/// (`store`), linked and filed as "New Note" at the appointment is.
+/// die Meeting Details schreiben. Also direkt in den Kalendereintrag.", then "Briefing nicht per Popup erstellen sondern
+/// per Button im Appointment ähnlich dem Summarize in Notes etc."): the appointment's page has a section "Briefing" with
+/// "Prepare Briefing" as a note's Summary tab has "Summarize" (`AppointmentBriefingRun`); ⋯ More and the row's menu (the
+/// Mac: the appointment's menu) start the same there. The summaries' model (`SummaryModel.current`, on the device or
+/// the cloud model with the user's own key) writes a briefing from every entry linked to the appointment, and it goes
+/// straight into the appointment's notes in the calendar (`save`, this occurrence only; the button was the consent,
+/// asked once more where invited people may see the notes), as a block of its own (`BriefingBlock`): what the notes
+/// said before stays as it was, and a briefing saved before is replaced, never added twice. Where Porridge may not
+/// change the appointment (`AppointmentEditability`) it stays in the section, to copy or keep as a note
+/// "Briefing: <title>" (`store`), linked and filed as "New Note" at the appointment is.
 ///
 /// What it is made from (`source(of:)`): a note's text; a to-do's state, due day and subtasks
 /// (`ChatRetrieval.todoLine` and its text); a meeting's summary, else its transcript; a link's address, summary and
@@ -315,10 +318,28 @@ enum AppointmentBriefing {
         }
     }
 
-    /// The line the preview shows when people are invited to an appointment I may change: they may see its notes.
+    /// What the question before writing says when people are invited to an appointment I may change: they may see its
+    /// notes.
     static func sharedNotesHint(_ appointment: CalendarAppointment) -> String? {
         appointment.attendees.isEmpty ? nil : String(localized: "People invited to this appointment may see its notes, and so this briefing.")
     }
+
+    /// "Prepare Briefing" asks first (once for each briefing): the briefing goes straight into the notes of an
+    /// appointment I may change, and people are invited to it, who may see them. Without invited people, or where it
+    /// is not saved to the appointment, the button's tap is the only consent.
+    static func asksBeforeSaving(_ appointment: CalendarAppointment, editability: AppointmentEditability) -> Bool {
+        editability.canEdit && !appointment.attendees.isEmpty
+    }
+
+    /// The question's title and its button.
+    static let askTitle = String(localized: "Save the Briefing to the Appointment?")
+    static let saveTitle = String(localized: "Save to Appointment")
+
+    /// The grey line under a briefing in the appointment's notes.
+    static let savedLine = String(localized: "Saved in the appointment's notes")
+
+    /// The grey line under a briefing kept as a note ("Save as Note").
+    static let noteLine = String(localized: "Saved as a note linked to this appointment")
 
     /// The briefing saved in the appointment's notes, if any (the block's text, without its marks).
     @MainActor
@@ -425,12 +446,171 @@ enum AppointmentBriefing {
     }
 }
 
+/// One briefing being written on an appointment's page, in its "Briefing" section, as a summary is written in a note's
+/// Summary tab (owner, 2026-12-02: "Briefing nicht per Popup erstellen sondern per Button im Appointment ähnlich dem
+/// Summarize in Notes etc."): the button starts it (`start`), the section waits with the summaries' card, Cancel
+/// (`cancel`) stops the model and nothing is written; done, the briefing goes straight into the appointment's notes
+/// where Porridge may change it (the tap was the consent; `AppointmentBriefing.asksBeforeSaving` asks first where
+/// invited people may see them), else it stays in the section with why, to copy or keep as a note. A failure is said
+/// once (`failure`, as "Summary Failed") and the section is as before.
+///
+/// The iPhone's page holds its own (it ends with the page); the Mac's page takes the one of its appointment
+/// (`forPage`), so that it outlives the page being drawn anew, until another appointment is opened.
+@MainActor @Observable
+final class AppointmentBriefingRun {
+    enum Phase: Equatable {
+        case idle
+        /// The model writes; its state ("Loading model…", "Writing…").
+        case writing(String?)
+        case done(Result)
+    }
+
+    struct Result: Equatable {
+        let text: String
+        /// Written into the appointment's notes.
+        let isSaved: Bool
+        /// Why it was not (`AppointmentBriefing.whyNotSaved`, or the calendar's error); nil when saved.
+        let reason: String?
+        /// "Created with …" (`SummaryModel.label`).
+        let model: String
+    }
+
+    typealias Writer = (_ appointment: CalendarAppointment, _ linked: [Note]) async throws -> String
+
+    private(set) var phase: Phase = .idle
+    /// The model's failure, said once ("Briefing Failed"); `dismissFailure` clears it.
+    private(set) var failure: String?
+    /// The appointment as it is after a save (`AppointmentEditing.save`).
+    private(set) var saved: CalendarAppointment?
+    /// The Mac's page draws itself anew.
+    @ObservationIgnored var onChange: (() -> Void)?
+    @ObservationIgnored nonisolated(unsafe) private var task: Task<Void, Never>?
+
+    init() {}
+
+    deinit { task?.cancel() }
+
+    var isWriting: Bool { if case .writing = phase { true } else { false } }
+
+    var result: Result? { if case .done(let result) = phase { result } else { nil } }
+
+    /// Writes the briefing for `appointment` from `linked` (`AppointmentBriefing.write` with `model` unless `writer`
+    /// is given) and saves it into its notes where `editor` says it may. Nothing while one is being written.
+    func start(_ appointment: CalendarAppointment, linked: [Note], model: SummaryModel = .current,
+               editor: CalendarEventEditor? = nil, links: AppointmentLinks? = nil, writer: Writer? = nil) {
+        guard !isWriting else { return }
+        let editor = editor ?? AppointmentEditing.editor
+        let editability = editor.editability(of: appointment)
+        let previous = phase
+        failure = nil
+        set(.writing(nil))
+        let write: Writer = writer ?? { appointment, linked in
+            try await AppointmentBriefing.write(for: appointment, linked: linked, model: model) { [weak self] status in
+                guard let self, self.isWriting else { return }
+                self.set(.writing(status))
+            }
+        }
+        task = Task { @MainActor [weak self] in
+            do {
+                let text = try await write(appointment, linked)
+                try Task.checkCancellation()
+                guard let self else { return }
+                self.finish(text, appointment: appointment, editability: editability, model: model.label, editor: editor, links: links)
+            } catch {
+                guard let self, !Task.isCancelled, !(error is CancellationError) else { return }
+                self.failure = ChatService.message(for: error, model: model)
+                self.set(previous)
+            }
+        }
+    }
+
+    private func finish(_ text: String, appointment: CalendarAppointment, editability: AppointmentEditability, model: String,
+                        editor: CalendarEventEditor, links: AppointmentLinks?) {
+        guard editability.canEdit else {
+            set(.done(Result(text: text, isSaved: false, reason: AppointmentBriefing.whyNotSaved(editability), model: model)))
+            return
+        }
+        do {
+            saved = try AppointmentBriefing.save(text, to: appointment, editor: editor, links: links)
+            set(.done(Result(text: text, isSaved: true, reason: nil, model: model)))
+        } catch {
+            set(.done(Result(text: text, isSaved: false, reason: error.localizedDescription, model: model)))
+        }
+    }
+
+    /// Cancel: the model stops, nothing is written, the section is as before it started.
+    func cancel() {
+        task?.cancel()
+        task = nil
+        guard isWriting else { return }
+        set(.idle)
+    }
+
+    /// The briefing was kept as a note: the section shows the note's text from now on.
+    func reset() {
+        cancel()
+        set(.idle)
+    }
+
+    func dismissFailure() {
+        failure = nil
+        onChange?()
+    }
+
+    /// Waits until the briefing is written (tests).
+    func finished() async { await task?.value }
+
+    private func set(_ phase: Phase) {
+        self.phase = phase
+        onChange?()
+    }
+
+    // MARK: The Mac's page
+
+    private static var pages: [String: AppointmentBriefingRun] = [:]
+
+    /// The briefing of the appointment open on the Mac (`CalendarAppointment.key`); those of other appointments are let
+    /// go (a briefing being written is stopped), as on the iPhone when its page closes.
+    static func forPage(_ key: String) -> AppointmentBriefingRun {
+        for (other, run) in pages where other != key {
+            run.cancel()
+            pages[other] = nil
+        }
+        if let run = pages[key] { return run }
+        let run = AppointmentBriefingRun()
+        pages[key] = run
+        return run
+    }
+}
+
+/// "Prepare Briefing" from an appointment's row menu (Today, a bowl; the Mac's appointment menu): its page opens and
+/// starts it there (`take`), as its own button does.
+@MainActor
+enum AppointmentBriefingRequest {
+    static let notification = Notification.Name("AppointmentBriefingRequested")
+    private static var pending: String?
+
+    /// Asked for `appointment`: the page open (or the one about to open) starts it.
+    static func ask(for appointment: CalendarAppointment) {
+        pending = appointment.key
+        NotificationCenter.default.post(name: notification, object: nil)
+    }
+
+    /// Whether it was asked for `appointment`; the request is used up.
+    static func take(_ appointment: CalendarAppointment) -> Bool {
+        guard pending == appointment.key else { return false }
+        pending = nil
+        return true
+    }
+}
+
 #if DEBUG
 /// The model's stand-in for a briefing in Debug builds (`-chatStub YES`, tests, screenshots): a fixed text that quotes
 /// each source by its token.
 enum BriefingStub {
-    /// How long the stand-in "writes", so the waiting state can be seen; 0 in tests.
-    static var delay = 1_200
+    /// How long the stand-in "writes", so the waiting state can be seen (`-briefingStubDelay <ms>` for a longer look);
+    /// 0 in tests.
+    static var delay = UserDefaults.standard.integer(forKey: "briefingStubDelay") > 0 ? UserDefaults.standard.integer(forKey: "briefingStubDelay") : 1_200
 
     static func answer(appointment: CalendarAppointment, sources: [AppointmentBriefing.Source]) -> String {
         let points = sources.enumerated().map { "- \($0.element.kind): \($0.element.title) \(AppointmentBriefing.token($0.offset + 1))" }

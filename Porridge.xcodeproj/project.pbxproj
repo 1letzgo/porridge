@@ -581,6 +581,7 @@
 		C1D2B3CBADF7CCC996360451 /* NoteUndo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5487D3FC43AF98562B3E3837 /* NoteUndo.swift */; };
 		C314D19D3E83963E5C9AC9A2 /* TodoMarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5732D5CA32C9C74F8665E080 /* TodoMarks.swift */; };
 		C40DEB5C1AADA1AB8D0A6DBB /* CalendarAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2291E7D9FBD16F3E4B079817 /* CalendarAccess.swift */; };
+		C44401215B00EE8F35409394 /* AppointmentBriefingSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23150C78A964BB45BA84B4AE /* AppointmentBriefingSection.swift */; };
 		C46A615FBC056FDEFDD0691F /* SummaryTasks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56347D6DCA553B0BFCD0F0A3 /* SummaryTasks.swift */; };
 		C4E10CCEFC65F264710F1627 /* CloudLLM.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05F68F49429875E63DC4CCB6 /* CloudLLM.swift */; };
 		C65CD7113713663295E10909 /* BowlTodosTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5312A85147158B76F7D8C1ED /* BowlTodosTests.swift */; };
@@ -607,7 +608,6 @@
 		CB7E9DDC73376C4B56AFBC74 /* Observing.swift in Sources */ = {isa = PBXBuildFile; fileRef = F013C5650E64D901E946C117 /* Observing.swift */; };
 		CB7FDEB4D3FA8DD0F202AD70 /* UndoToastPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F609E05172519C59985E6F /* UndoToastPanel.swift */; };
 		CBF4D78395B95F6D1EC5AC6B /* NoteEditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1B84E112F724E49635B41F /* NoteEditingTests.swift */; };
-		CC2E05962D34DB4CFBA7B255 /* AppointmentBriefingSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED29996CB2E75CC5D490F1B /* AppointmentBriefingSheet.swift */; };
 		CD486818607A7E66F031E4AC /* TodayCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6E596C2531EF2B03389A36 /* TodayCalendar.swift */; };
 		CD743F66446D0185088331A1 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3561C3E99511E652AFD92821 /* Typography.swift */; };
 		CF22C4EEDE70859B6297732B /* TodayTimelineViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31877CC9FC1AA601F8B26AF2 /* TodayTimelineViews.swift */; };
@@ -910,6 +910,7 @@
 		21EA63C7F974802BBA2C784D /* AppointmentBriefing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppointmentBriefing.swift; sourceTree = "<group>"; };
 		224D156D2272A0E71C8773CD /* SharedNoteBaseTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNoteBaseTexts.swift; sourceTree = "<group>"; };
 		2291E7D9FBD16F3E4B079817 /* CalendarAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarAccess.swift; sourceTree = "<group>"; };
+		23150C78A964BB45BA84B4AE /* AppointmentBriefingSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppointmentBriefingSection.swift; sourceTree = "<group>"; };
 		236BD23C611F762C19EEB990 /* AppleLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleLLM.swift; sourceTree = "<group>"; };
 		24321B9F0C72D598DEEDDE5F /* SharedSpeakerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedSpeakerTests.swift; sourceTree = "<group>"; };
 		247726A150A883574F9E6CC5 /* Paragraphs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Paragraphs.swift; sourceTree = "<group>"; };
@@ -1188,7 +1189,6 @@
 		AE1EE27A504C7FCFDFAF8258 /* TodaySettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodaySettings.swift; sourceTree = "<group>"; };
 		AE4B566693EFC182A7E75F5F /* MeetingRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingRecorder.swift; sourceTree = "<group>"; };
 		AE91145DD729AA591C619B47 /* AttachmentStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentStrip.swift; sourceTree = "<group>"; };
-		AED29996CB2E75CC5D490F1B /* AppointmentBriefingSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppointmentBriefingSheet.swift; sourceTree = "<group>"; };
 		AF96B31F1E8B578583505E98 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		AFC20BD0D51B827DC4A29CC6 /* TodoPriority.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoPriority.swift; sourceTree = "<group>"; };
 		AFE957A75B04FE561EB3D69C /* MetaLineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetaLineView.swift; sourceTree = "<group>"; };
@@ -1812,7 +1812,7 @@
 		96D9376A489A64EE878FBC1F /* Detail */ = {
 			isa = PBXGroup;
 			children = (
-				AED29996CB2E75CC5D490F1B /* AppointmentBriefingSheet.swift */,
+				23150C78A964BB45BA84B4AE /* AppointmentBriefingSection.swift */,
 				F55997A328BFA28D78F2859F /* AppointmentEditSheet.swift */,
 				8C45CD2DB08D047C44271F20 /* AttachmentStripView.swift */,
 				EFDFECF78017E30CF18B63CF /* DetailsInspectorViewController.swift */,
@@ -2839,7 +2839,7 @@
 				C7AB1B933FD3CA7B65591D62 /* AppleLLM.swift in Sources */,
 				6383679114584EAB9E25C603 /* AppleSpeech.swift in Sources */,
 				D80CAF2D797BDBDC96784BAF /* AppointmentBriefing.swift in Sources */,
-				CC2E05962D34DB4CFBA7B255 /* AppointmentBriefingSheet.swift in Sources */,
+				C44401215B00EE8F35409394 /* AppointmentBriefingSection.swift in Sources */,
 				11ECAD0A7849118E93F8FF4B /* AppointmentCellView.swift in Sources */,
 				86F8247B936433DC0D4ABF19 /* AppointmentDisplay.swift in Sources */,
 				7E6FA5BEC713C7E0E431B2D4 /* AppointmentEditSheet.swift in Sources */,

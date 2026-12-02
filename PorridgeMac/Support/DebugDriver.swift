@@ -549,25 +549,39 @@ enum DebugDriver {
                 DispatchQueue.main.async { appointmentDump(controller) }
             }
         case "prepare-briefing":
-            // `prepare-briefing` on the appointment open: its sheet (`AppointmentBriefingSheetController`; the model's
-            // stand-in with `-chatStub YES`); then `prepare-briefing save|note|copy|cancel` acts on the sheet open and
-            // `prepare-briefing dump` logs it; each logs the appointment's notes after. Test data only.
+            // On the appointment open, its section "Briefing" (`AppointmentBriefingSectionView`; the model's stand-in
+            // with `-chatStub YES`): `prepare-briefing` is its button (the question first where invited people may see
+            // the notes: logged, answered by `prepare-briefing confirm`), `menu` the appointment's menu item (opens the
+            // page and starts there), `cancel` its Cancel, `copy` / `note` its Copy and Save as Note, `dump` logs it.
+            // Each logs the run's state and the appointment's notes. Test data only.
             guard DataLocation.testFolder != nil else { log("prepare-briefing: test data only"); return }
-            guard let sheet = controller.briefingSheet else {
-                guard let appointment = controller.state.openAppointment else { log("prepare-briefing: no appointment open"); return }
-                controller.prepareBriefing(for: appointment)
-                log("prepare-briefing: sheet open")
+            guard let appointment = controller.state.openAppointment else { log("prepare-briefing: no appointment open"); return }
+            guard let page = controller.split.detail.children.compactMap({ $0 as? AppointmentDetailViewController }).first else {
+                log("prepare-briefing: no page")
                 return
             }
+            let run = page.briefingRun
             switch argument {
-            case "save": sheet.save()
-            case "note": sheet.saveAsNote()
-            case "copy": sheet.copyBriefing()
-            case "cancel": sheet.dismiss(nil)
+            case "":
+                if AppointmentBriefing.asksBeforeSaving(appointment, editability: AppointmentEditing.editor.editability(of: appointment)) {
+                    log("prepare-briefing: asks first")
+                }
+                page.requestBriefing()
+            case "confirm":
+                for sheet in controller.window?.sheets ?? [] { controller.window?.endSheet(sheet, returnCode: .alertSecondButtonReturn) }
+                page.startBriefing()
+            case "menu": controller.prepareBriefing(for: appointment)
+            case "cancel": run.cancel()
+            case "copy": if let text = run.result?.text { AppointmentBriefingSectionView.copy(text) }
+            case "note": if let text = run.result?.text { page.saveBriefingAsNote(text) }
             default: break
             }
-            let state = sheet.failure.map { "failed: \($0)" } ?? sheet.briefing.map { "preview:\n\($0)" } ?? "writing"
-            let notes = controller.state.openAppointment.flatMap { AppointmentEditing.editor.draft(for: $0)?.notes } ?? "-"
+            let state: String = switch run.phase {
+            case .idle: "idle" + (run.failure.map { " failed: \($0)" } ?? "")
+            case .writing(let status): "writing \(status ?? "")"
+            case .done(let result): "done saved=\(result.isSaved) reason=\(result.reason ?? "-")\n\(result.text)"
+            }
+            let notes = AppointmentEditing.editor.draft(for: appointment)?.notes ?? "-"
             log("prepare-briefing \(argument): \(state)\n  notes:\n\(notes)")
         case "link-entry-close":
             for sheet in controller.window?.contentViewController?.presentedViewControllers ?? [] where sheet is AppointmentEntryPickerController {

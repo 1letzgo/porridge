@@ -106,10 +106,15 @@ final class AppointmentDetailViewController: NSViewController {
     /// The links to entries (here, from the page's Link Entry, and from other devices).
     private var linksObserver: Observing?
     private var briefingObserver: NSObjectProtocol?
+    private var requestObserver: NSObjectProtocol?
+    /// Its briefing, written in its section "Briefing" (`AppointmentBriefingSectionView`); kept while the appointment
+    /// stays open, the page drawn anew included.
+    let briefingRun: AppointmentBriefingRun
 
     init(appointment: CalendarAppointment, state: WindowState) {
         self.appointment = appointment
         self.state = state
+        briefingRun = AppointmentBriefingRun.forPage(appointment.key)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -145,22 +150,77 @@ final class AppointmentDetailViewController: NSViewController {
         briefingObserver = NotificationCenter.default.addObserver(forName: AppointmentBriefing.savedNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.fill() }
         }
+        // Prepare Briefing from the appointment's menu while this page is open already.
+        requestObserver = NotificationCenter.default.addObserver(forName: AppointmentBriefingRequest.notification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.takeBriefingRequest() }
+        }
+        briefingRun.onChange = { [weak self] in
+            guard let self else { return }
+            self.fill()
+            if let failure = self.briefingRun.failure {
+                self.briefingRun.dismissFailure()
+                Alerts.inform("Briefing Failed", message: failure, in: self.view.window)
+            }
+        }
+    }
+
+    override func viewDidAppear() {
+        super.viewDidAppear()
+        // Prepare Briefing from the appointment's menu: the page it opened starts it.
+        takeBriefingRequest()
+    }
+
+    private func takeBriefingRequest() {
+        guard view.window != nil, AppointmentBriefingRequest.take(appointment) else { return }
+        requestBriefing()
+    }
+
+    /// The section's button, Update Briefing, the appointment's menu: asks first where invited people may see the
+    /// notes it goes into (`AppointmentBriefing.asksBeforeSaving`), else starts at once.
+    func requestBriefing() {
+        guard !briefingRun.isWriting else { return }
+        let editability = AppointmentEditing.editor.editability(of: appointment)
+        guard AppointmentBriefing.asksBeforeSaving(appointment, editability: editability) else {
+            startBriefing()
+            return
+        }
+        Alerts.confirm(AppointmentBriefing.askTitle, message: AppointmentBriefing.sharedNotesHint(appointment) ?? "",
+                       action: AppointmentBriefing.saveTitle, isDestructive: false, in: view.window) { [weak self] in
+            self?.startBriefing()
+        }
+    }
+
+    func startBriefing() {
+        briefingRun.start(appointment, linked: AppointmentLinks.shared.notes(for: appointment, among: library.notes).stillStored)
+    }
+
+    /// "Save as Note", where the appointment cannot be changed: the note linked to it, its text shown in the section.
+    func saveBriefingAsNote(_ text: String) {
+        AppointmentBriefing.store(text, for: appointment, linked: AppointmentLinks.shared.notes(for: appointment, among: library.notes),
+                                  fallbackBowl: state.projectForNew, in: library.context)
+        library.setNeedsReload()
+        briefingRun.reset()
     }
 
     private func fill() {
         guard let stack else { return }
         for view in stack.arrangedSubviews { view.removeFromSuperview() }
         let state = state
+        let briefing = AppointmentBriefingSectionView.Context(
+            run: briefingRun,
+            onPrepare: { [weak self] in self?.requestBriefing() },
+            onSaveAsNote: { [weak self] in self?.saveBriefingAsNote($0) }
+        )
         let views = AppointmentActions.pageViews(for: appointment, controller: { [weak self] in
             self?.view.window?.windowController as? MainWindowController
-        }) { note in
+        }, briefing: briefing) { note in
             state.selection = [note.id]
         }
         let inset = stack.edgeInsets.left + stack.edgeInsets.right
         for view in views {
             stack.addArrangedSubview(view)
             // Long titles and places wrap at the column's width.
-            if view is MetaLineView || view is LinkedEntriesList || view is FlowView {
+            if view is MetaLineView || view is LinkedEntriesList || view is FlowView || view is AppointmentBriefingSectionView {
                 view.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -inset).isActive = true
             } else if view is NSTextField {
                 view.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor, constant: -inset).isActive = true
