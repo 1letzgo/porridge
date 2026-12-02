@@ -99,6 +99,8 @@ final class BowlSharing {
     @ObservationIgnored private var engineStates: (private: CKSyncEngine.State.Serialization?, shared: CKSyncEngine.State.Serialization?) = (nil, nil)
     /// What was written into records being sent, by "zone/record": becomes what the zone has once they are saved.
     @ObservationIgnored private var inFlight: [String: String] = [:]
+    /// What is kept to merge against each note being sent (`SharedNoteBase`), by "zone/record", like `inFlight`.
+    @ObservationIgnored private var inFlightBases: [String: SharedNoteBase] = [:]
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var downloading: Set<String> = []
@@ -618,7 +620,7 @@ final class BowlSharing {
         note.projectIDs = [key]
         if !note.suggestedProjectIDs.isEmpty { note.suggestedProjectIDs = [] }
         note.shareCopyToken = UUID().uuidString
-        if !unsent, info.noteHashes[id] != nil { info.noteHashes[id] = SharedNotePayload(note).fingerprint }
+        if !unsent, info.noteHashes[id] != nil { info.noteZoneVersion(id, payload: SharedNotePayload(note)) }
         return MovedCopy(made: made)
     }
 
@@ -947,6 +949,7 @@ final class BowlSharing {
             }
             guard let written = SharedBowlRecords.fillNote(record, payload: payload, temporaryDirectory: temporaryDirectory) else { return nil }
             inFlight[Self.flightKey(id)] = written
+            inFlightBases[Self.flightKey(id)] = SharedNoteBase(payload)
         case .file(let name):
             let notes = ((try? context.fetch(FetchDescriptor<Note>())) ?? []).filter { $0.projectIDs.contains(key) }
             let kind = Self.fileKinds(notes)[name] ?? .recording
@@ -999,6 +1002,7 @@ final class BowlSharing {
             }
             bowls = [:]
             inFlight = [:]
+            inFlightBases = [:]
             engineStates = (nil, nil)
             makeEngines()
             persist()
@@ -1159,7 +1163,7 @@ final class BowlSharing {
         if info.deletedNotes?[key] != nil {
             // Deleted for good here and on its way out of the zone: what comes in does not bring it back. Its
             // trashed version goes on top of this one (`SharedBowlPlanner`), then the record.
-            info.noteZoneVersion(key, print: payload.fingerprint, updatedAt: payload.updatedAt)
+            info.noteZoneVersion(key, payload: payload)
             info.pendingRemovals[key] = nil
             return true
         }
@@ -1180,7 +1184,7 @@ final class BowlSharing {
         let decision = SharedBowlMerge.decide(
             local: local, isInBowl: local?.projectIDs.contains(bowlKey) ?? false, lastSynced: info.noteHashes[key],
             incoming: payload, mayInsert: SharedBowlMerge.mayInsert(role: info.role, createdByMe: createdByMe),
-            maySend: info.maySend
+            maySend: info.maySend, base: info.base(of: key), zoneUpdatedAt: info.noteDates?[key]
         )
         switch decision {
         case .insert:
@@ -1196,6 +1200,13 @@ final class BowlSharing {
                 payload.apply(to: local, bowlKey: bowlKey)
                 linkSpeakers(of: local, previous: previous, in: context)
             }
+        case .merged(let merged):
+            // Both changed it: the merge replaces the version here and goes to the zone (`scan`).
+            if let local {
+                let previous = local.speakers
+                merged.apply(to: local, bowlKey: bowlKey)
+                linkSpeakers(of: local, previous: previous, in: context)
+            }
         case .keepLocal, .keepOut:
             break
         case .skip:
@@ -1209,7 +1220,7 @@ final class BowlSharing {
         ) {
             SharedBowlActivity.note(kind, noteID: key, by: modifiedBy, at: Date(), in: &info)
         }
-        info.noteZoneVersion(key, print: payload.fingerprint, updatedAt: payload.updatedAt)
+        info.noteZoneVersion(key, payload: payload)
         info.pendingRemovals[key] = nil
         if !payload.fileNames.isEmpty {
             var owners = info.fileOwners ?? [:]
@@ -1247,8 +1258,12 @@ final class BowlSharing {
             switch kind {
             case .bowl: if let sentPrint { info.bowlHash = sentPrint }
             case .note(let noteID):
+                let sentBase = inFlightBases.removeValue(forKey: Self.flightKey(id))
                 if let sentPrint {
-                    info.noteZoneVersion(noteID.uuidString, print: sentPrint, updatedAt: record[SharedBowlRecords.Field.updatedAt] as? Date)
+                    info.noteZoneVersion(
+                        noteID.uuidString, print: sentPrint, updatedAt: record[SharedBowlRecords.Field.updatedAt] as? Date,
+                        base: sentBase?.print == sentPrint ? sentBase : nil
+                    )
                 }
             case .file(let name): info.fileNames.insert(name)
             }
@@ -1257,6 +1272,7 @@ final class BowlSharing {
         for failure in sent.failedRecordSaves {
             let id = failure.record.recordID
             inFlight[Self.flightKey(id)] = nil
+            inFlightBases[Self.flightKey(id)] = nil
             guard var info = followed(id.zoneID), let kind = SharedBowlNames.kind(ofRecordName: id.recordName) else {
                 if failure.error.code == .zoneNotFound || failure.error.code == .userDeletedZone,
                    let bowlID = SharedBowlNames.bowlID(fromZoneName: id.zoneID.zoneName), let info = bowls[bowlID], info.endingSince == nil {
@@ -1266,7 +1282,8 @@ final class BowlSharing {
             }
             switch failure.error.code {
             case .serverRecordChanged:
-                // Someone else changed it first: the later change wins (`SharedBowlMerge`).
+                // Someone else changed it first: the two are merged field by field against the version this device
+                // knew, the later change winning where both changed the same (`SharedBowlMerge.decide`).
                 guard let server = failure.error.serverRecord else { break }
                 switch kind {
                 case .bowl:
@@ -1278,7 +1295,7 @@ final class BowlSharing {
                 case .note(let noteID):
                     if applyNote(server, id: noteID, info: &info, in: context) {
                         info.systemFields[id.recordName] = SharedBowlRecords.systemFields(of: server)
-                        // The change here was the later one and stayed: it goes on top of the server's version.
+                        // The change here stayed (the later one, or merged with the server's): it goes on top of it.
                         if localDiffers(noteID, from: info, in: context) { again.append(.saveRecord(id)) }
                     } else {
                         // The server's version is in a file the error did not bring: it is fetched whole first.

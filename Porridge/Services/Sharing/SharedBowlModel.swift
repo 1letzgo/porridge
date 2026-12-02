@@ -333,6 +333,10 @@ struct SharedBowlInfo: Codable, Equatable {
     /// zone's version is taken again (`SharedBowlPlanner.plan`). Nil in the state of earlier versions, and a note
     /// without a date here is sent as before.
     var noteDates: [String: Date]?
+    /// What this device keeps of the zone's version of each note (by id) to merge two changes of it field by field
+    /// (`SharedNoteMerge`). Nil in the state of earlier versions; without a base (or with one of another version) the
+    /// later change wins whole, as before.
+    var noteBases: [String: SharedNoteBase]?
 
     init(bowlID: UUID, role: SharedBowlRole, zoneOwnerName: String, name: String = "") {
         self.bowlID = bowlID
@@ -342,20 +346,41 @@ struct SharedBowlInfo: Codable, Equatable {
         self.name = name
     }
 
-    /// The zone has this version of the note now (its fingerprint and, when known, its `updatedAt`).
-    mutating func noteZoneVersion(_ noteID: String, print: String, updatedAt: Date?) {
+    /// The zone has this version of the note now (its fingerprint and, when known, its `updatedAt` and what is kept
+    /// to merge against it).
+    mutating func noteZoneVersion(_ noteID: String, print: String, updatedAt: Date?, base: SharedNoteBase? = nil) {
         noteHashes[noteID] = print
         var dates = noteDates ?? [:]
         dates[noteID] = updatedAt
         noteDates = dates.isEmpty ? nil : dates
+        var bases = noteBases ?? [:]
+        bases[noteID] = base
+        noteBases = bases.isEmpty ? nil : bases
+    }
+
+    /// The zone has this version of the note now.
+    mutating func noteZoneVersion(_ noteID: String, payload: SharedNotePayload) {
+        let base = SharedNoteBase(payload)
+        noteZoneVersion(noteID, print: base.print, updatedAt: payload.updatedAt, base: base)
     }
 
     /// The zone no longer has the note.
     mutating func forgetZoneVersion(_ noteID: String) {
         noteHashes[noteID] = nil
-        guard noteDates?[noteID] != nil else { return }
-        noteDates?[noteID] = nil
-        if noteDates?.isEmpty == true { noteDates = nil }
+        if noteDates?[noteID] != nil {
+            noteDates?[noteID] = nil
+            if noteDates?.isEmpty == true { noteDates = nil }
+        }
+        if noteBases?[noteID] != nil {
+            noteBases?[noteID] = nil
+            if noteBases?.isEmpty == true { noteBases = nil }
+        }
+    }
+
+    /// What is kept of the zone's version of the note, when it is the version the zone is known to have.
+    func base(of noteID: String) -> SharedNoteBase? {
+        guard let base = noteBases?[noteID], base.print == noteHashes[noteID] else { return nil }
+        return base
     }
 
     /// The others: everyone but me, those who left excluded (they are not in `people`).
@@ -603,20 +628,38 @@ enum SharedBowlMerge {
         case apply
         /// The note changed here after the zone's version and the change was not sent yet: it stays and is sent.
         case keepLocal
+        /// Both changed it, different parts of it: the two merged (`SharedNoteMerge`) replace the one here and are sent.
+        case merged(SharedNotePayload)
     }
 
     /// `lastSynced`: the fingerprint of the zone's version this device knew before (`SharedBowlInfo.noteHashes`).
     /// `isInBowl`: the note here is in the shared bowl. `mayInsert`: see `mayInsert(role:createdByMe:)`.
     /// `maySend`: changes made here may go to the zone (`SharedBowlInfo.maySend`); when not, nothing made here can
     /// ever reach the others, so the zone's version always wins.
+    /// `base`: what this device kept of the zone's version `lastSynced` (`SharedBowlInfo.base(of:)`), to merge two
+    /// changes field by field; `zoneUpdatedAt`: that version's `updatedAt` (`SharedBowlInfo.noteDates`).
     static func decide(local: Note?, isInBowl: Bool, lastSynced: String?, incoming: SharedNotePayload, mayInsert: Bool,
-                       maySend: Bool = true) -> Decision {
+                       maySend: Bool = true, base: SharedNoteBase? = nil, zoneUpdatedAt: Date? = nil) -> Decision {
         guard let local else { return mayInsert ? .insert : .skip }
         if !isInBowl, lastSynced != nil { return .keepOut }
         if !maySend { return .apply }
-        let localPrint = SharedNotePayload(local).fingerprint
+        let here = SharedNotePayload(local)
+        let localPrint = here.fingerprint
         // Nothing changed here since the zone's last version, or both say the same: the zone's version is taken.
         if localPrint == lastSynced || localPrint == incoming.fingerprint { return .apply }
+        // Older here than the zone's version: an earlier state the private sync brought back, not a change.
+        if isStale(local.updatedAt, zoneUpdatedAt: zoneUpdatedAt) { return .apply }
+        // Both changed since the version this device knows: merged field by field.
+        if let base, let lastSynced, base.print == lastSynced, incoming.fingerprint != lastSynced,
+           let merged = SharedNoteMerge.merge(local: here, incoming: incoming, base: base) {
+            var asIncoming = merged
+            asIncoming.updatedAt = incoming.updatedAt
+            if asIncoming.fingerprint == incoming.fingerprint { return .apply }
+            var asLocal = merged
+            asLocal.updatedAt = local.updatedAt
+            if asLocal.fingerprint == localPrint { return .keepLocal }
+            return .merged(merged)
+        }
         // Both changed: the later change wins, the zone's on a tie (it was there first).
         return incoming.updatedAt >= local.updatedAt ? .apply : .keepLocal
     }

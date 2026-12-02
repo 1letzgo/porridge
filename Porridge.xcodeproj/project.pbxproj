@@ -387,6 +387,7 @@
 		85E6B23E43152A25B309EAA0 /* BrandContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B2A18F9D126F4EDB31CE827 /* BrandContrastTests.swift */; };
 		861B45A7070D11F6513926F4 /* Projects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E639258A983029655F3B803 /* Projects.swift */; };
 		86F8247B936433DC0D4ABF19 /* AppointmentDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0671E64AF152B88AA0472EE4 /* AppointmentDisplay.swift */; };
+		87ABB03E38539BA7007D9E69 /* SharedNoteMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB37F916C746DD07EE3F427B /* SharedNoteMerge.swift */; };
 		8841CC30D96B478ABE813C11 /* Acknowledgements.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD72827A43DFA3EBA4B8546F /* Acknowledgements.swift */; };
 		88E2444443E4E0243170D065 /* ICalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE0605738E207DF9CF57830 /* ICalendar.swift */; };
 		897B01E43B820618B85B33F3 /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD64A62FDE8417BAD912CC6E /* Attachment.swift */; };
@@ -405,6 +406,7 @@
 		8E92A95213B7A6628B3B09FC /* TemplatesSheetController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 803F8FA2ADF97C745A2BCDC1 /* TemplatesSheetController.swift */; };
 		8EAA4EC0CA6C02E36B51F55E /* TableEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E05AA2D998EBC4E2A010B32E /* TableEditorView.swift */; };
 		8EC47E5571B99CA5F2C35A9D /* RemoteFileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 257974ECFBD660EAEE5EC22B /* RemoteFileStore.swift */; };
+		8EF91A26D73E03E0B306FCC0 /* SharedNoteMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB37F916C746DD07EE3F427B /* SharedNoteMerge.swift */; };
 		8F0CB0AEA96E1AA6321254A8 /* PadSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A86BAAAE3A4C0F241F7470A7 /* PadSettingsSheet.swift */; };
 		8F2E3431B5D21CF4B56C996F /* InboxSnooze.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CBA851D4C3B59E34201A2D2 /* InboxSnooze.swift */; };
 		8F4D91243FF50697DAFB8FFE /* DocumentInfoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72F8AE2C57A9A29D0C4EB358 /* DocumentInfoSheet.swift */; };
@@ -1306,6 +1308,7 @@
 		FA3B98CD304A4927726A13C4 /* PorridgeIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PorridgeIntents.swift; sourceTree = "<group>"; };
 		FAD535265D363E2C3E324F5F /* EditorRenderingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorRenderingTests.swift; sourceTree = "<group>"; };
 		FB20A373F8D861C227396C69 /* TodayCardCells.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayCardCells.swift; sourceTree = "<group>"; };
+		FB37F916C746DD07EE3F427B /* SharedNoteMerge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedNoteMerge.swift; sourceTree = "<group>"; };
 		FB66B42946E5C12B53226492 /* TodoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoViews.swift; sourceTree = "<group>"; };
 		FB9943212CA4D8F37CEE92A1 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		FBD4380FA295177BB77BB68C /* TaskSyncSettingsFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskSyncSettingsFlowTests.swift; sourceTree = "<group>"; };
@@ -1740,6 +1743,7 @@
 				7274B575E8216FBC9C96EDF5 /* SharedBowlEnding.swift */,
 				FC296020C938729637BFBCC8 /* SharedBowlModel.swift */,
 				B7D8DD54390A4A41AE8B64A6 /* SharedBowlRecords.swift */,
+				FB37F916C746DD07EE3F427B /* SharedNoteMerge.swift */,
 			);
 			path = Sharing;
 			sourceTree = "<group>";
@@ -2628,6 +2632,7 @@
 				EF88E2CB1D96580646855026 /* SharedBowlEnding.swift in Sources */,
 				D45E4CF2F61639F80CCDAE11 /* SharedBowlModel.swift in Sources */,
 				03555DEB53F6D5A63DE55404 /* SharedBowlRecords.swift in Sources */,
+				87ABB03E38539BA7007D9E69 /* SharedNoteMerge.swift in Sources */,
 				7C8CA9EE25BD343E40001EF6 /* ShortcutConflicts.swift in Sources */,
 				5E511309FB7BA4DCE037CF21 /* SimilarEntries.swift in Sources */,
 				6A7D4659190062DFD616C7AA /* SmartFilterStore.swift in Sources */,
@@ -2956,6 +2961,7 @@
 				3CAD4EBBA69E7325A4CA5BD4 /* SharedBowlEnding.swift in Sources */,
 				F34498E125CFF47AF36C1A09 /* SharedBowlModel.swift in Sources */,
 				20D813A7F0016CB5B6A728F0 /* SharedBowlRecords.swift in Sources */,
+				8EF91A26D73E03E0B306FCC0 /* SharedNoteMerge.swift in Sources */,
 				9EF61C6F785890715BD4DCF2 /* ShortcutConflicts.swift in Sources */,
 				7253E6C995F961122D9D92FC /* SidebarViewController.swift in Sources */,
 				D1A4B85B95D954CA274A904D /* SimilarEntries.swift in Sources */,

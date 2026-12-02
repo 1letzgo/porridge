@@ -161,3 +161,161 @@ final class BowlSharingViewOnlyTests: XCTestCase {
         XCTAssertEqual(SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes), [])
     }
 }
+
+/// Two changes of the same entry of a shared bowl, made before either side saw the other: merged field by field
+/// against the version both started from (`SharedNoteBase`, `SharedNoteMerge`).
+@MainActor
+final class BowlSharingMergeTests: XCTestCase {
+    private let bowlID = UUID(uuidString: "11111111-2222-3333-4444-555555555555")!
+    private var bowlKey: String { SharedBowlNames.bowlKey(bowlID) }
+    private let start = Date(timeIntervalSince1970: 1_700_000_000)
+
+    /// The version both sides started from, as a note here.
+    private func entry() -> Note {
+        let note = Note()
+        note.title = "Shopping"
+        note.titleIsCustom = true
+        note.text = "- [ ] Milk\n- [ ] Bread\n- [ ] Eggs"
+        note.todoStateRaw = TodoState.open.rawValue
+        note.labels = ["home"]
+        note.createdAt = start
+        note.updatedAt = start
+        note.projectIDs = [bowlKey]
+        return note
+    }
+
+    /// The other side's version: the base changed by `change`, at `minutes` after the start.
+    private func theirs(of base: SharedNotePayload, minutes: Double, _ change: (inout SharedNotePayload) -> Void) -> SharedNotePayload {
+        var payload = base
+        change(&payload)
+        payload.updatedAt = start.addingTimeInterval(minutes * 60)
+        return payload
+    }
+
+    private func decide(_ local: Note, base: SharedNotePayload, incoming: SharedNotePayload, keepBase: Bool = true) -> SharedBowlMerge.Decision {
+        SharedBowlMerge.decide(
+            local: local, isInBowl: true, lastSynced: base.fingerprint, incoming: incoming, mayInsert: true,
+            base: keepBase ? SharedNoteBase(base) : nil, zoneUpdatedAt: base.updatedAt
+        )
+    }
+
+    func testWhatOnlyOneSideChangedIsKeptFromEach() throws {
+        let local = entry()
+        let base = SharedNotePayload(local)
+        // Here: a new title and a due day, a minute later. There: a tag, two minutes later.
+        local.title = "Groceries"
+        local.todoDueDay = "2026-12-03"
+        local.updatedAt = start.addingTimeInterval(60)
+        let incoming = theirs(of: base, minutes: 2) { $0.labels = ["home", "weekend"] }
+        guard case .merged(let merged) = decide(local, base: base, incoming: incoming) else { return XCTFail("merged") }
+        XCTAssertEqual(merged.title, "Groceries")
+        XCTAssertEqual(merged.todoDueDay, "2026-12-03")
+        XCTAssertEqual(merged.labels, ["home", "weekend"])
+        XCTAssertEqual(merged.text, base.text)
+        XCTAssertEqual(merged.updatedAt, incoming.updatedAt, "the later of the two")
+        XCTAssertEqual(merged.id, base.id)
+    }
+
+    func testTicksOfBothSidesAreKept() {
+        let local = entry()
+        let base = SharedNotePayload(local)
+        local.text = "- [x] Milk\n- [ ] Bread\n- [ ] Eggs"
+        local.updatedAt = start.addingTimeInterval(120)
+        let incoming = theirs(of: base, minutes: 1) { $0.text = "- [ ] Milk\n- [ ] Bread\n- [x] Eggs\n- [ ] Butter" }
+        guard case .merged(let merged) = decide(local, base: base, incoming: incoming) else { return XCTFail("merged") }
+        // The text of the later change (here), with the tick made there.
+        XCTAssertEqual(merged.text, "- [x] Milk\n- [ ] Bread\n- [x] Eggs")
+
+        // The other way round: the later one is theirs, with its new line, and my tick is kept.
+        let other = entry()
+        other.id = base.id
+        other.text = "- [x] Milk\n- [ ] Bread\n- [ ] Eggs"
+        other.updatedAt = start.addingTimeInterval(60)
+        let later = theirs(of: base, minutes: 2) { $0.text = "- [ ] Milk\n- [ ] Bread\n- [x] Eggs\n- [ ] Butter" }
+        guard case .merged(let second) = decide(other, base: base, incoming: later) else { return XCTFail("merged") }
+        XCTAssertEqual(second.text, "- [x] Milk\n- [ ] Bread\n- [x] Eggs\n- [ ] Butter")
+    }
+
+    func testTheSameFieldChangedOnBothSidesGoesToTheLaterChange() {
+        let local = entry()
+        let base = SharedNotePayload(local)
+        local.title = "Mine"
+        local.updatedAt = start.addingTimeInterval(60)
+        let incoming = theirs(of: base, minutes: 2) { $0.title = "Theirs" }
+        XCTAssertEqual(decide(local, base: base, incoming: incoming), .apply, "theirs is later and changed nothing else")
+        let earlier = theirs(of: base, minutes: 0.5) { $0.title = "Theirs" }
+        XCTAssertEqual(decide(local, base: base, incoming: earlier), .keepLocal, "mine is later: it stays and is sent")
+    }
+
+    func testWithoutABaseTheLaterChangeWinsWholeAsBefore() {
+        let local = entry()
+        let base = SharedNotePayload(local)
+        local.title = "Groceries"
+        local.updatedAt = start.addingTimeInterval(60)
+        let incoming = theirs(of: base, minutes: 2) { $0.labels = ["weekend"] }
+        XCTAssertEqual(decide(local, base: base, incoming: incoming, keepBase: false), .apply)
+        // A base of another version than the one the zone is known to have is not used either.
+        var other = SharedNoteBase(base)
+        other.print = "another version"
+        XCTAssertEqual(SharedBowlMerge.decide(
+            local: local, isInBowl: true, lastSynced: base.fingerprint, incoming: incoming, mayInsert: true, base: other
+        ), .apply)
+    }
+
+    func testAnOlderStateHereIsNoChange() {
+        let local = entry()
+        let base = SharedNotePayload(local)
+        local.title = "An old title the private sync brought back"
+        local.updatedAt = start.addingTimeInterval(-600)
+        let incoming = theirs(of: base, minutes: 2) { $0.labels = ["weekend"] }
+        XCTAssertEqual(decide(local, base: base, incoming: incoming), .apply)
+    }
+
+    func testDoneOnOneSideAndADueDayOnTheOther() {
+        let local = entry()
+        let base = SharedNotePayload(local)
+        local.todoStateRaw = TodoState.done.rawValue
+        local.todoDoneAt = start.addingTimeInterval(30)
+        local.updatedAt = start.addingTimeInterval(30)
+        let incoming = theirs(of: base, minutes: 1) { $0.todoDueDay = "2026-12-24" }
+        guard case .merged(let merged) = decide(local, base: base, incoming: incoming) else { return XCTFail("merged") }
+        XCTAssertEqual(merged.todoStateRaw, TodoState.done.rawValue)
+        XCTAssertEqual(merged.todoDoneAt.map(SharedNotePayload.milliseconds), SharedNotePayload.milliseconds(start.addingTimeInterval(30)))
+        XCTAssertEqual(merged.todoDueDay, "2026-12-24")
+    }
+
+    func testTheBaseKeepsTheTextOnlyWithSubtasks() {
+        let todo = SharedNotePayload(entry())
+        XCTAssertEqual(SharedNoteBase(todo).text, todo.text)
+        let note = entry()
+        note.text = String(repeating: "A long transcript-like text. ", count: 1000)
+        let base = SharedNoteBase(SharedNotePayload(note))
+        XCTAssertNil(base.text, "kept as a hash only")
+        XCTAssertEqual(base.groups.count, SharedNoteMerge.groups.count)
+        XCTAssertLessThan(base.groups.values.map(\.count).max() ?? 0, 20)
+    }
+
+    func testEveryFieldOfThePayloadIsMerged() {
+        let names = Set(Mirror(reflecting: SharedNotePayload(entry())).children.compactMap(\.label))
+        let grouped = Set(SharedNoteMerge.groups.flatMap(\.keys))
+        XCTAssertEqual(names.subtracting(grouped).subtracting(SharedNoteMerge.unmerged), [], "a new field needs a group")
+        XCTAssertEqual(grouped.subtracting(names), [], "a group names a field that is not there")
+    }
+
+    func testTheBaseIsKeptInTheFileAndOnlyForItsVersion() throws {
+        let payload = SharedNotePayload(entry())
+        var info = SharedBowlInfo(bowlID: bowlID, role: .owner, zoneOwnerName: CKCurrentUserDefaultName)
+        info.noteZoneVersion("n", payload: payload)
+        XCTAssertEqual(info.base(of: "n"), SharedNoteBase(payload))
+        XCTAssertEqual(info.noteDates?["n"], payload.updatedAt)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("shared-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        SharedBowlStore(url: url).save(SharedBowlStore.Saved(bowls: [info]))
+        XCTAssertEqual(SharedBowlStore(url: url).load().bowls.first?.base(of: "n"), SharedNoteBase(payload))
+        // Another version known without a base (an older device state): the old base is not used.
+        info.noteHashes["n"] = "other"
+        XCTAssertNil(info.base(of: "n"))
+        info.forgetZoneVersion("n")
+        XCTAssertNil(info.noteBases)
+    }
+}
