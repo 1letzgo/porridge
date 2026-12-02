@@ -875,6 +875,9 @@ struct NotesView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { listColumnWidth = $0 }
                 .environment(\.highlightedEntry, selection)
                 .environment(\.highlightedAppointment, entriesOnStack ? nil : padAppointment?.key)
+                // Set on the page itself as well as on the stack: a page pushed onto the stack (a bowl) did not get the
+                // stack's value on an iPad, so its appointments' rows opened nothing (2026-12-02).
+                .environment(\.openAppointment, { openAppointment($0) })
                 .navigationTitle(listTitle(shown))
                 // Search: inline, the search field and its chips right under the bar. A large title there left an
                 // empty band of its height above the field once a search ran (the results list replaced the recents).
@@ -895,6 +898,7 @@ struct NotesView: View {
                 // The room of empty views: from here (the head's lower edge) to the tab bar, bars or not.
                 pageContent(shown)
                     .emptyStateArea()
+                    .environment(\.openAppointment, { openAppointment($0) })
             }
             .background(Color.appBackground)
             .keepsTabBarRoom()
@@ -1492,7 +1496,9 @@ struct NotesView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .cardListRow()
+                        // iPad: the result open in the entry column wears the open row's mark, as a row of a list.
+                        .accessibilityAddTraits(!entriesOnStack && selection == note.id ? .isSelected : [])
+                        .cardListRow(highlighted: !entriesOnStack && selection == note.id)
                         .lastInSection(note.id == group.notes.last?.id)
                     }
                 } header: {

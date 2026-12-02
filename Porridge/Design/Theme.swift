@@ -472,6 +472,7 @@ struct ListRowLink<Content: View>: View {
     @Environment(\.cardRowWash) private var cardRowWash
     /// The To-dos agenda: a to-do dragged over the row's block washes it (`agendaRow`).
     @Environment(\.agendaRow) private var agendaRow
+    @Environment(\.usesSystemBars) private var usesSystemBars
 
     var body: some View {
         // While choosing several the wash is not shown: it looked like a chosen row ("Select Entries" with the open
@@ -483,13 +484,33 @@ struct ListRowLink<Content: View>: View {
                 // A selected row of `List(selection:)` turns its text white for the system's selection fill, which
                 // the clear row background hides: the text keeps its colors on the app's own wash.
                 .environment(\.backgroundProminence, .standard)
+                // That alone did not hold while the list had the keyboard's focus (iPad, light mode): the open row's
+                // title and grey date line still went white on the pale mark (2026-12-02).
+                .modifier(KeepsLabelColors(active: usesSystemBars))
         }
         .timelineSlotIfAny(timelineSlot)
         .agendaTargetWashIfAny(agendaRow)
+        // No system focus ring round the open row's mark (a second, square frame out to the column's edge): the
+        // selection follows the arrow keys, so the mark itself shows where the keyboard is.
+        .focusEffectDisabled()
         // For VoiceOver one thing to press, not a symbol, two texts and a nameless button.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isOpen ? [.isButton, .isSelected] : .isButton)
         .cardListRow(highlighted: isOpen, wash: cardRowWash)
+    }
+}
+
+/// The open row's text in fixed label colors instead of the hierarchical styles a focused, selected cell of
+/// `List(selection:)` turns white (iPad). Colors set on a text itself (red "Overdue", a bowl's color) are not touched.
+struct KeepsLabelColors: ViewModifier {
+    let active: Bool
+    func body(content: Content) -> some View {
+        if active {
+            content
+                .foregroundStyle(Color(uiColor: .label), Color(uiColor: .secondaryLabel), Color(uiColor: .tertiaryLabel))
+        } else {
+            content
+        }
     }
 }
 
