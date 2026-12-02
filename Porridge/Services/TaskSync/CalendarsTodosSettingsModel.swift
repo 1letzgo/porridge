@@ -1,10 +1,11 @@
 import Foundation
 import Observation
 
-// What Settings › Calendars & To-dos shows and does, the same on iPhone, iPad and Mac (the views only draw it): the
-// account of Apple's Reminders and Calendar with its access, which list goes into which bowl (with the preview before
-// a list's first run), the bowl's list for new to-dos, which calendars show, and the sync's status with its pauses. The
-// sync runs by itself (`TaskSyncCoordinator`); there is no Sync Now.
+// What Settings › Calendars and Settings › To-dos show and do, the same on iPhone, iPad and Mac (the views only draw
+// it), for one account (Apple's or a CalDAV account): for To-dos the access to Reminders, which list goes into which
+// bowl (with the preview before a list's first run), the bowl's list for new to-dos and the sync's status with its
+// pauses; for Calendars the access to the calendars and which of them show. The sync runs by itself
+// (`TaskSyncCoordinator`); there is no Sync Now.
 
 /// A bowl a list can go into: active, not shared.
 struct BowlChoice: Hashable, Sendable {
@@ -180,8 +181,8 @@ final class CalendarsTodosSettingsModel {
 
     var caldav: SyncAccount? { isApple ? nil : sync.account(account) }
 
-    /// The account's name: "Reminders & Calendar" for Apple's, the CalDAV account's own.
-    var accountName: String { caldav?.name ?? String(localized: "Reminders & Calendar") }
+    /// The account's name: "Reminders" for Apple's, the CalDAV account's own.
+    var accountName: String { caldav?.name ?? String(localized: "Reminders") }
 
     /// This device has no password for the CalDAV account (it came from another device): "Enter Password".
     var needsPassword: Bool { !isApple && !sync.hasPassword(account) }

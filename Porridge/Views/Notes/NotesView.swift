@@ -1112,9 +1112,9 @@ struct NotesView: View {
         case .acknowledgements:
             AcknowledgementsView()
         case .calendarAccount:
-            CalendarAccountView()
+            TodoAccountView()
         case .taskAccount(let id):
-            CalendarAccountView(account: id)
+            TodoAccountView(account: id)
         }
     }
 

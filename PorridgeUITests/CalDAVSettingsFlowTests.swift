@@ -1,6 +1,6 @@
 import XCTest
 
-/// Settings › Calendars & To-dos with a CalDAV server in memory (`-taskSyncFake YES -taskSyncFakeCalDAV YES`; never a
+/// Settings › To-dos with a CalDAV server in memory (`-taskSyncFake YES -taskSyncFakeCalDAV YES`; never a
 /// real server): Add CalDAV Account… with Check Connection, the account's page, a list into the Inbox with its
 /// preview, its task comes in as a to-do, ticked in Porridge it is done on the server. Screenshots go to `SHOTS_DIR`
 /// (`caldav-add-account.png`, `caldav-account-page.png`).
@@ -43,7 +43,7 @@ final class CalDAVSettingsFlowTests: XCTestCase {
                                 "-taskSyncFakeCalDAVPassword", "test"]
         app.launch()
         app.openSettings()
-        let area = app.buttons["Calendars & To-dos"].firstMatch
+        let area = app.buttons["SettingsArea-todos"].firstMatch
         XCTAssertTrue(area.waitForExistence(timeout: 10))
         area.tap()
 
@@ -110,7 +110,7 @@ final class CalDAVSettingsFlowTests: XCTestCase {
         app.buttons["Back"].firstMatch.tap()
         sleep(5)
         app.openSettings()
-        app.buttons["Calendars & To-dos"].firstMatch.tap()
+        app.buttons["SettingsArea-todos"].firstMatch.tap()
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         row.tap()
         let done = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'From CalDAV [done] (tasks)'")).firstMatch
@@ -127,7 +127,7 @@ final class CalDAVSettingsFlowTests: XCTestCase {
                                 "-taskSyncFakeCalDAVNoPassword", "YES"]
         app.launch()
         app.openSettings()
-        app.buttons["Calendars & To-dos"].firstMatch.tap()
+        app.buttons["SettingsArea-todos"].firstMatch.tap()
         let row = app.buttons["SettingsAccount-Test Cloud"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "the account is not listed")
         row.tap()
@@ -176,7 +176,7 @@ final class CalDAVSettingsFlowTests: XCTestCase {
                                 "-taskSyncFakeCalDAVPassword", "test"]
         app.launch()
         app.openSettings()
-        app.buttons["Calendars & To-dos"].firstMatch.tap()
+        app.buttons["SettingsArea-todos"].firstMatch.tap()
         let add = app.buttons["AddCalDAVAccount"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         add.tap()
@@ -191,15 +191,15 @@ final class CalDAVSettingsFlowTests: XCTestCase {
         XCTAssertTrue(standup.waitForExistence(timeout: 15), "the CalDAV appointment is not on Today")
         shoot("today-caldav")
         app.openSettings()
-        app.buttons["Calendars & To-dos"].firstMatch.tap()
-        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'SettingsAccount-'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
-        row.tap()
+        // Its calendars are in Settings › Calendars, under the account's name (the account itself is managed in To-dos).
+        let calendars = app.buttons["SettingsArea-calendars"].firstMatch
+        XCTAssertTrue(calendars.waitForExistence(timeout: 10), "no Calendars area")
+        calendars.tap()
         let show = app.switches["Show Events"].firstMatch
         XCTAssertTrue(app.reveal(show), "no Show switch for the CalDAV calendar")
+        XCTAssertTrue(app.buttons["CalendarsManageAccounts"].exists, "no way to the accounts")
         shoot("caldav-calendars")
         show.tap()
-        app.goBack()
         app.goBack()
         app.openTab("Today")
         XCTAssertTrue(standup.waitForNonExistence(timeout: 10), "a hidden calendar's appointment stays on Today")

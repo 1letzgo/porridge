@@ -84,7 +84,7 @@ enum TodoReminders {
     /// iOS keeps at most 64 planned notifications per app: the to-dos take the next 40, the meetings keep their 20
     /// (`MeetingNotifications.maximum`).
     static let limit = 40
-    /// Settings › General › To-dos › "To-do Reminders" (on unless switched off, on this device). Off plans none;
+    /// Settings › To-dos › To-dos › "To-do Reminders" (on unless switched off, on this device). Off plans none;
     /// the times stay stored.
     static let enabledKey = "todoRemindersEnabled"
     /// The times the menus offer ("Remind Me" ▸ 9:00 AM …), on the reminder's day.

@@ -40,7 +40,7 @@ enum PageKind: Equatable, CaseIterable {
         case .settings: "gearshape.fill"
         case .voices: "person.2.fill"
         case .acknowledgements: "heart.text.square.fill"
-        case .calendarAccount: "calendar"
+        case .calendarAccount: "checklist"
         }
     }
 
@@ -74,7 +74,7 @@ enum PageKind: Equatable, CaseIterable {
         case .settings: "Settings"
         case .voices: "Known Voices"
         case .acknowledgements: "Acknowledgements"
-        case .calendarAccount: "Reminders & Calendar"
+        case .calendarAccount: "Reminders"
         }
     }
 

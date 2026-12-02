@@ -3,23 +3,20 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The areas the settings are split into; one shows at a time, chosen with the pills on top.
+/// The areas the settings are split into; one shows at a time, chosen with the pills on top. Calendars and To-dos
+/// are two areas (owner, 2026-12-02: "Settings: reminders & calendars. Trenne sie in zwei eigene Settings zur
+/// Auswahl"; until then one area "Calendars & To-dos").
 enum SettingsArea: String, CaseIterable {
-    case general, calendarsTodos, recording, ai
+    case general, calendars, todos, recording, ai
 
     var title: LocalizedStringKey {
         switch self {
         case .general: "General"
-        case .calendarsTodos: "Calendars & To-dos"
+        case .calendars: "Calendars"
+        case .todos: "To-dos"
         case .recording: "Recording"
         case .ai: "AI"
         }
-    }
-
-    /// The title at the accessibility text sizes: in two lines where one would be wider than an iPhone SE (test run on
-    /// afc0fe8: "Calendars & To-" was cut).
-    var compactTitle: LocalizedStringKey {
-        self == .calendarsTodos ? "Calendars &\nTo-dos" : title
     }
 }
 
@@ -208,9 +205,12 @@ struct SettingsView: View {
             HintCard()
             ExportCard()
             aboutCard
-        case .calendarsTodos:
-            // The accounts with their lists and calendars, the to-do sync, the to-dos' own settings.
-            CalendarsTodosCards()
+        case .calendars:
+            // Which calendars show, Apple's and those of the CalDAV accounts (managed in To-dos).
+            CalendarsCards { withAnimation(.snappy) { area = .todos } }
+        case .todos:
+            // The accounts with their lists and where each goes, the to-dos' own settings.
+            TodosCards()
         case .recording:
             transcriptionCard
             speakersCard
@@ -225,8 +225,7 @@ struct SettingsView: View {
     private func areaPill(_ option: SettingsArea) -> some View {
         let isOn = area == option
         return Button { withAnimation(.snappy) { area = option } } label: {
-            Text(typeSize.isAccessibilitySize ? option.compactTitle : option.title)
-                .multilineTextAlignment(.center)
+            Text(option.title)
                 .font(.control)
                 .foregroundStyle(isOn ? Color.brandOnNavy : .primary)
                 .padding(.horizontal, Space.chipHorizontal)
@@ -236,6 +235,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityIdentifier("SettingsArea-\(option.rawValue)")
     }
 
     // MARK: - Cards

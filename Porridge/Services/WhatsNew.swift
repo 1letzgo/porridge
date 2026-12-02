@@ -63,8 +63,8 @@ enum WhatsNew {
             Item(
                 symbol: "arrow.triangle.2.circlepath", title: String(localized: "To-dos with Reminders"),
                 text: mac
-                    ? String(localized: "Settings › Calendars & To-dos: choose a list of Reminders or of a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways. A CalDAV account’s calendars show in Today too, and any calendar can be hidden there.")
-                    : String(localized: "Settings › Calendars & To-dos: choose a list of Reminders or of a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways. A CalDAV account’s calendars show in Today too, and any calendar can be hidden there.")
+                    ? String(localized: "Settings › To-dos: choose a list of Reminders or of a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways. A CalDAV account’s calendars show in Today too, and any calendar can be hidden in Settings › Calendars.")
+                    : String(localized: "Settings › To-dos: choose a list of Reminders or of a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways. A CalDAV account’s calendars show in Today too, and any calendar can be hidden in Settings › Calendars.")
             ),
         ]
     }

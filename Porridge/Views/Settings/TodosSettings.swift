@@ -1,15 +1,17 @@
 import SwiftData
 import SwiftUI
 
-// Settings › Calendars & To-dos (owner, 2026-12-01: "Aber in Settings festgelegen welche todo Liste in welche bowl geht,
-// inkl inbox." and "Im gleichen Zuge bitte Kalender Einstellungen und todo in Settings kombinieren."): the accounts
-// (Apple's Reminders and Calendar, its page with the lists, where each goes, and the calendars that show), each with its
-// sync's status and Review of paused deletions under its row, and the to-dos' own settings. The sync runs by itself
-// once a list goes into a bowl or the Inbox (owner, 2026-12-02: no "Sync" card and no Sync Now any more). What it shows
-// and does is `CalendarsTodosSettingsModel`, shared with the Mac.
+// Settings › To-dos (owner, 2026-12-01: "Aber in Settings festgelegen welche todo Liste in welche bowl geht, inkl
+// inbox."): the accounts (Apple's Reminders and each CalDAV account, each with its page of lists and where each goes),
+// each with its sync's status and Review of paused deletions under its row, the CalDAV accounts added and removed
+// here, and the to-dos' own settings. The calendars are an area of their own since 2026-12-02 (owner: "Settings:
+// reminders & calendars. Trenne sie in zwei eigene Settings zur Auswahl", `CalendarsCards`); a CalDAV account's
+// calendars show there, the account itself is managed only here. The sync runs by itself once a list goes into a bowl
+// or the Inbox (owner, 2026-12-02: no "Sync" card and no Sync Now any more). What it shows and does is
+// `CalendarsTodosSettingsModel`, shared with the Mac and with the Calendars area.
 
 /// The cards of the area.
-struct CalendarsTodosCards: View {
+struct TodosCards: View {
     @State private var apple = CalendarsTodosSettingsModel()
     /// The CalDAV accounts' models, by account.
     @State private var others: [String: CalendarsTodosSettingsModel] = [:]
@@ -24,7 +26,7 @@ struct CalendarsTodosCards: View {
 
     var body: some View {
         SettingsCard(title: "Accounts") {
-            SettingsLinkRow(title: "Reminders & Calendar", value: apple.accountSummary) { openListPage(.calendarAccount) }
+            SettingsLinkRow(title: "Reminders", value: apple.accountSummary) { openListPage(.calendarAccount) }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("SettingsRemindersAccount")
             syncStatus(apple)
@@ -39,7 +41,7 @@ struct CalendarsTodosCards: View {
             SettingsLinkRow(title: "Add CalDAV Account…") { adding = true }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("AddCalDAVAccount")
-            SettingsFootnote("Choose which list goes into which bowl, and which calendars show. CalDAV accounts are servers such as Nextcloud or Fastmail.")
+            SettingsFootnote("Choose which list goes into which bowl. CalDAV accounts are servers such as Nextcloud or Fastmail; their calendars show in Calendars.")
         }
         TodoRemindersCard()
             .task { await reload() }
@@ -336,9 +338,10 @@ struct TaskSyncReviewSheet: View {
     }
 }
 
-/// The page of Apple's account: access, the lists with where each goes, the bowls' list for new to-dos, the
-/// calendars that show.
-struct CalendarAccountView: View {
+/// The page of an account in Settings › To-dos: Apple's Reminders (access) or a CalDAV account (server, password,
+/// Check, Remove), then the lists with where each goes and the bowls' list for new to-dos. The calendars that show are
+/// in Settings › Calendars (`CalendarsCards`).
+struct TodoAccountView: View {
     @State private var model: CalendarsTodosSettingsModel
     @Environment(\.usesSystemBars) private var usesSystemBars
     @Environment(\.dismiss) private var dismiss
@@ -362,13 +365,9 @@ struct CalendarAccountView: View {
                 if model.isApple {
                     remindersCard
                     if model.remindersAccess == .granted { listsCard }
-                    calendarsCard
                 } else {
                     caldavCard
-                    if !model.needsPassword {
-                        listsCard
-                        if !model.calendars.isEmpty { calendarsCard }
-                    }
+                    if !model.needsPassword { listsCard }
                     removeCard
                 }
                 #if DEBUG
@@ -506,38 +505,6 @@ struct CalendarAccountView: View {
                     selection: Binding(get: { row.selected }, set: { model.setPrimary($0, forBowl: row.bowl) }),
                     options: row.lists.map { (value: $0.id, title: $0.title) }
                 )
-            }
-        }
-    }
-
-    // MARK: Calendars
-
-    @ViewBuilder
-    private var calendarsCard: some View {
-        SettingsCard(title: "Calendars") {
-            switch model.calendarAccess {
-            case .granted:
-                if model.calendars.isEmpty { SettingsFootnote("No calendars found.") }
-                ForEach(Array(model.calendars.enumerated()), id: \.element.id) { index, calendar in
-                    if index > 0 { CardDivider() }
-                    SettingsToggle(calendar.title, subtitle: calendar.account.isEmpty ? nil : calendar.account, isOn: Binding(
-                        get: { calendar.isVisible },
-                        set: { model.setCalendar(calendar.id, visible: $0) }
-                    ))
-                    .frame(minHeight: 44)
-                    .accessibilityLabel(Text("Show \(calendar.title)"))
-                }
-                SettingsFootnote("Appointments of calendars turned off are not shown in Today, bowls, widgets and meeting alerts.")
-            case .notDetermined:
-                SettingsActionRow(title: "Access to Calendars", subtitle: "Needed to show appointments in Today") {
-                    Button("Allow Access…") { Task { await model.allowCalendars() } }
-                }
-            case .denied:
-                SettingsFootnote("Porridge has no access to your calendars. Allow it in the Settings app.", isError: true)
-                Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                }
-                .buttonStyle(PillButtonStyle())
             }
         }
     }

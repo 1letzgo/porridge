@@ -1,6 +1,6 @@
 import XCTest
 
-/// Settings › Calendars & To-dos against Reminders in memory (`-taskSyncFake YES`, never the real Reminders): a list is
+/// Settings › To-dos against Reminders in memory (`-taskSyncFake YES`, never the real Reminders): a list is
 /// chosen for a bowl, its preview confirmed, its reminder comes in as a to-do of the bowl; a to-do ticked in Porridge
 /// is done in the list; deleting the list's reminders at once pauses, and Review › Keep All brings them back.
 /// Screenshots go to `SHOTS_DIR` when it exists (`settings-caltodo-1/2/3.png`).
@@ -25,11 +25,11 @@ final class TaskSyncSettingsFlowTests: XCTestCase {
 
     private func openAccountPage(_ app: XCUIApplication) {
         app.openSettings()
-        let area = app.buttons["Calendars & To-dos"].firstMatch
-        XCTAssertTrue(area.waitForExistence(timeout: 10), "no Calendars & To-dos area")
+        let area = app.buttons["SettingsArea-todos"].firstMatch
+        XCTAssertTrue(area.waitForExistence(timeout: 10), "no To-dos area")
         area.tap()
         let account = app.buttons["SettingsRemindersAccount"]
-        XCTAssertTrue(account.waitForExistence(timeout: 5), "no Reminders & Calendar row")
+        XCTAssertTrue(account.waitForExistence(timeout: 5), "no Reminders row")
         account.tap()
         XCTAssertTrue(app.staticTexts["To-do Lists"].waitForExistence(timeout: 10), "the account page has no lists")
     }
@@ -44,12 +44,21 @@ final class TaskSyncSettingsFlowTests: XCTestCase {
 
         // The area.
         app.openSettings()
-        let area = app.buttons["Calendars & To-dos"].firstMatch
-        XCTAssertTrue(area.waitForExistence(timeout: 10), "no Calendars & To-dos area")
+        let area = app.buttons["SettingsArea-todos"].firstMatch
+        XCTAssertTrue(area.waitForExistence(timeout: 10), "no To-dos area")
         area.tap()
         XCTAssertTrue(app.buttons["SettingsRemindersAccount"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.switches["To-do Reminders"].firstMatch.exists, "the to-dos' settings moved here")
+        XCTAssertFalse(app.switches["Show Work"].exists, "the calendars are an area of their own")
         shoot("settings-caltodo-1")
+
+        // The calendars: their own area, with a way back to the accounts in To-dos.
+        app.buttons["SettingsArea-calendars"].firstMatch.tap()
+        XCTAssertTrue(app.switches["Show Work"].firstMatch.waitForExistence(timeout: 5), "the calendars have no switches")
+        let manage = app.buttons["CalendarsManageAccounts"]
+        XCTAssertTrue(manage.exists, "no way to the accounts")
+        manage.tap()
+        XCTAssertTrue(app.buttons["SettingsRemindersAccount"].waitForExistence(timeout: 5), "Manage in To-dos does not lead to To-dos")
         app.buttons["SettingsRemindersAccount"].tap()
 
         // "Work" into the bowl: the preview first, nothing before Sync.
@@ -69,10 +78,7 @@ final class TaskSyncSettingsFlowTests: XCTestCase {
         alert.buttons["Sync"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
         sleep(2)
-        app.swipeUp()
-        let calendars = app.switches["Show Work"].firstMatch
-        XCTAssertTrue(calendars.waitForExistence(timeout: 5), "the calendars have no switches")
-        app.swipeDown()
+        XCTAssertFalse(app.switches["Show Work"].exists, "the account page shows no calendars")
         shoot("settings-caltodo-2")
 
         // The reminder is a to-do in the bowl.

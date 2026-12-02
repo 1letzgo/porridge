@@ -21,7 +21,7 @@ final class PageKindTests: XCTestCase {
             (.settings, "Settings", "gearshape.fill", .sky),
             (.voices, "Known Voices", "person.2.fill", .sky),
             (.acknowledgements, "Acknowledgements", "heart.text.square.fill", .sky),
-            (.calendarAccount, "Reminders & Calendar", "calendar", .sky),
+            (.calendarAccount, "Reminders", "checklist", .sky),
         ]
         XCTAssertEqual(expected.count, PageKind.allCases.count)
         for (kind, title, symbol, tint) in expected {

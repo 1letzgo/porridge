@@ -1,23 +1,21 @@
 import AppKit
 
-/// Calendars & To-dos, in the sections of the iPhone's area: the account of Reminders and Calendar (access, which list
-/// goes into which bowl with the preview before a list's first run, the bowl's list for new to-dos, the calendars that
-/// show) and each CalDAV account, each with its sync's status and Review of paused deletions under its lists, and the
-/// to-dos' own settings. The sync runs by itself once a list goes into a bowl or the Inbox (owner, 2026-12-02: no
-/// "Sync" section and no Sync Now any more). What it shows and does is `CalendarsTodosSettingsModel`, shared with
-/// iPhone and iPad.
-final class CalendarsTodosSettingsPane: SettingsPane {
+/// To-dos, in the sections of the iPhone's area: Reminders (access, which list goes into which bowl with the preview
+/// before a list's first run, the bowl's list for new to-dos) and each CalDAV account (added, checked and removed only
+/// here), each with its sync's status and Review of paused deletions under its lists, and the to-dos' own settings.
+/// The calendars are a tab of their own since 2026-12-02 (owner: "Settings: reminders & calendars. Trenne sie in zwei
+/// eigene Settings zur Auswahl", `CalendarsSettingsPane`), a CalDAV account's calendars included. The sync runs by
+/// itself once a list goes into a bowl or the Inbox (owner, 2026-12-02: no "Sync" section and no Sync Now any more).
+/// What it shows and does is `CalendarsTodosSettingsModel`, shared with iPhone and iPad.
+final class TodosSettingsPane: SettingsPane {
     private let model = CalendarsTodosSettingsModel()
 
     private let remindersAccess = NSStackView.vertical([], spacing: 6)
     private let listStack = NSStackView.vertical([], spacing: Space.s)
     private var listsRow: NSGridRow?
-    private let calendarStack = NSStackView.vertical([], spacing: 6)
     private var shownLists: [TodoListRow] = []
     private var shownPrimaries: [PrimaryListRow] = []
-    private var shownCalendars: [CalendarRow] = []
     private var shownReminderAccess: ReminderAccess?
-    private var shownCalendarAccess: CalendarAccess.Status?
 
     private var syncStatus: (row: NSGridRow, label: NSTextField)?
     private var heldNote: (row: NSGridRow, label: NSTextField)?
@@ -60,20 +58,18 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     }
 
     override func build() {
-        form.section("Reminders & Calendar")
-        form.row("Reminders", remindersAccess, top: true)
+        form.section("Reminders")
+        form.row("", remindersAccess, top: true)
         listsRow = form.row("To-do Lists", listStack, top: true)
         syncStatus = form.note()
         heldNote = form.note()
         pauseRow = form.row("", pauseStack, top: true)
         pauseRow?.isHidden = true
         heldNote?.row.isHidden = true
-        form.row("Calendars", calendarStack, top: true)
-        form.note("Appointments of calendars turned off are not shown in Today, bowls, widgets and meeting alerts.")
 
         form.section("CalDAV Accounts")
         form.row("Accounts", caldavStack, top: true)
-        form.note("Servers such as Nextcloud or Fastmail. Only HTTPS addresses with a valid certificate work.")
+        form.note("Servers such as Nextcloud or Fastmail; their calendars show in Calendars. Only HTTPS addresses with a valid certificate work.")
 
         form.section("To-dos")
         form.row("", todoReminders)
@@ -103,7 +99,6 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         var changed = false
         changed = renderReminders() || changed
         changed = renderLists() || changed
-        changed = renderCalendars() || changed
         changed = renderCalDAV() || changed
         changed = renderCalDAVStatus() || changed
         changed = renderSync() || changed
@@ -201,37 +196,6 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         }
     }
 
-    // MARK: Calendars
-
-    private func renderCalendars() -> Bool {
-        let access = model.calendarAccess
-        let calendars = model.calendars
-        guard access != shownCalendarAccess || calendars != shownCalendars else { return false }
-        shownCalendarAccess = access
-        shownCalendars = calendars
-        switch access {
-        case .granted:
-            let boxes: [NSView] = calendars.map { calendar in
-                let title = calendar.account.isEmpty ? calendar.title : "\(calendar.title) (\(calendar.account))"
-                let box = SettingsCheckbox(title) { [weak self] on in self?.model.setCalendar(calendar.id, visible: on) }
-                box.isOn = calendar.isVisible
-                box.setAccessibilityLabel(String(localized: "Show \(calendar.title)"))
-                return box
-            }
-            calendarStack.setViews(boxes.isEmpty ? [SettingsForm.footnote(String(localized: "No calendars found."))] : boxes, in: .leading)
-        case .notDetermined:
-            calendarStack.setViews([NSButton.push("Allow Access…") { [weak self] in Task { @MainActor in await self?.model.allowCalendars() } }], in: .leading)
-        case .denied:
-            calendarStack.setViews([
-                SettingsForm.footnote(String(localized: "Porridge has no access to your calendars. Allow it in System Settings."), color: .brandDangerText),
-                NSButton.push("Open System Settings…") {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") { NSWorkspace.shared.open(url) }
-                },
-            ], in: .leading)
-        }
-        return true
-    }
-
     // MARK: CalDAV
 
     private func renderCalDAV() -> Bool {
@@ -241,7 +205,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         }
         let signature = orderedCalDAV.map { caldav in
             ([caldav.account, caldav.accountName, caldav.serverLine ?? "", caldav.needsPassword ? "pw" : "", problems[caldav.account] ?? ""]
-                + caldav.listRows.map { "\($0.list.id)=\($0.target)" } + caldav.calendars.map { "\($0.id)=\($0.isVisible)" }).joined(separator: "|")
+                + caldav.listRows.map { "\($0.list.id)=\($0.target)" }).joined(separator: "|")
         }
         guard signature != shownCalDAV else { return false }
         shownCalDAV = signature
@@ -300,19 +264,6 @@ final class CalendarsTodosSettingsPane: SettingsPane {
                 let status = NSStackView.vertical([], spacing: 6)
                 caldavStatusStacks[caldav.account] = status
                 lines.append(status)
-            }
-        }
-        if !caldav.needsPassword, !caldav.calendars.isEmpty {
-            lines.append(SettingsForm.footnote(String(localized: "Calendars")))
-            for calendar in caldav.calendars {
-                let box = SettingsCheckbox(calendar.title) { [weak self] on in
-                    caldav.setCalendar(calendar.id, visible: on)
-                    self?.shownCalDAV = []
-                    self?.render()
-                }
-                box.isOn = calendar.isVisible
-                box.setAccessibilityLabel(String(localized: "Show \(calendar.title)"))
-                lines.append(box)
             }
         }
         if let problem = problems[caldav.account] { lines.append(SettingsForm.footnote(problem, color: .brandDangerText)) }

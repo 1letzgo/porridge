@@ -2,7 +2,7 @@ import SwiftData
 import XCTest
 @testable import Porridge
 
-/// What Settings › Calendars & To-dos shows and does (`CalendarsTodosSettingsModel`, iPhone, iPad and Mac alike):
+/// What Settings › Calendars and Settings › To-dos show and do (`CalendarsTodosSettingsModel`, iPhone, iPad and Mac alike):
 /// against `FakeReminderBackend`, an in-memory store and key-value storage in memory.
 @MainActor
 final class CalendarsTodosSettingsModelTests: XCTestCase {

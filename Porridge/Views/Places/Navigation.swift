@@ -100,9 +100,9 @@ enum ListPage: Hashable {
     case settings
     case voices
     case acknowledgements
-    /// Settings › Calendars & To-dos › Reminders & Calendar (`CalendarAccountView`).
+    /// Settings › To-dos › Reminders (`TodoAccountView`).
     case calendarAccount
-    /// A CalDAV account's page (`CalendarAccountView(account:)`), by the account's id.
+    /// A CalDAV account's page (`TodoAccountView(account:)`), by the account's id.
     case taskAccount(String)
 
     /// The stack a page is pushed onto when it is opened from elsewhere.
