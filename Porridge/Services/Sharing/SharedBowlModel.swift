@@ -253,6 +253,61 @@ struct SharedNotePayload: Codable, Equatable {
     /// Stands for the content: equal for equal notes, different as soon as anything of it changed.
     var fingerprint: String { SharedBowlNames.fingerprint(encoded()) }
 
+    /// A quick stand-in for the content, to know without encoding it again that `fingerprint` is still what it was
+    /// (`SharedNoteFingerprints`): SHA-256 over the raw bytes of every stored field, each with its name. The fields
+    /// are found by `Mirror`, so one added later is in it without being named here; equal raw values encode to
+    /// equal bytes, so the same key means the same fingerprint. Nil when a field has a type it does not know (the
+    /// fingerprint is then worked out every time).
+    var contentKey: SHA256.Digest? {
+        var hash = SHA256()
+        return Self.feed(self, into: &hash) ? hash.finalize() : nil
+    }
+
+    private static func feed(_ value: Any, into hash: inout SHA256) -> Bool {
+        func bytes<T>(_ value: T) { withUnsafeBytes(of: value) { hash.update(bufferPointer: $0) } }
+        func data(_ data: Data) {
+            bytes(Int64(data.count))
+            hash.update(data: data)
+        }
+        func text(_ text: String) {
+            var text = text
+            text.withUTF8 { utf8 in
+                bytes(Int64(utf8.count))
+                hash.update(bufferPointer: UnsafeRawBufferPointer(utf8))
+            }
+        }
+        let mirror = Mirror(reflecting: value)
+        if mirror.displayStyle == .optional {
+            guard let wrapped = mirror.children.first?.value else {
+                bytes(UInt8(0))
+                return true
+            }
+            bytes(UInt8(1))
+            return feed(wrapped, into: &hash)
+        }
+        switch value {
+        case let value as String: text(value)
+        case let value as Data: data(value)
+        case let value as Int: bytes(Int64(value))
+        case let value as Bool: bytes(UInt8(value ? 1 : 0))
+        case let value as Double: bytes(value.bitPattern)
+        case let value as Date: bytes(value.timeIntervalSinceReferenceDate.bitPattern)
+        case let value as UUID: bytes(value.uuid)
+        case let values as [String]:
+            bytes(Int64(values.count))
+            for value in values { text(value) }
+        default:
+            guard mirror.displayStyle == .struct else { return false }
+            bytes(Int64(mirror.children.count))
+            for child in mirror.children {
+                guard let label = child.label else { return false }
+                text(label)
+                guard feed(child.value, into: &hash) else { return false }
+            }
+        }
+        return true
+    }
+
     /// The files of the note in the store: its recordings and attachments.
     var fileNames: [String] {
         let attachments = attachmentsData.flatMap { try? JSONDecoder().decode([Attachment].self, from: $0) } ?? []
@@ -559,6 +614,35 @@ struct SharedBowlOutgoing: Equatable {
     }
 }
 
+/// The fingerprints of the entries of the shared bowls (`SharedNotePayload.fingerprint`), kept from one scan to the
+/// next (`BowlSharing.scan`): an entry whose payload has the same `contentKey` as at the last scan has the same
+/// fingerprint, so its payload is not encoded again. Nothing is taken from `updatedAt` (some changes do not set
+/// it), every field of the payload counts. Forgotten for entries a scan did not look at.
+@MainActor
+final class SharedNoteFingerprints {
+    private var known: [UUID: (key: SHA256.Digest, print: String)] = [:]
+    private var seen = Set<UUID>()
+
+    func print(of note: Note) -> String {
+        let payload = SharedNotePayload(note)
+        seen.insert(note.id)
+        guard let key = payload.contentKey else {
+            known[note.id] = nil
+            return payload.fingerprint
+        }
+        if let entry = known[note.id], entry.key == key { return entry.print }
+        let print = payload.fingerprint
+        known[note.id] = (key, print)
+        return print
+    }
+
+    /// At the end of a scan: what it did not look at is forgotten.
+    func endScan() {
+        known = known.filter { seen.contains($0.key) }
+        seen = []
+    }
+}
+
 enum SharedBowlPlanner {
     /// Notes in the middle of their work (a recording waiting for its transcript, files being read) are sent once
     /// they are done, as the files of notes move into iCloud only then (`CloudFiles`).
@@ -569,8 +653,10 @@ enum SharedBowlPlanner {
     /// `notes`: all notes of the store. `isReadable`: whether a file can be read here right now.
     /// A note leaves the zone when it left the bowl here or is gone from this device altogether.
     /// Nothing at all while the share ends, or for a bowl I may only see (or do not know yet that I may edit).
+    /// `fingerprint`: the note's `SharedNotePayload.fingerprint` (from `SharedNoteFingerprints` in the scan).
     static func plan(
-        bowlID: UUID, bowlName: String?, info: SharedBowlInfo, notes: [Note], isReadable: (String) -> Bool
+        bowlID: UUID, bowlName: String?, info: SharedBowlInfo, notes: [Note],
+        fingerprint: (Note) -> String = { SharedNotePayload($0).fingerprint }, isReadable: (String) -> Bool
     ) -> SharedBowlOutgoing {
         var result = SharedBowlOutgoing()
         guard info.endingSince == nil, info.maySend else { return result }
@@ -594,7 +680,7 @@ enum SharedBowlPlanner {
             // Deleted, `SharedBowlEnding.removal`), or it was deleted before the bowl was shared. Never sent again
             // from there; restored, it is sent like a new entry.
             guard !SharedBowlEnding.staysOutOfTheZone(isTrashed: note.deletedAt != nil, zoneHasIt: info.noteHashes[id] != nil) else { continue }
-            if SharedNotePayload(note).fingerprint != info.noteHashes[id] {
+            if fingerprint(note) != info.noteHashes[id] {
                 // Older here than the zone's version: an earlier state the private sync brought back, never sent
                 // over a newer one; the zone's version is taken again.
                 if SharedBowlMerge.isStale(note.updatedAt, zoneUpdatedAt: info.noteDates?[id]) {
@@ -637,13 +723,15 @@ enum SharedBowlPlanner {
     /// The copies of a bowl from which nothing may be sent (`SharedBowlInfo.maySend` false) that differ from the zone's
     /// version: they are fetched again and take it (a change made before the bowl became "Can view", or one that
     /// was refused). Never while the share ends, never for an entry the zone does not have or of my own.
-    static func deviations(bowlID: UUID, info: SharedBowlInfo, notes: [Note]) -> [UUID] {
+    static func deviations(
+        bowlID: UUID, info: SharedBowlInfo, notes: [Note], fingerprint: (Note) -> String = { SharedNotePayload($0).fingerprint }
+    ) -> [UUID] {
         guard info.endingSince == nil, !info.maySend else { return [] }
         let key = SharedBowlNames.bowlKey(bowlID)
         return notes.filter { note in
             guard note.shareCopyToken != nil, note.projectIDs.contains(key), isSendable(note),
                   let zonePrint = info.noteHashes[note.id.uuidString] else { return false }
-            return SharedNotePayload(note).fingerprint != zonePrint
+            return fingerprint(note) != zonePrint
         }.map(\.id)
     }
 }

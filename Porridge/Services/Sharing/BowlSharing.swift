@@ -102,6 +102,8 @@ final class BowlSharing {
     /// What is kept to merge against each note being sent (`SharedNoteBase`), by "zone/record", like `inFlight`.
     @ObservationIgnored private var inFlightBases: [String: SharedNoteBase] = [:]
     @ObservationIgnored private var scanTask: Task<Void, Never>?
+    /// The entries' fingerprints from the last scan, so an unchanged entry is not encoded again.
+    @ObservationIgnored private let fingerprints = SharedNoteFingerprints()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var downloading: Set<String> = []
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -833,13 +835,15 @@ final class BowlSharing {
                 continue
             }
             // Nothing may be sent from here: a copy that differs from the zone takes the zone's version again.
-            for noteID in SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes) {
+            for noteID in SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes, fingerprint: fingerprints.print) {
                 refetch(SharedBowlRecords.recordID(.note(noteID), in: SharedBowlRecords.zoneID(info)), scope: info.role == .owner ? .private : .shared)
             }
             // The bowl is not in the store (yet, on a device the private sync has not reached): nothing is sent.
             if let folder {
                 let kinds = Self.fileKinds(notes.filter { $0.projectIDs.contains(key) })
-                let plan = SharedBowlPlanner.plan(bowlID: bowlID, bowlName: folder.name, info: info, notes: notes) { name in
+                let plan = SharedBowlPlanner.plan(
+                    bowlID: bowlID, bowlName: folder.name, info: info, notes: notes, fingerprint: fingerprints.print
+                ) { name in
                     AudioStore.exists(name, kind: kinds[name] ?? .recording)
                 }
                 if !plan.fileOwners.isEmpty {
@@ -862,6 +866,7 @@ final class BowlSharing {
             }
             store(info)
         }
+        fingerprints.endScan()
         if changed { try? context.save() }
         persist()
     }
