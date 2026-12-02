@@ -90,6 +90,60 @@ final class BowlSharingVersionTests: XCTestCase {
         XCTAssertEqual(store.load().bowls.first?.noteDates, ["a": zoneDate])
     }
 
+    // MARK: A change made here behind the zone's clock
+
+    /// The other device's clock is a minute ahead: the zone's version is dated after a real change made here later.
+    /// Saved here, it is sent; the same older date without a save here is an earlier state and is taken back.
+    func testAChangeMadeHereIsSentAlsoWhenTheZoneIsDatedLater() {
+        let mine = note("changed here", updatedAt: zoneDate.addingTimeInterval(-50))
+        let mirrored = note("brought back", updatedAt: zoneDate.addingTimeInterval(-50))
+        var info = owner()
+        info.noteZoneVersion(mine.id.uuidString, print: "zone", updatedAt: zoneDate)
+        info.noteZoneVersion(mirrored.id.uuidString, print: "zone", updatedAt: zoneDate)
+        info.noteLocalEdit(mine.id.uuidString, print: SharedNotePayload(mine).fingerprint)
+        let plan = SharedBowlPlanner.plan(bowlID: bowlID, bowlName: "Garden", info: info, notes: [mine, mirrored]) { _ in true }
+        XCTAssertEqual(plan.noteSaves, [mine.id])
+        XCTAssertEqual(plan.noteRefreshes, [mirrored.id])
+        // A later state than the one saved here (the private sync brought another) is no change of mine.
+        mine.title = "something else"
+        let after = SharedBowlPlanner.plan(bowlID: bowlID, bowlName: "Garden", info: info, notes: [mine]) { _ in true }
+        XCTAssertEqual(after.noteRefreshes, [mine.id])
+    }
+
+    func testAChangeMadeHereStaysWhenTheZoneHasNothingNew() {
+        let local = note("changed here", updatedAt: zoneDate.addingTimeInterval(-50))
+        var zone = SharedNotePayload(local)
+        zone.title = "the zone's"
+        zone.updatedAt = zoneDate
+        let print = SharedNotePayload(local).fingerprint
+        func decide(_ isLocal: Bool) -> SharedBowlMerge.Decision {
+            SharedBowlMerge.decide(
+                local: local, isInBowl: true, lastSynced: zone.fingerprint, incoming: zone, mayInsert: true,
+                zoneUpdatedAt: zoneDate, isLocalEdit: { isLocal && $0 == print }
+            )
+        }
+        XCTAssertEqual(decide(true), .keepLocal, "my change stays and is sent")
+        XCTAssertEqual(decide(false), .apply, "an earlier state is not kept")
+    }
+
+    func testTheLocalEditIsForgottenWhenTheZoneHasAnotherVersion() {
+        var info = owner()
+        info.noteZoneVersion("a", print: "zone", updatedAt: zoneDate)
+        info.noteLocalEdit("a", print: "mine")
+        XCTAssertTrue(info.isLocalEdit("a", print: "mine"))
+        info.noteZoneVersion("a", print: "zone", updatedAt: zoneDate)
+        XCTAssertTrue(info.isLocalEdit("a", print: "mine"), "the same version again changes nothing")
+        info.noteZoneVersion("a", print: "mine", updatedAt: zoneDate)
+        XCTAssertNil(info.localEdits, "sent: the zone has it")
+        info.noteLocalEdit("a", print: "mine")
+        XCTAssertNil(info.localEdits, "the zone's own version is no change")
+        info.noteLocalEdit("a", print: "newer")
+        info.forgetZoneVersion("a")
+        XCTAssertNil(info.localEdits)
+        XCTAssertEqual(SharedNotePayload.milliseconds(SharedBowlMerge.dateAfter(zoneDate)), SharedNotePayload.milliseconds(zoneDate) + 1)
+        XCTAssertFalse(SharedBowlMerge.isStale(SharedBowlMerge.dateAfter(zoneDate), zoneUpdatedAt: zoneDate))
+    }
+
     func testStaleIsCountedInWholeMilliseconds() {
         XCTAssertFalse(SharedBowlMerge.isStale(zoneDate, zoneUpdatedAt: nil))
         XCTAssertFalse(SharedBowlMerge.isStale(zoneDate, zoneUpdatedAt: zoneDate))

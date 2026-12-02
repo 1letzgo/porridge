@@ -423,6 +423,12 @@ struct SharedBowlInfo: Codable, Equatable {
     /// Two of my devices that see the same move both make it, with the same id; when the private sync brings one the
     /// other's, the second goes at once (`LegacyMigration.duplicatesToDelete`). Kept for `forkWatch`, then forgotten.
     var forks: [String: Date]?
+    /// Entries changed on this device (saved through one of its own contexts, never what the private sync brought) and
+    /// not yet in the zone: the fingerprint of the state saved here, by id. Such a state is a change of mine, also when
+    /// its `updatedAt` is older than the zone's version (the other device's clock was ahead): it is sent, never taken
+    /// for an earlier state the private sync brought back (`SharedBowlMerge.isStale`). Forgotten once the zone has
+    /// another version. Nil when there are none (and in the state of earlier versions).
+    var localEdits: [String: String]?
 
     /// How long a fork is watched for a second one.
     static let forkWatch: TimeInterval = 30 * 86400
@@ -438,6 +444,7 @@ struct SharedBowlInfo: Codable, Equatable {
     /// The zone has this version of the note now (its fingerprint and, when known, its `updatedAt` and what is kept
     /// to merge against it).
     mutating func noteZoneVersion(_ noteID: String, print: String, updatedAt: Date?, base: SharedNoteBase? = nil) {
+        if noteHashes[noteID] != print { forgetLocalEdit(noteID) }
         noteHashes[noteID] = print
         var dates = noteDates ?? [:]
         dates[noteID] = updatedAt
@@ -455,6 +462,7 @@ struct SharedBowlInfo: Codable, Equatable {
 
     /// The zone no longer has the note.
     mutating func forgetZoneVersion(_ noteID: String) {
+        forgetLocalEdit(noteID)
         noteHashes[noteID] = nil
         if noteDates?[noteID] != nil {
             noteDates?[noteID] = nil
@@ -464,6 +472,26 @@ struct SharedBowlInfo: Codable, Equatable {
             noteBases?[noteID] = nil
             if noteBases?.isEmpty == true { noteBases = nil }
         }
+    }
+
+    /// The note was saved on this device with the fingerprint `print` (`localEdits`); the zone's own version is no
+    /// change.
+    mutating func noteLocalEdit(_ noteID: String, print: String) {
+        guard print != noteHashes[noteID] else { return forgetLocalEdit(noteID) }
+        var edits = localEdits ?? [:]
+        edits[noteID] = print
+        localEdits = edits
+    }
+
+    mutating func forgetLocalEdit(_ noteID: String) {
+        guard localEdits?[noteID] != nil else { return }
+        localEdits?[noteID] = nil
+        if localEdits?.isEmpty == true { localEdits = nil }
+    }
+
+    /// The note's state `print` is one saved on this device (`localEdits`): a change of mine, whatever its date.
+    func isLocalEdit(_ noteID: String, print: String) -> Bool {
+        localEdits?[noteID] == print
     }
 
     /// What is kept of the zone's version of the note, when it is the version the zone is known to have.
@@ -680,10 +708,11 @@ enum SharedBowlPlanner {
             // Deleted, `SharedBowlEnding.removal`), or it was deleted before the bowl was shared. Never sent again
             // from there; restored, it is sent like a new entry.
             guard !SharedBowlEnding.staysOutOfTheZone(isTrashed: note.deletedAt != nil, zoneHasIt: info.noteHashes[id] != nil) else { continue }
-            if fingerprint(note) != info.noteHashes[id] {
+            let print = fingerprint(note)
+            if print != info.noteHashes[id] {
                 // Older here than the zone's version: an earlier state the private sync brought back, never sent
                 // over a newer one; the zone's version is taken again.
-                if SharedBowlMerge.isStale(note.updatedAt, zoneUpdatedAt: info.noteDates?[id]) {
+                if SharedBowlMerge.isStale(note.updatedAt, zoneUpdatedAt: info.noteDates?[id]), !info.isLocalEdit(id, print: print) {
                     result.noteRefreshes.append(note.id)
                 } else if !saves.contains(note.id) {
                     saves.append(note.id)
@@ -760,8 +789,11 @@ enum SharedBowlMerge {
     /// ever reach the others, so the zone's version always wins.
     /// `base`: what this device kept of the zone's version `lastSynced` (`SharedBowlInfo.base(of:)`), to merge two
     /// changes field by field; `zoneUpdatedAt`: that version's `updatedAt` (`SharedBowlInfo.noteDates`).
+    /// `isLocalEdit`: the note's state here was saved on this device (`SharedBowlInfo.localEdits`), so it is a change of
+    /// mine also when it is dated before the zone's version.
     static func decide(local: Note?, isInBowl: Bool, lastSynced: String?, incoming: SharedNotePayload, mayInsert: Bool,
-                       maySend: Bool = true, base: SharedNoteBase? = nil, zoneUpdatedAt: Date? = nil) -> Decision {
+                       maySend: Bool = true, base: SharedNoteBase? = nil, zoneUpdatedAt: Date? = nil,
+                       isLocalEdit: (String) -> Bool = { _ in false }) -> Decision {
         guard let local else { return mayInsert ? .insert : .skip }
         if !isInBowl, lastSynced != nil { return .keepOut }
         if !maySend { return .apply }
@@ -769,8 +801,12 @@ enum SharedBowlMerge {
         let localPrint = here.fingerprint
         // Nothing changed here since the zone's last version, or both say the same: the zone's version is taken.
         if localPrint == lastSynced || localPrint == incoming.fingerprint { return .apply }
-        // Older here than the zone's version: an earlier state the private sync brought back, not a change.
-        if isStale(local.updatedAt, zoneUpdatedAt: zoneUpdatedAt) { return .apply }
+        let changedHere = isLocalEdit(localPrint)
+        // Changed here, and the zone still has the version this device knew: my change stays and is sent, whatever
+        // the clocks say.
+        if changedHere, lastSynced != nil, incoming.fingerprint == lastSynced { return .keepLocal }
+        // Older here than the zone's version and not changed here: an earlier state the private sync brought back.
+        if !changedHere, isStale(local.updatedAt, zoneUpdatedAt: zoneUpdatedAt) { return .apply }
         // Both changed since the version this device knows: merged field by field.
         if let base, let lastSynced, base.print == lastSynced, incoming.fingerprint != lastSynced,
            let merged = SharedNoteMerge.merge(local: here, incoming: incoming, base: base) {
@@ -788,6 +824,11 @@ enum SharedBowlMerge {
 
     /// A note here is older than the zone's version this device knows (to the millisecond, as CloudKit keeps dates):
     /// it is an earlier state, not a change made here. False when the zone's date is not known (earlier versions).
+    /// One millisecond after `date` (as CloudKit keeps it): a change dated so is later than the zone's version.
+    static func dateAfter(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: Double(SharedNotePayload.milliseconds(date) + 1) / 1000)
+    }
+
     static func isStale(_ localUpdatedAt: Date, zoneUpdatedAt: Date?) -> Bool {
         guard let zoneUpdatedAt else { return false }
         return SharedNotePayload.milliseconds(localUpdatedAt) < SharedNotePayload.milliseconds(zoneUpdatedAt)

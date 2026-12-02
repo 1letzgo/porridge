@@ -107,6 +107,8 @@ final class BowlSharing {
     @ObservationIgnored private var scanTask: Task<Void, Never>?
     /// The entries' fingerprints from the last scan, so an unchanged entry is not encoded again.
     @ObservationIgnored private let fingerprints = SharedNoteFingerprints()
+    /// Entries saved on this device since the last scan (`noteSavedHere`).
+    @ObservationIgnored private var savedHere = Set<UUID>()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var downloading: Set<String> = []
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -240,8 +242,10 @@ final class BowlSharing {
         engineStates = (saved.privateEngine, saved.sharedEngine)
 
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { _ in
+        observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { notification in
+            let ids = Self.savedNoteIdentifiers(notification)
             MainActor.assumeIsolated {
+                BowlSharing.shared.noteSavedHere(ids)
                 // A save of the scan itself is no news for the next scan (it saw all of it).
                 guard !BowlSharing.shared.isScanning else { return }
                 BowlSharing.shared.scanSoon()
@@ -274,6 +278,22 @@ final class BowlSharing {
         if let context {
             VoiceProfiles.mergeDuplicates(context: context)
             VoiceProfiles.linkSharedMeetings(context: context)
+        }
+    }
+
+    /// The entries a save of one of this device's contexts inserted or changed. The private sync's imports do not
+    /// come this way (they arrive as remote changes, `observeRemoteChanges`), so these are changes made here.
+    nonisolated private static func savedNoteIdentifiers(_ notification: Notification) -> [PersistentIdentifier] {
+        let keys = [ModelContext.NotificationKey.insertedIdentifiers, .updatedIdentifiers].map(\.rawValue)
+        return keys.flatMap { (notification.userInfo?[$0] as? [PersistentIdentifier]) ?? [] }
+            .filter { $0.entityName == "Note" }
+    }
+
+    /// Notes saved here, as their ids, until the next scan notes their state (`SharedBowlInfo.localEdits`).
+    private func noteSavedHere(_ identifiers: [PersistentIdentifier]) {
+        guard !bowls.isEmpty, let context else { return }
+        for identifier in identifiers {
+            if let note = context.model(for: identifier) as? Note, !note.projectIDs.isEmpty { savedHere.insert(note.id) }
         }
     }
 
@@ -862,6 +882,15 @@ final class BowlSharing {
                 changed = true
             }
             notes.removeAll { removed.contains(ObjectIdentifier($0)) }
+            // What was saved here is a change of mine, whatever its date (`SharedBowlInfo.localEdits`).
+            let present = Set(inBowl.filter { !removed.contains(ObjectIdentifier($0)) }.map(\.id.uuidString))
+            for note in inBowl where savedHere.contains(note.id) && present.contains(note.id.uuidString) {
+                info.noteLocalEdit(note.id.uuidString, print: fingerprints.print(of: note))
+            }
+            if let edits = info.localEdits {
+                let kept = edits.filter { present.contains($0.key) }
+                if kept != edits { info.localEdits = kept.isEmpty ? nil : kept }
+            }
             let folder = bowlFolders.first { !removed.contains(ObjectIdentifier($0)) }
             if let folder, info.name != folder.name { info.name = folder.name }
             // iCloud sync off: nothing to send.
@@ -872,6 +901,18 @@ final class BowlSharing {
             // Nothing may be sent from here: a copy that differs from the zone takes the zone's version again.
             for noteID in SharedBowlPlanner.deviations(bowlID: bowlID, info: info, notes: notes, fingerprint: fingerprints.print) {
                 refetch(SharedBowlRecords.recordID(.note(noteID), in: SharedBowlRecords.zoneID(info)), scope: info.role == .owner ? .private : .shared)
+            }
+            // A change made here that is dated before the zone's version (the other device's clock is ahead): dated
+            // just after it, so it goes out and the others take it as the later change.
+            if info.maySend {
+                for note in inBowl where present.contains(note.id.uuidString) {
+                    let id = note.id.uuidString
+                    guard let zoneDate = info.noteDates?[id], SharedBowlMerge.isStale(note.updatedAt, zoneUpdatedAt: zoneDate),
+                          info.isLocalEdit(id, print: fingerprints.print(of: note)) else { continue }
+                    note.updatedAt = SharedBowlMerge.dateAfter(zoneDate)
+                    info.noteLocalEdit(id, print: fingerprints.print(of: note))
+                    changed = true
+                }
             }
             // The bowl is not in the store (yet, on a device the private sync has not reached): nothing is sent.
             if let folder {
@@ -902,6 +943,7 @@ final class BowlSharing {
             store(info)
         }
         fingerprints.endScan()
+        savedHere = []
         if changed { try? context.save() }
         persist()
     }
@@ -989,7 +1031,8 @@ final class BowlSharing {
                 guard SharedBowlPlanner.isSendable(note) else { return nil }
                 // An earlier state brought back by the private sync since the save was planned: not sent over the
                 // zone's newer version, which the next scan takes again.
-                if SharedBowlMerge.isStale(note.updatedAt, zoneUpdatedAt: info.noteDates?[noteID.uuidString]) {
+                if SharedBowlMerge.isStale(note.updatedAt, zoneUpdatedAt: info.noteDates?[noteID.uuidString]),
+                   !info.isLocalEdit(noteID.uuidString, print: SharedNotePayload(note).fingerprint) {
                     scanSoon()
                     return nil
                 }
@@ -1237,7 +1280,8 @@ final class BowlSharing {
         let decision = SharedBowlMerge.decide(
             local: local, isInBowl: local?.projectIDs.contains(bowlKey) ?? false, lastSynced: info.noteHashes[key],
             incoming: payload, mayInsert: SharedBowlMerge.mayInsert(role: info.role, createdByMe: createdByMe),
-            maySend: info.maySend, base: info.base(of: key), zoneUpdatedAt: info.noteDates?[key]
+            maySend: info.maySend, base: info.base(of: key), zoneUpdatedAt: info.noteDates?[key],
+            isLocalEdit: { [savedHere] print in info.isLocalEdit(key, print: print) || savedHere.contains(id) }
         )
         switch decision {
         case .insert:
