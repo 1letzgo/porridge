@@ -307,6 +307,10 @@ final class ListHeaderView: NSView {
             button.controlSize = .small
             button.bezelStyle = .push
             button.isEnabled = !BowlSharing.shared.preparing.contains(id)
+            // A long "Shared by …, view only" gives way to the bowl's name (it took all of a narrow list's head) and
+            // is cut at its end.
+            button.lineBreakMode = .byTruncatingTail
+            button.setContentCompressionResistancePriority(.defaultLow - 1, for: .horizontal)
             button.toolTip = info == nil ? String(localized: "Share Bowl") : String(localized: "Manage Sharing")
             trailing.addArrangedSubview(button)
         }

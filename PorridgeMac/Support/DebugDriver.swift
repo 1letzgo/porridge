@@ -911,6 +911,25 @@ enum DebugDriver {
             DispatchQueue.main.async {
                 log("after: page=\(state.page) open=\(controller.openNote?.title ?? "none") pinned=\(controller.openNote?.isPinned ?? false)")
             }
+        case "shared-bowls":
+            // `shared-bowls on|off <mine>|<shared with me>|<view only>` (bowl names, test data only): those bowls shown
+            // as shared, iCloud Sync counting as on or off (`BowlSharing.debugShare`); nothing of the real sharing runs.
+            let bits = argument.split(separator: " ", maxSplits: 1).map(String.init)
+            guard DataLocation.testFolder != nil, bits.count == 2 else { log("shared-bowls: test data and names needed"); return }
+            let ids = bits[1].split(separator: "|", omittingEmptySubsequences: false).map { name in
+                library.projects.first { $0.name == String(name) }?.id
+            }
+            BowlSharing.shared.debugShare(mine: ids.first ?? nil, withMe: ids.count > 1 ? ids[1] : nil,
+                                          viewOnly: ids.count > 2 ? ids[2] : nil, available: bits[0] == "on")
+            log("shared-bowls \(bits[0]): \(ids.map { $0?.uuidString ?? "-" })")
+        case "bowl-menu":
+            // `bowl-menu <name>`: the bowl's menu (`BucketActions.addItems`) as titles.
+            guard let project = library.projects.first(where: { $0.name == argument }) else { log("bowl-menu: no bowl \(argument)"); return }
+            let menu = NSMenu()
+            BucketActions.addItems(for: project, to: menu, state: state, window: controller.window)
+            log("== bowl \(argument) ==")
+            dumpMenu(menu, controller: controller, indent: "")
+            log("--")
         case "view-only":
             // `view-only on|off`: the open entry's bowl is treated as shared with me to view only (in memory).
             BowlSharing.shared.debugReadOnly = argument == "on" ? controller.openNote?.projectIDs.first : nil

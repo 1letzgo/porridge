@@ -66,7 +66,10 @@ final class BowlSharing {
 
     /// Sharing works with iCloud sync only (and never on test data or on the empty store of a failed launch).
     static var isAvailable: Bool {
-        SyncSettings.isSyncing && DataLocation.testFolder == nil && AppContainer.storeError == nil
+        #if DEBUG
+        if let debugAvailable { return debugAvailable }
+        #endif
+        return SyncSettings.isSyncing && DataLocation.testFolder == nil && AppContainer.storeError == nil
     }
 
     private static var isRunningTests: Bool {
@@ -141,6 +144,34 @@ final class BowlSharing {
     }
 
     #if DEBUG
+    /// Debug builds on test data (`debugShare`): sharing counts as available (iCloud Sync on) or not.
+    static var debugAvailable: Bool?
+
+    /// Debug builds on test data only (`-emptyStore YES` with `-seedSharedBowls on|off` on iOS, the Mac debug driver's
+    /// `shared-bowls`): bowls shown as shared, in memory, to look at the sharing menus and notices without a second
+    /// account. Nothing is sent, fetched or saved, no share is made and no engine runs; `available` stands for iCloud
+    /// Sync on or off. Opening the system's sheet for a share does nothing then (no container).
+    func debugShare(mine: UUID?, withMe: UUID?, viewOnly: UUID?, available: Bool) {
+        guard DataLocation.testFolder != nil || UserDefaults.standard.bool(forKey: "emptyStore"), cloud == nil else { return }
+        Self.debugAvailable = available
+        let me = SharedBowlPerson(name: "Me", isCurrentUser: true, canEdit: true)
+        var shared: [UUID: SharedBowlInfo] = [:]
+        if let mine {
+            var info = SharedBowlInfo(bowlID: mine, role: .owner, zoneOwnerName: CKCurrentUserDefaultName)
+            info.people = [SharedBowlPerson(name: "Me", isOwner: true, isCurrentUser: true, canEdit: true),
+                           SharedBowlPerson(name: "Anna Berger", canEdit: true), SharedBowlPerson(name: "Ben", isPending: true, canEdit: false)]
+            shared[mine] = info
+        }
+        for (id, readOnly) in [(withMe, false), (viewOnly, true)] {
+            guard let id else { continue }
+            var info = SharedBowlInfo(bowlID: id, role: .participant, zoneOwnerName: "_debugOwner")
+            info.people = [SharedBowlPerson(name: "Anna Berger", isOwner: true, canEdit: true), me]
+            info.readOnly = readOnly
+            shared[id] = info
+        }
+        bowls = shared
+    }
+
     /// Debug builds: one bowl (`Projects.key`) treated as shared with me to view only, in memory (the Mac debug
     /// driver's `view-only`), to look at the view-only menus without a second account.
     var debugReadOnly: String?
@@ -196,6 +227,10 @@ final class BowlSharing {
 
     /// At launch (both apps): finds the shared bowls of this device and starts following them.
     func start(_ modelContainer: ModelContainer) {
+        #if DEBUG
+        // Bowls only shown as shared (`debugShare`): nothing of the real sharing starts.
+        if UserDefaults.standard.string(forKey: "seedSharedBowls") != nil { return }
+        #endif
         guard self.modelContainer == nil, Self.keepsState, !Self.isRunningTests else { return }
         self.modelContainer = modelContainer
         let store = SharedBowlStore(url: DataLocation.applicationSupport.appendingPathComponent("SharedBowls.json"))

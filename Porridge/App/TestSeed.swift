@@ -91,6 +91,12 @@ enum TestSeed {
             container.mainContext.insert(note)
             try? container.mainContext.save()
         }
+        // `-seedSharedBowls on|off` (with `-emptyStore YES`): three bowls shown as shared (`BowlSharing.debugShare`),
+        // "Garden" mine, "Book Club" shared with me, "Recipes" shared with me to view only, each with two entries;
+        // `on`/`off` stands for iCloud Sync. Nothing of the real sharing runs.
+        if let mode = UserDefaults.standard.string(forKey: "seedSharedBowls"), UserDefaults.standard.bool(forKey: "emptyStore") {
+            seedSharedBowls(container.mainContext, available: mode == "on")
+        }
         guard let title = UserDefaults.standard.string(forKey: "seedMeetingWithTasks"), !title.isEmpty else { return }
         let context = container.mainContext
         // Made again on every launch (the launch argument stays set): what an earlier launch left goes first.
@@ -273,6 +279,28 @@ enum TestSeed {
             context.insert(todo)
         }
         try? context.save()
+    }
+
+    @MainActor
+    private static func seedSharedBowls(_ context: ModelContext, available: Bool) {
+        var ids: [UUID] = []
+        for (name, entries) in [("Garden", ["Plant tulips", "Fix the fence"]), ("Book Club", ["Next book", "Meeting notes"]),
+                                ("Recipes", ["Lentil soup", "Pancakes"])] {
+            let bowl = NoteFolder(name: name)
+            context.insert(bowl)
+            ids.append(bowl.id)
+            for title in entries {
+                let note = Note()
+                note.title = title
+                note.titleIsCustom = true
+                note.source = .note
+                note.text = "Some text about \(title.lowercased())."
+                note.projectIDs = [bowl.id.uuidString]
+                context.insert(note)
+            }
+        }
+        try? context.save()
+        BowlSharing.shared.debugShare(mine: ids[0], withMe: ids[1], viewOnly: ids[2], available: available)
     }
 
     @MainActor
