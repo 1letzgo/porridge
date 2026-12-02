@@ -39,6 +39,10 @@ final class RecordingSettingsPane: SettingsPane {
     private lazy var recordsNewNotes = SettingsCheckbox("Record New Notes Automatically") {
         UserDefaults.standard.set($0, forKey: AppSettings.recordsNewNotesKey)
     }
+    private let vocabularyCount = NSTextField.label(color: .secondaryLabelColor)
+    private lazy var vocabularyButton = NSButton.push("Edit…") { [weak self] in
+        self?.presentSheet(VocabularySheetController { [weak self] in self?.render() })
+    }
     private lazy var speakerRow = ModelStateRow(
         title: "Speaker Model", subtitle: "pyannote · on this device · approx. 30 MB",
         onDelete: { [weak self] in self?.confirmDelete("Speaker Detection") { await ModelManager.shared.deleteDiarizer() } }
@@ -108,6 +112,8 @@ final class RecordingSettingsPane: SettingsPane {
         form.row("Language", languagePopUp)
         form.row("Microphone", microphoneLabel)
         form.row("", recordsNewNotes)
+        form.row("Vocabulary", NSStackView.horizontal([vocabularyCount, vocabularyButton], spacing: Space.m))
+        form.note("Names and terms Porridge should spell this way.")
 
         form.section("Speakers")
         form.row("Model", speakerRow, top: true)
@@ -150,6 +156,7 @@ final class RecordingSettingsPane: SettingsPane {
             microphoneLabel.stringValue = AVCaptureDevice.default(for: .audio)?.localizedName ?? "Default Microphone"
         }
         recordsNewNotes.isOn = defaults.bool(forKey: AppSettings.recordsNewNotesKey)
+        vocabularyCount.stringValue = Vocabulary.countText(VocabularyStore.shared.terms.count)
 
         let detection = defaults.bool(forKey: AppSettings.speakerDetectionKey)
         detectSpeakers.isOn = detection

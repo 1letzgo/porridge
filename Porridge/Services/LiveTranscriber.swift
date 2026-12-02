@@ -161,7 +161,8 @@ final class LiveTranscriber {
     }
 
     /// `knownVoices`: names for voices told apart live (`LiveSpeakers.knownVoices`).
-    func start(language: Language?, layout: LiveLayout = .single(separatesVoices: false), knownVoices: [LiveKnownVoice] = []) async {
+    /// `terms`: names and terms Apple's model should expect (`Vocabulary.terms`).
+    func start(language: Language?, layout: LiveLayout = .single(separatesVoices: false), knownVoices: [LiveKnownVoice] = [], terms: [String] = []) async {
         guard phase == .idle else { return }
         self.layout = layout
         switch layout {
@@ -180,7 +181,7 @@ final class LiveTranscriber {
         if !schemes.isEmpty { voices = LiveSpeakers(schemes: schemes, known: knownVoices) }
 
         if AppSettings.speechEngine == .apple {
-            await startApple(language: language)
+            await startApple(language: language, terms: terms)
         } else {
             await startParakeet(language: language)
         }
@@ -212,14 +213,14 @@ final class LiveTranscriber {
         }
     }
 
-    private func startApple(language: Language?) async {
+    private func startApple(language: Language?, terms: [String]) async {
         guard #available(iOS 26, macOS 26, *) else { return }
         phase = ModelManager.shared.asr == .ready ? .preparing : .downloading(0)
         do {
             try await ModelManager.shared.ensureLocalASR()
             var sinks: [Sink] = []
             for track in tracks {
-                let live = try await AppleSpeech.Live.make(language: language, onPiece: pieceHandler(for: track.index))
+                let live = try await AppleSpeech.Live.make(language: language, terms: terms, onPiece: pieceHandler(for: track.index))
                 track.apple = live
                 sinks.append(Sink(audio: track.audio, rolling: nil, apple: live))
             }

@@ -110,10 +110,12 @@ actor TranscriptionEngine {
         }
     }
 
-    /// Transcribes a 16 kHz mono file and returns text plus word timings.
-    func transcribe(_ url: URL, language: Language?) async throws -> TranscriptionOutput {
+    /// Transcribes a 16 kHz mono file and returns text plus word timings. `terms` (the recording's names and terms,
+    /// `Vocabulary.terms`) are a hint for Apple's model; Parakeet takes none, its text is respelled afterwards
+    /// (`Vocabulary.respell`).
+    func transcribe(_ url: URL, language: Language?, terms: [String] = []) async throws -> TranscriptionOutput {
         if AppSettings.speechEngine == .apple {
-            return try await AppleSpeech.transcribe(url, language: language)
+            return try await AppleSpeech.transcribe(url, language: language, terms: terms)
         }
         let asr = try await loadASR()
         var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)

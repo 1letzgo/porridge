@@ -375,7 +375,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
             timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated { self?.tick() }
             }
-            await live.start(language: AppSettings.language, layout: liveLayout, knownVoices: LiveSpeakers.knownVoices(in: Library.shared.context))
+            await live.start(language: AppSettings.language, layout: liveLayout, knownVoices: LiveSpeakers.knownVoices(in: Library.shared.context), terms: Vocabulary.terms(for: nil, in: Library.shared.context))
             #if DEBUG
             if let replayFile, let replayFeed { replay(replayFile, into: replayFeed) }
             #endif

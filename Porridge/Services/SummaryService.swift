@@ -151,10 +151,13 @@ enum SummaryService {
         let buckets = Inbox.candidates(for: note)
         // An image or a file is asked what it is as a document as well (kind, date, sender, amount).
         let isDocument = note.isStored && !hasTranscript
+        // How names and terms are spelled: in the header, so every part of a long transcript and every model reads it.
+        // A recording names the people invited and the known voices too, anything else only the user's list.
+        let spelling = Vocabulary.promptLine(hasTranscript ? Vocabulary.terms(for: note, in: note.modelContext) : VocabularyStore.shared.terms)
         let answer = try await run(
             model: chosen,
-            header: hasTranscript ? header(for: note)
-                : "Date: \(note.createdAt.formatted(date: .long, time: .shortened))" + (note.url.map { "\nSource: \($0)" } ?? ""),
+            header: (hasTranscript ? header(for: note)
+                : "Date: \(note.createdAt.formatted(date: .long, time: .shortened))" + (note.url.map { "\nSource: \($0)" } ?? "")) + spelling,
             material: material, language: language,
             system: (hasTranscript ? systemPrompt(language, template: template) : notePrompt(language, isLink: note.isSaved, isDocument: !note.isLink))
                 + Inbox.promptLine(buckets) + (isDocument ? DocumentLine.prompt : ""),

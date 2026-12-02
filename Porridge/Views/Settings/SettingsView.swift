@@ -38,6 +38,8 @@ struct SettingsView: View {
     @AppStorage(SummaryLanguage.settingKey) private var summaryLanguage = ""
     @AppStorage(AppSettings.voiceRecognitionKey) private var voiceRecognition = true
     @State private var showTemplates = false
+    @State private var showVocabulary = false
+    @State private var vocabularyCount = VocabularyStore.shared.terms.count
     @State private var summaryTemplateCount = SummaryTemplate.custom.count
     /// The area of the settings that shows. Every opening of Settings starts on General (owner decision of
     /// 2026-11-27, nothing remembered between openings); a subpage or sheet pushed on top keeps the chosen one.
@@ -170,6 +172,9 @@ struct SettingsView: View {
         .sheet(isPresented: $showTemplates, onDismiss: { summaryTemplateCount = SummaryTemplate.custom.count }) {
             SummaryTemplatesView()
         }
+        .sheet(isPresented: $showVocabulary, onDismiss: { vocabularyCount = VocabularyStore.shared.terms.count }) {
+            VocabularyView()
+        }
         .sheet(isPresented: $showAddModel, onDismiss: refreshSummaryModels) {
             AddModelSheet(onChange: refreshSummaryModels)
         }
@@ -289,6 +294,13 @@ struct SettingsView: View {
             ValueRow(title: "Microphone", value: inputDescription)
             CardDivider()
             SettingsToggle("Record New Notes Automatically", isOn: $recordsNewNotes)
+            CardDivider()
+            // Names and terms Porridge should spell the user's way (`Vocabulary`).
+            SettingsActionRow(title: "Vocabulary", subtitle: Vocabulary.countText(vocabularyCount)) {
+                Button("Edit") { showVocabulary = true }
+                    .accessibilityIdentifier("EditVocabulary")
+            }
+            SettingsFootnote("Names and terms Porridge should spell this way.")
         }
     }
 

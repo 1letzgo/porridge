@@ -51,13 +51,26 @@ enum AppleSpeech {
 
     // MARK: - Files
 
-    static func transcribe(_ url: URL, language: Language?) async throws -> TranscriptionOutput {
+    /// The names and terms of the recording as the model's context (`AnalysisContext.contextualStrings`): words it
+    /// should expect. Nil without terms; at most `Vocabulary.contextCap`.
+    @available(iOS 26, macOS 26, *)
+    private static func context(for terms: [String]) -> AnalysisContext? {
+        guard !terms.isEmpty else { return nil }
+        let context = AnalysisContext()
+        context.contextualStrings[.general] = Array(terms.prefix(Vocabulary.contextCap))
+        return context
+    }
+
+    /// `terms`: names and terms the recording may hold (`Vocabulary.terms`).
+    static func transcribe(_ url: URL, language: Language?, terms: [String] = []) async throws -> TranscriptionOutput {
         guard #available(iOS 26, macOS 26, *) else { throw AppleSpeechError.unavailable }
         let locale = try await supportedLocale(for: language)
         let transcriber = SpeechTranscriber(
             locale: locale, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange]
         )
         let analyzer = SpeechAnalyzer(modules: [transcriber])
+        // Only a hint: without it the recording is transcribed as before.
+        if let context = context(for: terms) { try? await analyzer.setContext(context) }
         let collector = Task { () -> TranscriptionOutput in
             var words: [Word] = []
             var parts: [String] = []
@@ -121,7 +134,7 @@ enum AppleSpeech {
         typealias OnPiece = @Sendable (_ text: String, _ start: Double, _ end: Double, _ isFinal: Bool) -> Void
         private let onPiece: OnPiece
 
-        static func make(language: Language?, onPiece: @escaping OnPiece) async throws -> Live {
+        static func make(language: Language?, terms: [String] = [], onPiece: @escaping OnPiece) async throws -> Live {
             let locale = try await AppleSpeech.supportedLocale(for: language)
             let transcriber = SpeechTranscriber(
                 locale: locale, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: []
@@ -131,6 +144,7 @@ enum AppleSpeech {
             }
             let (stream, continuation) = AsyncStream.makeStream(of: AnalyzerInput.self, bufferingPolicy: .unbounded)
             let analyzer = SpeechAnalyzer(modules: [transcriber])
+            if let context = AppleSpeech.context(for: terms) { try? await analyzer.setContext(context) }
             let live = Live(transcriber: transcriber, analyzer: analyzer, format: format, continuation: continuation, onPiece: onPiece)
             try await analyzer.start(inputSequence: stream)
             live.listen()

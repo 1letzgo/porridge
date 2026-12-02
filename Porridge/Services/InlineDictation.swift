@@ -54,7 +54,7 @@ final class InlineDictation {
         LiveRecording.start(kind: .note, title: title) { [weak self] in self?.onStopRequested?() }
 
         // The recognizer loads while the user starts speaking; its audio queue keeps the first words.
-        Task { await live.start(language: AppSettings.language) }
+        Task { await live.start(language: AppSettings.language, terms: VocabularyStore.shared.terms) }
         forwarder = Task { [weak self] in
             var last = ""
             while !Task.isCancelled {

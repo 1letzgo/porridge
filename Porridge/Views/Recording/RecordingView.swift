@@ -317,7 +317,7 @@ struct RecordingView: View {
             // One microphone: its voices are told apart live where the device allows it (`LiveSpeakers`), not when
             // a split stereo receiver's two microphones are the speakers already.
             let layout = LiveLayout.single(separatesVoices: LiveSpeakers.isAvailable && !recorder.isSplitStereo)
-            await live.start(language: AppSettings.language, layout: layout, knownVoices: LiveSpeakers.knownVoices(in: modelContext))
+            await live.start(language: AppSettings.language, layout: layout, knownVoices: LiveSpeakers.knownVoices(in: modelContext), terms: Vocabulary.terms(for: nil, in: modelContext))
         } catch {
             journal?.finish()
             errorMessage = error.localizedDescription

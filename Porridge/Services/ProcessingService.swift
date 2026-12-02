@@ -340,13 +340,18 @@ final class ProcessingService {
         stages[id] = "Loading speech model…"
         try await ModelManager.shared.ensureASR()
         stages[id] = "Transcribing…"
+        // The names and terms this recording may hold: the user's list, the people invited, the known voices. A part
+        // recorded later is a scratch note: its meeting knows the appointment.
+        let terms = Vocabulary.terms(for: fetchNote(id) ?? meeting, in: context)
+        // An invited person's first name alone is respelled with more care ("mark" is a word too).
+        let firstNames = Vocabulary.bareFirstNames(for: fetchNote(id) ?? meeting, in: context)
         let output: TranscriptionOutput
         var channelIds: [String]?
         if systemAudio, let leftURL = prepared.leftURL, let rightURL = prepared.rightURL, let energy = prepared.channelEnergy {
             let language = AppSettings.language
-            let mine = try await TranscriptionEngine.shared.transcribe(leftURL, language: language)
+            let mine = try await TranscriptionEngine.shared.transcribe(leftURL, language: language, terms: terms)
             try stillThere(meeting, id)
-            let others = try await TranscriptionEngine.shared.transcribe(rightURL, language: language)
+            let others = try await TranscriptionEngine.shared.transcribe(rightURL, language: language, terms: terms)
             // The others from the loudspeaker, picked up by the microphone, are no words of the user.
             let kept = SpeakerAssigner.droppingEcho(left: mine.words, right: others.words, energy: energy)
             let merged = SpeakerAssigner.mergeChannels(left: kept, right: others.words)
@@ -356,7 +361,7 @@ final class ProcessingService {
                 : merged.words.map(\.text).joined(separator: " ")
             output = TranscriptionOutput(text: text, words: merged.words)
         } else {
-            output = try await TranscriptionEngine.shared.transcribe(prepared.monoURL, language: AppSettings.language)
+            output = try await TranscriptionEngine.shared.transcribe(prepared.monoURL, language: AppSettings.language, terms: terms)
         }
         try stillThere(meeting, id)
 
@@ -441,7 +446,7 @@ final class ProcessingService {
         try stillThere(meeting, id)
         meeting.speakerMode = mode
 
-        meeting.segments = SpeakerAssigner.group(output.words, speakerIds: speakerIds)
+        meeting.segments = respelled(SpeakerAssigner.group(output.words, speakerIds: speakerIds), terms: terms, firstNames: firstNames)
         // Drop speakers that ended up without any text (e.g. brief false detections).
         let used = Set(meeting.segments.compactMap(\.speakerId))
         meeting.speakers = Self.keepingRenames(speakers.filter { used.contains($0.id) }, taken: taken, now: meeting.speakers)
@@ -452,7 +457,8 @@ final class ProcessingService {
         }
         meeting.errorMessage = diagnostics
         if meeting.segments.isEmpty, !output.text.isEmpty {
-            meeting.segments = [TranscriptSegment(speakerId: nil, start: 0, end: prepared.duration, text: output.text)]
+            meeting.segments = respelled(
+                [TranscriptSegment(speakerId: nil, start: 0, end: prepared.duration, text: output.text)], terms: terms, firstNames: firstNames)
         }
         if AppSettings.voiceRecognitionEnabled, !meeting.speakers.isEmpty {
             stages[id] = "Recognizing voices…"
@@ -469,6 +475,15 @@ final class ProcessingService {
         }
         meeting.duration = prepared.duration
         meeting.status = .ready
+    }
+
+    /// The transcript with the recording's names and terms spelled the user's way (`Vocabulary.respell`): only the
+    /// text changes, never the times or the audio. The system's spelling checker for the transcript's language keeps
+    /// ordinary words as they are; without one only capitals, accents and umlauts are put right.
+    private func respelled(_ segments: [TranscriptSegment], terms: [String], firstNames: Set<String>) -> [TranscriptSegment] {
+        guard !terms.isEmpty, !segments.isEmpty else { return segments }
+        let checker = SystemWordChecker.make(language: AppSettings.language?.rawValue, text: segments.map(\.text).joined(separator: " "))
+        return Vocabulary.respell(segments, terms: terms, bareFirstNames: firstNames, checker: checker)
     }
 
     /// `result` (the speakers a pass of `transcribe` worked out from `taken`) with the names the user gave meanwhile:
@@ -541,10 +556,13 @@ final class ProcessingService {
             stages[id] = "Loading speech model…"
             try await ModelManager.shared.ensureASR()
             stages[id] = "Transcribing…"
-            let output = try await TranscriptionEngine.shared.transcribe(prepared.monoURL, language: AppSettings.language)
+            let terms = Vocabulary.terms(for: nil, in: context)
+            let output = try await TranscriptionEngine.shared.transcribe(prepared.monoURL, language: AppSettings.language, terms: terms)
             guard exists(id) else { return }
 
-            let text = Paragraphs.format(output.text.trimmingCharacters(in: .whitespacesAndNewlines))
+            let heard = output.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = Paragraphs.format(terms.isEmpty ? heard : Vocabulary.respell(
+                heard, terms: terms, checker: SystemWordChecker.make(language: AppSettings.language?.rawValue, text: heard)))
             if !text.isEmpty {
                 note.text = note.text.isEmpty ? text : note.text + "\n\n" + text
             }
