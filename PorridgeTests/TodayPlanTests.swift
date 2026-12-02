@@ -394,4 +394,14 @@ final class TodayClockTests: XCTestCase {
         XCTAssertLessThan(AppointmentLine.timeResistance, AppointmentLine.cellWidthPriority)
         XCTAssertEqual(AppointmentLine.cellWidthPriority, 500, "NSTableView's Cell_Width with automatic row heights")
     }
+
+    func testListRowPartsNeverWidenTheMacRow() {
+        let order = [ListRowParts.textResistance, ListRowParts.suggestionResistance, ListRowParts.detailResistance,
+                     ListRowParts.stateResistance]
+        XCTAssertEqual(order, order.sorted(), "the text gives way first, then the suggestion, the detail, the state")
+        XCTAssertEqual(Set(order).count, order.count, "a fixed order: no two give way together")
+        for priority in order + [ListRowParts.countResistance] {
+            XCTAssertLessThan(priority, AppointmentLine.cellWidthPriority)
+        }
+    }
 }

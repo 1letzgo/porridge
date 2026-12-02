@@ -897,7 +897,7 @@ enum DebugDriver {
             }
             walk(cell, "")
             let ids = (cell.constraints + (cell.superview?.constraints ?? [])).compactMap(\.identifier)
-            log("superview=\(cell.superview.map { "\(type(of: $0))" } ?? "nil") ids=\(ids)")
+            log("placement=\((cell as? NSTableCellView).map { "\($0.rowPlacement)" } ?? "-") superview=\(cell.superview.map { "\(type(of: $0))" } ?? "nil") ids=\(ids)")
             for constraint in cell.constraintsAffectingLayout(for: .horizontal) { log("  c: \(constraint)") }
         case "row-check":
             // `row-check [<pt>,<pt>,…] [rail]`: every row of the list (or the Inbox rail) inside its column, nothing over

@@ -121,6 +121,9 @@ final class AppointmentCellView: NSTableCellView {
 
     override func layout() {
         super.layout()
+        #if DEBUG
+        LayoutWatch.layout(self)
+        #endif
         // Two lines for a long title: measured at the width the row really has.
         fitWrappingLabels([name])
         fitLine()
@@ -128,8 +131,10 @@ final class AppointmentCellView: NSTableCellView {
 
     /// Which parts of the line are shown at the width the row has (`AppointmentLine`, as on the iPhone).
     private func fitLine() {
+        // Decided in its row at its column's width only: decided also while the table measured the row at another
+        // width, the links were shown there and hidden here, 300 times in one turn of the run loop.
         let width = text.bounds.width
-        guard width > 0 else { return }
+        guard width > 0, decidesAtColumnWidth() else { return }
         let bowl = bowlText.stringValue.isEmpty ? nil : bowlText.intrinsicContentSize.width
         let links = linksText.stringValue.isEmpty ? nil : linksText.intrinsicContentSize.width
         let choice = AppointmentLine.choose(width: width, time: timeText.intrinsicContentSize.width, bowl: bowl, links: links,

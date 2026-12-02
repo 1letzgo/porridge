@@ -940,6 +940,9 @@ private final class SectionHeaderCell: NSTableCellView {
     init() {
         super.init(frame: .zero)
         identifier = Self.identifier
+        // A long title is cut at its end before the count; neither makes the row wider than its column (`ListRowParts`).
+        title.setContentCompressionResistancePriority(.init(ListRowParts.textResistance), for: .horizontal)
+        count.setContentCompressionResistancePriority(.init(ListRowParts.countResistance), for: .horizontal)
         let stack = NSStackView.vertical([NSStackView.horizontal([title, count], spacing: 6), footnote], spacing: Space.xxs)
         addSubview(stack)
         NSLayoutConstraint.activate([
@@ -957,6 +960,9 @@ private final class SectionHeaderCell: NSTableCellView {
 
     override func layout() {
         super.layout()
+        #if DEBUG
+        LayoutWatch.layout(self)
+        #endif
         fitWrappingLabels([footnote])
     }
 
@@ -1004,7 +1010,7 @@ final class LinkCellView: NSTableCellView {
         summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         name.lineBreakMode = .byTruncatingTail
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        count.setContentCompressionResistancePriority(.required, for: .horizontal)
+        count.setContentCompressionResistancePriority(.init(ListRowParts.countResistance), for: .horizontal)
         let text = NSStackView.vertical([name, summary], spacing: 3)
         let row = NSStackView.horizontal([icon, text, NSView(), count, chevron], spacing: Space.m)
         addSubview(row)

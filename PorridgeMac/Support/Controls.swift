@@ -192,6 +192,12 @@ final class StateBadge: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// How hard its words resist being cut ("Summ…"); at the label's default (750) a list row measured wider than its
+    /// column (`ListRowParts.stateResistance`).
+    func setResistance(_ priority: NSLayoutConstraint.Priority) {
+        label.setContentCompressionResistancePriority(priority, for: .horizontal)
+    }
+
     func show(_ text: String?, color: NSColor = .secondaryLabelColor, spinning: Bool = false, symbol: String? = nil) {
         isHidden = text == nil
         label.stringValue = text ?? ""
@@ -297,25 +303,89 @@ extension NSTextField {
     }
 }
 
+private enum ColumnWidthKey { nonisolated(unsafe) static var key: UInt8 = 0 }
+
 extension NSTableCellView {
+    /// Where the cell is laid out: in its row at the width the table holds it at (`Cell_Width`; a table without
+    /// automatic row heights has none, its row's width counts), in its row at another width (a moment between two, or
+    /// a row just made, before the table holds its cell), or out of the table (the table measuring its height).
+    enum RowPlacement { case held, between, measured }
+
+    var rowPlacement: RowPlacement {
+        // A row out of the table: the table measuring a row's height with a row of its own, the cell's width not held.
+        guard let row = superview as? NSTableRowView, let table = enclosingTable else { return .measured }
+        guard let held = (constraints + row.constraints).first(where: { $0.identifier == "Cell_Width" && $0.firstItem === self })
+        else { return table.usesAutomaticRowHeights ? .between : .held }
+        return abs(frame.width - held.constant) <= 0.5 ? .held : .between
+    }
+
+    /// The column's width as the table last held the cell at it, kept as a constraint just below the table's own
+    /// (`AppointmentLine.cellWidthPriority` - 1), above every part of the row: in its row the table's wins (a new
+    /// width), out of it, where the table measures the row's height and holds no width, it keeps the cell at the
+    /// column's width. Without it the cell took the width its parts asked for there (356 pt for a 252 pt column, the
+    /// title on one line), the row was measured too low, and the title's two lines were cut.
+    private func holdColumnWidth() {
+        guard rowPlacement == .held, let row = superview as? NSTableRowView,
+              (constraints + row.constraints).contains(where: { $0.identifier == "Cell_Width" && $0.firstItem === self })
+        else { return }
+        if let kept = objc_getAssociatedObject(self, &ColumnWidthKey.key) as? NSLayoutConstraint {
+            if abs(kept.constant - frame.width) > 0.5 { kept.constant = frame.width }
+            return
+        }
+        let kept = widthAnchor.constraint(equalToConstant: frame.width)
+        kept.priority = .init(AppointmentLine.cellWidthPriority - 1)
+        kept.identifier = "Porridge_ColumnWidth"
+        kept.isActive = true
+        objc_setAssociatedObject(self, &ColumnWidthKey.key, kept, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+    }
+
+    private var enclosingTable: NSTableView? {
+        var view = superview
+        while let current = view, !(current is NSTableView) { view = current.superview }
+        return view as? NSTableView
+    }
+
+    /// Whether what the row shows may be decided now (`rowPlacement` is `.held`); else the cell is laid out once more
+    /// on the next turn of the run loop, so it is decided once the table holds it at its column's width (a pass at
+    /// that width need not follow by itself: the due day under an appointment stayed beside a title cut to "B…").
+    func decidesAtColumnWidth() -> Bool {
+        if rowPlacement == .held { return true }
+        DispatchQueue.main.async { [weak self] in self?.needsLayout = true }
+        return false
+    }
+
     /// A cell of a table with automatic row heights and labels of several lines: once the cell knows its width, the
     /// labels measure their lines for it and the table measures the row again. The table works out a row's height
     /// before the cell is laid out at the column's width, when a wrapping label still counts one line.
     func fitWrappingLabels(_ labels: [NSTextField]) {
+        holdColumnWidth()
+        // In its row only at the width the table holds it at, with the labels laid out for it; out of a row only a
+        // label never measured yet. A label measured again in every pass, out of the row at one width and in it at
+        // another, took 226 pt, then 76 pt, then 226 pt again (the running appointment's title), the row measured anew
+        // each time.
+        let placement = rowPlacement
+        if placement == .between { return }
+        if placement == .held, labels.contains(where: { !$0.isHidden && convert($0.frame, from: $0.superview).maxX > bounds.width + 2.5 }) {
+            return
+        }
         var changed = false
         for label in labels where !label.isHidden {
-            let width = label.frame.width
-            guard width > 0, abs(label.preferredMaxLayoutWidth - width) > 0.5 else { continue }
+            // The width of its alignment rect, which its intrinsic size and the constraints speak of: the frame is
+            // 4 pt wider (the field's insets), and with it the label asked for 4 pt more each time, was held back by
+            // the cell, measured again, and so on (hundreds of passes of a section's footnote at the start).
+            let width = label.alignmentRect(forFrame: label.frame).width
+            guard width > 0, abs(label.preferredMaxLayoutWidth - width) > 0.5,
+                  placement == .held || label.preferredMaxLayoutWidth == 0 else { continue }
+            #if DEBUG
+            LayoutWatch.refit(self, from: label.preferredMaxLayoutWidth, to: width)
+            #endif
             label.preferredMaxLayoutWidth = width
             label.invalidateIntrinsicContentSize()
             changed = true
         }
         guard changed else { return }
         DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            var view = self.superview
-            while let current = view, !(current is NSTableView) { view = current.superview }
-            guard let table = view as? NSTableView else { return }
+            guard let self, let table = self.enclosingTable else { return }
             let row = table.row(for: self)
             if row >= 0 { table.noteHeightOfRows(withIndexesChanged: IndexSet(integer: row)) }
         }

@@ -44,6 +44,7 @@ final class NoteCellView: NSTableCellView {
     /// The footer's width: that of the text, or, beside a picture, on to the picture's trailing edge and below it.
     private var footerBesideText: NSLayoutConstraint!
     private var footerUnderPicture: [NSLayoutConstraint] = []
+    private var hasPicture = false
 
     /// Ticks a to-do from its box in the row.
     var onToggleDone: ((Note) -> Void)?
@@ -57,12 +58,14 @@ final class NoteCellView: NSTableCellView {
         thumbnail.layer?.cornerRadius = 7
         thumbnail.layer?.masksToBounds = true
         thumbnail.setAccessibilityElement(false)
-        badge.setContentCompressionResistancePriority(.required, for: .horizontal)
+        // Every part gives way before the row would measure wider than its column (`ListRowParts`): the texts first,
+        // then the suggested bowl, the state last ("Summ…").
+        badge.setResistance(.init(ListRowParts.stateResistance))
         badge.setContentHuggingPriority(.required, for: .horizontal)
-        footerLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        previewLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        documentLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        footerLabel.setContentCompressionResistancePriority(.init(ListRowParts.textResistance), for: .horizontal)
+        titleLabel.setContentCompressionResistancePriority(.init(ListRowParts.textResistance), for: .horizontal)
+        previewLabel.setContentCompressionResistancePriority(.init(ListRowParts.textResistance), for: .horizontal)
+        documentLabel.setContentCompressionResistancePriority(.init(ListRowParts.textResistance), for: .horizontal)
         documentLabel.lineBreakMode = .byTruncatingTail
         todoBox.target = self
         todoBox.reservesRing = true
@@ -77,7 +80,7 @@ final class NoteCellView: NSTableCellView {
         suggestion.isHidden = true
         suggestion.setAccessibilityIdentifier("SuggestedBowl")
         // In the narrow list (260 pt) a long name is cut off rather than pushing the badge past the edge.
-        suggestion.setContentCompressionResistancePriority(.init(260), for: .horizontal)
+        suggestion.setContentCompressionResistancePriority(.init(ListRowParts.suggestionResistance), for: .horizontal)
         suggestion.widthAnchor.constraint(lessThanOrEqualToConstant: 150).isActive = true
         let footer = NSStackView.horizontal([footerLabel, NSView(), badge, suggestion], spacing: 6)
         self.footer = footer
@@ -111,7 +114,7 @@ final class NoteCellView: NSTableCellView {
         symbolView.setAccessibilityElement(false)
         detailLabel.isHidden = true
         detailLabel.setContentHuggingPriority(.required, for: .horizontal)
-        detailLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        detailLabel.setContentCompressionResistancePriority(.init(ListRowParts.detailResistance), for: .horizontal)
         detailLabel.setAccessibilityElement(false)
         let row = NSStackView.horizontal([timeLabel, agendaColumn, icon, symbolView, text, detailLabel, thumbnail, todoBox], spacing: KindIconView.titleGap, alignment: .top)
         self.row = row
@@ -153,12 +156,18 @@ final class NoteCellView: NSTableCellView {
 
     override func layout() {
         super.layout()
+        #if DEBUG
+        LayoutWatch.layout(self)
+        #endif
         // The preview's two lines: measured at the width the row really has.
         fitWrappingLabels([previewLabel])
-        // Under an appointment the time or the due day stands only where the whole title fits beside it.
-        if isUnderAppointment, detailGivesWay, !detailLabel.stringValue.isEmpty {
+        // Under an appointment the time or the due day stands only where the whole title fits beside it; the state
+        // only where it leaves the title `leastTitleWidth` (in Today's narrowest list the title kept 18 pt, "…").
+        // Decided in its row at its column's width only (`rowPlacement`), as the appointment's line.
+        if isUnderAppointment, !detailLabel.stringValue.isEmpty, decidesAtColumnWidth() {
             let room = textStack.frame.width + (detailLabel.isHidden ? 0 : detailLabel.frame.width + row.spacing)
-            let fits = titleLabel.intrinsicContentSize.width + detailLabel.intrinsicContentSize.width + row.spacing <= room
+            let detail = detailLabel.intrinsicContentSize.width + row.spacing
+            let fits = detailGivesWay ? titleLabel.intrinsicContentSize.width + detail <= room : room - detail >= Self.leastTitleWidth
             if detailLabel.isHidden == fits {
                 detailLabel.isHidden = !fits
                 needsLayout = true
@@ -175,6 +184,8 @@ final class NoteCellView: NSTableCellView {
     /// Mac's smaller text).
     static let linkedSymbolWidth: CGFloat = 16
     static let linkedSymbolGap: CGFloat = 7
+    /// Under an appointment: the least the title keeps beside the state before the state gives way.
+    static let leastTitleWidth: CGFloat = 60
 
     /// Under the appointment it is linked to (Today, a bowl; owner, 2026-11-30: chose proposal A): one line, the kind's
     /// symbol where the appointment's title starts (the row moved in by the tile and its gap, `KindIconView.titleLeading`),
@@ -186,6 +197,7 @@ final class NoteCellView: NSTableCellView {
             symbolView.isHidden = !isUnderAppointment
             detailLabel.isHidden = !isUnderAppointment
             footer.isHidden = isUnderAppointment
+            placeFooter()
             if isUnderAppointment { icon.isHidden = true } else { icon.isHidden = agenda != nil }
         }
     }
@@ -309,13 +321,8 @@ final class NoteCellView: NSTableCellView {
         // The first picture or PDF of the note, small (not under an appointment).
         let attachment = note.attachmentsData == nil || isUnderAppointment ? nil : note.attachments.first { $0.kind != .file }
         thumbnail.isHidden = attachment == nil
-        if attachment == nil {
-            NSLayoutConstraint.deactivate(footerUnderPicture)
-            footerBesideText.isActive = true
-        } else {
-            footerBesideText.isActive = false
-            NSLayoutConstraint.activate(footerUnderPicture)
-        }
+        hasPicture = attachment != nil
+        placeFooter()
         if let attachment, attachment.fileName != thumbnailFile {
             thumbnailFile = attachment.fileName
             thumbnail.image = nil
@@ -350,6 +357,18 @@ final class NoteCellView: NSTableCellView {
 
         let said = isUnderAppointment ? (isTodo ? "" : detail) : footerLabel.stringValue
         setAccessibilityLabel([isTodo ? (done ? "Done To-do" : "To-do") : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), said].filter { !$0.isEmpty }.joined(separator: ", "))
+    }
+
+    /// The footer beside the text or under the picture; none while it is hidden (under an appointment): a hidden footer
+    /// held to the text's width kept the text as wide as its state ("Summarized"), and the row measured 322 pt in a
+    /// 252 pt column.
+    private func placeFooter() {
+        let beside = !footer.isHidden && !hasPicture
+        let under = !footer.isHidden && hasPicture
+        if !beside { footerBesideText.isActive = false }
+        if !under { NSLayoutConstraint.deactivate(footerUnderPicture) }
+        if beside { footerBesideText.isActive = true }
+        if under { NSLayoutConstraint.activate(footerUnderPicture) }
     }
 
     /// The footer's parts (`EntryRowModel`) as one line, " · " between them, each colored by its tone.

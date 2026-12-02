@@ -20,8 +20,9 @@ final class TodayCardHeadCellView: NSTableCellView {
         hide.contentTintColor = .secondaryLabelColor
         hide.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         hide.setAccessibilityIdentifier("TodayCardHide")
-        count.setContentCompressionResistancePriority(.required, for: .horizontal)
-        hide.setContentCompressionResistancePriority(.required, for: .horizontal)
+        // Below the priority holding the cell at its column's width (`ListRowParts`): the title wraps first.
+        count.setContentCompressionResistancePriority(.init(ListRowParts.countResistance), for: .horizontal)
+        hide.setContentCompressionResistancePriority(.init(ListRowParts.countResistance), for: .horizontal)
         let row = NSStackView.horizontal([icon, title, count, NSView(), hide], spacing: 7, alignment: .centerY)
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -40,6 +41,9 @@ final class TodayCardHeadCellView: NSTableCellView {
 
     override func layout() {
         super.layout()
+        #if DEBUG
+        LayoutWatch.layout(self)
+        #endif
         fitWrappingLabels([title])
     }
 
@@ -128,6 +132,9 @@ final class TodayCardActionsCellView: NSTableCellView {
 
     override func layout() {
         super.layout()
+        #if DEBUG
+        LayoutWatch.layout(self)
+        #endif
         let compact = !fits()
         if compact != isCompact {
             applyCompact(compact)

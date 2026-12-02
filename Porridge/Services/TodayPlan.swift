@@ -373,3 +373,18 @@ enum AppointmentLine {
     static let linksResistance: Float = 480
     static let timeResistance: Float = 490
 }
+
+/// Mac: how hard the parts of the other list rows (an entry's, a section's head, a row that leads somewhere) resist
+/// being cut, all below `AppointmentLine.cellWidthPriority`, so a row never measures wider than its column: the text
+/// gives way first (cut at its end or wrapped), then the suggested bowl, then the detail under an appointment, the
+/// state ("Summarized") and a count last. Parts of a fixed width (the time column, the icon, the to-do's box, the
+/// picture) fit the narrowest column (252 pt) together. With the state and the detail at 750 and more, an entry under an
+/// appointment in Today measured 322 pt in a 252 pt column (the "Sum…" chip cut, the box over the edge) and was laid
+/// out again and again.
+enum ListRowParts {
+    static let textResistance: Float = 250
+    static let suggestionResistance: Float = 260
+    static let detailResistance: Float = 480
+    static let stateResistance: Float = 490
+    static let countResistance: Float = 490
+}
