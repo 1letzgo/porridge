@@ -2133,7 +2133,7 @@ struct NotesView: View {
     }
 
     private var shareProjects: [ShareInbox.Project] {
-        projects.filter { !$0.isArchived }.map { ShareInbox.Project(id: Projects.key($0), name: $0.name) }
+        ShareImport.offeredBowls(projects)
     }
 
     /// Files picked or dropped: each becomes a file (audio a recording), the first is opened at once.

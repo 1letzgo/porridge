@@ -290,8 +290,11 @@ final class AppointmentLinks {
     /// A new entry for the appointment, not stored yet (the caller opens it as its draft): linked to it and in its
     /// bowl, else in `fallbackBowl` (the bowl open; nil: the Inbox). "New Note" is named after the appointment; "New
     /// To-do" (owner, 2026-12-01: "In Details von Terminen auch \"add todo\"") is an open to-do without a title yet,
-    /// due on the appointment's day, without a reminder.
-    func newEntry(for appointment: CalendarAppointment, todo: Bool, fallbackBowl: String?, calendar: Calendar = .current) -> Note {
+    /// due on the appointment's day, without a reminder. A bowl shared with me to view only (or whose right is not
+    /// known yet, `isReadOnly`) takes nothing in: then the fallback, else the Inbox.
+    func newEntry(for appointment: CalendarAppointment, todo: Bool, fallbackBowl: String?, calendar: Calendar = .current,
+                  isReadOnly custom: ((String) -> Bool)? = nil) -> Note {
+        let isReadOnly = custom ?? { BowlSharing.shared.isReadOnly(UUID(uuidString: $0)) }
         let note = Note()
         note.source = .note
         if todo {
@@ -300,7 +303,9 @@ final class AppointmentLinks {
         } else {
             note.title = appointment.title
         }
-        if let bowl = bowl(for: appointment) ?? fallbackBowl { note.projectIDs = [bowl] }
+        if let bowl = [bowl(for: appointment), fallbackBowl].compactMap({ $0 }).first(where: { !isReadOnly($0) }) {
+            note.projectIDs = [bowl]
+        }
         link(note, to: appointment, in: nil)
         return note
     }

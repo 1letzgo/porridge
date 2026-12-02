@@ -13,8 +13,8 @@ enum ShareImport {
         let folders = Set(((try? context.fetch(FetchDescriptor<NoteFolder>())) ?? []).map(\.id.uuidString))
         var known = LinkImport.knownAddresses(in: context)
         for entry in entries {
-            // A bowl deleted since the share: the note waits in the inbox instead.
-            let project = entry.projectID.flatMap { folders.contains($0) ? $0 : nil }
+            // A bowl deleted since the share, or shared with me to view only by now: the note waits in the inbox.
+            let project = destination(entry.projectID, bowls: folders)
             let notes = save(entry, known: &known, context: context, processing: processing)
             for note in notes {
                 if let project, note.projectIDs != [project] {
@@ -32,6 +32,23 @@ enum ShareImport {
                 return
             }
         }
+    }
+
+    /// The bowls the share sheet offers (it cannot open the store and reads them from a file, `ShareInbox`): the active
+    /// ones that take something in, never one shared with me to view only or whose right is not known yet (an entry
+    /// put there would never be sent and would leave it at the next sync).
+    static func offeredBowls(_ bowls: [NoteFolder], isReadOnly custom: ((UUID) -> Bool)? = nil) -> [ShareInbox.Project] {
+        let isReadOnly = custom ?? { BowlSharing.shared.isReadOnly($0) }
+        return bowls.filter { !$0.isArchived && !isReadOnly($0.id) }.map { ShareInbox.Project(id: Projects.key($0), name: $0.name) }
+    }
+
+    /// The bowl a share goes into: the one chosen in the share sheet while it still exists and takes something in,
+    /// else nil (the Inbox).
+    static func destination(_ chosen: String?, bowls: Set<String>,
+                            isReadOnly custom: ((String) -> Bool)? = nil) -> String? {
+        let isReadOnly = custom ?? { BowlSharing.shared.isReadOnly(UUID(uuidString: $0)) }
+        guard let chosen, bowls.contains(chosen), !isReadOnly(chosen) else { return nil }
+        return chosen
     }
 
     /// What one share becomes: a link or a note with its text, a file per image, PDF or document, and a recording

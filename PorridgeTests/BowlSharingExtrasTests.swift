@@ -206,4 +206,40 @@ final class BowlSharingExtrasTests: XCTestCase {
         XCTAssertNil(BowlSharing.shared.activityLine(for: note()))
         XCTAssertFalse(BowlSharing.shared.hasNewSinceLastVisit(bowlID))
     }
+
+    // MARK: Nothing goes into a bowl I may only see
+
+    /// "Recipes", shared with me to view only, or with the right not known yet (`SharedBowlInfo.isReadOnly`): the
+    /// share sheet does not offer it, a share chosen for it before goes into the Inbox, and a new entry at an
+    /// appointment whose bowl it is goes into the bowl open, else the Inbox (an entry there would never be sent and
+    /// would leave it at the next sync).
+    func testANewEntryNeverGoesIntoAViewOnlyBowl() throws {
+        XCTAssertTrue(guest(readOnly: true).isReadOnly)
+        XCTAssertTrue(guest(readOnly: nil).isReadOnly, "the right not known yet counts as view only")
+        XCTAssertFalse(guest(readOnly: false).isReadOnly)
+
+        let recipes = NoteFolder(name: "Recipes")
+        let garden = NoteFolder(name: "Garden")
+        let old = NoteFolder(name: "Old")
+        old.archivedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let viewOnly: (UUID) -> Bool = { $0 == recipes.id }
+        XCTAssertEqual(ShareImport.offeredBowls([recipes, garden, old], isReadOnly: viewOnly).map(\.name), ["Garden"])
+
+        let keys: Set = [Projects.key(recipes), Projects.key(garden)]
+        let viewOnlyKey: (String) -> Bool = { $0 == Projects.key(recipes) }
+        XCTAssertNil(ShareImport.destination(Projects.key(recipes), bowls: keys, isReadOnly: viewOnlyKey), "into the Inbox")
+        XCTAssertEqual(ShareImport.destination(Projects.key(garden), bowls: keys, isReadOnly: viewOnlyKey), Projects.key(garden))
+        XCTAssertNil(ShareImport.destination(UUID().uuidString, bowls: keys, isReadOnly: viewOnlyKey), "a bowl deleted since")
+        XCTAssertNil(ShareImport.destination(nil, bowls: keys, isReadOnly: viewOnlyKey))
+
+        let links = AppointmentLinks(defaults: UserDefaults(suiteName: "BowlSharingExtrasTests-\(UUID().uuidString)")!, cloud: nil)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let kickoff = CalendarAppointment(id: "kickoff", title: "Kickoff", start: start, end: start.addingTimeInterval(3600),
+                                          isAllDay: false, calendarName: "Work", externalID: "kickoff")
+        links.setBowl("RECIPES", for: kickoff, notes: [], in: try TestStore.context())
+        let readOnly: (String) -> Bool = { $0 == "RECIPES" }
+        XCTAssertEqual(links.newEntry(for: kickoff, todo: false, fallbackBowl: "OPEN", isReadOnly: readOnly).projectIDs, ["OPEN"])
+        XCTAssertEqual(links.newEntry(for: kickoff, todo: true, fallbackBowl: nil, isReadOnly: readOnly).projectIDs, [], "the Inbox")
+        XCTAssertEqual(links.newEntry(for: kickoff, todo: true, fallbackBowl: "RECIPES", isReadOnly: readOnly).projectIDs, [])
+    }
 }

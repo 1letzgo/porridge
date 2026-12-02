@@ -143,7 +143,7 @@ final class Library {
     /// The search index follows the notes (only what changed is cut again); the share sheet reads the bowls
     /// from a file, it cannot open the store.
     private func followIndexAndShare() {
-        let share = projects.filter { !$0.isArchived }.map { ShareInbox.Project(id: Projects.key($0), name: $0.name) }
+        let share = ShareImport.offeredBowls(projects)
         if share != lastShareProjects {
             lastShareProjects = share
             ShareInbox.writeProjects(share)
