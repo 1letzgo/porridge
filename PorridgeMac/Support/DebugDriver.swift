@@ -15,7 +15,7 @@ import SwiftData
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
 /// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
-/// `live-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `find-replace-all <find>|<replace>` (the open note's find bar
+/// `live-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `logbook on|off`, `todo-search <text>`, `todo-show all|inbox|<bowl name>`, `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `find-replace-all <find>|<replace>` (the open note's find bar
 /// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo), and the editor's own
 /// `ed-…` commands (`DebugEditorDriver`: a note made, keys typed through the text view, commands by their selectors, the
 /// Markdown and Undo read back). Commands also run while a menu or a modal alert is open.
@@ -506,6 +506,21 @@ enum DebugDriver {
                 NotificationCenter.default.post(name: TodaySettings.changedNotification, object: nil)
             default: log("today-card: move|pick <yyyy-MM-dd>|hide|unhide")
             }
+        case "open-appointment":
+            // `open-appointment <title>`: what a click on the appointment's row in the list does
+            // (`NoteListViewController.rowClicked`): no entry chosen, the appointment in the detail column. Of the
+            // day Today shows, else of the bowls' window; then `appointment-dump`.
+            let calendar = TodayCalendar.shared
+            let candidates = calendar.appointments(on: state.todayShownDay) + calendar.windowAppointments()
+            guard let appointment = candidates.first(where: { $0.title == argument }) else {
+                log("open-appointment: not found \(argument)")
+                return
+            }
+            state.selection = []
+            state.openAppointment = appointment
+            DispatchQueue.main.async { appointmentDump(controller) }
+        case "appointment-dump":
+            appointmentDump(controller)
         case "fake-appointment-clear":
             // Takes the links of `fake-appointment` away again.
             for note in library.notes where AppointmentLinks.shared.appointment(for: note.id)?.seriesID.hasPrefix("debug-") == true {
@@ -1261,6 +1276,50 @@ enum DebugDriver {
                 }
             }
         }
+    }
+
+    /// The appointment in the detail column (`AppointmentDetailViewController`), one line per part of its page:
+    /// `title`, `meta` (the meta line's text), `heading`, `linked` (a linked entry's button), `buttons` (the row of
+    /// Record Meeting, New Note and New To-do), each with its frame's width and height.
+    private static func appointmentDump(_ controller: MainWindowController) {
+        guard let page = controller.split.detail.children.first(where: { $0 is AppointmentDetailViewController }) else {
+            log("appointment-dump: no appointment open")
+            return
+        }
+        page.view.layoutSubtreeIfNeeded()
+        func find(_ view: NSView) -> NSStackView? {
+            if let stack = view as? NSStackView, stack.accessibilityIdentifier() == "AppointmentPage" { return stack }
+            for sub in view.subviews { if let found = find(sub) { return found } }
+            return nil
+        }
+        func textViews(_ view: NSView) -> [String] {
+            var found: [String] = []
+            if let text = view as? NSTextView, !text.string.isEmpty { found.append(text.string) }
+            for sub in view.subviews where !sub.isHidden { found += textViews(sub) }
+            return found
+        }
+        guard let stack = find(page.view) else { log("appointment-dump: no page"); return }
+        var lines = ["appointment-dump: \(controller.state.openAppointment?.title ?? "-") width=\(Int(stack.bounds.width))"]
+        var seenHeading = false
+        for (index, view) in stack.arrangedSubviews.enumerated() where !view.isHidden {
+            let size = "\(Int(view.frame.width))x\(Int(view.frame.height))"
+            switch view {
+            case is MetaLineView:
+                lines.append("meta [\(size)]: " + textViews(view).joined(separator: " "))
+            case let button as NSButton:
+                lines.append("linked [\(size)]: \(button.title)")
+            case let field as NSTextField:
+                let kind = index == 0 ? "title" : (seenHeading ? "text" : "heading")
+                if kind == "heading" { seenHeading = true }
+                lines.append("\(kind) [\(size)]: \(field.stringValue)")
+            case let row as NSStackView:
+                let titles = row.arrangedSubviews.compactMap { ($0 as? NSButton)?.title }
+                lines.append("buttons [\(size)]: " + titles.joined(separator: " | "))
+            default:
+                lines.append("\(type(of: view)) [\(size)]: " + (texts(view) + textViews(view)).joined(separator: " "))
+            }
+        }
+        log(lines.joined(separator: "\n"))
     }
 
     private static func dump() {
