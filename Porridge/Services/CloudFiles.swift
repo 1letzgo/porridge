@@ -1,12 +1,15 @@
 import Foundation
 import SwiftData
 
-/// Moves the files of notes into the remote store of this run (`AudioStore.remoteStore()`, today the iCloud container),
-/// so the other devices get them. Which store it is does not matter here: this decides which files move and when. At
-/// launch this moves what an earlier version kept on the device only; after that, each time the notes were saved, the
-/// files of notes that are done. A file is never moved while it is written or worked on: a running recording has no
-/// note yet, and a note that waits for or is in its transcription (or the reading of its files) keeps its files here
-/// until it is done.
+/// Moves the attached files of notes into the remote store of this run (`AudioStore.remoteStore()`, today the iCloud
+/// container), so the other devices get them. Which store it is does not matter here: this decides which files move
+/// and when. At launch this moves what an earlier version kept on the device only; after that, each time the notes
+/// were saved, the files of notes that are done. A file is never moved while it is written or worked on: a note that
+/// waits for the reading of its files keeps them here until it is done.
+///
+/// Recordings never move (owner, 2026-12-02): they stay on the device they were made on and are deleted there once
+/// their transcript is stored, unless Keep Audio is on (`AudioRetention`). Recordings an earlier version moved into
+/// iCloud stay readable there.
 @MainActor
 enum CloudFiles {
     private static var container: ModelContainer?
@@ -90,17 +93,15 @@ enum CloudFiles {
     nonisolated static func ownedFilesToUpload(in context: ModelContext, present: Set<String>) -> [String: Owned] {
         let ready = ProcessingStatus.ready.rawValue, failed = ProcessingStatus.failed.rawValue
         var descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.statusRaw == ready || $0.statusRaw == failed })
-        descriptor.propertiesToFetch = [\.id, \.statusRaw, \.audioFileName, \.audioFileNames, \.attachmentsData]
+        descriptor.propertiesToFetch = [\.id, \.statusRaw, \.attachmentsData]
         let notes = (try? context.fetch(descriptor)) ?? []
         return ownedFilesToUpload(notes, present: present)
     }
 
     nonisolated static func ownedFilesToUpload(_ notes: [Note], present: Set<String>) -> [String: Owned] {
         var wanted: [String: Owned] = [:]
+        // Only attachments: recordings stay on this device (`AudioRetention`).
         for note in notes where note.status == .ready || note.status == .failed {
-            for name in [note.audioFileName].compactMap({ $0 }) + note.audioFileNames where present.contains(name) {
-                wanted[name] = Owned(kind: .recording, note: note.id)
-            }
             // Most notes have no files: their attachments are not decoded.
             guard note.attachmentsData != nil else { continue }
             for attachment in note.attachments where present.contains(attachment.fileName) {
@@ -110,9 +111,9 @@ enum CloudFiles {
         return wanted
     }
 
-    /// The files of `notes` that are in the folder here (`present`) and may move into iCloud, with their kind. Only
-    /// notes that are done: one waiting for or in its transcription, or for the text of its files, keeps them here
-    /// until it is done (the work reads them). A part recorded later (`pendingAudioFileName`) is still being worked on.
+    /// The files of `notes` that are in the folder here (`present`) and may move into iCloud, with their kind: the
+    /// attachments of notes that are done (one waiting for the text of its files keeps them here until it is done, the
+    /// work reads them). Never a recording: it stays on the device it was made on.
     nonisolated static func filesToUpload(_ notes: [Note], present: Set<String>) -> [String: StoredFileKind] {
         ownedFilesToUpload(notes, present: present).mapValues(\.kind)
     }

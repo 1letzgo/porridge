@@ -34,6 +34,8 @@ struct SettingsView: View {
     /// "Summary Language": empty is Automatic (`SummaryLanguage.forSummary`).
     @AppStorage(SummaryLanguage.settingKey) private var summaryLanguage = ""
     @AppStorage(AppSettings.voiceRecognitionKey) private var voiceRecognition = true
+    /// Recordings stay on this device after their transcript (`AudioRetention`); off: they are deleted.
+    @AppStorage(AudioRetention.keepAudioKey) private var keepAudio = false
     @State private var showTemplates = false
     @State private var showVocabulary = false
     @State private var vocabularyCount = VocabularyStore.shared.terms.count
@@ -213,6 +215,7 @@ struct SettingsView: View {
             TodosCards()
         case .recording:
             transcriptionCard
+            audioCard
             speakersCard
             MeetingAlertsCard()
         case .ai:
@@ -301,6 +304,15 @@ struct SettingsView: View {
                     .accessibilityIdentifier("EditVocabulary")
             }
             SettingsFootnote("Names and terms Porridge should spell this way.")
+        }
+    }
+
+    /// What becomes of a recording after its transcript (`AudioRetention`): deleted, or kept on this device only.
+    private var audioCard: some View {
+        SettingsCard(title: "Audio") {
+            SettingsToggle(AudioRetention.settingTitle, isOn: $keepAudio)
+                .accessibilityIdentifier("KeepAudio")
+            SettingsFootnote(AudioRetention.settingFootnote)
         }
     }
 

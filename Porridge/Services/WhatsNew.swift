@@ -66,6 +66,11 @@ enum WhatsNew {
                     ? String(localized: "Settings › To-dos: choose a list of Reminders or of a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways. A CalDAV account’s calendars show in Today too, and any calendar can be hidden in Settings › Calendars.")
                     : String(localized: "Settings › To-dos: choose a list of Reminders or of a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways. A CalDAV account’s calendars show in Today too, and any calendar can be hidden in Settings › Calendars.")
             ),
+            // Owner, 2026-12-02: recordings are no longer synced and are deleted after the transcript (`AudioRetention`).
+            Item(
+                symbol: "waveform", title: String(localized: "Recordings Stay Here"),
+                text: String(localized: "Recordings are no longer synced with iCloud and are deleted once they are transcribed; transcript, speakers and summary stay on all your devices. Settings › Recording › Keep Audio keeps them on this device.")
+            ),
         ]
     }
 

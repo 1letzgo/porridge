@@ -193,6 +193,15 @@ struct NoteDetailView: View {
                         .padding(.bottom, Space.s)
                 } else if isFetchingAudio || fetchAudioError != nil || note.canFetchAudio {
                     fetchAudioBar
+                } else if fetchedAudio > 0, note.recordingIsElsewhere {
+                    // Recordings stay on the device they were made on (`AudioRetention`): said quietly, nothing to do.
+                    Label(AudioRetention.elsewhereHint, systemImage: "info.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, Space.pageMargin)
+                        .padding(.bottom, Space.s)
+                        .accessibilityIdentifier("RecordingElsewhere")
                 }
             }
         }
@@ -388,7 +397,7 @@ struct NoteDetailView: View {
             Button("Cancel", role: .cancel) {}
             Button("Delete Recording", role: .destructive, action: deleteAudio)
         } message: {
-            Text(AudioStore.deleteRecordingMessage)
+            Text(AudioStore.deleteRecordingMessage(for: note.audioFileName))
         }
         .alert("Rename Speaker", isPresented: .shown(renamingSpeaker != nil, dismiss: { renamingSpeaker = nil })) {
             TextField("Name", text: $renameText)

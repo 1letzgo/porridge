@@ -126,11 +126,20 @@ enum AudioStore {
         }
     }
 
-    /// What "Delete Recording" does, for its confirmation.
-    static var deleteRecordingMessage: String {
-        remote != nil && deletesCloudCopies()
-            ? "The audio file is removed from all your devices. Transcript, speakers and summary stay."
-            : "The audio file is removed from this device. Transcript, speakers and summary stay."
+    /// What "Delete Recording" does, for its confirmation. A recording is on the device it was made on
+    /// (`AudioRetention`); only one an earlier version moved into iCloud is on every device.
+    static func deleteRecordingMessage(for fileName: String?) -> String {
+        deleteRecordingMessage(state: state(of: fileName), syncing: remote != nil && deletesCloudCopies())
+    }
+
+    static func deleteRecordingMessage(state: StoredFileState, syncing: Bool) -> String {
+        let inCloud: Bool = switch state {
+        case .downloaded, .inCloud: true
+        case .local, .missing: false
+        }
+        return inCloud && syncing
+            ? "The recording is removed from iCloud and all your devices. Transcript, speakers and summary stay."
+            : "The recording is removed from this device. Transcript, speakers and summary stay."
     }
 
     /// Copies an external audio/video file into the store and returns its new file name.

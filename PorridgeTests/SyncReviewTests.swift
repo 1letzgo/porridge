@@ -116,19 +116,19 @@ final class SyncReviewTests: XCTestCase {
         let done = Note(), waiting = Note()
         done.audioFileName = "done.m4a"
         done.audioFileNames = ["dictation.m4a"]
-        waiting.audioFileName = "waiting.m4a"
+        done.attachments = [Attachment(fileName: "done.pdf", name: "Done.pdf", kindRaw: "pdf")]
+        waiting.attachments = [Attachment(fileName: "waiting.pdf", name: "Waiting.pdf", kindRaw: "pdf")]
         waiting.status = .transcribing
         store.insert(done)
         store.insert(waiting)
         try store.save()
         let doneID = done.id
         let found = await Task.detached {
-            CloudFiles.ownedFilesToUpload(in: ModelContext(container), present: ["done.m4a", "dictation.m4a", "waiting.m4a"])
+            CloudFiles.ownedFilesToUpload(in: ModelContext(container), present: ["done.m4a", "dictation.m4a", "done.pdf", "waiting.pdf"])
         }.value
         XCTAssertEqual(found, [
-            "done.m4a": CloudFiles.Owned(kind: .recording, note: doneID),
-            "dictation.m4a": CloudFiles.Owned(kind: .recording, note: doneID),
-        ], "a note still being worked on keeps its file here")
+            "done.pdf": CloudFiles.Owned(kind: .attachment, note: doneID),
+        ], "a note still being worked on keeps its file here; recordings never move")
     }
 
     // MARK: - The index wakes up from small values

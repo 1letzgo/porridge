@@ -14,7 +14,7 @@ import SwiftData
 /// into the open note), `settings <tab>`, `settings-rows` (the open Settings tab's rows), `settings-sheet <name>` /
 /// `settings-sheet-close` (a sheet of Settings), `rewrite-bar` (✦ of the format bar, logging what it showed), `dismiss`,
 /// `import-meeting <file>` (a stereo file as a meeting with the Mac's sound),
-/// `speakers <title>` (that meeting's speakers and transcript, while it is processed too), `replay-live <file>`,
+/// `speakers <title>` (that meeting's speakers, transcript and recording, while it is processed too), `replay-live <file>`,
 /// `live-dump`, `call-mic <bundle id> …|none|off` (processes that count as using a microphone, for the call offers), `call-dump`, `stop-recording`, `discard-recording`, `list-width <pt>`, `row-check [<pt>,…] [rail]` and `layout-watch [reset]` (rows inside their column, layout passes; `LayoutWatch`), `open-appointment <title>` (the appointment in the detail column, as a click on its row; logs `appointment-dump`), `appointment-dump`, `link-entry <query>|<title>` / `link-entry-close` (its Link Entry sheet), `find-replace-all <find>|<replace>` (the open note's find bar
 /// does Replace All; logs the note's Markdown, the Undo step's name, and the Markdown after Undo), and the editor's own
 /// `ed-…` commands (`DebugEditorDriver`: a note made, keys typed through the text view, commands by their selectors, the
@@ -1063,6 +1063,8 @@ enum DebugDriver {
             guard let note = library.notes.filter({ $0.title == argument && !$0.isDeleted }).max(by: { $0.createdAt < $1.createdAt })
             else { log("speakers: none"); return }
             log("speakers: \(note.title) status=\(note.status.rawValue) stage=\(library.processing.stages[note.id] ?? "none") mode=\(note.speakerMode.rawValue) error=\(note.errorMessage ?? "none")")
+            // The recording after the transcript (`AudioRetention`): its name and whether the file is here.
+            log("  audio=\(note.audioFileName ?? "none") here=\(note.hasLocalAudio) elsewhere=\(note.recordingIsElsewhere)")
             for speaker in note.speakers {
                 log("  \(speaker.id) \(speaker.name) voice=\(String(format: "%.1f", speaker.voiceSeconds ?? 0))s profile=\(speaker.profileID == nil ? "no" : "yes")")
             }

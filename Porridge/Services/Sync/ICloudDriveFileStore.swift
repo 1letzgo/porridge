@@ -21,8 +21,13 @@ struct ICloudDriveFileStore: RemoteFileStore {
     /// Set once files went to iCloud: with sync turned off later the container is still looked in, so they stay readable.
     private static let usedCloudKey = "cloudFilesUsed"
 
+    nonisolated(unsafe) private static var finished = false
+
     /// The store, once the container was found (`resolve`); nil without iCloud or while it is still looked for.
     static var current: ICloudDriveFileStore? { lock.withLock { resolved } }
+
+    /// The look for the container is over (found or not): a file not found now is not in iCloud either.
+    static var isResolved: Bool { lock.withLock { finished } }
 
     /// Finds the iCloud container off the main thread (that call can take a while) and keeps it. Called at launch;
     /// later calls get the same answer. Never on test data, and with sync off only when files went to iCloud before.
@@ -34,6 +39,7 @@ struct ICloudDriveFileStore: RemoteFileStore {
             let wanted = DataLocation.testFolder == nil && (syncing || UserDefaults.standard.bool(forKey: usedCloudKey))
             let local = AudioStore.directory
             let task = Task.detached(priority: .userInitiated) { () -> ICloudDriveFileStore? in
+                defer { ICloudDriveFileStore.lock.withLock { ICloudDriveFileStore.finished = true } }
                 guard wanted, let root = FileManager.default.url(forUbiquityContainerIdentifier: SyncSettings.iCloudContainerIdentifier) else { return nil }
                 for kind in StoredFileKind.allCases {
                     try? FileManager.default.createDirectory(at: root.appendingPathComponent(kind.folder, isDirectory: true), withIntermediateDirectories: true)

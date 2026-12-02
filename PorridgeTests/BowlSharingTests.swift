@@ -189,15 +189,32 @@ final class BowlSharingTests: XCTestCase {
     func testPlanSendsReadableFilesAndFetchesTheOthersFirst() {
         let meeting = note("meeting")
         meeting.audioFileName = "here.m4a"
-        meeting.attachments = [Attachment(fileName: "cloud.pdf", name: "Cloud.pdf", kindRaw: "pdf")]
+        meeting.attachments = [
+            Attachment(fileName: "cloud.pdf", name: "Cloud.pdf", kindRaw: "pdf"),
+            Attachment(fileName: "here.jpg", name: "Here.jpg", kindRaw: "image"),
+        ]
         var info = info()
         info.fileNames = ["old.jpg"]
         info.fileOwners = ["old.jpg": meeting.id.uuidString]
-        let plan = SharedBowlPlanner.plan(bowlID: bowlID, bowlName: nil, info: info, notes: [meeting]) { $0 == "here.m4a" }
-        XCTAssertEqual(plan.fileSaves, ["here.m4a"])
-        XCTAssertEqual(plan.filesToDownload, ["cloud.pdf"])
+        let plan = SharedBowlPlanner.plan(bowlID: bowlID, bowlName: nil, info: info, notes: [meeting]) { $0.hasPrefix("here") }
+        XCTAssertEqual(plan.fileSaves, ["here.jpg"], "a recording is never sent (owner, 2026-12-02)")
+        XCTAssertEqual(plan.filesToDownload, ["cloud.pdf"], "nor fetched")
         XCTAssertEqual(plan.fileDeletes, ["old.jpg"], "its note is here and no longer has it")
-        XCTAssertEqual(plan.fileOwners, ["here.m4a": meeting.id.uuidString, "cloud.pdf": meeting.id.uuidString])
+        XCTAssertEqual(
+            plan.fileOwners,
+            ["here.m4a": meeting.id.uuidString, "cloud.pdf": meeting.id.uuidString, "here.jpg": meeting.id.uuidString])
+    }
+
+    func testARecordingAnEarlierVersionSentStaysInTheZoneWhileItsNoteNamesIt() {
+        let meeting = note("meeting")
+        meeting.audioFileName = "sent.m4a"
+        var info = info()
+        info.fileNames = ["sent.m4a"]
+        info.fileOwners = ["sent.m4a": meeting.id.uuidString]
+        XCTAssertEqual(SharedBowlPlanner.plan(bowlID: bowlID, bowlName: nil, info: info, notes: [meeting]) { _ in true }.fileDeletes, [])
+        // Deleted after its transcript (`AudioRetention`): the note lets go of it, so it leaves the zone.
+        meeting.audioFileName = nil
+        XCTAssertEqual(SharedBowlPlanner.plan(bowlID: bowlID, bowlName: nil, info: info, notes: [meeting]) { _ in true }.fileDeletes, ["sent.m4a"])
     }
 
     func testPlanKeepsZoneFilesWhoseNoteIsNotHereOrUnknown() {

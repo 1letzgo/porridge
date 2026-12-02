@@ -3,7 +3,7 @@ import AVFoundation
 import SwiftData
 
 /// Recording, in the sections of the iPhone's: Transcription (the speech model and language, always on this Mac, the
-/// microphone), Speakers (detection with its model, then the known voices) and Meeting Alerts.
+/// microphone), Audio (Keep Audio, `AudioRetention`), Speakers (detection with its model, then the known voices) and Meeting Alerts.
 final class RecordingSettingsPane: SettingsPane {
     private let models = ModelManager.shared
     private let failures = FailureWatch()
@@ -38,6 +38,10 @@ final class RecordingSettingsPane: SettingsPane {
     private let microphoneLabel = NSTextField.label(color: .secondaryLabelColor)
     private lazy var recordsNewNotes = SettingsCheckbox("Record New Notes Automatically") {
         UserDefaults.standard.set($0, forKey: AppSettings.recordsNewNotesKey)
+    }
+    /// Recordings stay on this Mac after their transcript (`AudioRetention`); off: they are deleted.
+    private lazy var keepAudio = SettingsCheckbox(AudioRetention.settingTitle) {
+        UserDefaults.standard.set($0, forKey: AudioRetention.keepAudioKey)
     }
     private let vocabularyCount = NSTextField.label(color: .secondaryLabelColor)
     private lazy var vocabularyButton = NSButton.push("Edit…") { [weak self] in
@@ -97,7 +101,7 @@ final class RecordingSettingsPane: SettingsPane {
     private var voiceRows: [NSGridRow] = []
 
     override func build() {
-        // The sections of the iPhone's Recording: Transcription, Speakers, Meeting Alerts.
+        // The sections of the iPhone's Recording: Transcription, Audio, Speakers, Meeting Alerts.
         form.section("Transcription")
         let available = SpeechEngine.available
         engineRow = form.row("Default Model", enginePopUp)
@@ -114,6 +118,10 @@ final class RecordingSettingsPane: SettingsPane {
         form.row("", recordsNewNotes)
         form.row("Vocabulary", NSStackView.horizontal([vocabularyCount, vocabularyButton], spacing: Space.m))
         form.note("Names and terms Porridge should spell this way.")
+
+        form.section("Audio")
+        form.row("", keepAudio)
+        form.note(AudioRetention.settingFootnote)
 
         form.section("Speakers")
         form.row("Model", speakerRow, top: true)
@@ -156,6 +164,7 @@ final class RecordingSettingsPane: SettingsPane {
             microphoneLabel.stringValue = AVCaptureDevice.default(for: .audio)?.localizedName ?? "Default Microphone"
         }
         recordsNewNotes.isOn = defaults.bool(forKey: AppSettings.recordsNewNotesKey)
+        keepAudio.isOn = AudioRetention.keepsAudio(defaults)
         vocabularyCount.stringValue = Vocabulary.countText(VocabularyStore.shared.terms.count)
 
         let detection = defaults.bool(forKey: AppSettings.speakerDetectionKey)

@@ -699,9 +699,15 @@ enum SharedBowlPlanner {
         for note in inBowl {
             let id = note.id.uuidString
             present.insert(id)
-            let files = ([note.audioFileName, note.pendingAudioFileName].compactMap { $0 } + note.audioFileNames
-                + note.attachments.map(\.fileName)).filter(FileLocations.isPlainName)
-            referenced.formUnion(files)
+            // Recordings are never sent (owner, 2026-12-02: they stay on the device they were made on, `AudioRetention`);
+            // they still count as the note's, so a recording an earlier version sent leaves the zone only once its note
+            // lets go of it.
+            let recordings = ([note.audioFileName, note.pendingAudioFileName].compactMap { $0 } + note.audioFileNames)
+                .filter(FileLocations.isPlainName)
+            let attachments = note.attachments.map(\.fileName).filter(FileLocations.isPlainName)
+            let files = attachments
+            referenced.formUnion(recordings + attachments)
+            for file in recordings { result.fileOwners[file] = id }
             for file in files { result.fileOwners[file] = id }
             guard isSendable(note), info.pendingRemovals[id] == nil else { continue }
             // In Recently Deleted and not in the zone: someone deleted it for good (it stays here in Recently

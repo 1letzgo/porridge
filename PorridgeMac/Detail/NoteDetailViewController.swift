@@ -87,6 +87,9 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private let fetchBar = NSStackView()
     private let fetchButton = PillButton(title: "Download Recording", symbol: "arrow.down.circle", tint: .brandSky, target: nil, action: nil)
     private let fetchMessage = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .brandDangerText)
+    /// A recording on the device it was made on only (`AudioRetention`): said quietly, nothing to do.
+    private let elsewhereHint = NSTextField.label(
+        AudioRetention.elsewhereHint, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
     private let micButton = MicButton()
     private let micTime = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .brandNavy)
     private var micTimer: Timer?
@@ -181,7 +184,9 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         fetchBar.alignment = .centerX
         fetchBar.spacing = 6
         playerBar.onDelete = { [weak self] in self?.confirmDeleteRecording() }
-        let bottom = NSStackView.vertical([playerBar, fetchBar], spacing: Space.s, alignment: .leading)
+        elsewhereHint.setAccessibilityIdentifier("RecordingElsewhere")
+        elsewhereHint.alignment = .center
+        let bottom = NSStackView.vertical([playerBar, fetchBar, elsewhereHint], spacing: Space.s, alignment: .leading)
 
         page.addSubview(head)
         page.addSubview(content)
@@ -225,6 +230,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             bottom.bottomAnchor.constraint(equalTo: page.bottomAnchor),
             playerBar.widthAnchor.constraint(equalTo: bottom.widthAnchor),
             fetchBar.widthAnchor.constraint(equalTo: bottom.widthAnchor),
+            elsewhereHint.widthAnchor.constraint(equalTo: bottom.widthAnchor),
             micButton.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -22),
             micButton.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -18),
             micTime.trailingAnchor.constraint(equalTo: micButton.leadingAnchor, constant: -10),
@@ -692,6 +698,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         fetchButton.title = isFetchingAudio ? "Downloading Recording…" : "Download Recording"
         fetchMessage.stringValue = fetchAudioError ?? ""
         fetchMessage.isHidden = fetchAudioError == nil
+        elsewhereHint.isHidden = !(fetchBar.isHidden && playerBar.isHidden && note.recordingIsElsewhere && tab != .note)
         renderMic()
 
         showErrors()
@@ -1075,7 +1082,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private func confirmDeleteRecording() {
         Alerts.confirm(
             "Delete Recording?",
-            message: AudioStore.deleteRecordingMessage,
+            message: AudioStore.deleteRecordingMessage(for: note.audioFileName),
             action: "Delete Recording", in: view.window
         ) { [weak self] in
             guard let self else { return }

@@ -151,6 +151,16 @@ struct FileLocations: Sendable {
         }
     }
 
+    /// Deletes the file in the container's `Recordings` folder only (and the stand-in of older systems), coordinated.
+    /// The `Attachments` folder is left alone (`RecordingCleanup.purgeOrphans`). Not on the main thread.
+    func deleteRecordingCopy(of name: String) {
+        guard let url = cloudURL(for: name, kind: .recording) else { return }
+        let fileManager = FileManager.default
+        for url in [url, Self.placeholderURL(for: url)] where fileManager.fileExists(atPath: url.path) {
+            Self.coordinatedDelete(url)
+        }
+    }
+
     static func coordinatedDelete(_ url: URL) {
         var coordinationError: NSError?
         NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forDeleting, error: &coordinationError) { url in

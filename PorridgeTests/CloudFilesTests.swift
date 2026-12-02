@@ -191,9 +191,26 @@ final class CloudFilesTests: XCTestCase {
         attached.attachments = [Attachment(fileName: "f.pdf", name: "Paper.pdf", kindRaw: Attachment.Kind.pdf.rawValue)]
         let present: Set<String> = ["a.m4a", "b.m4a", "c.m4a", "d.m4a", "e.m4a", "f.pdf"]
         let wanted = CloudFiles.filesToUpload([done, waiting, continued, attached], present: present)
-        XCTAssertEqual(wanted, ["a.m4a": .recording, "b.m4a": .recording, "f.pdf": .attachment])
+        XCTAssertEqual(wanted, ["f.pdf": .attachment], "only attachments: recordings never move (owner, 2026-12-02)")
         // Files that are not here (already in iCloud, or on another device) are not asked for.
-        XCTAssertEqual(CloudFiles.filesToUpload([done], present: ["b.m4a"]), ["b.m4a": .recording])
+        XCTAssertEqual(CloudFiles.filesToUpload([attached], present: ["b.m4a"]), [:])
+    }
+
+    func testARecordingIsNeverUploaded() throws {
+        let context = try TestStore.context()
+        let meeting = Note(), dictated = Note()
+        [meeting, dictated].forEach(context.insert)
+        meeting.audioFileName = "meeting.m4a"
+        meeting.segments = [TranscriptSegment(start: 0, end: 1, text: "Hello")]
+        meeting.attachments = [Attachment(fileName: "photo.jpg", name: "Photo.jpg", kindRaw: Attachment.Kind.image.rawValue)]
+        dictated.text = "Said"
+        dictated.audioFileNames = ["dictation.m4a"]
+        meeting.status = .failed
+        try context.save()
+        let present: Set<String> = ["meeting.m4a", "dictation.m4a", "photo.jpg"]
+        XCTAssertEqual(CloudFiles.ownedFilesToUpload(in: context, present: present).mapValues(\.kind), ["photo.jpg": .attachment])
+        meeting.status = .ready
+        XCTAssertEqual(CloudFiles.filesToUpload([meeting, dictated], present: present), ["photo.jpg": .attachment])
     }
 
     func testDownloadingWithoutICloudSaysTheFileIsElsewhere() async throws {

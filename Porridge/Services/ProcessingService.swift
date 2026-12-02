@@ -189,6 +189,8 @@ final class ProcessingService {
         }
         AutoSummary.pruneOrigins(keeping: notes)
         StuckWork.prune(keeping: notes)
+        // Recordings of transcribed notes from before `AudioRetention`, once per device, a while later.
+        RecordingCleanup.start(container: container, processing: self)
         summarizeIncoming()
     }
 
@@ -318,13 +320,43 @@ final class ProcessingService {
             meeting.status = .failed
             meeting.errorMessage = error.localizedDescription
         }
-        save()
+        // Checked: the recording goes only once the transcript is stored.
+        let saved = trySave()
+        releaseRecording(meeting, saved: saved)
         // Imported audio is summarized by itself; the user's own recordings when asked.
         summarizeIfIncoming(meeting)
     }
 
+    /// The recording of a note whose transcript was just stored is deleted unless it is still needed or "Keep Audio"
+    /// is on (`AudioRetention`).
+    private func releaseRecording(_ note: Note, saved: Bool) {
+        AudioRetention.releaseAfterTranscript(
+            note, facts: AudioRetention.facts(of: note, hasMoreWork: hasAudioWork(note.id), isSaved: saved),
+            save: { try context.save() })
+    }
+
+    /// Another transcription of the note waits (the one running is the caller's).
+    private func hasAudioWork(_ id: UUID) -> Bool {
+        queue.contains { $0.id == id && ($0.kind == 0 || $0.kind == 1) }
+    }
+
     /// Fills `meeting` with the transcript and speakers of the recording.
     private func transcribe(_ meeting: Note, fileName: String, stageID id: UUID) async throws {
+        #if DEBUG
+        // `-transcriptStub YES`, on test data only: a fixed transcript instead of the speech model (UI checks).
+        if UserDefaults.standard.bool(forKey: "transcriptStub"), CloudKeyValue.isTestData {
+            stages[id] = "Transcribing…"
+            try await Task.sleep(for: .milliseconds(800))
+            try stillThere(meeting, id)
+            meeting.segments = [TranscriptSegment(speakerId: nil, start: 0, end: 4, text: "This is the stand-in transcript of a test recording.")]
+            meeting.speakers = []
+            meeting.speakerMode = .none
+            meeting.errorMessage = nil
+            meeting.duration = AudioStore.audioInfo(for: fileName)?.duration ?? 4
+            meeting.status = .ready
+            return
+        }
+        #endif
         stages[id] = "Preparing audio…"
         let splitChannels = meeting.speakerMode == .channels
         // The Mac's sound of a call: the user's microphone and the others are recognized each on its own, and the
@@ -509,6 +541,8 @@ final class ProcessingService {
         meeting.status = .transcribing
         meeting.errorMessage = nil
         save()
+        // Recordings that are no longer needed once the meeting is stored (`NoteMerger.append`).
+        var obsolete: [String] = []
         do {
             let part = Note()
             part.createdAt = Date()
@@ -519,7 +553,7 @@ final class ProcessingService {
             try await transcribe(part, fileName: fileName, stageID: id)
             guard exists(id) else { return }
             stages[id] = "Adding to the meeting…"
-            try await NoteMerger.append(part, to: meeting)
+            obsolete = try await NoteMerger.append(part, to: meeting)
             meeting.pendingAudioFileName = nil
             meeting.errorMessage = part.errorMessage
             meeting.updatedAt = Date()
@@ -528,7 +562,11 @@ final class ProcessingService {
             meeting.status = .failed
             meeting.errorMessage = error.localizedDescription
         }
-        save()
+        // The parts go only once the joined transcript is stored; a failed save keeps them (the meeting may still
+        // name them).
+        let saved = trySave()
+        if saved { obsolete.forEach { AudioStore.delete($0) } }
+        releaseRecording(meeting, saved: saved)
     }
 
     // MARK: - Notes
@@ -545,6 +583,7 @@ final class ProcessingService {
         note.errorMessage = nil
         save()
 
+        var dropped: String?
         do {
             stages[id] = "Preparing audio…"
             let source = AudioStore.url(for: fileName)
@@ -566,7 +605,13 @@ final class ProcessingService {
             if !text.isEmpty {
                 note.text = note.text.isEmpty ? text : note.text + "\n\n" + text
             }
-            note.audioFileNames.append(fileName)
+            // Its words are in the text now: without "Keep Audio" the recording goes once that is stored
+            // (`AudioRetention`); nothing heard keeps it.
+            if text.isEmpty || AudioRetention.keepsAudio() {
+                note.audioFileNames.append(fileName)
+            } else {
+                dropped = fileName
+            }
             note.pendingAudioFileName = nil
             note.updatedAt = Date()
             note.status = .ready
@@ -575,7 +620,17 @@ final class ProcessingService {
             note.status = .failed
             note.errorMessage = error.localizedDescription
         }
-        save()
+        if let dropped {
+            if trySave() {
+                AudioStore.delete(dropped)
+            } else {
+                // Not stored: the note keeps the recording, as before.
+                note.audioFileNames.append(dropped)
+                save()
+            }
+        } else {
+            save()
+        }
     }
 
     // MARK: - Links
@@ -772,6 +827,17 @@ final class ProcessingService {
 
     private func save() {
         try? context.save()
+    }
+
+    /// Saves and says whether it worked: what deletes a recording afterwards asks.
+    private func trySave() -> Bool {
+        do {
+            try context.save()
+            return true
+        } catch {
+            print("[processing] not saved: \(error.localizedDescription)")
+            return false
+        }
     }
 
     /// A note deleted for good meanwhile (trash emptied, removed by sync) must not be written to any more.

@@ -292,10 +292,11 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
         mergeButton.isEnabled = !chosen.isEmpty && !isMerging
         mergeButton.title = chosen.isEmpty ? "Merge" : "Merge \(chosen.count + 1) Recordings"
         cancelButton.isEnabled = !isMerging
-        // Without every recording here or in iCloud the audio cannot be joined and is dropped. Recordings in iCloud are downloaded first (`NoteMerger`).
-        let losesAudio = !chosen.isEmpty && !([base] + chosen).allSatisfy(\.hasAudio)
-        warning.stringValue = losesAudio ? "Some recordings are not on this device or in iCloud. The merged meeting will have no audio." : ""
-        warning.isHidden = !losesAudio
+        // What becomes of the audio (`AudioRetention.mergeWarning`): deleted without Keep Audio; with it, dropped when
+        // not every recording is here or in iCloud (those are downloaded first, `NoteMerger`).
+        let audioWarning = chosen.isEmpty ? nil : AudioRetention.mergeWarning([base] + chosen)
+        warning.stringValue = audioWarning ?? ""
+        warning.isHidden = audioWarning == nil
         note.stringValue = chosen.isEmpty ? "" : "Combined in time order into “\(base.displayTitle)”. The other meetings are removed."
         note.isHidden = chosen.isEmpty
     }

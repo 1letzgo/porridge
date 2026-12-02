@@ -25,9 +25,10 @@ struct MergeNotesSheet: View {
         candidates.filter { selection.contains($0.id) }
     }
 
-    /// Without every recording here or in iCloud the audio cannot be joined and is dropped. Recordings in iCloud are downloaded first (`NoteMerger`).
-    private var losesAudio: Bool {
-        !chosen.isEmpty && !([base] + chosen).allSatisfy(\.hasAudio)
+    /// What becomes of the audio (`AudioRetention.mergeWarning`): deleted without Keep Audio; with it, dropped when
+    /// not every recording is here or in iCloud (those are downloaded first, `NoteMerger`).
+    private var audioWarning: String? {
+        chosen.isEmpty ? nil : AudioRetention.mergeWarning([base] + chosen)
     }
 
     var body: some View {
@@ -98,8 +99,8 @@ struct MergeNotesSheet: View {
 
     private var footer: some View {
         VStack(spacing: Space.s) {
-            if losesAudio {
-                Label("Some recordings are not on this device or in iCloud. The merged meeting will have no audio.", systemImage: "exclamationmark.triangle")
+            if let audioWarning {
+                Label(audioWarning, systemImage: "exclamationmark.triangle")
                     .font(.footnote)
                     .foregroundStyle(Color.brandNavy.opacity(0.7))
             }

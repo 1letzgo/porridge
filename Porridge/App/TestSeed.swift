@@ -1,4 +1,5 @@
 #if DEBUG
+import AVFoundation
 import CoreGraphics
 import CoreText
 import Foundation
@@ -93,6 +94,12 @@ enum TestSeed {
         if let mode = UserDefaults.standard.string(forKey: "seedSharedBowls"), UserDefaults.standard.bool(forKey: "emptyStore") {
             seedSharedBowls(container.mainContext, available: mode == "on")
         }
+        // `-seedRecordingToTranscribe YES` (with `-emptyStore YES`): "Stub Recording", a recorded meeting with a short
+        // silent file on this device, waiting for its transcript; with `-transcriptStub YES` it gets a stand-in
+        // transcript at launch (`resumePending`), then `AudioRetention` deletes the file unless `-keepAudio YES`.
+        if UserDefaults.standard.bool(forKey: "seedRecordingToTranscribe"), UserDefaults.standard.bool(forKey: "emptyStore") {
+            seedRecordingToTranscribe(container.mainContext)
+        }
         guard let title = UserDefaults.standard.string(forKey: "seedMeetingWithTasks"), !title.isEmpty else { return }
         let context = container.mainContext
         // Made again on every launch (the launch argument stays set): what an earlier launch left goes first.
@@ -124,6 +131,25 @@ enum TestSeed {
         context.insert(meeting)
         try? context.save()
         UserDefaults.standard.removeObject(forKey: "seedMeetingWithTasks")
+    }
+
+    @MainActor
+    private static func seedRecordingToTranscribe(_ context: ModelContext) {
+        let name = AudioStore.newFileName(extension: "caf")
+        let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+        guard let file = try? AVAudioFile(forWriting: AudioStore.localURL(for: name), settings: format.settings),
+              let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 32_000) else { return }
+        buffer.frameLength = 32_000
+        try? file.write(from: buffer)
+        let note = Note()
+        note.title = "Stub Recording"
+        note.titleIsCustom = true
+        note.source = .meeting
+        note.audioFileName = name
+        note.duration = 2
+        note.statusRaw = ProcessingStatus.recorded.rawValue
+        context.insert(note)
+        try? context.save()
     }
 
     /// `-seedAppointment <bowl>`: an appointment today 18:00–22:00 ("Board Meeting", only in memory, no calendar

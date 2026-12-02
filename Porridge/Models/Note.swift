@@ -221,6 +221,12 @@ final class Note {
     /// The recording can be read here now or after a download.
     var hasAudio: Bool { AudioStore.isObtainable(audioFileName) }
 
+    /// The note names a recording that is neither here nor in iCloud: it stays on the device it was made on
+    /// (`AudioRetention`). Known only once the look for the iCloud container is over.
+    var recordingIsElsewhere: Bool {
+        audioFileName != nil && ICloudDriveFileStore.isResolved && !hasAudio
+    }
+
     /// A part recorded later waits here until it is transcribed (`ProcessingService.processContinuation`).
     /// Notes typed during it count from the end of what is there.
     func addRecordedPart(_ fileName: String, written: [RecordingNote]) {

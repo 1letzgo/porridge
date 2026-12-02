@@ -22,12 +22,16 @@ enum NoteEditing {
         return text
     }
 
-    /// The recording of a dictation that ended: kept with the note (`audioFileNames`), or deleted when the note is
-    /// still empty (nothing was recognized, so there is no note and nothing to keep).
-    static func keepDictationRecording(_ fileName: String?, in note: Note) {
+    /// The recording of a dictation that ended: its words are in the note already, so it is deleted unless "Keep
+    /// Audio" is on (`AudioRetention`); then it is kept with the note (`audioFileNames`, on this device only). Deleted
+    /// as well when the note is still empty (nothing was recognized, so there is no note and nothing to keep).
+    static func keepDictationRecording(
+        _ fileName: String?, in note: Note, keepAudio: Bool = AudioRetention.keepsAudio(),
+        delete: (String) -> Void = { AudioStore.delete($0) }
+    ) {
         guard let fileName else { return }
-        if note.text.isEmpty, note.title.isEmpty {
-            AudioStore.delete(fileName)
+        if (note.text.isEmpty && note.title.isEmpty) || !keepAudio {
+            delete(fileName)
         } else {
             note.audioFileNames.append(fileName)
         }

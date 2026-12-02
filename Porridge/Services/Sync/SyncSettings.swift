@@ -28,11 +28,11 @@ enum SyncMode: String {
             let signedOut = FileManager.default.ubiquityIdentityToken == nil
                 ? " This device isn't signed in to iCloud; syncing starts once you sign in."
                 : ""
-            return "Your notes, bowls, recordings and attachments will be uploaded to your iCloud account and kept "
+            return "Your notes, bowls and attachments will be uploaded to your iCloud account and kept "
                 + "in sync on all your devices signed in to it.\(signedOut) \(restart)"
         case .off:
             return "Porridge will stop syncing. Your notes stay on this device, but changes will no longer reach "
-                + "your other devices, and theirs will no longer arrive here. New recordings and attachments stay "
+                + "your other devices, and theirs will no longer arrive here. New attachments stay "
                 + "on this device only. \(restart)"
         }
     }

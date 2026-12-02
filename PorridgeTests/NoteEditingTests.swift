@@ -21,14 +21,20 @@ final class NoteEditingTests: XCTestCase {
         XCTAssertNil(NoteEditing.inserting(" \n ", into: "Text", at: 0), "nothing dictated changes nothing")
     }
 
-    func testDictationRecordingKeptOnlyWithSomethingInTheNote() throws {
+    func testDictationRecordingKeptOnlyWithKeepAudioAndSomethingInTheNote() throws {
         let context = try TestStore.context()
         let note = F.note("", in: context)
-        NoteEditing.keepDictationRecording(nil, in: note)
+        var deleted: [String] = []
+        NoteEditing.keepDictationRecording(nil, in: note, keepAudio: true) { deleted.append($0) }
         XCTAssertEqual(note.audioFileNames, [])
+        NoteEditing.keepDictationRecording("empty.m4a", in: note, keepAudio: true) { deleted.append($0) }
+        XCTAssertEqual(deleted, ["empty.m4a"], "nothing recognized: nothing to keep")
         note.text = "Said something"
-        NoteEditing.keepDictationRecording("kept.m4a", in: note)
+        NoteEditing.keepDictationRecording("kept.m4a", in: note, keepAudio: true) { deleted.append($0) }
+        XCTAssertEqual(note.audioFileNames, ["kept.m4a"], "Keep Audio on: on this device")
+        NoteEditing.keepDictationRecording("gone.m4a", in: note, keepAudio: false) { deleted.append($0) }
         XCTAssertEqual(note.audioFileNames, ["kept.m4a"])
+        XCTAssertEqual(deleted, ["empty.m4a", "gone.m4a"], "Keep Audio off: the words are in the note, the recording goes")
     }
 
     func testNewEntryStoredOnceFilled() throws {
