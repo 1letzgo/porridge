@@ -189,10 +189,10 @@ struct AppointmentRow: View {
 /// appointment view passt nicht zu den anderen, nehme todo als vergleich"): the same bar (`EntryChrome`: back pill,
 /// the navy calendar square and "Appointment" as a to-do's says "To-do"; Share and ⋯ More as pills), then on the page itself, without cards, the title where an entry has its title and in its font,
 /// the meta line under it as an entry's (`EntryMetaLine`'s form: when, repeats, place and calendar in grey, the bowl as
-/// a coloured value that opens the bowl menu), and "Linked Entries" in the rows of Details' "Same Appointment"
-/// (`RelatedEntryRows`) with Record Meeting, New Note, New To-do and Link Entry (an entry of any kind there already,
-/// `AppointmentEntryPicker`) under them in the form of a to-do's "Add Subtask", wrapping onto more lines where they do
-/// not fit. Record Meeting (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do, Link Entry
+/// a coloured value that opens the bowl menu; a place on a line of its own), "Linked Entries" in the rows of Details'
+/// "Same Appointment" (`RelatedEntryRows`), then "Actions": Record Meeting, New Note, New To-do and Link Entry (an entry
+/// of any kind there already, `AppointmentEntryPicker`) one under the other in rows of the same form
+/// (`AppointmentActionRows`). Record Meeting (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do, Link Entry
 /// and Bowl are in ⋯ More too. On a
 /// phone pushed onto the stack, on an iPad of regular width in the entry column under the system's bar. What it opens
 /// (a linked entry, a new note or to-do, the recorder) comes on top of it; back returns to it.
@@ -265,20 +265,13 @@ struct AppointmentPage: View {
                     } else {
                         RelatedEntryRows(notes: linked)
                     }
-                    // Record Meeting, New Note and New To-do in the form of a to-do's "Add Subtask".
-                    WrapLayout(spacing: Space.l, lineSpacing: Space.xs) {
-                        if offersRecording {
-                            addButton("Record Meeting", systemImage: "mic", color: .brandNavy) { onRecord(appointment) }
-                                .accessibilityIdentifier("AppointmentRecordMeeting")
-                        }
-                        addButton("New Note", systemImage: "square.and.pencil", color: .brandNavy) { onNewNote(appointment) }
-                        addButton("New To-do", systemImage: "checklist", color: .brandTaskText) { onNewTodo(appointment) }
-                            .accessibilityIdentifier("AppointmentNewTodo")
-                        // An entry there already, of whatever kind, linked as from its own Details.
-                        addButton("Link Entry", systemImage: "link.badge.plus", color: .brandNavy) { choosingEntry = true }
-                            .accessibilityIdentifier("AppointmentLinkEntry")
-                    }
-                    .padding(.top, Space.s)
+                }
+
+                // The actions in a section of their own, one under the other, each a row as those under "Linked
+                // Entries" (owner, 2026-12-02: the loose row of links under the entries was not like the app).
+                VStack(alignment: .leading, spacing: 0) {
+                    ListHeader(title: String(localized: "Actions"), tint: .brandNavy)
+                    AppointmentActionRows(actions: pageActions)
                 }
             }
             .padding(.horizontal, Space.pageMargin)
@@ -299,9 +292,38 @@ struct AppointmentPage: View {
 
     /// The meta line in `EntryMetaLine`'s form: the facts in grey, then the bowl as a coloured value (or "Bowl" in the
     /// sky of "Details" while it has none), which opens the bowl menu.
+    /// With a place, the place has a line of its own between the time and the calendar with the bowl (a place of
+    /// several lines, an address, broke the line in its middle: owner, 2026-12-02).
     private var metaLine: some View {
-        let facts = Self.facts(appointment)
-        return WrapLayout(spacing: Space.s, lineSpacing: Space.xs) {
+        let parts = Self.metaParts(appointment)
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            if let location = parts.location {
+                factsLine(parts.when, bowl: false)
+                Text(location)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                factsLine(parts.rest, bowl: true)
+            } else {
+                factsLine(parts.when + parts.rest, bowl: true)
+            }
+        }
+        .font(.footnote)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The meta line's facts split for the page: when (and Repeats), the place, the calendar.
+    static func metaParts(_ appointment: CalendarAppointment) -> (when: [String], location: String?, rest: [String]) {
+        var when = [time(appointment, showsDay: true)]
+        if appointment.isRecurring { when.append(String(localized: "Repeats")) }
+        let location = appointment.location.flatMap { $0.isEmpty ? nil : $0 }
+        let rest = appointment.calendarName.isEmpty ? [] : [appointment.calendarName]
+        return (when, location, rest)
+    }
+
+    /// Facts in grey with " ·" between them, then (`bowl`) the bowl as a coloured value that opens the bowl menu.
+    private func factsLine(_ facts: [String], bowl showsBowl: Bool) -> some View {
+        WrapLayout(spacing: Space.s, lineSpacing: Space.xs) {
             ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
                 // One line where it fits; a fact wider than the page (the day and hours at the largest text
                 // sizes) wraps instead of being cut.
@@ -309,6 +331,11 @@ struct AppointmentPage: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if showsBowl { bowlMenu }
+        }
+    }
+
+    private var bowlMenu: some View {
             Menu {
                 AppointmentBowlItems(projects: projects, current: bowl?.name, onChoose: setBowl)
             } label: {
@@ -321,19 +348,19 @@ struct AppointmentPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel(bowl.map { String(localized: "Bowl: \($0.name)") } ?? String(localized: "Bowl: None"))
             .accessibilityIdentifier("AppointmentBowl")
-        }
-        .font(.footnote)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func addButton(_ title: LocalizedStringKey, systemImage: String, color: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(color)
+    /// Record Meeting (today's and those to come), New Note, New To-do, Link Entry (an entry there already, of whatever
+    /// kind, linked as from its own Details): as in ⋯ More.
+    private var pageActions: [AppointmentActionRows.Action] {
+        var actions: [AppointmentActionRows.Action] = []
+        if offersRecording {
+            actions.append(.init(title: "Record Meeting", systemImage: "mic", identifier: "AppointmentRecordMeeting") { onRecord(appointment) })
         }
-        .buttonStyle(.plain)
-        .padding(.top, Space.xs)
+        actions.append(.init(title: "New Note", systemImage: "square.and.pencil", identifier: "AppointmentNewNote") { onNewNote(appointment) })
+        actions.append(.init(title: "New To-do", systemImage: "checklist", identifier: "AppointmentNewTodo") { onNewTodo(appointment) })
+        actions.append(.init(title: "Link Entry", systemImage: "link.badge.plus", identifier: "AppointmentLinkEntry") { choosingEntry = true })
+        return actions
     }
 
     private func setBowl(_ folder: NoteFolder?) {
@@ -588,6 +615,7 @@ struct RelatedEntryRows: View {
                 Button { openNote(other.id) } label: {
                     row(other)
                         .padding(.vertical, Space.s)
+                        .frame(minHeight: Space.minTarget)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -632,15 +660,61 @@ struct RelatedEntryRows: View {
             .multilineTextAlignment(.leading)
     }
 
+    /// Never cut: the title gives way ("2. D…" beside a long title before, 2026-12-02).
     private func day(_ other: Note) -> some View {
         Text(other.createdAt.formatted(.dateTime.day().month(.abbreviated)))
             .font(.caption)
             .foregroundStyle(.secondary)
+            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
+            .layoutPriority(1)
     }
 
     private var chevron: some View {
         Image(systemName: "chevron.right")
             .font(.caption.weight(.bold))
             .foregroundStyle(.tertiary)
+    }
+}
+
+/// The actions of an appointment's page, one under the other in the form of the rows under "Linked Entries"
+/// (`RelatedEntryRows`: the symbol in the same column, the title in body, a hairline between them, at least 44 pt
+/// high), each in the form of Today's "Show Appointments" and a to-do's "Add Subtask": semibold in the readable navy.
+struct AppointmentActionRows: View {
+    struct Action: Identifiable {
+        let title: LocalizedStringKey
+        let systemImage: String
+        let identifier: String
+        let perform: () -> Void
+        var id: String { identifier }
+    }
+
+    let actions: [Action]
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var symbolWidth: CGFloat = 20
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(actions) { action in
+                Button(action: action.perform) {
+                    HStack(alignment: typeSize.isAccessibilitySize ? .firstTextBaseline : .center, spacing: Space.m) {
+                        Image(systemName: action.systemImage)
+                            .frame(width: symbolWidth)
+                        Text(action.title)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.brandNavy.readable)
+                    .padding(.vertical, Space.s)
+                    .frame(minHeight: Space.minTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(action.identifier)
+                if action.id != actions.last?.id { Divider() }
+            }
+        }
     }
 }
