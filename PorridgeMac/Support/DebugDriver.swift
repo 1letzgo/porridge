@@ -550,6 +550,11 @@ enum DebugDriver {
             for sheet in controller.window?.contentViewController?.presentedViewControllers ?? [] where sheet is AppointmentEntryPickerController {
                 sheet.dismiss(nil)
             }
+        case "edit-appointment", "new-appointment", "delete-appointment", "edit-appointment-close":
+            // Edit Appointment's form (`AppointmentEditDriver`): on the appointment open, or a new one; fields set,
+            // saved or deleted; the appointment open is logged after.
+            AppointmentEditDriver.run(parts[0], argument, controller: controller)
+            DispatchQueue.main.async { appointmentDump(controller) }
         case "fake-appointment-clear":
             // Takes the links of `fake-appointment` away again.
             for note in library.notes where AppointmentLinks.shared.appointment(for: note.id)?.seriesID.hasPrefix("debug-") == true {

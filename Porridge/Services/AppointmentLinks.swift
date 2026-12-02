@@ -408,6 +408,13 @@ final class AppointmentLinks {
         save()
     }
 
+    /// Takes a changed ledger (`AppointmentEditing`: an appointment edited or deleted), kept and synced.
+    func replaceLedger(_ changed: AppointmentLedger) {
+        guard changed != ledger else { return }
+        ledger = changed
+        save()
+    }
+
     // MARK: Storage
 
     private static func decode(_ data: Data?) -> AppointmentLedger? {

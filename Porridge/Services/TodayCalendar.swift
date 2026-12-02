@@ -201,6 +201,15 @@ final class TodayCalendar {
 
     @ObservationIgnored private var testing: [CalendarAppointment] = []
 
+    /// The appointments added for a test, for editing them in memory (`MemoryEventEditor.testRun`).
+    var testingForEditing: [CalendarAppointment] { testing }
+
+    /// The appointments added for a test as edited in memory; the day and the bowls' window are read again.
+    func replaceForTesting(_ appointments: [CalendarAppointment]) {
+        testing = appointments
+        refresh()
+    }
+
     /// The calendars of the appointments added for a test (id, name), for Settings and the meeting alerts.
     var testCalendars: [(id: String, title: String, account: String)] {
         var seen = Set<String>()

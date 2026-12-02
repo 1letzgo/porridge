@@ -60,7 +60,8 @@ final class DetailViewController: NSViewController {
             return
         }
         if state.openNoteID == nil, let appointment = state.openAppointment {
-            show(key: "appointment-\(appointment.key)") { AppointmentDetailViewController(appointment: appointment, state: self.state) }
+            // Saved in Edit Appointment (the same key, another title): the page is built anew.
+            show(key: "appointment-\(appointment.key)-\(appointment.hashValue)") { AppointmentDetailViewController(appointment: appointment, state: self.state) }
             return
         }
         guard let id = state.openNoteID, let note = note(id) else {
@@ -92,7 +93,7 @@ final class DetailViewController: NSViewController {
     }
 }
 
-/// An appointment in the detail column, read only, like an entry (owner, 2026-12-01: "Today appointments auch als View
+/// An appointment in the detail column (changed only through Edit Appointment, `AppointmentEditSheetController`), like an entry (owner, 2026-12-01: "Today appointments auch als View
 /// öffnen nicht als popup genauso wie zb todos"; it was a popover by its row): its facts, the entries linked to it and
 /// Record Meeting, New Note, New To-do and Link Entry (`AppointmentActions.pageViews`). Drawn again when the library or the links
 /// change (a bowl chosen, an entry linked).

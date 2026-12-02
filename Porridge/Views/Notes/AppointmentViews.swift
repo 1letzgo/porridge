@@ -26,6 +26,8 @@ struct AppointmentRow: View {
     /// The entries "Link Entry" in its menu offers (`AppointmentEntryPicker`, as on its page); nil: not offered.
     var linkCandidates: [Note]?
     @State private var choosingEntry = false
+    /// "Edit Appointment" (`AppointmentEditSheet`).
+    @State private var editing = false
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The bowl's folder and a few letters of its name ("📁 Jon…"), the least it is shown with.
     @ScaledMetric(relativeTo: .subheadline) private var minBowlWidth: CGFloat = 56
@@ -118,6 +120,9 @@ struct AppointmentRow: View {
         .sheet(isPresented: $choosingEntry) {
             AppointmentEntryPicker(appointment: appointment, notes: linkCandidates ?? [])
         }
+        .sheet(isPresented: $editing) {
+            AppointmentEditSheet(mode: .edit(appointment))
+        }
     }
 
     /// The time ("12:30–13:30", "Now · until 13:30") with the repeat symbol; `fixed`: never cut or made smaller (the
@@ -180,11 +185,15 @@ struct AppointmentRow: View {
         if linkCandidates != nil {
             Button { choosingEntry = true } label: { Label("Link Entry", systemImage: "link.badge.plus") }
         }
+        // Only where Porridge may change it (`AppointmentEditing.canEdit`: a writable calendar, not an invitation).
+        if AppointmentEditing.canEdit(appointment) {
+            Button { editing = true } label: { Label("Edit Appointment", systemImage: "pencil") }
+        }
         AppointmentBowlMenu(projects: projects, current: bowlName, onChoose: onBowl)
     }
 }
 
-/// An appointment opened from Today or from its bowl, read only (the calendar is never changed), built like an entry's
+/// An appointment opened from Today or from its bowl (changed only through Edit Appointment's form), built like an entry's
 /// page (owner, 2026-12-01: "Today appointments auch als View öffnen nicht als popup genauso wie zb todos", then "Sie
 /// appointment view passt nicht zu den anderen, nehme todo als vergleich"): the same bar (`EntryChrome`: back pill,
 /// the navy calendar square and "Appointment" as a to-do's says "To-do"; Share and ⋯ More as pills), then on the page itself, without cards, the title where an entry has its title and in its font,
@@ -192,12 +201,14 @@ struct AppointmentRow: View {
 /// a coloured value that opens the bowl menu; a place on a line of its own), "Linked Entries" in the rows of Details'
 /// "Same Appointment" (`RelatedEntryRows`), then "Actions": Record Meeting, New Note, New To-do and Link Entry (an entry
 /// of any kind there already, `AppointmentEntryPicker`) one under the other in rows of the same form
-/// (`AppointmentActionRows`). Record Meeting (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do, Link Entry
-/// and Bowl are in ⋯ More too. On a
+/// (`AppointmentActionRows`), and Edit Appointment where Porridge may change it (`AppointmentEditSheet`). Record Meeting
+/// (today's and those to come: `TodayPlan.offersRecording`), New Note, New To-do, Link Entry, Edit Appointment and Bowl
+/// are in ⋯ More too, with Delete Appointment at its end. On a
 /// phone pushed onto the stack, on an iPad of regular width in the entry column under the system's bar. What it opens
 /// (a linked entry, a new note or to-do, the recorder) comes on top of it; back returns to it.
 struct AppointmentPage: View {
-    let appointment: CalendarAppointment
+    /// The appointment as it was opened (a snapshot: the route keeps it).
+    let opened: CalendarAppointment
     let notes: [Note]
     let projects: [NoteFolder]
     var onRecord: (CalendarAppointment) -> Void
@@ -205,10 +216,38 @@ struct AppointmentPage: View {
     var onNewTodo: (CalendarAppointment) -> Void
     /// The back pill of the app's own bar (phone, an iPad window of compact width); nil in the iPad's entry column.
     var onBack: (() -> Void)?
+    /// The appointment was deleted here: the page closes.
+    var onDeleted: (() -> Void)?
     @Environment(\.modelContext) private var context
     @Environment(\.usesSystemBars) private var usesSystemBars
     /// "Link Entry": the entries of every kind to link to it (`AppointmentEntryPicker`).
     @State private var choosingEntry = false
+    /// "Edit Appointment" (`AppointmentEditSheet`), and Delete Appointment's question from ⋯ More.
+    @State private var editing = false
+    @State private var confirmingDelete = false
+    /// Deleted in the form: the page closes once the form is gone.
+    @State private var closesAfterSheet = false
+    /// The appointment as saved in the form (`AppointmentEditing.save`), until another one is opened here.
+    @State private var edited: CalendarAppointment?
+
+    init(appointment: CalendarAppointment, notes: [Note], projects: [NoteFolder], onRecord: @escaping (CalendarAppointment) -> Void,
+         onNewNote: @escaping (CalendarAppointment) -> Void, onNewTodo: @escaping (CalendarAppointment) -> Void,
+         onBack: (() -> Void)? = nil, onDeleted: (() -> Void)? = nil) {
+        opened = appointment
+        self.notes = notes
+        self.projects = projects
+        self.onRecord = onRecord
+        self.onNewNote = onNewNote
+        self.onNewTodo = onNewTodo
+        self.onBack = onBack
+        self.onDeleted = onDeleted
+    }
+
+    /// The appointment shown: as saved here, else as opened.
+    private var appointment: CalendarAppointment { edited ?? opened }
+
+    /// Porridge may change it (a writable calendar, not an invitation, not a CalDAV account's).
+    private var canEdit: Bool { AppointmentEditing.canEdit(appointment) }
 
     /// "18:00–22:00", "All Day"; with the day "Mon 24 Nov, 18:00–22:00" ("Today, …").
     static func time(_ appointment: CalendarAppointment, showsDay: Bool) -> String {
@@ -288,6 +327,17 @@ struct AppointmentPage: View {
         ) { actions })
         .accessibilityIdentifier("AppointmentPage")
         .sheet(isPresented: $choosingEntry) { AppointmentEntryPicker(appointment: appointment, notes: notes) }
+        .sheet(isPresented: $editing, onDismiss: {
+            if closesAfterSheet {
+                closesAfterSheet = false
+                onDeleted?()
+            }
+        }) {
+            AppointmentEditSheet(mode: .edit(appointment), onSaved: { edited = $0 }, onDeleted: { closesAfterSheet = true })
+        }
+        .modifier(AppointmentDeleteConfirmation(appointment: appointment, isPresented: $confirmingDelete) { onDeleted?() })
+        // Another appointment opened in the same place (the iPad's entry column): what was saved here is let go.
+        .onChange(of: opened) { edited = nil }
     }
 
     /// The meta line in `EntryMetaLine`'s form: the facts in grey, then the bowl as a coloured value (or "Bowl" in the
@@ -360,6 +410,9 @@ struct AppointmentPage: View {
         actions.append(.init(title: "New Note", systemImage: "square.and.pencil", identifier: "AppointmentNewNote") { onNewNote(appointment) })
         actions.append(.init(title: "New To-do", systemImage: "checklist", identifier: "AppointmentNewTodo") { onNewTodo(appointment) })
         actions.append(.init(title: "Link Entry", systemImage: "link.badge.plus", identifier: "AppointmentLinkEntry") { choosingEntry = true })
+        if canEdit {
+            actions.append(.init(title: "Edit Appointment", systemImage: "pencil", identifier: "AppointmentEdit") { editing = true })
+        }
         return actions
     }
 
@@ -383,8 +436,15 @@ struct AppointmentPage: View {
             Button { onNewNote(appointment) } label: { Label("New Note", systemImage: "square.and.pencil") }
             Button { onNewTodo(appointment) } label: { Label("New To-do", systemImage: "checklist") }
             Button { choosingEntry = true } label: { Label("Link Entry", systemImage: "link.badge.plus") }
+            if canEdit {
+                Button { editing = true } label: { Label("Edit Appointment", systemImage: "pencil") }
+            }
             Divider()
             AppointmentBowlMenu(projects: projects, current: bowl?.name, onChoose: setBowl)
+            if canEdit {
+                Divider()
+                Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete Appointment", systemImage: "trash") }
+            }
         } label: {
             BrandMenuLabel(title: "More", systemImage: "ellipsis")
         }

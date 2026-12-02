@@ -355,6 +355,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         // A note or to-do from one of the note templates.
         menu.addItem(NoteTemplateMenu.item(for: self))
         menu.addItem(.separator())
+        if AppointmentEditing.canCreate() { add("New Appointment", "calendar.badge.plus", #selector(newAppointment(_:)), .brandNavy) }
         add("New Bowl…", "folder.badge.plus", #selector(newBucket(_:)), .brandProject, key: "n", modifiers: [.command, .control])
         return menu
     }
@@ -845,6 +846,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return true
         case #selector(recordMeeting(_:)), #selector(addLink(_:)), #selector(importAudio(_:)), #selector(importFile(_:)):
             return state.page.allowsCreating
+        case #selector(newAppointment(_:)):
+            return AppointmentEditing.canCreate()
         case #selector(emptyTrash(_:)):
             return library.notes.contains(where: \.isDeleted)
         case #selector(previousWeek(_:)), #selector(nextWeek(_:)):

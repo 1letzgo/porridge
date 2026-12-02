@@ -45,7 +45,7 @@
 		<true/>
 	</dict>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Porridge reads your calendars to name recorded meetings after their appointment, offer the people invited as speaker names, and alert you shortly before a meeting so you can record it. It changes them only when you add appointments from a summary and confirm.</string>
+	<string>Porridge reads your calendars to name recorded meetings after their appointment, offer the people invited as speaker names, and alert you shortly before a meeting so you can record it. It changes an appointment only when you edit, create or delete it in Porridge and save, or add appointments from a summary and confirm.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
 	<string>Porridge adds the appointments found in a summary to your calendar only when you confirm them in Add All to Calendar. It never adds anything by itself.</string>
 	<key>NSCameraUsageDescription</key>

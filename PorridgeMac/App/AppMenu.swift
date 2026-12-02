@@ -65,6 +65,7 @@ enum AppMenu {
         item(menu, "New To-do", #selector(MainWindowController.newTodo(_:)), "n", [.command, .shift], symbol: "checklist")
         item(menu, "Record Meeting", #selector(MainWindowController.recordMeeting(_:)), "r")
         item(menu, "Add Link…", #selector(MainWindowController.addLink(_:)), "l")
+        item(menu, "New Appointment", #selector(MainWindowController.newAppointment(_:)), symbol: "calendar.badge.plus")
         item(menu, "New Bowl…", #selector(MainWindowController.newBucket(_:)), "n", [.command, .control])
         menu.addItem(.separator())
         item(menu, "Import Audio…", #selector(MainWindowController.importAudio(_:)))

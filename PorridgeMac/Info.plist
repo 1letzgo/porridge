@@ -63,7 +63,7 @@
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Porridge records the sound of your Mac during a meeting, such as the other side of a Zoom, Meet or Teams call, and transcribes it on your Mac, so the transcript has everyone.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Porridge reads your calendars to name recorded meetings after their appointment, offer the people invited as speaker names, and alert you shortly before a meeting so you can record it. It never changes your calendars.</string>
+	<string>Porridge reads your calendars to name recorded meetings after their appointment, offer the people invited as speaker names, and alert you shortly before a meeting so you can record it. It changes an appointment only when you edit, create or delete it in Porridge and save.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Porridge connects to servers in your network that you entered yourself, such as your own AI model.</string>
 	<key>NSMicrophoneUsageDescription</key>

@@ -274,6 +274,8 @@ enum AppointmentActions {
         }
         linkEntry.setAccessibilityIdentifier("AppointmentLinkEntry")
         buttons.append(linkEntry)
+        // Edit Appointment, where Porridge may change it (`AppointmentEditActions`).
+        if let edit = AppointmentEditActions.pageButton(for: appointment, controller: controller) { buttons.append(edit) }
         // Side by side, onto another line where the column is too narrow for all four.
         let actions = FlowView()
         actions.spacing = Space.s
@@ -308,6 +310,10 @@ enum AppointmentActions {
         bowlItem.image = .symbol("folder", size: 13, weight: .regular)
         bowlItem.submenu = bowlMenu(for: appointment)
         menu.addItem(bowlItem)
+        // Edit Appointment and Delete Appointment, where Porridge may change it (`AppointmentEditActions`).
+        let editing = AppointmentEditActions.menuItems(for: appointment, in: controller)
+        if !editing.isEmpty { menu.addItem(.separator()) }
+        editing.forEach(menu.addItem)
         return menu
     }
 

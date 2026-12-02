@@ -107,6 +107,8 @@ struct NotesView: View {
     @State private var pendingAdd: AddChoice?
     /// The bowl the Add sheet's "Into:" chose (`.some(nil)`: the Inbox); nil when no Add sheet chose: the open bowl then.
     @State private var addInto: String??
+    /// The Add sheet's New Appointment: the form (`AppointmentEditSheet`) for that day and bowl.
+    @State private var newAppointment: NewAppointment?
     /// A template that needs a title first.
     @State private var askingTemplate: NoteTemplate?
     @State private var templateTitle = ""
@@ -415,7 +417,8 @@ struct NotesView: View {
             onRecord: { startRecording(for: $0) },
             onNewNote: { addNote(for: $0) },
             onNewTodo: { addNote(for: $0, todo: true) },
-            onBack: onBack
+            onBack: onBack,
+            onDeleted: { closeDeletedAppointment() }
         )
         .keepsTabBarRoom()
         .environment(\.openNote, { openNote($0) })
@@ -433,6 +436,13 @@ struct NotesView: View {
         } else {
             padAppointment = appointment
         }
+    }
+
+    /// The appointment of the page was deleted (Delete Appointment): its page goes, on the stack and in the iPad's
+    /// entry column.
+    private func closeDeletedAppointment() {
+        padAppointment = nil
+        closeAppointment()
     }
 
     /// The back pill of an appointment's page: the page slides away.
@@ -656,6 +666,9 @@ struct NotesView: View {
             Text(audioImportError ?? "")
         }
         .modifier(DailyHintRefresh(notes: notes, signature: indexSignature, hintsEnabled: hintsEnabled))
+        .sheet(item: $newAppointment) { request in
+            AppointmentEditSheet(mode: .create(day: request.day, bowl: request.bowl))
+        }
         .sheet(isPresented: $showCalendar) {
             RecordMeetingSheet(
                 onPick: { appointment in startRecording(for: appointment) },
@@ -1993,6 +2006,9 @@ struct NotesView: View {
         case .bowl:
             projectName = ""
             showNewProject = true
+        case .appointment:
+            // On the day Today shows (else today), into the bowl of "Into:".
+            newAppointment = NewAppointment(day: page == .today ? shownDay : TodayClock.now, bowl: projectForNew)
         }
     }
 
@@ -2317,4 +2333,11 @@ struct WindowArea: Equatable {
     var size: CGSize = .zero
     var top: CGFloat = 0
     var bottom: CGFloat = 0
+}
+
+/// The Add sheet's New Appointment, until its form is gone.
+struct NewAppointment: Identifiable {
+    let id = UUID()
+    let day: Date
+    let bowl: String?
 }

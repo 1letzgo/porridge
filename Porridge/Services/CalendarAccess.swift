@@ -1,8 +1,8 @@
 import EventKit
 import Foundation
 
-/// A calendar appointment, as shown in the Record Meeting picker and in the meeting alert. Read only: Porridge never
-/// changes the calendar, answers invitations or sets reminders; an appointment only starts or prepares a recording.
+/// A calendar appointment, as shown in the Record Meeting picker and in the meeting alert. Porridge changes the calendar
+/// only through its own form, after the user's Save or Delete (`AppointmentEditing`); it never answers invitations.
 struct CalendarAppointment: Identifiable, Hashable, Codable {
     let id: String
     let title: String
@@ -157,7 +157,8 @@ enum CalendarAccess {
         return TimelineTrack.hex(red: Double(parts[0]), green: Double(parts[1]), blue: Double(parts[2]))
     }
 
-    private static func appointment(_ event: EKEvent) -> CalendarAppointment {
+    /// An event as Porridge shows it (also after an edit, `EventStoreEditor`).
+    static func appointment(_ event: EKEvent) -> CalendarAppointment {
         var people = (event.attendees ?? []).filter { !$0.isCurrentUser && $0.participantType != .room && $0.participantType != .resource }
         if let organizer = event.organizer, !organizer.isCurrentUser,
            !people.contains(where: { $0.url == organizer.url }) {
