@@ -250,6 +250,14 @@ extension SharedBowlNames {
     static func bowlFingerprint(name: String) -> String { fingerprint(Data(("bowl:" + name).utf8)) }
 }
 
+/// What is said about shared bowls on every platform.
+enum SharedBowlNotices {
+    /// On a shared bowl's page while iCloud Sync is off: nothing goes out or comes in until it is on again.
+    static var syncOff: String {
+        String(localized: "iCloud Sync is off: changes in this shared bowl are not sent to the others, and theirs do not arrive. Turn it on in Settings › General.")
+    }
+}
+
 /// Whose a shared bowl is, seen from this device.
 enum SharedBowlRole: String, Codable {
     /// The bowl is mine and I share it: its zone is in my private database.

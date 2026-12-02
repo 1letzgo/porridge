@@ -273,8 +273,8 @@ enum BucketActions {
             return
         }
         let message = BowlSharing.shared.isShared(project.id)
-            ? "Its meetings, notes and links stay. The people you shared it with lose access."
-            : "Its meetings, notes and links stay."
+            ? "Its meetings, notes, to-dos, links and files stay and go to the Inbox. The people you shared it with lose access."
+            : "Its meetings, notes, to-dos, links and files stay and go to the Inbox."
         Alerts.confirm("Delete “\(project.name)”?", message: message, action: "Delete Bowl", in: window) {
             if state.page == .project(project.id) { state.page = .inbox }
             // A shared bowl stops being shared first, so its entries do not leave it one by one for the others.
@@ -286,7 +286,7 @@ enum BucketActions {
     /// The bowl's menu, the same on the sidebar row, the bowl's ⋯ in the list head and a row of the Bowls place (and
     /// on the iPhone): Open | Open in New Window | Pin, Rename… | Ask About This Bowl | Manage Sharing… (or Share Bowl…),
     /// Copy Link, Export Bowl… | Archive, Stop Sharing…, Delete Bowl… (Leave Bowl… for one shared with me). A bowl I
-    /// may only view keeps Pin, Ask, Copy Link, Export and Leave. `rename` renames in place (the sidebar).
+    /// may only view keeps Pin, Ask, Manage Sharing, Copy Link, Export and Leave. `rename` renames in place (the sidebar).
     static func addItems(
         for project: NoteFolder, to menu: NSMenu, state: WindowState, window: NSWindow?, opens: Bool = true,
         rename renameInPlace: (() -> Void)? = nil
@@ -319,9 +319,8 @@ enum BucketActions {
         let info = BowlSharing.isAvailable ? BowlSharing.shared.info(for: project.id) : nil
         if BowlSharing.isAvailable {
             if info != nil {
-                if !readOnly {
-                    menu.add("Manage Sharing…", symbol: "person.2") { BowlShareMac.shared.manage(project, in: window) }
-                }
+                // Also for a bowl I may only see: the system's sheet shows its people and lets me leave it.
+                menu.add("Manage Sharing…", symbol: "person.2") { BowlShareMac.shared.manage(project, in: window) }
                 menu.add("Copy Link", symbol: "link") { BowlShareMac.shared.copyLink(project, in: window) }
             } else if !readOnly {
                 menu.add("Share Bowl…", symbol: "person.crop.circle.badge.plus", enabled: !BowlSharing.shared.preparing.contains(project.id)) {

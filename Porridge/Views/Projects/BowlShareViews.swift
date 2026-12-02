@@ -196,8 +196,8 @@ struct BowlShareHost: ViewModifier {
     }
 }
 
-/// The sharing entries of a bowl's menu: share it, or see who is in it and stop sharing or leave. Only with iCloud
-/// sync on; a bowl shared with me offers "Leave Bowl…" where mine offers "Delete".
+/// The sharing entries of a bowl's menu (the iPad's Share): share it, or see who is in it and stop sharing (mine) or
+/// leave it (shared with me, also to view only). Only with iCloud sync on.
 struct BowlShareMenuItems: View {
     let project: NoteFolder
 
@@ -215,6 +215,11 @@ struct BowlShareMenuItems: View {
                         Label("Stop Sharing…", systemImage: "person.2.slash")
                     }
                 }
+                if info.role == .participant, info.endingSince == nil {
+                    Button(role: .destructive) { BowlShareController.shared.confirmLeave(project) } label: {
+                        Label("Leave Bowl…", systemImage: "rectangle.portrait.and.arrow.right")
+                    }
+                }
             } else {
                 ShareLink(item: BowlShareItem(bowlID: project.id, name: project.name), preview: SharePreview(project.name)) {
                     Label("Share Bowl…", systemImage: "person.crop.circle.badge.plus")
@@ -225,12 +230,21 @@ struct BowlShareMenuItems: View {
     }
 }
 
-/// On a shared bowl's page, above its entries: who it is shared with; a tap shows the people.
+/// On a shared bowl's page, above its entries: who it is shared with; a tap shows the people. With iCloud Sync off,
+/// that changes do not go anywhere (`SharedBowlNotices.syncOff`).
 struct BowlShareLine: View {
     let project: NoteFolder
 
     var body: some View {
-        if BowlSharing.isAvailable, let info = BowlSharing.shared.info(for: project.id) {
+        if !BowlSharing.isAvailable, BowlSharing.shared.isShared(project.id) {
+            Label(SharedBowlNotices.syncOff, systemImage: "icloud.slash")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.bottom, Space.s)
+                .accessibilityIdentifier("BowlSyncOff")
+        } else if BowlSharing.isAvailable, let info = BowlSharing.shared.info(for: project.id) {
             Button { BowlShareController.shared.manage(project) } label: {
                 Label(info.summary, systemImage: "person.2.fill")
                     .font(.subheadline)

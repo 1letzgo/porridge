@@ -308,7 +308,18 @@ final class ListHeaderView: NSView {
             button.bezelStyle = .push
             button.isEnabled = !BowlSharing.shared.preparing.contains(id)
             button.toolTip = info == nil ? String(localized: "Share Bowl") : String(localized: "Manage Sharing")
-            if BowlSharing.shared.isReadOnly(id), info != nil { button.setHandler { [weak self] in BowlShareMac.shared.manage(project, in: self?.window) } }
+            trailing.addArrangedSubview(button)
+        }
+        // A shared bowl with iCloud Sync off: nothing goes out or comes in; a click opens Settings.
+        if case .project(let id) = page, !BowlSharing.isAvailable, BowlSharing.shared.isShared(id) {
+            let button = ActionButton(title: String(localized: "Not Syncing"), symbol: "icloud.slash") {
+                NSApp.sendAction(#selector(AppDelegate.showSettings(_:)), to: nil, from: nil)
+            }
+            button.controlSize = .small
+            button.bezelStyle = .push
+            button.toolTip = SharedBowlNotices.syncOff
+            button.setAccessibilityLabel(SharedBowlNotices.syncOff)
+            button.setAccessibilityIdentifier("BowlSyncOff")
             trailing.addArrangedSubview(button)
         }
         // A bowl: its ⋯ menu, the same as the sidebar row's.

@@ -783,8 +783,8 @@ struct NotesView: View {
             Button("Cancel", role: .cancel) { deletingProject = nil }
         } message: { project in
             Text(BowlSharing.shared.isShared(project.id)
-                ? "Its meetings, notes and links stay. The people you shared it with lose access."
-                : "Its meetings, notes and links stay.")
+                ? "Its meetings, notes, to-dos, links and files stay and go to the Inbox. The people you shared it with lose access."
+                : "Its meetings, notes, to-dos, links and files stay and go to the Inbox.")
         }
     }
 

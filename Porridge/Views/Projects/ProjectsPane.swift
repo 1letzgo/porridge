@@ -80,7 +80,7 @@ struct ProjectRow: View {
 /// The bowl's menu: the ⋯ of its page, the long press of its row in the Bowls place and the archive. Select Entries,
 /// Pin, Rename… | Ask About This Bowl | Manage Sharing… (or Share Bowl…), Copy Link, Export Bowl… | Archive, Stop
 /// Sharing…, Delete Bowl…. A bowl shared with me offers Leave Bowl… instead of Delete; one I may only view keeps
-/// Pin, Ask, Copy Link, Export Bowl… and Leave Bowl….
+/// Pin, Ask, Manage Sharing…, Copy Link, Export Bowl… and Leave Bowl….
 struct BowlMenuItems: View {
     let project: NoteFolder
     var onSelect: (() -> Void)?
@@ -108,10 +108,9 @@ struct BowlMenuItems: View {
         Section {
             if BowlSharing.isAvailable {
                 if info != nil {
-                    if !readOnly {
-                        Button { BowlShareController.shared.manage(project) } label: {
-                            Label("Manage Sharing…", systemImage: "person.2")
-                        }
+                    // Also for a bowl I may only see: the system's sheet shows its people and lets me leave it.
+                    Button { BowlShareController.shared.manage(project) } label: {
+                        Label("Manage Sharing…", systemImage: "person.2")
                     }
                     Button { BowlShareController.shared.copyLink(project) } label: {
                         Label("Copy Link", systemImage: "link")
