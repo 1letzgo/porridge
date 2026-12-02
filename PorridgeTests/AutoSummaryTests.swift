@@ -36,6 +36,15 @@ final class AutoSummaryTests: XCTestCase {
 
     // MARK: - Which entries
 
+    func testCopiesOfSomeoneElsesEntriesInASharedBowlAreNotSummarizedByThemselves() {
+        let copy = link()
+        copy.shareCopyToken = "token"
+        XCTAssertFalse(due(copy))
+        XCTAssertFalse(due(copy, origin: false))
+        copy.shareCopyToken = nil
+        XCTAssertTrue(due(copy), "the same entry of my own is")
+    }
+
     func testIncomingEntriesAreSummarized() {
         XCTAssertEqual(AutoSummary.kind(of: link()), .link)
         XCTAssertTrue(due(link()))

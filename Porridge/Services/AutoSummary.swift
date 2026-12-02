@@ -51,8 +51,11 @@ enum AutoSummary {
     }
 
     /// Whether `note` is to be summarized now. `isOrigin`: it came in on this device.
+    /// Never a copy of someone else's entry in a shared bowl (`Note.shareCopyToken`): it is theirs, and a summary
+    /// written here would go to everyone in the bowl (or, in a bowl I may only see, never and be overwritten). A tap on
+    /// Summarize still writes one where I may edit.
     static func isDue(_ note: Note, isOrigin: Bool, enabled: Bool = AppSettings.summarizeIncoming, now: Date = Date()) -> Bool {
-        guard enabled, !note.isDeleted, note.summary == nil, note.summarizedAt == nil,
+        guard enabled, note.shareCopyToken == nil, !note.isDeleted, note.summary == nil, note.summarizedAt == nil,
               let kind = kind(of: note),
               note.status == .ready, note.pendingAudioFileName == nil,
               material(of: note, kind: kind).count >= minimumCharacters else { return false }

@@ -137,12 +137,13 @@ enum Documents {
     }
 
     /// Stored files read before documents were looked at get their first guess; each only once (an empty
-    /// `DocumentInfo` marks one with nothing found). Returns how many were read.
+    /// `DocumentInfo` marks one with nothing found). Returns how many were read. Not the copies of someone else's
+    /// entries in a shared bowl (`Note.shareCopyToken`): the guess would be sent to everyone as a change of mine.
     @discardableResult
     static func backfill(in context: ModelContext, now: Date = Date()) -> Int {
         let notes = (try? context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.attachmentsData != nil && $0.pageText != nil && $0.deletedAt == nil }))) ?? []
         var count = 0
-        for note in notes where note.isStored {
+        for note in notes where note.isStored && note.shareCopyToken == nil {
             guard let first = note.attachments.first, first.document == nil else { continue }
             note.documentInfo = DocumentExtractor.extract(
                 from: note.pageText ?? "", name: first.name, senderHint: MailNote.sender(in: note.text), dayHint: MailNote.day(in: note.text), now: now

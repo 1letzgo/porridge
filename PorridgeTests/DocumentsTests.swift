@@ -381,6 +381,17 @@ final class DocumentsTests: XCTestCase {
         XCTAssertEqual(Documents.backfill(in: context, now: now), 0)
     }
 
+    func testTheBackfillLeavesCopiesOfASharedBowlAlone() throws {
+        let context = try TestStore.context()
+        let copy = storedNote(kind: "pdf", name: "Rechnung.pdf")
+        copy.pageText = germanInvoice
+        copy.shareCopyToken = "token"
+        context.insert(copy)
+        try context.save()
+        XCTAssertEqual(Documents.backfill(in: context, now: now), 0)
+        XCTAssertNil(copy.documentInfo, "someone else's entry: its guess would go to everyone as my change")
+    }
+
     // MARK: Scans
 
     func testScannedPagesBecomeOnePDF() throws {
