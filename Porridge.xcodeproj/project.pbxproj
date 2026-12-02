@@ -17,6 +17,7 @@
 		00DB7E4D3E2A8737C4B5FA78 /* TodayPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C77F68F9B7B8951C3FA014E /* TodayPlan.swift */; };
 		01528762ABBA57FEA7E93C81 /* SummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDB2150AC1E2D50129B73B9 /* SummaryService.swift */; };
 		0286D3E0A561B2FDC6F70133 /* NoteEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1D933043570944407707C9 /* NoteEditing.swift */; };
+		02C460E2AE91F37EC8AEA5AB /* BowlSharingVersionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0944B5C66FF2FF6D787A71 /* BowlSharingVersionTests.swift */; };
 		03275632F9D3B7995495AFAE /* DetailsInspectorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFDFECF78017E30CF18B63CF /* DetailsInspectorViewController.swift */; };
 		03555DEB53F6D5A63DE55404 /* SharedBowlRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D8DD54390A4A41AE8B64A6 /* SharedBowlRecords.swift */; };
 		036346A18A9FF93339990E82 /* InboxRailTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29D487E6385608C06371AEEF /* InboxRailTests.swift */; };
@@ -1244,6 +1245,7 @@
 		DBCC4EC5A71761D031D8656C /* CommandBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandBar.swift; sourceTree = "<group>"; };
 		DC43C2AD91989DE7A560EF13 /* KeyValueSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyValueSync.swift; sourceTree = "<group>"; };
 		DC4997A0B4FDF0B1A77E80EC /* CalDAVTaskProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalDAVTaskProvider.swift; sourceTree = "<group>"; };
+		DE0944B5C66FF2FF6D787A71 /* BowlSharingVersionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlSharingVersionTests.swift; sourceTree = "<group>"; };
 		DE1353083C7CC5218CFF6FB9 /* DictationSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationSettings.swift; sourceTree = "<group>"; };
 		DF2304789C824D54ED16B090 /* BowlGuess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlGuess.swift; sourceTree = "<group>"; };
 		E04D0BA73AFABE179B6FBA46 /* SearchAnswerViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchAnswerViews.swift; sourceTree = "<group>"; };
@@ -1624,6 +1626,7 @@
 				9091C19CB445B4E70941DCD6 /* BowlSharingEndingTests.swift */,
 				A2F71C61FDF13327EF337197 /* BowlSharingExtrasTests.swift */,
 				EAE5ADC45320E0B52DA9A95E /* BowlSharingTests.swift */,
+				DE0944B5C66FF2FF6D787A71 /* BowlSharingVersionTests.swift */,
 				3B2A18F9D126F4EDB31CE827 /* BrandContrastTests.swift */,
 				74F5542A65FAB6564D57C81B /* CalDAVCalendarTests.swift */,
 				5D85DD942ACFCFE49010495B /* CalDAVTests.swift */,
@@ -3077,6 +3080,7 @@
 				FDB040E9BE1F6AAEEB57AF4A /* BowlSharingEndingTests.swift in Sources */,
 				31BD4154FE7813B59868D489 /* BowlSharingExtrasTests.swift in Sources */,
 				7B31462F47C2BA18E448C852 /* BowlSharingTests.swift in Sources */,
+				02C460E2AE91F37EC8AEA5AB /* BowlSharingVersionTests.swift in Sources */,
 				85E6B23E43152A25B309EAA0 /* BrandContrastTests.swift in Sources */,
 				047F7FB9F6D2D8AA69504DBF /* CalDAVCalendarTests.swift in Sources */,
 				097E87805DD93BCE6D2D0DE6 /* CalDAVTests.swift in Sources */,

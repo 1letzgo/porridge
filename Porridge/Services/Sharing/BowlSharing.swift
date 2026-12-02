@@ -821,6 +821,10 @@ final class BowlSharing {
                     info.fileOwners = (info.fileOwners ?? [:]).merging(plan.fileOwners) { _, new in new }
                 }
                 enqueue(plan, info: info)
+                // Older here than in the zone: the zone's version is fetched and taken again.
+                for noteID in plan.noteRefreshes {
+                    refetch(SharedBowlRecords.recordID(.note(noteID), in: SharedBowlRecords.zoneID(info)), scope: info.role == .owner ? .private : .shared)
+                }
                 for name in plan.filesToDownload where !downloading.contains(name) && AudioStore.isInCloud(name, kind: kinds[name] ?? .recording) {
                     downloading.insert(name)
                     let kind = kinds[name] ?? .recording
@@ -918,6 +922,12 @@ final class BowlSharing {
             let payload: SharedNotePayload
             if let note = matches.first(where: { $0.projectIDs.contains(key) }) {
                 guard SharedBowlPlanner.isSendable(note) else { return nil }
+                // An earlier state brought back by the private sync since the save was planned: not sent over the
+                // zone's newer version, which the next scan takes again.
+                if SharedBowlMerge.isStale(note.updatedAt, zoneUpdatedAt: info.noteDates?[noteID.uuidString]) {
+                    scanSoon()
+                    return nil
+                }
                 payload = SharedNotePayload(note)
             } else if matches.isEmpty, let trashed = info.deletedNotes?[noteID.uuidString] {
                 // Deleted for good here: its trashed version goes first, then the record (`SharedBowlPlanner`).
@@ -1087,7 +1097,7 @@ final class BowlSharing {
             let key = noteID.uuidString
             let local = (try? context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.id == noteID }))) ?? []
             for copy in local where copy.shareCopyToken != nil { forkIfMovedOut(copy, info: &info, in: context) }
-            info.noteHashes[key] = nil
+            info.forgetZoneVersion(key)
             info.unreadNotes?.remove(key)
             Self.forgetDeletion(key, in: &info)
             SharedBowlActivity.seen(key, in: &info)
@@ -1139,7 +1149,7 @@ final class BowlSharing {
         if info.deletedNotes?[key] != nil {
             // Deleted for good here and on its way out of the zone: what comes in does not bring it back. Its
             // trashed version goes on top of this one (`SharedBowlPlanner`), then the record.
-            info.noteHashes[key] = payload.fingerprint
+            info.noteZoneVersion(key, print: payload.fingerprint, updatedAt: payload.updatedAt)
             info.pendingRemovals[key] = nil
             return true
         }
@@ -1188,7 +1198,7 @@ final class BowlSharing {
         ) {
             SharedBowlActivity.note(kind, noteID: key, by: modifiedBy, at: Date(), in: &info)
         }
-        info.noteHashes[key] = payload.fingerprint
+        info.noteZoneVersion(key, print: payload.fingerprint, updatedAt: payload.updatedAt)
         info.pendingRemovals[key] = nil
         if !payload.fileNames.isEmpty {
             var owners = info.fileOwners ?? [:]
@@ -1225,7 +1235,10 @@ final class BowlSharing {
             info.systemFields[id.recordName] = SharedBowlRecords.systemFields(of: record)
             switch kind {
             case .bowl: if let sentPrint { info.bowlHash = sentPrint }
-            case .note(let noteID): if let sentPrint { info.noteHashes[noteID.uuidString] = sentPrint }
+            case .note(let noteID):
+                if let sentPrint {
+                    info.noteZoneVersion(noteID.uuidString, print: sentPrint, updatedAt: record[SharedBowlRecords.Field.updatedAt] as? Date)
+                }
             case .file(let name): info.fileNames.insert(name)
             }
             store(info)
@@ -1291,7 +1304,7 @@ final class BowlSharing {
             info.systemFields[id.recordName] = nil
             switch kind {
             case .note(let noteID):
-                info.noteHashes[noteID.uuidString] = nil
+                info.forgetZoneVersion(noteID.uuidString)
                 Self.forgetDeletion(noteID.uuidString, in: &info)
                 SharedBowlActivity.seen(noteID.uuidString, in: &info)
             case .file(let name):

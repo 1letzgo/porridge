@@ -327,6 +327,12 @@ struct SharedBowlInfo: Codable, Equatable {
     /// everyone else reads the deletion as one and not as a move out of the bowl. Nil when there are none (and in the
     /// state of earlier versions).
     var deletedNotes: [String: SharedNotePayload]?
+    /// The `updatedAt` of each note's version in the zone (by id), as far as this device knows, next to its
+    /// fingerprint (`noteHashes`). A note here that is older than that is no change of mine but an earlier state the
+    /// private sync brought back (another of my devices had not seen the zone's version yet): it is not sent, the
+    /// zone's version is taken again (`SharedBowlPlanner.plan`). Nil in the state of earlier versions, and a note
+    /// without a date here is sent as before.
+    var noteDates: [String: Date]?
 
     init(bowlID: UUID, role: SharedBowlRole, zoneOwnerName: String, name: String = "") {
         self.bowlID = bowlID
@@ -334,6 +340,22 @@ struct SharedBowlInfo: Codable, Equatable {
         zoneName = SharedBowlNames.zoneName(for: bowlID)
         self.zoneOwnerName = zoneOwnerName
         self.name = name
+    }
+
+    /// The zone has this version of the note now (its fingerprint and, when known, its `updatedAt`).
+    mutating func noteZoneVersion(_ noteID: String, print: String, updatedAt: Date?) {
+        noteHashes[noteID] = print
+        var dates = noteDates ?? [:]
+        dates[noteID] = updatedAt
+        noteDates = dates.isEmpty ? nil : dates
+    }
+
+    /// The zone no longer has the note.
+    mutating func forgetZoneVersion(_ noteID: String) {
+        noteHashes[noteID] = nil
+        guard noteDates?[noteID] != nil else { return }
+        noteDates?[noteID] = nil
+        if noteDates?.isEmpty == true { noteDates = nil }
     }
 
     /// The others: everyone but me, those who left excluded (they are not in `people`).
@@ -463,6 +485,9 @@ struct SharedBowlOutgoing: Equatable {
     var filesToDownload: [String] = []
     /// The note each file of the notes here belongs to (kept in `SharedBowlInfo.fileOwners`).
     var fileOwners: [String: String] = [:]
+    /// Notes that differ from the zone's version but are older here than it (`SharedBowlMerge.isStale`): nothing is
+    /// sent for them, their record is fetched again and its version taken.
+    var noteRefreshes: [UUID] = []
 
     var isEmpty: Bool {
         !saveBowl && noteSaves.isEmpty && noteDeletes.isEmpty && fileSaves.isEmpty && fileDeletes.isEmpty
@@ -504,7 +529,15 @@ enum SharedBowlPlanner {
             // Deleted, `SharedBowlEnding.removal`), or it was deleted before the bowl was shared. Never sent again
             // from there; restored, it is sent like a new entry.
             guard !SharedBowlEnding.staysOutOfTheZone(isTrashed: note.deletedAt != nil, zoneHasIt: info.noteHashes[id] != nil) else { continue }
-            if SharedNotePayload(note).fingerprint != info.noteHashes[id], !saves.contains(note.id) { saves.append(note.id) }
+            if SharedNotePayload(note).fingerprint != info.noteHashes[id] {
+                // Older here than the zone's version: an earlier state the private sync brought back, never sent
+                // over a newer one; the zone's version is taken again.
+                if SharedBowlMerge.isStale(note.updatedAt, zoneUpdatedAt: info.noteDates?[id]) {
+                    result.noteRefreshes.append(note.id)
+                } else if !saves.contains(note.id) {
+                    saves.append(note.id)
+                }
+            }
             wanted.formUnion(files)
         }
         // Gone from the bowl here: its record goes. One deleted for good here before the zone had it in Recently
@@ -563,6 +596,13 @@ enum SharedBowlMerge {
         if localPrint == lastSynced || localPrint == incoming.fingerprint { return .apply }
         // Both changed: the later change wins, the zone's on a tie (it was there first).
         return incoming.updatedAt >= local.updatedAt ? .apply : .keepLocal
+    }
+
+    /// A note here is older than the zone's version this device knows (to the millisecond, as CloudKit keeps dates):
+    /// it is an earlier state, not a change made here. False when the zone's date is not known (earlier versions).
+    static func isStale(_ localUpdatedAt: Date, zoneUpdatedAt: Date?) -> Bool {
+        guard let zoneUpdatedAt else { return false }
+        return SharedNotePayload.milliseconds(localUpdatedAt) < SharedNotePayload.milliseconds(zoneUpdatedAt)
     }
 
     /// Whether a note of the zone that is not here is added. The other person's notes always are. On the owner's
