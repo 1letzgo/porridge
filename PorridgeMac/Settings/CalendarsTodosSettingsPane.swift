@@ -2,8 +2,10 @@ import AppKit
 
 /// Calendars & To-dos, in the sections of the iPhone's area: the account of Reminders and Calendar (access, which list
 /// goes into which bowl with the preview before a list's first run, the bowl's list for new to-dos, the calendars that
-/// show), the sync's status with Review of paused deletions, and the to-dos' own settings. What it shows and does is
-/// `CalendarsTodosSettingsModel`, shared with iPhone and iPad.
+/// show) and each CalDAV account, each with its sync's status and Review of paused deletions under its lists, and the
+/// to-dos' own settings. The sync runs by itself once a list goes into a bowl or the Inbox (owner, 2026-12-02: no
+/// "Sync" section and no Sync Now any more). What it shows and does is `CalendarsTodosSettingsModel`, shared with
+/// iPhone and iPad.
 final class CalendarsTodosSettingsPane: SettingsPane {
     private let model = CalendarsTodosSettingsModel()
 
@@ -21,7 +23,6 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     private var heldNote: (row: NSGridRow, label: NSTextField)?
     private let pauseStack = NSStackView.vertical([], spacing: 6)
     private var pauseRow: NSGridRow?
-    private var syncNowRow: NSGridRow?
     private var shownPauses: [PauseRow] = []
 
     /// "To-do Reminders" (`TodoReminders.enabledKey`, on by default): the notifications of to-dos with a reminder.
@@ -49,36 +50,30 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     private var shownCalDAV: [String] = []
     private var passwords: [String: String] = [:]
     private var problems: [String: String] = [:]
+    /// Each CalDAV account's status lines and pauses inside its block, filled by `renderCalDAVStatus` (without
+    /// building the block again when only the status changed).
+    private var caldavStatusStacks: [String: NSStackView] = [:]
+    private var shownCalDAVStatus: [String: [String]] = [:]
 
     private var orderedCalDAV: [CalendarsTodosSettingsModel] {
         model.sync.caldavAccounts.compactMap { caldavModels[$0.id] }
-    }
-
-    /// Every account's model whose lists sync, Apple's first.
-    private var syncingModels: [CalendarsTodosSettingsModel] {
-        ([model] + orderedCalDAV).filter { !$0.sync.syncedLists(account: $0.account).isEmpty }
     }
 
     override func build() {
         form.section("Reminders & Calendar")
         form.row("Reminders", remindersAccess, top: true)
         listsRow = form.row("To-do Lists", listStack, top: true)
+        syncStatus = form.note()
+        heldNote = form.note()
+        pauseRow = form.row("", pauseStack, top: true)
+        pauseRow?.isHidden = true
+        heldNote?.row.isHidden = true
         form.row("Calendars", calendarStack, top: true)
         form.note("Appointments of calendars turned off are not shown in Today, bowls, widgets and meeting alerts.")
 
         form.section("CalDAV Accounts")
         form.row("Accounts", caldavStack, top: true)
         form.note("Servers such as Nextcloud or Fastmail. Only HTTPS addresses with a valid certificate work.")
-
-        form.section("Sync")
-        syncStatus = form.note()
-        heldNote = form.note()
-        pauseRow = form.row("", pauseStack, top: true)
-        pauseRow?.isHidden = true
-        heldNote?.row.isHidden = true
-        syncNowRow = form.row("", NSButton.push("Sync Now") { [weak self] in
-            Task { @MainActor in await self?.model.syncNow() }
-        })
 
         form.section("To-dos")
         form.row("", todoReminders)
@@ -110,6 +105,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         changed = renderLists() || changed
         changed = renderCalendars() || changed
         changed = renderCalDAV() || changed
+        changed = renderCalDAVStatus() || changed
         changed = renderSync() || changed
         changed = renderTodos() || changed
         if changed { contentChanged() }
@@ -249,6 +245,8 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         }
         guard signature != shownCalDAV else { return false }
         shownCalDAV = signature
+        caldavStatusStacks = [:]
+        shownCalDAVStatus = [:]
         var views: [NSView] = orderedCalDAV.map(accountBlock)
         views.append(NSButton.push("Add CalDAV Account…") { [weak self] in
             self?.presentSheet(AddCalDAVAccountSheetController { Task { @MainActor [weak self] in await self?.reloadAll() } })
@@ -297,6 +295,11 @@ final class CalendarsTodosSettingsPane: SettingsPane {
                 }
                 popUp.set(primary.lists.map(\.title), selected: primary.lists.firstIndex { $0.id == primary.selected })
                 lines.append(NSStackView.horizontal([NSTextField.label(String(localized: "New to-dos in “\(primary.bowlName)” go to"), color: .secondaryLabelColor), popUp]))
+            }
+            if !caldav.listRows.isEmpty {
+                let status = NSStackView.vertical([], spacing: 6)
+                caldavStatusStacks[caldav.account] = status
+                lines.append(status)
             }
         }
         if !caldav.needsPassword, !caldav.calendars.isEmpty {
@@ -366,43 +369,69 @@ final class CalendarsTodosSettingsPane: SettingsPane {
 
     // MARK: Sync
 
+    /// The status of Apple's lists under them: how the last run went, another device syncing them, pauses with
+    /// Review…; nothing while no list of Reminders is synced.
     private func renderSync() -> Bool {
         var changed = false
-        let syncing = syncingModels
-        let synced = !syncing.isEmpty
-        let lines = syncing.map { item -> String in
-            let status = item.statusLine ?? String(localized: "Not synced yet.")
-            return syncing.count > 1 ? "\(item.accountName): \(status)" : status
-        }
-        let line = synced ? lines.joined(separator: "\n") : String(localized: "Choose a list for a bowl or the Inbox to sync its to-dos.")
-        if syncStatus?.label.stringValue != line {
+        let synced = !model.sync.syncedLists(account: model.account).isEmpty
+        let line = synced ? (model.statusLine ?? String(localized: "Not synced yet.")) : ""
+        if syncStatus?.label.stringValue != line || syncStatus?.row.isHidden == synced {
             syncStatus?.label.stringValue = line
-            let failing = syncing.contains { if case .failed = $0.status?.outcome { true } else { $0.isApple && $0.remindersAccess == .denied } }
-            syncStatus?.label.textColor = failing ? .brandDangerText : .secondaryLabelColor
+            syncStatus?.label.textColor = Self.isFailing(model) ? .brandDangerText : .secondaryLabelColor
+            syncStatus?.row.isHidden = !synced
             changed = true
         }
-        let held = syncing.compactMap(\.heldNote).first
+        let held = synced ? model.heldNote : nil
         if heldNote?.row.isHidden != (held == nil) || heldNote?.label.stringValue != (held ?? "") {
             heldNote?.label.stringValue = held ?? ""
             heldNote?.row.isHidden = held == nil
             changed = true
         }
-        if syncNowRow?.isHidden == synced {
-            syncNowRow?.isHidden = !synced
-            changed = true
-        }
-        let pauses = syncing.flatMap { item in item.pauseRows.map { (item, $0) } }
-        if pauses.map(\.1) != shownPauses {
-            shownPauses = pauses.map(\.1)
-            pauseStack.setViews(pauses.map { item, row in
-                let label = SettingsForm.footnote(row.text, color: .brandDangerText)
-                let review = NSButton.push("Review…") { [weak self] in self?.review(row, in: item) }
-                return NSStackView.vertical([label, review], spacing: Space.xs)
-            }, in: .leading)
+        let pauses = synced ? model.pauseRows : []
+        if pauses != shownPauses {
+            shownPauses = pauses
+            pauseStack.setViews(pauseViews(pauses, in: model), in: .leading)
             pauseRow?.isHidden = pauses.isEmpty
             changed = true
         }
         return changed
+    }
+
+    /// The status of each CalDAV account's lists, in its block under them.
+    private func renderCalDAVStatus() -> Bool {
+        var changed = false
+        for caldav in orderedCalDAV {
+            guard let stack = caldavStatusStacks[caldav.account] else { continue }
+            let synced = !caldav.sync.syncedLists(account: caldav.account).isEmpty
+            let line = synced ? (caldav.statusLine ?? String(localized: "Not synced yet.")) : nil
+            let held = synced ? caldav.heldNote : nil
+            let pauses = synced ? caldav.pauseRows : []
+            let failing = Self.isFailing(caldav)
+            let signature = [line ?? "", held ?? "", failing ? "!" : ""] + pauses.map(\.text)
+            guard signature != shownCalDAVStatus[caldav.account] else { continue }
+            shownCalDAVStatus[caldav.account] = signature
+            var views: [NSView] = []
+            if let line { views.append(SettingsForm.footnote(line, color: failing ? .brandDangerText : .secondaryLabelColor)) }
+            if let held { views.append(SettingsForm.footnote(held)) }
+            views += pauseViews(pauses, in: caldav)
+            stack.setViews(views, in: .leading)
+            stack.isHidden = views.isEmpty
+            changed = true
+        }
+        return changed
+    }
+
+    private static func isFailing(_ item: CalendarsTodosSettingsModel) -> Bool {
+        if case .failed = item.status?.outcome { return true }
+        return item.isApple && item.remindersAccess == .denied
+    }
+
+    private func pauseViews(_ pauses: [PauseRow], in item: CalendarsTodosSettingsModel) -> [NSView] {
+        pauses.map { row in
+            let label = SettingsForm.footnote(row.text, color: .brandDangerText)
+            let review = NSButton.push("Review…") { [weak self] in self?.review(row, in: item) }
+            return NSStackView.vertical([label, review], spacing: Space.xs)
+        }
     }
 
     /// Review of a paused list: what would be deleted, then Keep All or Delete.

@@ -105,11 +105,9 @@ final class TaskSyncSettingsFlowTests: XCTestCase {
         XCTAssertTrue(app.reveal(delete))
         delete.tap()
         app.goBack()
-        let syncNow = app.buttons["Sync"].firstMatch
-        XCTAssertTrue(app.reveal(syncNow), "no Sync Now")
-        syncNow.tap()
+        // No Sync Now: the change notice of the deletion runs the sync by itself (after Reminders' delay).
         let review = app.buttons["TaskSyncReview"]
-        XCTAssertTrue(review.waitForExistence(timeout: 10), "no pause after deleting the list's reminders")
+        XCTAssertTrue(review.waitForExistence(timeout: 25), "no pause after deleting the list's reminders")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Paused: 3 to-dos'")).firstMatch.exists)
         shoot("settings-caltodo-3")
         review.tap()

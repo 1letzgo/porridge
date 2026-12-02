@@ -280,7 +280,7 @@ final class TaskSyncCoordinator {
         await runAll()
     }
 
-    /// Runs every account with synced lists now (Settings' "Sync Now", tests).
+    /// Runs every account with synced lists now: the scheduled run (`schedule`), tests and the Mac's debug driver.
     func runAll() async {
         if running {
             rerun = true

@@ -3,7 +3,8 @@ import Observation
 
 // What Settings › Calendars & To-dos shows and does, the same on iPhone, iPad and Mac (the views only draw it): the
 // account of Apple's Reminders and Calendar with its access, which list goes into which bowl (with the preview before
-// a list's first run), the bowl's list for new to-dos, which calendars show, and the sync's status with its pauses.
+// a list's first run), the bowl's list for new to-dos, which calendars show, and the sync's status with its pauses. The
+// sync runs by itself (`TaskSyncCoordinator`); there is no Sync Now.
 
 /// A bowl a list can go into: active, not shared.
 struct BowlChoice: Hashable, Sendable {
@@ -383,10 +384,5 @@ final class CalendarsTodosSettingsModel {
     /// "Keep" in Review.
     func keepPaused(_ row: PauseRow) {
         sync.keepPaused(account: account, list: row.pause.listID)
-    }
-
-    /// "Sync Now".
-    func syncNow() async {
-        await sync.runAll()
     }
 }

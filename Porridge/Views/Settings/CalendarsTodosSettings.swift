@@ -3,9 +3,10 @@ import SwiftUI
 
 // Settings › Calendars & To-dos (owner, 2026-12-01: "Aber in Settings festgelegen welche todo Liste in welche bowl geht,
 // inkl inbox." and "Im gleichen Zuge bitte Kalender Einstellungen und todo in Settings kombinieren."): the accounts
-// (Apple's Reminders and Calendar, its page with the lists, where each goes, and the calendars that show), the sync's
-// status with Review of paused deletions, and the to-dos' own settings. What it shows and does is
-// `CalendarsTodosSettingsModel`, shared with the Mac.
+// (Apple's Reminders and Calendar, its page with the lists, where each goes, and the calendars that show), each with its
+// sync's status and Review of paused deletions under its row, and the to-dos' own settings. The sync runs by itself
+// once a list goes into a bowl or the Inbox (owner, 2026-12-02: no "Sync" card and no Sync Now any more). What it shows
+// and does is `CalendarsTodosSettingsModel`, shared with the Mac.
 
 /// The cards of the area.
 struct CalendarsTodosCards: View {
@@ -21,53 +22,24 @@ struct CalendarsTodosCards: View {
         sync.caldavAccounts.compactMap { others[$0.id] }
     }
 
-    /// The accounts whose lists sync, for the Sync card.
-    private var syncing: [CalendarsTodosSettingsModel] {
-        ([apple] + caldavModels).filter { !$0.sync.syncedLists(account: $0.account).isEmpty }
-    }
-
     var body: some View {
         SettingsCard(title: "Accounts") {
             SettingsLinkRow(title: "Reminders & Calendar", value: apple.accountSummary) { openListPage(.calendarAccount) }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("SettingsRemindersAccount")
+            syncStatus(apple)
             ForEach(caldavModels, id: \.account) { model in
                 CardDivider()
                 SettingsLinkRow(title: model.accountName, value: model.accountSummary) { openListPage(.taskAccount(model.account)) }
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("SettingsAccount-\(model.accountName)")
+                syncStatus(model)
             }
             CardDivider()
             SettingsLinkRow(title: "Add CalDAV Account…") { adding = true }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("AddCalDAVAccount")
             SettingsFootnote("Choose which list goes into which bowl, and which calendars show. CalDAV accounts are servers such as Nextcloud or Fastmail.")
-        }
-        if !syncing.isEmpty {
-            SettingsCard(title: "Sync") {
-                ForEach(syncing, id: \.account) { model in
-                    if syncing.count > 1 {
-                        Text(model.accountName).font(.subheadline.weight(.semibold))
-                    }
-                    if let line = model.statusLine {
-                        SettingsFootnote(line, isError: model.status.map { if case .failed = $0.outcome { true } else { false } } ?? false)
-                            .accessibilityIdentifier("TaskSyncStatus")
-                    }
-                    if let held = model.heldNote { SettingsFootnote(held) }
-                    ForEach(model.pauseRows, id: \.pause.listID) { row in
-                        CardDivider()
-                        SettingsActionRow(title: row.text) {
-                            Button("Review") { reviewing = ReviewItem(row: row, model: model) }
-                                .accessibilityIdentifier("TaskSyncReview")
-                        }
-                    }
-                    CardDivider()
-                }
-                SettingsActionRow(title: "Sync Now") {
-                    Button("Sync") { Task { await apple.syncNow() } }
-                        .disabled(sync.statuses.values.contains { $0.isRunning })
-                }
-            }
         }
         TodoRemindersCard()
             .task { await reload() }
@@ -81,6 +53,26 @@ struct CalendarsTodosCards: View {
             .sheet(isPresented: $adding, onDismiss: { Task { await reload() } }) {
                 AddCalDAVAccountSheet()
             }
+    }
+
+    /// Under an account's row while its lists sync: how the last run went, another device syncing them, and the lists
+    /// whose deletions wait for Review.
+    @ViewBuilder
+    private func syncStatus(_ model: CalendarsTodosSettingsModel) -> some View {
+        if !model.sync.syncedLists(account: model.account).isEmpty {
+            if let line = model.statusLine {
+                SettingsFootnote(line, isError: model.status.map { if case .failed = $0.outcome { true } else { false } } ?? false)
+                    .accessibilityIdentifier("TaskSyncStatus")
+            }
+            if let held = model.heldNote { SettingsFootnote(held) }
+            ForEach(model.pauseRows, id: \.pause.listID) { row in
+                CardDivider()
+                SettingsActionRow(title: row.text) {
+                    Button("Review") { reviewing = ReviewItem(row: row, model: model) }
+                        .accessibilityIdentifier("TaskSyncReview")
+                }
+            }
+        }
     }
 
     private func reload() async {
@@ -622,6 +614,8 @@ private struct FakeRemindersCard: View {
             }
             Button("Delete Work Reminders") {
                 TaskSyncCoordinator.memoryBackend?.deleteAll(inList: "R-work")
+                // As Reminders' change notice would: the sync runs by itself (there is no Sync Now).
+                TaskSyncCoordinator.shared.remindersChanged()
                 reload()
             }
             .buttonStyle(PillButtonStyle())
