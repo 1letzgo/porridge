@@ -157,7 +157,7 @@ struct AIRewriteView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel("Model: \(model.menuTitle)")
-            if let hint = model.sendsHint(String(localized: "selected text", comment: "What a cloud model is sent: “The … goes to your server.”")) {
+            if let hint = model.sendsHint(.selection) {
                 Text(hint).font(.footnote).foregroundStyle(.secondary)
             } else if !model.isUsable {
                 Text(AIRewriteError.noModel.localizedDescription).font(.footnote).foregroundStyle(.secondary)

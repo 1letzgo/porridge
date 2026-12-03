@@ -111,12 +111,26 @@ enum SummaryModel: Hashable, Identifiable {
         return false
     }
 
+    /// What a cloud model is sent, outside the summaries.
+    enum SentMaterial {
+        case question, selection, linkedEntries
+    }
+
     /// What leaves the device with this model, said the way the summary sheets say it; nil on the device.
-    func sendsHint(_ material: String) -> String? {
+    func sendsHint(_ material: SentMaterial) -> String? {
         guard case .cloud(let provider, _) = self else { return nil }
-        return provider == .custom
-            ? String(localized: "The \(material) goes to your server.")
-            : String(localized: "The \(material) goes to \(provider.label).")
+        let isOwnServer = provider == .custom
+        switch material {
+        case .question:
+            return isOwnServer ? String(localized: "The question and excerpts of your notes goes to your server.")
+                : String(localized: "The question and excerpts of your notes goes to \(provider.label).")
+        case .selection:
+            return isOwnServer ? String(localized: "The selected text goes to your server.")
+                : String(localized: "The selected text goes to \(provider.label).")
+        case .linkedEntries:
+            return isOwnServer ? String(localized: "The text of the linked entries goes to your server.")
+                : String(localized: "The text of the linked entries goes to \(provider.label).")
+        }
     }
 
     // MARK: - The list

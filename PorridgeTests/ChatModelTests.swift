@@ -44,9 +44,14 @@ final class ChatModelTests: XCTestCase {
     }
 
     func testOnlyCloudModelsSayWhatLeavesTheDevice() {
-        XCTAssertNil(qwen.sendsHint("question"))
-        XCTAssertEqual(claude.sendsHint("question and excerpts of your notes"), "The question and excerpts of your notes goes to Anthropic.")
-        XCTAssertEqual(SummaryModel.cloud(.custom, "llama").sendsHint("question"), "The question goes to your server.")
+        XCTAssertNil(qwen.sendsHint(.question))
+        XCTAssertEqual(claude.sendsHint(.question), "The question and excerpts of your notes goes to Anthropic.")
+        XCTAssertEqual(claude.sendsHint(.selection), "The selected text goes to Anthropic.")
+        XCTAssertEqual(claude.sendsHint(.linkedEntries), "The text of the linked entries goes to Anthropic.")
+        let server = SummaryModel.cloud(.custom, "llama")
+        XCTAssertEqual(server.sendsHint(.question), "The question and excerpts of your notes goes to your server.")
+        XCTAssertEqual(server.sendsHint(.selection), "The selected text goes to your server.")
+        XCTAssertEqual(server.sendsHint(.linkedEntries), "The text of the linked entries goes to your server.")
     }
 
     // MARK: - Room

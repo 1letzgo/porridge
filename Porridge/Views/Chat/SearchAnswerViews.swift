@@ -174,7 +174,7 @@ struct ChatModelMenu: View {
 /// What a cloud model is sent, under the answer (none with a model on this device).
 struct ChatSendsHint: View {
     var body: some View {
-        if let hint = SummaryModel.chat.sendsHint(String(localized: "question and excerpts of your notes", comment: "What a cloud model is sent: “The … goes to your server.”")) {
+        if let hint = SummaryModel.chat.sendsHint(.question) {
             Text(hint)
                 .font(.caption)
                 .foregroundStyle(.secondary)

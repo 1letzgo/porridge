@@ -98,7 +98,7 @@ final class AppointmentBriefingSectionView: NSStackView {
         button.action = #selector(prepareClicked)
         button.setAccessibilityIdentifier("AppointmentBriefingButton")
         var views: [NSView] = [sparkles(pulsing: false), message, button]
-        if let hint = model.sendsHint("text of the linked entries") {
+        if let hint = model.sendsHint(.linkedEntries) {
             views.append(NSTextField.label(hint, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 0))
         }
         return NSStackView(views: views)

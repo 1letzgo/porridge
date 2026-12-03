@@ -400,7 +400,7 @@ struct SettingsView: View {
                     options: [(value: SummaryModel?.none, title: String(localized: "Same as Default"))]
                         + SummaryModel.available.map { (value: Optional($0), title: $0.name) }
                 )
-                if let hint = SummaryModel.chat.sendsHint(String(localized: "question and excerpts of your notes", comment: "What a cloud model is sent: “The … goes to your server.”")) {
+                if let hint = SummaryModel.chat.sendsHint(.question) {
                     SettingsFootnote(hint)
                 }
             }

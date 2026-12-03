@@ -109,7 +109,7 @@ final class AISettingsPane: SettingsPane {
         }
         defaultPopUp.set(available.map(\.name), selected: available.firstIndex(of: current))
         chatPopUp.set(["Same as Default"] + available.map(\.name), selected: SummaryModel.chatChoice.flatMap { available.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
-        let hint = SummaryModel.chat.sendsHint("question and excerpts of your notes") ?? ""
+        let hint = SummaryModel.chat.sendsHint(.question) ?? ""
         let showsHint = hasModels && !hint.isEmpty
         chatHint.stringValue = hint
         if chatRows.first?.isHidden != !hasModels || chatRows.last?.isHidden != !showsHint || chatNoneRow?.isHidden != hasModels {

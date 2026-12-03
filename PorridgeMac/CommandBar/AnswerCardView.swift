@@ -113,7 +113,7 @@ final class AnswerCardView: NSView {
                 })
                 add(flow)
             }
-            if let hint = SummaryModel.chat.sendsHint("question and excerpts of your notes") {
+            if let hint = SummaryModel.chat.sendsHint(.question) {
                 add(NSTextField.label(hint, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2))
             }
             let followUp = PillButton(title: followsUp ? String(localized: "Following Up") : String(localized: "Follow-up"),

@@ -172,7 +172,7 @@ final class ChatViewController: NSViewController {
         }
         let chosen = SummaryModel.chatChoice.flatMap { models.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
         if modelPopUp.indexOfSelectedItem != chosen { modelPopUp.selectItem(at: chosen) }
-        let hint = SummaryModel.chat.sendsHint("question and excerpts of your notes")
+        let hint = SummaryModel.chat.sendsHint(.question)
         modelPopUp.toolTip = hint ?? "Answers on this device"
         hintLabel.stringValue = hint ?? ""
         hintLabel.isHidden = hint == nil

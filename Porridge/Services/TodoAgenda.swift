@@ -142,7 +142,7 @@ extension Todos {
                                       spoken: String(localized: "No Due Date")))
         }
         if !done.isEmpty {
-            let title = String(localized: "Done")
+            let title = String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet")
             let newest = done.sorted { a, b in
                 let (x, y) = (doneDate(a), doneDate(b))
                 return x != y ? x > y : a.id.uuidString < b.id.uuidString
