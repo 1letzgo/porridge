@@ -215,7 +215,7 @@ enum FullExport {
         for (note, bowl) in chosen {
             let folder = bowl.flatMap { bowlFolders[Projects.key($0)] } ?? "Inbox"
             let day = DocumentInfo.dayKey(note.createdAt)
-            let base = unique(day + " " + safeName(note.displayTitle, fallback: "Entry"), in: &usedInFolder[folder, default: []])
+            let base = unique(day + " " + safeName(note.fixedTitle, fallback: "Entry"), in: &usedInFolder[folder, default: []])
             let index = entries.count
             var entry = entry(for: note, bowl: bowl, markdown: folder + "/" + base + ".md")
 
@@ -261,7 +261,7 @@ enum FullExport {
         let speakers = note.speakers
         return Entry(
             id: note.id.uuidString,
-            title: note.displayTitle,
+            title: note.fixedTitle,
             kind: kind(of: note),
             source: note.sourceRaw,
             bowlID: bowl.map(Projects.key),

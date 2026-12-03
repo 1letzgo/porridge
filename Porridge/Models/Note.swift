@@ -194,12 +194,12 @@ final class Note {
     /// The name of the note's kind (`EntryKind`), for VoiceOver and the bar of its page.
     var kindName: String {
         switch EntryKind(self) {
-        case .todo: "To-do"
-        case .link: "Link"
-        case .image: "Image"
-        case .document: "File"
-        case .meeting: "Meeting"
-        case .note: "Note"
+        case .todo: String(localized: "To-do", comment: "Kind of entry")
+        case .link: String(localized: "Link", comment: "Kind of entry")
+        case .image: String(localized: "Image", comment: "Kind of entry")
+        case .document: String(localized: "File", comment: "Kind of entry")
+        case .meeting: String(localized: "Meeting", comment: "Kind of entry")
+        case .note: String(localized: "Note", comment: "Kind of entry")
         }
     }
 
@@ -277,12 +277,23 @@ final class Note {
         return parts.joined(separator: "\n\n")
     }
 
+    /// The title as it is shown.
     var displayTitle: String {
+        ownTitle ?? (status == .transcribing ? String(localized: "New Note") : String(localized: "Empty Note"))
+    }
+
+    /// The same with English stand-ins whatever the app's language: for models, MCP, files and what syncs with other
+    /// apps and is compared.
+    var fixedTitle: String {
+        ownTitle ?? (status == .transcribing ? "New Note" : "Empty Note")
+    }
+
+    /// The title, else the first line, the recording's time or the link's site; nil for an entry without any.
+    private var ownTitle: String? {
         if !title.trimmingCharacters(in: .whitespaces).isEmpty { return title }
         let firstLine = NoteText.plainLines(text).first ?? ""
         if firstLine.isEmpty, isRecording { return Note.defaultMeetingTitle(for: createdAt) }
-        if firstLine.isEmpty, let domain { return domain }
-        if firstLine.isEmpty { return status == .transcribing ? "New Note" : "Empty Note" }
+        if firstLine.isEmpty { return domain }
         return String(firstLine.prefix(60))
     }
 

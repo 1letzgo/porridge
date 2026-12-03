@@ -32,6 +32,23 @@ enum DocumentKind: String, CaseIterable, Codable, Identifiable {
         }
     }
 
+    /// The same in English whatever the app's language: for what a model reads, and for what it answers.
+    var fixedTitle: String {
+        switch self {
+        case .invoice: "Invoice"
+        case .receipt: "Receipt"
+        case .contract: "Contract"
+        case .letter: "Letter"
+        case .statement: "Statement"
+        case .payslip: "Payslip"
+        case .notice: "Official Notice"
+        case .certificate: "Certificate"
+        case .offer: "Quote"
+        case .insurance: "Insurance"
+        case .other: "Other"
+        }
+    }
+
     var symbol: String {
         switch self {
         case .invoice: "doc.text"
@@ -223,7 +240,7 @@ struct DocumentInfo: Codable, Hashable {
 
     /// The document in a sentence, for the chat's passages: "Invoice from Telekom, dated 2 Mar 2026, amount 119,00 €".
     var sentence: String {
-        var text = (kind ?? .other).title
+        var text = (kind ?? .other).fixedTitle
         if let correspondent { text += " from " + correspondent }
         if let dayText { text += ", dated " + dayText }
         if let amountText { text += ", amount " + amountText }

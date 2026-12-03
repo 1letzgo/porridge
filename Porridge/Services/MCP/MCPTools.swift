@@ -462,7 +462,7 @@ final class MCPToolbox: MCPToolProvider {
         let document = document ?? ChatDocument(note: note)
         var object: [String: JSONValue] = [
             "id": .string(note.id.uuidString),
-            "title": .string(note.displayTitle),
+            "title": .string(note.fixedTitle),
             "kind": .string(document.kind.rawValue),
             "created": .string(Self.timestamp(note.createdAt)),
             "updated": .string(Self.timestamp(note.updatedAt)),

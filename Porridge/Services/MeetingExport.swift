@@ -16,7 +16,7 @@ struct MeetingExport: Sendable {
     enum Format: String, CaseIterable, Hashable, Sendable {
         case text, pdf
 
-        var title: String { self == .text ? "Text" : "PDF" }
+        var title: String { self == .text ? String(localized: "Text", comment: "File format: plain text") : "PDF" }
     }
 
     struct Line: Sendable, Equatable {
@@ -42,7 +42,7 @@ struct MeetingExport: Sendable {
     init(note: Note, includeSummary: Bool, includeTranscript: Bool) {
         let speakers = note.speakers
         self.init(
-            title: note.displayTitle,
+            title: note.fixedTitle,
             date: note.createdAt.formatted(date: .long, time: .shortened),
             summary: includeSummary ? note.summary : nil,
             transcript: includeTranscript ? note.segments.map { segment in

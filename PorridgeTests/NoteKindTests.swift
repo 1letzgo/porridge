@@ -29,6 +29,26 @@ final class NoteKindTests: XCTestCase {
         return [plain, meeting, link, file, image, attached].filter(kind.matches).map(\.title)
     }
 
+    /// What leaves the app or is compared has English stand-ins; the shown title may be translated.
+    func testTheFixedTitleOfAnEntryWithoutOneIsEnglish() {
+        let note = Note()
+        note.status = .ready
+        XCTAssertEqual(note.fixedTitle, "Empty Note")
+        XCTAssertEqual(TaskFields(note: note).title, "Empty Note", "synced with Reminders and compared")
+        XCTAssertEqual(ChatDocument(note: note).title, "Empty Note")
+        note.status = .transcribing
+        XCTAssertEqual(note.fixedTitle, "New Note")
+        note.text = "First line"
+        XCTAssertEqual(note.fixedTitle, "First line")
+        XCTAssertEqual(note.displayTitle, note.fixedTitle)
+    }
+
+    func testTheLengthAModelReadsIsEnglish() {
+        let lengths: [TimeInterval] = [42, 300, 5_400]
+        XCTAssertEqual(lengths.map(\.fixedDurationText), ["42 sec", "5 min", "1 h 30 min"])
+        XCTAssertEqual(lengths.map(\.durationText), lengths.map(\.fixedDurationText))
+    }
+
     func testKeepsOnlyItsKind() {
         XCTAssertEqual(shown(.meetings), ["meeting"])
         XCTAssertEqual(shown(.notes), ["plain", "attached"])

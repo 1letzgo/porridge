@@ -126,7 +126,7 @@ enum AppointmentBriefing {
             add(nil, note.text)
             add("Summary", summary)
         }
-        return Source(id: note.id, title: note.displayTitle, kind: kindWord(note), date: note.createdAt, text: parts.joined(separator: "\n\n"))
+        return Source(id: note.id, title: note.fixedTitle, kind: kindWord(note), date: note.createdAt, text: parts.joined(separator: "\n\n"))
     }
 
     /// The sources of the linked entries, oldest first (as things happened), and those nothing could be read from.

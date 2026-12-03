@@ -171,7 +171,7 @@ extension TaskFields {
             due = nil
         }
         self.init(
-            title: note.title.isEmpty ? note.displayTitle : note.title,
+            title: note.title.isEmpty ? note.fixedTitle : note.title,
             notes: note.text,
             isDone: note.isDone,
             due: due,

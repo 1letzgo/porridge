@@ -317,6 +317,13 @@ final class DocumentsTests: XCTestCase {
         XCTAssertEqual(d.documentDate, d.createdAt)
     }
 
+    func testTheKindsTheModelsReadAreEnglish() {
+        XCTAssertEqual(DocumentKind.allCases.map(\.fixedTitle), [
+            "Invoice", "Receipt", "Contract", "Letter", "Statement", "Payslip", "Official Notice", "Certificate", "Quote", "Insurance", "Other",
+        ])
+        XCTAssertEqual(DocumentInfo(kind: .notice, correspondent: "Finanzamt").sentence, "Official Notice from Finanzamt")
+    }
+
     func testTheLineOfARow() {
         let info = DocumentInfo(kind: .invoice, day: "2026-03-02", correspondent: "Telekom", amount: "119.00 EUR")
         XCTAssertTrue(info.line.hasPrefix("Invoice · Telekom · "))

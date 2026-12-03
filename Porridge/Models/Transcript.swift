@@ -147,6 +147,14 @@ extension TimeInterval {
 
     var durationText: String {
         let minutes = Int((self / 60).rounded())
+        if self < 60 { return String(localized: "\(Int(self)) sec") }
+        if minutes < 60 { return String(localized: "\(minutes) min") }
+        return String(localized: "\(minutes / 60) h \(minutes % 60) min")
+    }
+
+    /// The same in English whatever the app's language: for what a model reads.
+    var fixedDurationText: String {
+        let minutes = Int((self / 60).rounded())
         if self < 60 { return "\(Int(self)) sec" }
         if minutes < 60 { return "\(minutes) min" }
         return "\(minutes / 60) h \(minutes % 60) min"

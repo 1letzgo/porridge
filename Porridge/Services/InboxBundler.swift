@@ -232,7 +232,7 @@ enum InboxBundler {
             let members = group.compactMap { byID[$0] }
             let ordered = members.sorted { $0.createdAt > $1.createdAt }
             // Close vectors alone are no reason: without a tag or title word most of them share, no suggestion.
-            guard let name = name(for: ordered.map { ($0.displayTitle, $0.tags) }) else { continue }
+            guard let name = name(for: ordered.map { ($0.fixedTitle, $0.tags) }) else { continue }
             return bundle(ordered.map(\.id), name: name, existingNames: existingNames)
         }
         for group in tagGroups(candidates.map { ($0.id, $0.tags) }) where !isDismissed(group.ids, dismissed: dismissed) {

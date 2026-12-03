@@ -60,7 +60,7 @@ struct ChatDocument: Codable, Equatable {
         case .meeting: .meeting
         case .note: .note
         }
-        title = note.displayTitle
+        title = note.fixedTitle
         createdAt = note.createdAt
         bucketIDs = note.projectIDs
         url = note.url
@@ -485,7 +485,7 @@ struct ChatQuery: Equatable {
         if !kinds.isEmpty { parts.append("kind: " + ChatDocument.Kind.allCases.filter(kinds.contains).map { $0.label.lowercased() }.joined(separator: " or ")) }
         if let todo { parts.append("to-do state: " + todo.rawValue) }
         if !documentKinds.isEmpty {
-            parts.append("document kind: " + DocumentKind.allCases.filter(documentKinds.contains).map { $0.title.lowercased() }.joined(separator: " or "))
+            parts.append("document kind: " + DocumentKind.allCases.filter(documentKinds.contains).map { $0.fixedTitle.lowercased() }.joined(separator: " or "))
         }
         if !senders.isEmpty { parts.append("from: " + senders.sorted().joined(separator: " or ")) }
         if let minAmount { parts.append("amount at least \(minAmount)") }
