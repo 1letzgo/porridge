@@ -36,11 +36,11 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     private var shownPauses: [PauseRow] = []
 
     /// "To-do Reminders" (`TodoReminders.enabledKey`, on by default): the notifications of to-dos with a reminder.
-    private lazy var todoReminders = SettingsCheckbox("To-do Reminders") { on in
+    private lazy var todoReminders = SettingsCheckbox(String(localized: "To-do Reminders")) { on in
         TodoReminderScheduler.shared.setEnabled(on)
     }
     private var todoRemindersNote: (row: NSGridRow, label: NSTextField)?
-    private lazy var openNotifications = NSButton.push("Open System Settings") { ReminderPicker.openNotificationSettings() }
+    private lazy var openNotifications = NSButton.push(String(localized: "Open System Settings")) { ReminderPicker.openNotificationSettings() }
     private var openNotificationsRow: NSGridRow?
     /// Today's evening on this Mac (`TodaySettings`): when the day ends (18:00–23:30) and whether "Still Open Today"
     /// shows two hours before.
@@ -48,7 +48,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         guard TodaySettings.dayEndChoices.indices.contains(index) else { return }
         TodaySettings.setDayEndsAt(TodaySettings.dayEndChoices[index])
     }
-    private lazy var eveningReview = SettingsCheckbox("Evening Review") { on in
+    private lazy var eveningReview = SettingsCheckbox(String(localized: "Evening Review")) { on in
         TodaySettings.setEveningReview(on)
     }
 
@@ -71,28 +71,28 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     }
 
     override func build() {
-        form.section("Calendars")
-        form.row("Calendars", calendarStack, top: true)
+        form.section(String(localized: "Calendars"))
+        form.row(String(localized: "Calendars"), calendarStack, top: true)
         caldavCalendarsRow = form.row("CalDAV", caldavCalendarStack, top: true)
         caldavCalendarsRow?.isHidden = true
 
-        form.section("Reminders")
+        form.section(String(localized: "Reminders"))
         remindersAccessRow = form.row("", remindersAccess, top: true)
-        listsRow = form.row("To-do Lists", listStack, top: true)
+        listsRow = form.row(String(localized: "To-do Lists"), listStack, top: true)
         syncStatus = form.note()
         heldNote = form.note()
         pauseRow = form.row("", pauseStack, top: true)
         pauseRow?.isHidden = true
         heldNote?.row.isHidden = true
 
-        form.section("CalDAV Accounts")
-        form.row("Accounts", caldavStack, top: true)
+        form.section(String(localized: "CalDAV Accounts"))
+        form.row(String(localized: "Accounts"), caldavStack, top: true)
 
-        form.section("To-dos")
+        form.section(String(localized: "To-dos"))
         form.row("", todoReminders)
         openNotificationsRow = form.row("", openNotifications)
         todoRemindersNote = form.note()
-        form.row("Day Ends At", dayEndsAt)
+        form.row(String(localized: "Day Ends At"), dayEndsAt)
         form.row("", eveningReview)
     }
 
@@ -145,11 +145,11 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             }
             calendarStack.setViews(boxes.isEmpty ? [SettingsForm.footnote(String(localized: "No calendars found."))] : boxes, in: .leading)
         case .notDetermined:
-            calendarStack.setViews([NSButton.push("Allow Access") { [weak self] in Task { @MainActor in await self?.model.allowCalendars() } }], in: .leading)
+            calendarStack.setViews([NSButton.push(String(localized: "Allow Access")) { [weak self] in Task { @MainActor in await self?.model.allowCalendars() } }], in: .leading)
         case .denied:
             calendarStack.setViews([
                 SettingsForm.footnote(String(localized: "Porridge has no access to your calendars. Allow it in System Settings."), color: .brandDangerText),
-                NSButton.push("Open System Settings") {
+                NSButton.push(String(localized: "Open System Settings")) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") { NSWorkspace.shared.open(url) }
                 },
             ], in: .leading)
@@ -204,12 +204,12 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             remindersAccess.setViews([], in: .leading)
         case .notDetermined:
             remindersAccess.setViews([
-                NSButton.push("Allow Access") { [weak self] in Task { @MainActor in await self?.model.allowReminders() } },
+                NSButton.push(String(localized: "Allow Access")) { [weak self] in Task { @MainActor in await self?.model.allowReminders() } },
             ], in: .leading)
         case .denied:
             remindersAccess.setViews([
                 SettingsForm.footnote(String(localized: "Porridge has no access to Reminders. Allow it in System Settings › Privacy & Security › Reminders."), color: .brandDangerText),
-                NSButton.push("Open System Settings") {
+                NSButton.push(String(localized: "Open System Settings")) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders") { NSWorkspace.shared.open(url) }
                 },
             ], in: .leading)
@@ -299,7 +299,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         caldavStatusStacks = [:]
         shownCalDAVStatus = [:]
         var views: [NSView] = orderedCalDAV.map(accountBlock)
-        views.append(NSButton.push("Add CalDAV Account") { [weak self] in
+        views.append(NSButton.push(String(localized: "Add CalDAV Account")) { [weak self] in
             self?.presentSheet(AddCalDAVAccountSheetController { Task { @MainActor [weak self] in await self?.reloadAll() } })
         })
         caldavStack.setViews(views, in: .leading)
@@ -313,8 +313,8 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         if let server = caldav.serverLine { lines.append(SettingsForm.footnote(server)) }
         if caldav.needsPassword {
             lines.append(SettingsForm.footnote(String(localized: "This Mac has no password for \(caldav.accountName). Enter the app password to sync it here.")))
-            let field = SettingsSecureField(placeholder: "App Password", width: 220) { [weak self] in self?.passwords[caldav.account] = $0 }
-            let save = NSButton.push("Save Password") { [weak self] in
+            let field = SettingsSecureField(placeholder: String(localized: "App Password"), width: 220) { [weak self] in self?.passwords[caldav.account] = $0 }
+            let save = NSButton.push(String(localized: "Save Password")) { [weak self] in
                 guard let self else { return }
                 let password = passwords[caldav.account] ?? ""
                 Task { @MainActor in
@@ -354,7 +354,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             }
         }
         if let problem = problems[caldav.account] { lines.append(SettingsForm.footnote(problem, color: .brandDangerText)) }
-        let check = NSButton.push("Check Connection") { [weak self] in
+        let check = NSButton.push(String(localized: "Check Connection")) { [weak self] in
             Task { @MainActor in
                 let result = await caldav.checkConnection()
                 self?.problems[caldav.account] = result
@@ -362,7 +362,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
                 self?.render()
             }
         }
-        let remove = NSButton.push("Remove Account") { [weak self] in
+        let remove = NSButton.push(String(localized: "Remove Account")) { [weak self] in
             Alerts.confirm(
                 String(localized: "Remove “\(caldav.accountName)”?"),
                 message: String(localized: "Its lists stop syncing. The tasks on the server and the to-dos in Porridge both stay as they are."),
@@ -467,7 +467,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     private func pauseViews(_ pauses: [PauseRow], in item: CalendarsTodosSettingsModel) -> [NSView] {
         pauses.map { row in
             let label = SettingsForm.footnote(row.text, color: .brandDangerText)
-            let review = NSButton.push("Review") { [weak self] in self?.review(row, in: item) }
+            let review = NSButton.push(String(localized: "Review")) { [weak self] in self?.review(row, in: item) }
             return NSStackView.vertical([label, review], spacing: Space.xs)
         }
     }

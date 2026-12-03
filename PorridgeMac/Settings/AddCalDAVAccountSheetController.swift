@@ -20,7 +20,7 @@ final class AddCalDAVAccountSheetController: NSViewController {
     init(onAdd: @escaping () -> Void) {
         self.onAdd = onAdd
         super.init(nibName: nil, bundle: nil)
-        title = "CalDAV Account"
+        title = String(localized: "CalDAV Account")
     }
 
     @available(*, unavailable)
@@ -29,14 +29,14 @@ final class AddCalDAVAccountSheetController: NSViewController {
     override func loadView() {
         let (form, width) = SettingsSheet.form(width: Self.width)
         let serverField = SettingsTextField(placeholder: "cloud.example.com", width: width) { [weak self] in self?.server = $0; self?.changed() }
-        let userField = SettingsTextField(placeholder: "Required", width: width) { [weak self] in self?.username = $0; self?.changed() }
-        let passwordField = SettingsSecureField(placeholder: "Required", width: width) { [weak self] in self?.password = $0; self?.changed() }
-        let nameField = SettingsTextField(placeholder: "Optional", width: width) { [weak self] in self?.name = $0 }
-        form.row("Server", serverField)
-        form.row("User Name", userField)
-        form.row("Password", passwordField)
-        form.row("Name", nameField)
-        let check = NSButton.push("Check Connection") { [weak self] in self?.check() }
+        let userField = SettingsTextField(placeholder: String(localized: "Required"), width: width) { [weak self] in self?.username = $0; self?.changed() }
+        let passwordField = SettingsSecureField(placeholder: String(localized: "Required"), width: width) { [weak self] in self?.password = $0; self?.changed() }
+        let nameField = SettingsTextField(placeholder: String(localized: "Optional"), width: width) { [weak self] in self?.name = $0 }
+        form.row(String(localized: "Server"), serverField)
+        form.row(String(localized: "User Name"), userField)
+        form.row(String(localized: "Password"), passwordField)
+        form.row(String(localized: "Name", comment: "Noun: the name of an account"), nameField)
+        let check = NSButton.push(String(localized: "Check Connection")) { [weak self] in self?.check() }
         checkButton = check
         form.row("", check)
         let result = form.note()
@@ -44,10 +44,10 @@ final class AddCalDAVAccountSheetController: NSViewController {
         resultLabel = result.label
 
         let cancel = SettingsSheet.cancelButton { [weak self] in self?.dismiss(nil) }
-        let add = SettingsSheet.defaultButton("Add") { [weak self] in self?.add() }
+        let add = SettingsSheet.defaultButton(String(localized: "Add")) { [weak self] in self?.add() }
         addButton = add
         let page = SettingsSheet.page(
-            title: "CalDAV Account", content: SettingsSheet.formBody(form), footer: SettingsSheet.footer(left: [cancel], right: [add]),
+            title: String(localized: "CalDAV Account"), content: SettingsSheet.formBody(form), footer: SettingsSheet.footer(left: [cancel], right: [add]),
             width: Self.width
         )
         view = page

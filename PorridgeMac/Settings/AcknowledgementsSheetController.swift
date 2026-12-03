@@ -17,9 +17,9 @@ final class AcknowledgementsSheetController: NSViewController {
                 stack.addArrangedSubview(EntryView(entry: entry, license: list.licenses[entry.text] ?? "", width: width))
             }
         }
-        let done = SettingsSheet.defaultButton("Done") { [weak self] in self?.dismiss(nil) }
+        let done = SettingsSheet.defaultButton(String(localized: "Done")) { [weak self] in self?.dismiss(nil) }
         view = SettingsSheet.page(
-            title: "Acknowledgements", content: scroll, footer: SettingsSheet.footer(right: [done]), width: Self.width, height: 600
+            title: String(localized: "Acknowledgements"), content: scroll, footer: SettingsSheet.footer(right: [done]), width: Self.width, height: 600
         )
     }
 }
@@ -48,7 +48,7 @@ private final class EntryView: NSStackView {
         disclosure.target = self
         disclosure.action = #selector(toggle)
         disclosure.setAccessibilityLabel(entry.name)
-        disclosure.setAccessibilityHelp("Shows the license")
+        disclosure.setAccessibilityHelp(String(localized: "Shows the license"))
         let name = NSTextField.label(entry.name)
         let info = NSTextField.label(
             [entry.version, entry.license].filter { !$0.isEmpty }.joined(separator: " · "),
@@ -72,7 +72,7 @@ private final class EntryView: NSStackView {
 
     @objc private func toggle() {
         let isOpen = disclosure.state == .on
-        disclosure.setAccessibilityHelp(isOpen ? "Hides the license" : "Shows the license")
+        disclosure.setAccessibilityHelp(isOpen ? String(localized: "Hides the license") : String(localized: "Shows the license"))
         if isOpen, detail == nil {
             detail = makeDetail()
             if let detail { addArrangedSubview(detail) }

@@ -10,7 +10,7 @@ import Carbon.HIToolbox
 final class KeyboardSettingsPane: SettingsPane {
     private let controller = DictationController.shared
 
-    private lazy var enabled = SettingsCheckbox("Dictate with a Shortcut") { [weak self] on in
+    private lazy var enabled = SettingsCheckbox(String(localized: "Dictate with a Shortcut")) { [weak self] on in
         UserDefaults.standard.set(on, forKey: DictationSettings.enabledKey)
         DictationController.shared.reloadShortcut()
         self?.render()
@@ -24,10 +24,10 @@ final class KeyboardSettingsPane: SettingsPane {
         UserDefaults.standard.set(modes[index].rawValue, forKey: DictationSettings.modeKey)
         DictationController.shared.reloadShortcut()
     }
-    private lazy var sounds = SettingsCheckbox("Play Sounds") {
+    private lazy var sounds = SettingsCheckbox(String(localized: "Play Sounds")) {
         UserDefaults.standard.set($0, forKey: DictationSettings.soundsKey)
     }
-    private lazy var keepClipboard = SettingsCheckbox("Restore the Clipboard After Pasting") {
+    private lazy var keepClipboard = SettingsCheckbox(String(localized: "Restore the Clipboard After Pasting")) {
         UserDefaults.standard.set($0, forKey: DictationSettings.keepClipboardKey)
     }
     private let microphone = PermissionControl()
@@ -42,29 +42,29 @@ final class KeyboardSettingsPane: SettingsPane {
     private var activeObserver: NSObjectProtocol?
 
     override func build() {
-        form.section("Dictation")
+        form.section(String(localized: "Dictation"))
         form.row("", enabled)
-        form.row("Shortcut", recorder)
+        form.row(String(localized: "Shortcut"), recorder)
         let hintNote = form.note()
         hint = hintNote.label
         hintRow = hintNote.row
-        form.row("Mode", modePopUp)
+        form.row(String(localized: "Mode"), modePopUp)
         form.row("", sounds)
         form.row("", keepClipboard)
 
-        form.section("Permissions")
-        form.row("Microphone", microphone)
-        form.row("Accessibility", accessibility)
+        form.section(String(localized: "Permissions"))
+        form.row(String(localized: "Microphone"), microphone)
+        form.row(String(localized: "Accessibility"), accessibility)
         let note = form.note(
-            "Switch Porridge on under Accessibility in System Settings. If it is already on there, switch it off and on again — macOS forgets the permission when the app was replaced."
+            String(localized: "Switch Porridge on under Accessibility in System Settings. If it is already on there, switch it off and on again — macOS forgets the permission when the app was replaced.")
         )
         accessibilityHintRow = note.row
 
-        form.section("Shortcuts")
+        form.section(String(localized: "Shortcuts"))
         for action in Self.otherShortcuts {
             let recorder = ShortcutRecorderControl(action: action) { [weak self] in self?.render() }
             shortcutRecorders[action] = recorder
-            let clear = NSButton.push("Clear") { [weak self] in
+            let clear = NSButton.push(String(localized: "Clear")) { [weak self] in
                 self?.shortcutRecorders[action]?.stop()
                 action.set(nil)
                 self?.render()
@@ -86,7 +86,7 @@ final class KeyboardSettingsPane: SettingsPane {
             }
         }
         accessibility.onAllow = { TextInserter.requestAccess() }
-        accessibility.setAccessibilityHelp("Needed to paste the dictated text")
+        accessibility.setAccessibilityHelp(String(localized: "Needed to paste the dictated text"))
 
         // Back from System Settings: a permission may have been given in the meantime.
         activeObserver = NotificationCenter.default.addObserver(
@@ -137,10 +137,10 @@ final class KeyboardSettingsPane: SettingsPane {
             hint.stringValue = problem
             hint.textColor = .brandDangerText
         } else if controller.shortcutUnavailable, isEnabled {
-            hint.stringValue = "Another app already uses this shortcut. Choose a different one."
+            hint.stringValue = String(localized: "Another app already uses this shortcut. Choose a different one.")
             hint.textColor = .brandDangerText
         } else if controller.shortcutNeedsAccessibility, isEnabled {
-            hint.stringValue = "A modifier key on its own needs the Accessibility permission (below)."
+            hint.stringValue = String(localized: "A modifier key on its own needs the Accessibility permission (below).")
             hint.textColor = .secondaryLabelColor
         } else {
             hint.stringValue = ""
@@ -157,9 +157,9 @@ final class KeyboardSettingsPane: SettingsPane {
         sounds.isOn = defaults.bool(forKey: DictationSettings.soundsKey)
         keepClipboard.isOn = defaults.bool(forKey: DictationSettings.keepClipboardKey)
 
-        microphone.show(granted: AVAudioApplication.shared.recordPermission == .granted, name: "Microphone")
+        microphone.show(granted: AVAudioApplication.shared.recordPermission == .granted, allowLabel: String(localized: "Allow Microphone"))
         let canPaste = TextInserter.canPaste
-        accessibility.show(granted: canPaste, name: "Accessibility (to paste)")
+        accessibility.show(granted: canPaste, allowLabel: String(localized: "Allow Accessibility (to paste)"))
         if accessibilityHintRow?.isHidden != canPaste {
             accessibilityHintRow?.isHidden = canPaste
             contentChanged()
@@ -202,13 +202,13 @@ final class KeyboardSettingsPane: SettingsPane {
 private final class PermissionControl: NSStackView {
     var onAllow: (() -> Void)?
     private let status = NSTextField.label(color: .secondaryLabelColor)
-    private lazy var allow = NSButton.push("Allow") { [weak self] in self?.onAllow?() }
+    private lazy var allow = NSButton.push(String(localized: "Allow")) { [weak self] in self?.onAllow?() }
 
     init() {
         super.init(frame: .zero)
         orientation = .horizontal
         spacing = 6
-        status.stringValue = "Allowed"
+        status.stringValue = String(localized: "Allowed")
         addArrangedSubview(status)
         addArrangedSubview(allow)
     }
@@ -216,10 +216,10 @@ private final class PermissionControl: NSStackView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    func show(granted: Bool, name: String) {
+    func show(granted: Bool, allowLabel: String) {
         status.isHidden = !granted
         allow.isHidden = granted
-        allow.setAccessibilityLabel("Allow \(name)")
+        allow.setAccessibilityLabel(allowLabel)
     }
 }
 
@@ -250,13 +250,13 @@ final class ShortcutRecorderControl: NSButton {
 
     private var currentDescription: String {
         if shortcutAction == .dictation { return DictationSettings.shortcutDescription }
-        return shortcutAction.key?.display ?? String(localized: "None")
+        return shortcutAction.key.map { DictationSettings.description(modifiers: UInt32($0.modifiers), keyLabel: $0.label) } ?? String(localized: "None")
     }
 
     func refresh() {
-        title = recording ? "Press Shortcut…" : currentDescription
-        setAccessibilityLabel(recording ? "Press the new shortcut" : "Shortcut: \(currentDescription)")
-        setAccessibilityHelp("Click, then press a key combination")
+        title = recording ? String(localized: "Press Shortcut…") : currentDescription
+        setAccessibilityLabel(recording ? String(localized: "Press the new shortcut") : String(localized: "Shortcut: \(currentDescription)"))
+        setAccessibilityHelp(String(localized: "Click, then press a key combination"))
     }
 
     @objc private func clicked() {

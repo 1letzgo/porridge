@@ -12,7 +12,7 @@ final class AISettingsPane: SettingsPane {
         SummaryModel.current = available[index]
         self?.render()
     }
-    private let noneLabel = NSTextField.label("None added", color: .secondaryLabelColor)
+    private let noneLabel = NSTextField.label(String(localized: "None added"), color: .secondaryLabelColor)
     /// "Same as Default", then the models of the list: the chat may answer with another model than the summaries.
     private lazy var chatPopUp = SettingsPopUp { [weak self] index in
         let available = SummaryModel.available
@@ -20,10 +20,10 @@ final class AISettingsPane: SettingsPane {
         self?.render()
     }
     private var chatHint = NSTextField()
-    private let chatNoneLabel = NSTextField.label("None added", color: .secondaryLabelColor)
+    private let chatNoneLabel = NSTextField.label(String(localized: "None added"), color: .secondaryLabelColor)
     private var chatRows: [NSGridRow] = []
     private var chatNoneRow: NSGridRow?
-    private lazy var summarizeIncoming = SettingsCheckbox("Summarize Incoming Entries") { on in
+    private lazy var summarizeIncoming = SettingsCheckbox(String(localized: "Summarize Incoming Entries")) { on in
         UserDefaults.standard.set(on, forKey: AppSettings.summarizeIncomingKey)
         if on { Library.shared.processing.summarizeIncoming() }
     }
@@ -50,25 +50,25 @@ final class AISettingsPane: SettingsPane {
 
     override func build() {
         // The sections of the iPhone's AI: Summary, Chat, Models.
-        form.section("Summary")
+        form.section(String(localized: "Summary"))
         form.row("", summarizeIncoming)
-        form.row("Summary Language", summaryLanguagePopUp)
-        form.row("Summary Templates", NSButton.push("Edit") { [weak self] in
+        form.row(String(localized: "Summary Language"), summaryLanguagePopUp)
+        form.row(String(localized: "Summary Templates"), NSButton.push(String(localized: "Edit")) { [weak self] in
             self?.presentSheet(TemplatesSheetController())
         })
 
-        form.section("Chat")
-        chatRows = [form.row("Chat Model", chatPopUp)]
+        form.section(String(localized: "Chat"))
+        chatRows = [form.row(String(localized: "Chat Model"), chatPopUp)]
         let hint = form.note()
         chatHint = hint.label
         chatRows.append(hint.row)
-        chatNoneRow = form.row("Chat Model", chatNoneLabel)
+        chatNoneRow = form.row(String(localized: "Chat Model"), chatNoneLabel)
 
-        form.section("Models")
-        popUpRow = form.row("Default Model", defaultPopUp)
-        noneRow = form.row("Default Model", noneLabel)
-        listRow = form.row("Models", list, top: true)
-        form.row("", NSButton.push("Add Model") { [weak self] in
+        form.section(String(localized: "Models"))
+        popUpRow = form.row(String(localized: "Default Model"), defaultPopUp)
+        noneRow = form.row(String(localized: "Default Model"), noneLabel)
+        listRow = form.row(String(localized: "Models"), list, top: true)
+        form.row("", NSButton.push(String(localized: "Add Model")) { [weak self] in
             self?.presentSheet(AddModelSheetController { self?.refreshSummaryModels() })
         })
     }
@@ -90,7 +90,7 @@ final class AISettingsPane: SettingsPane {
         if llm != lastLLM {
             lastLLM = llm
             if let message = failures.newFailure(Dictionary(uniqueKeysWithValues: llm.map { ($0.key.rawValue, $0.value) })) {
-                Alerts.inform("Download Failed", message: message, in: view.window)
+                Alerts.inform(String(localized: "Download Failed"), message: message, in: view.window)
             }
             // A model that arrived or left changes what can be the default.
             DispatchQueue.main.async { SummaryModel.repairCurrent() }
@@ -108,7 +108,7 @@ final class AISettingsPane: SettingsPane {
             contentChanged()
         }
         defaultPopUp.set(available.map(\.name), selected: available.firstIndex(of: current))
-        chatPopUp.set(["Same as Default"] + available.map(\.name), selected: SummaryModel.chatChoice.flatMap { available.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
+        chatPopUp.set([String(localized: "Same as Default")] + available.map(\.name), selected: SummaryModel.chatChoice.flatMap { available.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
         let hint = SummaryModel.chat.sendsHint(.question) ?? ""
         let showsHint = hasModels && !hint.isEmpty
         chatHint.stringValue = hint
@@ -127,13 +127,13 @@ final class AISettingsPane: SettingsPane {
         var entries: [(id: String, make: () -> ModelStateRow, state: ModelManager.State)] = []
         if AppleLLM.availability == .available {
             entries.append(("apple", {
-                ModelStateRow(title: LocalModel.apple.displayName, subtitle: "On this device · built into the system") {}
+                ModelStateRow(title: LocalModel.apple.displayName, subtitle: String(localized: "On this device · built into the system")) {}
             }, .installed))
         }
         for model in addedLocalModels {
             entries.append(("local." + model.rawValue, { [weak self] in
                 ModelStateRow(
-                    title: model.displayName, subtitle: "On this device · " + model.sizeText,
+                    title: model.displayName, subtitle: String(localized: "On this device · \(model.sizeText)"),
                     onDelete: { self?.confirmDelete(model) },
                     onCancel: { Task { await ModelManager.shared.deleteLLM(model) } }
                 ) {
@@ -175,13 +175,13 @@ final class AISettingsPane: SettingsPane {
     }
 
     private func confirmDelete(_ model: LocalModel) {
-        Alerts.confirm("Delete \(model.displayName)?", message: "You can download it again at any time.", action: "Delete", in: view.window) {
+        Alerts.confirm(String(localized: "Delete \(model.displayName)?"), message: String(localized: "You can download it again at any time."), action: String(localized: "Delete"), in: view.window) {
             Task { await ModelManager.shared.deleteLLM(model) }
         }
     }
 
     private func confirmRemove(_ model: SummaryModel) {
-        Alerts.confirm("Remove \(model.name)?", message: "You can add it again at any time.", action: "Remove", in: view.window) { [weak self] in
+        Alerts.confirm(String(localized: "Remove \(model.name)?"), message: String(localized: "You can add it again at any time."), action: String(localized: "Remove"), in: view.window) { [weak self] in
             SummaryModel.remove(model)
             self?.refreshSummaryModels()
         }

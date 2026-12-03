@@ -31,15 +31,15 @@ final class VocabularySheetController: NSViewController, NSTextViewDelegate {
             view.isContinuousSpellCheckingEnabled = false
             view.isAutomaticTextReplacementEnabled = false
             view.delegate = self
-            view.setAccessibilityLabel("Names and terms, one per line")
+            view.setAccessibilityLabel(String(localized: "Names and terms, one per line"))
         }
         NSLayoutConstraint.activate([
             scroll.widthAnchor.constraint(equalToConstant: fieldWidth),
             scroll.heightAnchor.constraint(equalToConstant: 240),
         ])
 
-        form.row("Names and Terms", scroll, top: true)
-        form.note("One name or term per line.")
+        form.row(String(localized: "Names and Terms"), scroll, top: true)
+        form.note(String(localized: "One name or term per line."))
             .label.preferredMaxLayoutWidth = fieldWidth
         // Said only when the list is too long; the line keeps its place so the sheet does not change its height.
         let limit = form.note(" ", color: .brandDangerText).label
@@ -48,20 +48,20 @@ final class VocabularySheetController: NSViewController, NSTextViewDelegate {
         showLimit()
 
         let cancel = SettingsSheet.cancelButton { [weak self] in self?.dismiss(nil) }
-        let save = SettingsSheet.defaultButton("Save") { [weak self] in
+        let save = SettingsSheet.defaultButton(String(localized: "Save")) { [weak self] in
             guard let self else { return }
             VocabularyStore.shared.save(self.text)
             self.onSave()
             self.dismiss(nil)
         }
         view = SettingsSheet.page(
-            title: "Vocabulary", content: SettingsSheet.formBody(form),
+            title: String(localized: "Vocabulary"), content: SettingsSheet.formBody(form),
             footer: SettingsSheet.footer(left: [cancel], right: [save]), width: width
         )
     }
 
     private func showLimit() {
-        limitNote?.stringValue = Vocabulary.isOverLimit(text) ? "Only the first \(Vocabulary.maxTerms) terms are kept." : " "
+        limitNote?.stringValue = Vocabulary.isOverLimit(text) ? String(localized: "Only the first \(Vocabulary.maxTerms) terms are kept.") : " "
     }
 
     func textDidChange(_ notification: Notification) {

@@ -376,14 +376,14 @@ final class ModelStateRow: NSView {
         trailing.arrangedSubviews.forEach { $0.removeFromSuperview() }
         switch state {
         case .notInstalled:
-            trailing.addArrangedSubview(NSButton.push("Download") { [weak self] in self?.action() })
+            trailing.addArrangedSubview(NSButton.push(String(localized: "Download")) { [weak self] in self?.action() })
         case .installed, .ready, .loading:
             // On the device; whether it is in memory yet is nothing to show here. Not deleted while it loads.
-            let check = NSImageView(image: .symbol("checkmark.circle.fill", size: 15, label: "Installed"))
+            let check = NSImageView(image: .symbol("checkmark.circle.fill", size: 15, label: String(localized: "Installed")))
             check.contentTintColor = .brandSkyText
             trailing.addArrangedSubview(check)
             if let onDelete, state != .loading {
-                trailing.addArrangedSubview(NSButton.symbolButton("trash", label: "Delete", tint: .brandDangerText, handler: onDelete))
+                trailing.addArrangedSubview(NSButton.symbolButton("trash", label: String(localized: "Delete"), tint: .brandDangerText, handler: onDelete))
             }
         case .downloading(let progress):
             let bar = NSProgressIndicator()
@@ -395,15 +395,15 @@ final class ModelStateRow: NSView {
             bar.controlSize = .small
             bar.translatesAutoresizingMaskIntoConstraints = false
             bar.widthAnchor.constraint(equalToConstant: 80).isActive = true
-            bar.setAccessibilityLabel("Downloading \(modelTitle)")
+            bar.setAccessibilityLabel(String(localized: "Downloading \(modelTitle)"))
             trailing.addArrangedSubview(bar)
             if onCancel != nil {
-                trailing.addArrangedSubview(NSButton.symbolButton("xmark.circle.fill", label: "Cancel Download", tint: .secondaryLabelColor) { [weak self] in
+                trailing.addArrangedSubview(NSButton.symbolButton("xmark.circle.fill", label: String(localized: "Cancel Download"), tint: .secondaryLabelColor) { [weak self] in
                     self?.confirmCancel()
                 })
             }
         case .failed:
-            trailing.addArrangedSubview(NSButton.push("Retry") { [weak self] in self?.action() })
+            trailing.addArrangedSubview(NSButton.push(String(localized: "Retry")) { [weak self] in self?.action() })
         }
     }
 
@@ -417,12 +417,12 @@ final class ModelStateRow: NSView {
     private func confirmCancel() {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Cancel Download of \(modelTitle)?"
-        alert.informativeText = "What has been downloaded so far will be deleted."
-        let stop = alert.addButton(withTitle: "Cancel Download")
+        alert.messageText = String(localized: "Cancel Download of \(modelTitle)?")
+        alert.informativeText = String(localized: "What has been downloaded so far will be deleted.")
+        let stop = alert.addButton(withTitle: String(localized: "Cancel Download"))
         stop.hasDestructiveAction = true
         stop.keyEquivalent = ""
-        let keep = alert.addButton(withTitle: "Keep Downloading")
+        let keep = alert.addButton(withTitle: String(localized: "Keep Downloading"))
         keep.keyEquivalent = "\r"
         let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             guard let self, response == .alertFirstButtonReturn else { return }
@@ -626,7 +626,7 @@ enum SettingsSheet {
     }
 
     /// A cancel button (Escape).
-    static func cancelButton(_ title: String = "Cancel", handler: @escaping () -> Void) -> ActionButton {
+    static func cancelButton(_ title: String = String(localized: "Cancel"), handler: @escaping () -> Void) -> ActionButton {
         let button = NSButton.push(title, handler: handler)
         button.keyEquivalent = "\u{1b}"
         return button

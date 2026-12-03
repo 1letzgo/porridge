@@ -31,7 +31,7 @@ final class AddModelSheetController: NSViewController {
     init(onChange: @escaping () -> Void) {
         self.onChange = onChange
         super.init(nibName: nil, bundle: nil)
-        title = "Add Model"
+        title = String(localized: "Add Model")
     }
 
     @available(*, unavailable)
@@ -84,14 +84,14 @@ final class AddModelSheetController: NSViewController {
         loadTask?.cancel()
         let contentWidth = SettingsSheet.contentWidth(Self.width)
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 14)
-        stack.addArrangedSubview(SettingsSheet.sectionHead("On This Device", width: contentWidth))
+        stack.addArrangedSubview(SettingsSheet.sectionHead(String(localized: "On This Device"), width: contentWidth))
         switch AppleLLM.availability {
         case .available, .unsupported:
             break
         case .notEnabled:
-            stack.addArrangedSubview(valueRow(LocalModel.apple.displayName, "Turned off in system settings", width: contentWidth))
+            stack.addArrangedSubview(valueRow(LocalModel.apple.displayName, String(localized: "Turned off in system settings"), width: contentWidth))
         case .notReady:
-            stack.addArrangedSubview(valueRow(LocalModel.apple.displayName, "System is preparing it", width: contentWidth))
+            stack.addArrangedSubview(valueRow(LocalModel.apple.displayName, String(localized: "System is preparing it"), width: contentWidth))
         }
         localList = NSStackView.vertical([], spacing: Space.m)
         localRows = [:]
@@ -99,7 +99,7 @@ final class AddModelSheetController: NSViewController {
         stack.addArrangedSubview(localList)
         stack.setCustomSpacing(26, after: localList)
 
-        stack.addArrangedSubview(SettingsSheet.sectionHead("Cloud Service", width: contentWidth))
+        stack.addArrangedSubview(SettingsSheet.sectionHead(String(localized: "Cloud Service"), width: contentWidth))
         for (index, provider) in AIProvider.allCases.enumerated() {
             if index > 0 { stack.addArrangedSubview(SettingsSheet.hairline(width: contentWidth)) }
             let button = ActionButton(title: provider.label, symbol: "chevron.right") { [weak self] in self?.showProvider(provider) }
@@ -113,9 +113,9 @@ final class AddModelSheetController: NSViewController {
             stack.addArrangedSubview(button)
         }
 
-        let done = SettingsSheet.defaultButton("Done") { [weak self] in self?.dismiss(nil) }
+        let done = SettingsSheet.defaultButton(String(localized: "Done")) { [weak self] in self?.dismiss(nil) }
         setPage(SettingsSheet.page(
-            title: "Add Model", content: scroll, footer: SettingsSheet.footer(right: [done]), width: Self.width, height: Self.height
+            title: String(localized: "Add Model"), content: scroll, footer: SettingsSheet.footer(right: [done]), width: Self.width, height: Self.height
         ))
         observers.append(Observing { [weak self] in self?.renderList() })
     }
@@ -129,7 +129,7 @@ final class AddModelSheetController: NSViewController {
             for model in list {
                 let row = localRows[model] ?? ModelStateRow(
                     title: model.displayName,
-                    subtitle: (model == .recommended ? "Recommended for this device · " : "") + model.sizeText,
+                    subtitle: model == .recommended ? String(localized: "Recommended for this device · \(model.sizeText)") : model.sizeText,
                     width: SettingsSheet.contentWidth(Self.width),
                     onCancel: { Task { await ModelManager.shared.deleteLLM(model) } }
                 ) { [weak self] in
@@ -143,7 +143,7 @@ final class AddModelSheetController: NSViewController {
             }
             localRows = kept
             if list.isEmpty, AppleLLM.availability == .available {
-                localList.addArrangedSubview(SettingsForm.footnote("All on-device models are added."))
+                localList.addArrangedSubview(SettingsForm.footnote(String(localized: "All on-device models are added.")))
             }
         }
         for model in list { localRows[model]?.update(models.llmState(model)) }
@@ -166,24 +166,24 @@ final class AddModelSheetController: NSViewController {
         fetched = []
         let (form, fieldWidth) = SettingsSheet.form(width: Self.width)
         if provider == .custom {
-            let field = SettingsTextField(placeholder: "Server address, e.g. http://192.168.1.5:11434/v1", width: fieldWidth) { [weak self] text in
+            let field = SettingsTextField(placeholder: String(localized: "Server address, e.g. http://192.168.1.5:11434/v1"), width: fieldWidth) { [weak self] text in
                 UserDefaults.standard.set(text, forKey: AppSettings.customBaseURLKey)
                 self?.renderProvider()
             }
             field.stringValue = UserDefaults.standard.string(forKey: AppSettings.customBaseURLKey) ?? ""
             customURLField = field
-            form.row("Server", field)
+            form.row(String(localized: "Server"), field)
         } else {
             customURLField = nil
         }
         let key = SettingsSecureField(
-            placeholder: provider.requiresKey ? "\(provider.label) API Key" : "API Key (optional)", width: fieldWidth
+            placeholder: provider.requiresKey ? String(localized: "\(provider.label) API Key") : String(localized: "API Key (optional)"), width: fieldWidth
         ) { [weak self] _ in
             self?.keyChanged()
         }
         key.stringValue = provider.apiKey
         keyField = key
-        form.row("API Key", key)
+        form.row(String(localized: "API Key"), key)
         let popUp = SettingsPopUp { [weak self] index in
             guard let self, index >= 0 else { return }
             let options = self.options
@@ -192,18 +192,18 @@ final class AddModelSheetController: NSViewController {
             self.renderProvider()
         }
         modelPopUp = popUp
-        modelPopUpRow = form.row("Model", popUp)
-        let modelID = SettingsTextField(placeholder: "Model ID", width: fieldWidth) { [weak self] _ in self?.renderProvider() }
+        modelPopUpRow = form.row(String(localized: "Model"), popUp)
+        let modelID = SettingsTextField(placeholder: String(localized: "Model ID"), width: fieldWidth) { [weak self] _ in self?.renderProvider() }
         modelID.font = .monospacedSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
         modelID.stringValue = provider.suggestedModels.first?.id ?? ""
         modelField = modelID
-        form.row("Model ID", modelID)
+        form.row(String(localized: "Model ID"), modelID)
         let error = form.note(color: .brandDangerText)
         error.label.preferredMaxLayoutWidth = fieldWidth
         errorLabel = error.label
 
-        let back = SettingsSheet.cancelButton("Back") { [weak self] in self?.showList() }
-        let add = SettingsSheet.defaultButton("Add Model") { [weak self] in self?.add() }
+        let back = SettingsSheet.cancelButton(String(localized: "Back")) { [weak self] in self?.showList() }
+        let add = SettingsSheet.defaultButton(String(localized: "Add Model")) { [weak self] in self?.add() }
         addButton = add
 
         setPage(SettingsSheet.page(

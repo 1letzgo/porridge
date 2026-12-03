@@ -16,11 +16,11 @@ final class RecordingSettingsPane: SettingsPane {
         self?.refreshASR()
     }
     private let engineLabel = NSTextField.label(color: .secondaryLabelColor)
-    private lazy var appleRow = ModelStateRow(title: "Apple Speech", subtitle: "On this device · built into the system") { [weak self] in
+    private lazy var appleRow = ModelStateRow(title: String(localized: "Apple Speech"), subtitle: String(localized: "On this device · built into the system")) { [weak self] in
         Task { try? await self?.models.ensureLocalASR() }
     }
     private lazy var parakeetRow = ModelStateRow(
-        title: "Parakeet TDT v3", subtitle: "On this device · 25 languages · approx. 480 MB",
+        title: "Parakeet TDT v3", subtitle: String(localized: "On this device · 25 languages · approx. 480 MB"),
         onDelete: { [weak self] in self?.confirmDelete("Parakeet TDT v3") { await ModelManager.shared.deleteASR() } },
         onCancel: { Task { await ModelManager.shared.deleteASR() } }
     ) {
@@ -36,7 +36,7 @@ final class RecordingSettingsPane: SettingsPane {
         self?.refreshASR()
     }
     private let microphoneLabel = NSTextField.label(color: .secondaryLabelColor)
-    private lazy var recordsNewNotes = SettingsCheckbox("Record New Notes Automatically") {
+    private lazy var recordsNewNotes = SettingsCheckbox(String(localized: "Record New Notes Automatically")) {
         UserDefaults.standard.set($0, forKey: AppSettings.recordsNewNotesKey)
     }
     /// Recordings stay on this Mac after their transcript (`AudioRetention`); off: they are deleted.
@@ -55,28 +55,28 @@ final class RecordingSettingsPane: SettingsPane {
     }
     private var cleanupToken: Observing?
     private let vocabularyCount = NSTextField.label(color: .secondaryLabelColor)
-    private lazy var vocabularyButton = NSButton.push("Edit") { [weak self] in
+    private lazy var vocabularyButton = NSButton.push(String(localized: "Edit")) { [weak self] in
         self?.presentSheet(VocabularySheetController { [weak self] in self?.render() })
     }
     private lazy var speakerRow = ModelStateRow(
-        title: "Speaker Model", subtitle: "pyannote · on this device · approx. 30 MB",
-        onDelete: { [weak self] in self?.confirmDelete("Speaker Detection") { await ModelManager.shared.deleteDiarizer() } }
+        title: String(localized: "Speaker Model"), subtitle: String(localized: "pyannote · on this device · approx. 30 MB"),
+        onDelete: { [weak self] in self?.confirmDelete(String(localized: "Speaker Detection")) { await ModelManager.shared.deleteDiarizer() } }
     ) {
         Task { try? await ModelManager.shared.ensureDiarizer() }
     }
-    private lazy var detectSpeakers = SettingsCheckbox("Detect Speakers") { [weak self] on in
+    private lazy var detectSpeakers = SettingsCheckbox(String(localized: "Detect Speakers")) { [weak self] on in
         UserDefaults.standard.set(on, forKey: AppSettings.speakerDetectionKey)
         self?.render()
     }
-    private lazy var recognizeVoices = SettingsCheckbox("Recognize Known Voices") {
+    private lazy var recognizeVoices = SettingsCheckbox(String(localized: "Recognize Known Voices")) {
         UserDefaults.standard.set($0, forKey: AppSettings.voiceRecognitionKey)
     }
     private let voiceCount = NSTextField.label(color: .secondaryLabelColor)
-    private lazy var voicesButton = NSButton.push("Show") { [weak self] in
+    private lazy var voicesButton = NSButton.push(String(localized: "Show")) { [weak self] in
         self?.presentSheet(VoicesSheetController())
     }
 
-    private lazy var meetingAlerts = SettingsCheckbox("Alert Before Meetings") { [weak self] on in
+    private lazy var meetingAlerts = SettingsCheckbox(String(localized: "Alert Before Meetings")) { [weak self] on in
         if on {
             Task { @MainActor in
                 await MeetingAlertScheduler.shared.enable()
@@ -86,19 +86,19 @@ final class RecordingSettingsPane: SettingsPane {
             MeetingAlertScheduler.shared.disable()
         }
     }
-    private lazy var countdown = SettingsCheckbox("Show Countdown in Menu Bar") {
+    private lazy var countdown = SettingsCheckbox(String(localized: "Show Countdown in Menu Bar")) {
         UserDefaults.standard.set($0, forKey: MeetingAlerts.countdownKey)
         MeetingAlertController.shared.tick()
     }
-    private lazy var callOffer = SettingsCheckbox("Offer to Record When a Call Starts") { on in
+    private lazy var callOffer = SettingsCheckbox(String(localized: "Offer to Record When a Call Starts")) { on in
         UserDefaults.standard.set(on, forKey: CallDetector.enabledKey)
         CallOfferController.shared.applySetting()
     }
     private let calendarList = NSStackView.vertical([], spacing: 6)
     private var calendarIDs: [String] = []
     private lazy var calendarAccessOff = NSStackView.vertical([
-        SettingsForm.footnote("Calendar access is off. Allow it in System Settings to get meeting alerts."),
-        NSButton.push("Open Privacy Settings") {
+        SettingsForm.footnote(String(localized: "Calendar access is off. Allow it in System Settings to get meeting alerts.")),
+        NSButton.push(String(localized: "Open Privacy Settings")) {
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
                 NSWorkspace.shared.open(url)
             }
@@ -113,37 +113,37 @@ final class RecordingSettingsPane: SettingsPane {
 
     override func build() {
         // The sections of the iPhone's Recording: Transcription, Audio, Speakers, Meeting Alerts.
-        form.section("Transcription")
+        form.section(String(localized: "Transcription"))
         let available = SpeechEngine.available
-        engineRow = form.row("Default Model", enginePopUp)
-        engineLabelRow = form.row("Default Model", engineLabel)
+        engineRow = form.row(String(localized: "Default Model"), enginePopUp)
+        engineLabelRow = form.row(String(localized: "Default Model"), engineLabel)
         engineRow?.isHidden = available.count <= 1
         engineLabelRow?.isHidden = available.count > 1
 
         var rows: [NSView] = []
         if available.contains(.apple) { rows.append(appleRow) }
         rows.append(parakeetRow)
-        form.row("Models", NSStackView.vertical(rows, spacing: Space.m), top: true)
-        form.row("Language", languagePopUp)
-        form.row("Microphone", microphoneLabel)
+        form.row(String(localized: "Models"), NSStackView.vertical(rows, spacing: Space.m), top: true)
+        form.row(String(localized: "Language"), languagePopUp)
+        form.row(String(localized: "Microphone"), microphoneLabel)
         form.row("", recordsNewNotes)
-        form.row("Vocabulary", NSStackView.horizontal([vocabularyCount, vocabularyButton], spacing: Space.m))
+        form.row(String(localized: "Vocabulary"), NSStackView.horizontal([vocabularyCount, vocabularyButton], spacing: Space.m))
 
-        form.section("Audio")
+        form.section(String(localized: "Audio"))
         form.row("", keepAudio)
-        oldRecordingsRow = form.row("Old Recordings", NSStackView.horizontal([oldRecordingsLabel, oldRecordingsButton], spacing: Space.m))
+        oldRecordingsRow = form.row(String(localized: "Old Recordings"), NSStackView.horizontal([oldRecordingsLabel, oldRecordingsButton], spacing: Space.m))
         oldRecordingsRow?.isHidden = true
         form.note(AudioRetention.settingFootnote)
 
-        form.section("Speakers")
-        form.row("Model", speakerRow, top: true)
+        form.section(String(localized: "Speakers"))
+        form.row(String(localized: "Model"), speakerRow, top: true)
         form.row("", detectSpeakers)
         voiceRows.append(form.row("", recognizeVoices))
-        voiceRows.append(form.row("Known Voices", NSStackView.horizontal([voiceCount, voicesButton], spacing: Space.m)))
+        voiceRows.append(form.row(String(localized: "Known Voices"), NSStackView.horizontal([voiceCount, voicesButton], spacing: Space.m)))
 
-        form.section("Meeting Alerts")
+        form.section(String(localized: "Meeting Alerts"))
         form.row("", meetingAlerts)
-        meetingRows.append(form.row("Calendars", calendarList, top: true))
+        meetingRows.append(form.row(String(localized: "Calendars"), calendarList, top: true))
         meetingRows.append(form.row("", countdown))
         accessRow = form.row("", calendarAccessOff)
         form.row("", callOffer)
@@ -168,7 +168,7 @@ final class RecordingSettingsPane: SettingsPane {
     override func viewWillAppear() {
         super.viewWillAppear()
         countOldRecordings()
-        microphoneLabel.stringValue = AVCaptureDevice.default(for: .audio)?.localizedName ?? "Default Microphone"
+        microphoneLabel.stringValue = AVCaptureDevice.default(for: .audio)?.localizedName ?? String(localized: "Default Microphone")
         refreshASR()
     }
 
@@ -186,14 +186,14 @@ final class RecordingSettingsPane: SettingsPane {
         let language = defaults.string(forKey: AppSettings.languageKey) ?? "auto"
         languagePopUp.set(AppSettings.languages.map(\.name), selected: AppSettings.languages.firstIndex { $0.code == language })
         if microphoneLabel.stringValue.isEmpty {
-            microphoneLabel.stringValue = AVCaptureDevice.default(for: .audio)?.localizedName ?? "Default Microphone"
+            microphoneLabel.stringValue = AVCaptureDevice.default(for: .audio)?.localizedName ?? String(localized: "Default Microphone")
         }
         recordsNewNotes.isOn = defaults.bool(forKey: AppSettings.recordsNewNotesKey)
         keepAudio.isOn = AudioRetention.keepsAudio(defaults)
         let running = RecordingCleanupOffer.shared.isRunning
         let showsOld = !keepAudio.isOn && (oldRecordings > 0 || running)
         if oldRecordingsRow?.isHidden != !showsOld { oldRecordingsRow?.isHidden = !showsOld }
-        oldRecordingsLabel.stringValue = running ? "Deleting…" : "\(oldRecordings) transcribed"
+        oldRecordingsLabel.stringValue = running ? String(localized: "Deleting…") : String(localized: "\(oldRecordings) transcribed")
         oldRecordingsButton.isEnabled = !running
         vocabularyCount.stringValue = Vocabulary.countText(VocabularyStore.shared.terms.count)
 
@@ -209,7 +209,7 @@ final class RecordingSettingsPane: SettingsPane {
         renderMeetingAlerts()
 
         if let message = failures.newFailure(["asr": models.asr, "spare": models.spareParakeet, "diarizer": models.diarizer]) {
-            Alerts.inform("Download Failed", message: message, in: view.window)
+            Alerts.inform(String(localized: "Download Failed"), message: message, in: view.window)
         }
     }
 
@@ -254,7 +254,7 @@ final class RecordingSettingsPane: SettingsPane {
     }
 
     private func confirmDelete(_ name: String, delete: @escaping @MainActor () async -> Void) {
-        Alerts.confirm("Delete \(name)?", message: "You can download it again at any time.", action: "Delete", in: view.window) {
+        Alerts.confirm(String(localized: "Delete \(name)?"), message: String(localized: "You can download it again at any time."), action: String(localized: "Delete"), in: view.window) {
             Task { await delete() }
         }
     }

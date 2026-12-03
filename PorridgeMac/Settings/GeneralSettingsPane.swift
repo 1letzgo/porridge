@@ -5,11 +5,11 @@ import AppKit
 /// to-dos' settings are in Calendars & To-dos (`CalendarsTodosSettingsPane`). Switching sync takes effect
 /// at the next launch; updates come through TestFlight.
 final class GeneralSettingsPane: SettingsPane {
-    private lazy var nameField = SettingsTextField(placeholder: "Your Name") { name in
+    private lazy var nameField = SettingsTextField(placeholder: String(localized: "Your Name")) { name in
         UserDefaults.standard.set(name, forKey: AppSettings.myNameKey)
     }
 
-    private lazy var iCloudSync = SettingsCheckbox("iCloud Sync") { [weak self] on in
+    private lazy var iCloudSync = SettingsCheckbox(String(localized: "iCloud Sync")) { [weak self] on in
         self?.syncTapped(on ? .iCloud : .off)
     }
     /// Sort Bowls By: the order of the sidebar's bowls and the Bowls place (the iPhone has the same setting).
@@ -18,7 +18,7 @@ final class GeneralSettingsPane: SettingsPane {
         UserDefaults.standard.set(HomeList.BowlOrder.allCases[index].rawValue, forKey: HomeList.bowlOrderKey)
         Library.shared.setNeedsReload()
     }
-    private lazy var dailyHint = SettingsCheckbox("Daily Hint in Today") { on in
+    private lazy var dailyHint = SettingsCheckbox(String(localized: "Daily Hint in Today")) { on in
         UserDefaults.standard.set(on, forKey: DailyHint.enabledKey)
         DailyHints.shared.refresh(notes: Library.shared.notes)
     }
@@ -26,36 +26,36 @@ final class GeneralSettingsPane: SettingsPane {
     override func build() {
         // The sections of the iPhone's General, in its order and with its titles: You, Sync, Bowls, Note Templates,
         // Hints, Export, About.
-        form.section("You")
-        form.row("Your Name", nameField)
+        form.section(String(localized: "You"))
+        form.row(String(localized: "Your Name"), nameField)
 
-        form.section("Sync")
+        form.section(String(localized: "Sync"))
         form.row("", iCloudSync)
         // On, but the store could not be set up with iCloud in this run (`AppContainer.syncProblem`).
         if let problem = AppContainer.syncProblem {
             form.note(problem, color: .brandDangerText)
         }
 
-        form.section("Bowls")
-        form.row("Sort Bowls By", bowlOrder)
+        form.section(String(localized: "Bowls"))
+        form.row(String(localized: "Sort Bowls By"), bowlOrder)
 
-        form.section("Note Templates")
-        form.row("Note Templates", NSButton.push("Edit") { [weak self] in
+        form.section(String(localized: "Note Templates"))
+        form.row(String(localized: "Note Templates"), NSButton.push(String(localized: "Edit")) { [weak self] in
             self?.presentSheet(NoteTemplatesSheetController())
         })
 
-        form.section("Hints")
+        form.section(String(localized: "Hints"))
         form.row("", dailyHint)
 
-        form.section("Export")
-        form.row("Export Everything", NSButton.push("Export") { [weak self] in
+        form.section(String(localized: "Export"))
+        form.row(String(localized: "Export Everything"), NSButton.push(String(localized: "Export")) { [weak self] in
             ExportSheetController.export(.everything, title: String(localized: "Export Everything"), in: self?.view.window)
         })
 
-        form.section("About")
+        form.section(String(localized: "About"))
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
-        form.row("Version", NSTextField.label(version, color: .secondaryLabelColor))
-        form.row("Acknowledgements", NSButton.push("Show") { [weak self] in
+        form.row(String(localized: "Version"), NSTextField.label(version, color: .secondaryLabelColor))
+        form.row(String(localized: "Acknowledgements"), NSButton.push(String(localized: "Show")) { [weak self] in
             self?.presentSheet(AcknowledgementsSheetController())
         })
     }

@@ -66,12 +66,12 @@ final class SettingsTabController: NSTabViewController {
         super.init(nibName: nil, bundle: nil)
         tabStyle = .toolbar
         transitionOptions = [.crossfade, .allowUserInteraction]
-        add(GeneralSettingsPane(), id: "general", label: "General", symbol: "gearshape")
-        add(CalendarsTodosSettingsPane(), id: "calendars", label: "Calendars & To-dos", symbol: "calendar")
-        add(RecordingSettingsPane(), id: "recording", label: "Recording", symbol: "waveform")
-        add(AISettingsPane(), id: "ai", label: "AI", symbol: "sparkles")
-        add(KeyboardSettingsPane(), id: "keyboard", label: "Keyboard", symbol: "keyboard")
-        add(MCPSettingsPane(), id: "mcp", label: "MCP Server", symbol: "point.3.connected.trianglepath.dotted")
+        add(GeneralSettingsPane(), id: "general", label: String(localized: "General"), symbol: "gearshape")
+        add(CalendarsTodosSettingsPane(), id: "calendars", label: String(localized: "Calendars & To-dos"), symbol: "calendar")
+        add(RecordingSettingsPane(), id: "recording", label: String(localized: "Recording"), symbol: "waveform")
+        add(AISettingsPane(), id: "ai", label: String(localized: "AI"), symbol: "sparkles")
+        add(KeyboardSettingsPane(), id: "keyboard", label: String(localized: "Keyboard"), symbol: "keyboard")
+        add(MCPSettingsPane(), id: "mcp", label: String(localized: "MCP Server"), symbol: "point.3.connected.trianglepath.dotted")
     }
 
     @available(*, unavailable)

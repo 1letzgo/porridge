@@ -10,12 +10,12 @@ final class TemplatesSheetController: NSViewController {
     override func loadView() {
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 10)
         list = stack
-        let add = NSButton.push("New Template") { [weak self] in
+        let add = NSButton.push(String(localized: "New Template")) { [weak self] in
             self?.edit(SummaryTemplate(id: UUID().uuidString, name: "", focus: "", sections: nil), isNew: true)
         }
-        let done = SettingsSheet.defaultButton("Done") { [weak self] in self?.dismiss(nil) }
+        let done = SettingsSheet.defaultButton(String(localized: "Done")) { [weak self] in self?.dismiss(nil) }
         view = SettingsSheet.page(
-            title: "Summary Templates", content: scroll, footer: SettingsSheet.footer(left: [add], right: [done]),
+            title: String(localized: "Summary Templates"), content: scroll, footer: SettingsSheet.footer(left: [add], right: [done]),
             width: Self.width, height: 420
         )
         render()
@@ -26,8 +26,8 @@ final class TemplatesSheetController: NSViewController {
         let width = SettingsSheet.contentWidth(Self.width)
         if templates.isEmpty {
             SettingsSheet.addEmptyMessage(
-                to: list, title: "No Templates",
-                message: "Your own templates tell the summary what to look at, for example “Note every price that is mentioned”.",
+                to: list, title: String(localized: "No Templates"),
+                message: String(localized: "Your own templates tell the summary what to look at, for example “Note every price that is mentioned”."),
                 symbol: "doc.text"
             )
         }
@@ -41,8 +41,8 @@ final class TemplatesSheetController: NSViewController {
         let name = NSTextField.label(template.name)
         let focus = NSTextField.label(template.focus, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2)
         focus.preferredMaxLayoutWidth = width - 70
-        let edit = NSButton.symbolButton("pencil", label: "Edit \(template.name)") { [weak self] in self?.edit(template, isNew: false) }
-        let delete = NSButton.symbolButton("trash", label: "Delete \(template.name)", tint: .brandDangerText) { [weak self] in
+        let edit = NSButton.symbolButton("pencil", label: String(localized: "Edit \(template.name)")) { [weak self] in self?.edit(template, isNew: false) }
+        let delete = NSButton.symbolButton("trash", label: String(localized: "Delete \(template.name)"), tint: .brandDangerText) { [weak self] in
             self?.confirmDelete(template)
         }
         return SettingsSheet.listRow(text: [name, focus], trailing: [edit, delete], width: width)
@@ -62,7 +62,7 @@ final class TemplatesSheetController: NSViewController {
     }
 
     private func confirmDelete(_ template: SummaryTemplate) {
-        Alerts.confirm("Delete \(template.name)?", message: "This cannot be undone.", action: "Delete", in: view.window) { [weak self] in
+        Alerts.confirm(String(localized: "Delete \(template.name)?"), message: String(localized: "This cannot be undone."), action: String(localized: "Delete"), in: view.window) { [weak self] in
             guard let self else { return }
             self.templates.removeAll { $0.id == template.id }
             SummaryTemplate.custom = self.templates
@@ -92,7 +92,7 @@ final class TemplateEditorController: NSViewController, NSTextViewDelegate {
     override func loadView() {
         let width = SettingsMetrics.sheetWidth.regular
         let (form, fieldWidth) = SettingsSheet.form(width: width)
-        nameField = SettingsTextField(placeholder: "Name", width: fieldWidth) { [weak self] text in
+        nameField = SettingsTextField(placeholder: String(localized: "Name"), width: fieldWidth) { [weak self] text in
             self?.template.name = text
             self?.validate()
         }
@@ -107,25 +107,25 @@ final class TemplateEditorController: NSViewController, NSTextViewDelegate {
             text.isRichText = false
             text.allowsUndo = true
             text.delegate = self
-            text.setAccessibilityLabel("What should the summary look at?")
+            text.setAccessibilityLabel(String(localized: "What should the summary look at?"))
         }
         NSLayoutConstraint.activate([
             scroll.widthAnchor.constraint(equalToConstant: fieldWidth),
             scroll.heightAnchor.constraint(equalToConstant: 130),
         ])
 
-        form.row("Name", nameField)
-        form.row("Focus", scroll, top: true)
-        form.note("What should the summary look at?").label.preferredMaxLayoutWidth = fieldWidth
+        form.row(String(localized: "Name"), nameField)
+        form.row(String(localized: "Focus"), scroll, top: true)
+        form.note(String(localized: "What should the summary look at?")).label.preferredMaxLayoutWidth = fieldWidth
 
         let cancel = SettingsSheet.cancelButton { [weak self] in self?.dismiss(nil) }
-        saveButton = SettingsSheet.defaultButton("Save") { [weak self] in
+        saveButton = SettingsSheet.defaultButton(String(localized: "Save")) { [weak self] in
             guard let self else { return }
             self.onSave(self.template)
             self.dismiss(nil)
         }
         view = SettingsSheet.page(
-            title: isNew ? "New Template" : "Edit Template", content: SettingsSheet.formBody(form),
+            title: isNew ? String(localized: "New Template") : String(localized: "Edit Template"), content: SettingsSheet.formBody(form),
             footer: SettingsSheet.footer(left: [cancel], right: [saveButton]), width: width
         )
         validate()
