@@ -7,9 +7,6 @@
     "%@ (Me)" : {
 
     },
-    "%@ Bowl" : {
-
-    },
     "%@ Copy" : {
 
     },
@@ -525,6 +522,9 @@
     "Archive" : {
 
     },
+    "Archive Bowl" : {
+
+    },
     "Archived Bowl" : {
 
     },
@@ -736,6 +736,9 @@
 
     },
     "Copy Link" : {
+
+    },
+    "Copy Link Bowl" : {
 
     },
     "Copy Transcript" : {
@@ -1172,6 +1175,9 @@
     "Images" : {
 
     },
+    "Import" : {
+
+    },
     "Import Audio" : {
 
     },
@@ -1421,6 +1427,9 @@
     "Mark as Not Done" : {
 
     },
+    "Me" : {
+
+    },
     "Medium" : {
 
     },
@@ -1468,6 +1477,9 @@
       }
     },
     "Microphone" : {
+
+    },
+    "Microphone + System Audio" : {
 
     },
     "Model: %@" : {
@@ -1789,6 +1801,9 @@
     "Open in New Window" : {
 
     },
+    "Open in New Window Bowl" : {
+
+    },
     "Organize" : {
 
     },
@@ -1802,6 +1817,9 @@
 
     },
     "Other Name" : {
+
+    },
+    "Others" : {
 
     },
     "Outdent" : {
@@ -1886,6 +1904,9 @@
 
     },
     "Pin" : {
+
+    },
+    "Pin Bowl" : {
 
     },
     "Pinned" : {
@@ -2000,6 +2021,9 @@
 
     },
     "Recover" : {
+
+    },
+    "Recovered" : {
 
     },
     "Remind Me" : {
@@ -2297,6 +2321,9 @@
 
     },
     "Speaker %@" : {
+
+    },
+    "Speaker %lld" : {
 
     },
     "Speakers" : {
@@ -2644,6 +2671,9 @@
     "URL" : {
 
     },
+    "Unarchive Bowl" : {
+
+    },
     "Unavailable Bowl" : {
 
     },
@@ -2666,6 +2696,9 @@
 
     },
     "Unpin" : {
+
+    },
+    "Unpin Bowl" : {
 
     },
     "Untitled" : {

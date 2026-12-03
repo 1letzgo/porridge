@@ -1515,6 +1515,9 @@
     "Images" : {
 
     },
+    "Import" : {
+
+    },
     "Import Audio" : {
 
     },
@@ -1844,6 +1847,9 @@
       }
     },
     "Microphone" : {
+
+    },
+    "Microphone + System Audio" : {
 
     },
     "Model ID" : {
@@ -2264,6 +2270,9 @@
     "Other Name" : {
 
     },
+    "Others" : {
+
+    },
     "Outdent" : {
 
     },
@@ -2475,6 +2484,9 @@
 
     },
     "Recover" : {
+
+    },
+    "Recovered" : {
 
     },
     "Redo" : {
@@ -2838,6 +2850,9 @@
 
     },
     "Speaker %@" : {
+
+    },
+    "Speaker %lld" : {
 
     },
     "Speakers" : {
