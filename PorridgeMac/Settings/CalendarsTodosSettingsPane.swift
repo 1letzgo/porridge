@@ -413,7 +413,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     private func renderSync() -> Bool {
         var changed = false
         let synced = !model.sync.syncedLists(account: model.account).isEmpty
-        let line = synced ? (remindersProblem ?? "") : ""
+        let line = model.problemLine ?? ""
         if syncStatus?.label.stringValue != line || syncStatus?.row.isHidden != line.isEmpty {
             syncStatus?.label.stringValue = line
             syncStatus?.label.textColor = .brandDangerText
@@ -434,13 +434,6 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             changed = true
         }
         return changed
-    }
-
-    /// No access to Reminders, or why the last run failed (also while the next one runs).
-    private var remindersProblem: String? {
-        if model.remindersAccess == .denied { return model.statusLine }
-        if case .failed(let error) = model.status?.outcome { return CalendarsTodosSettingsModel.problem(error, name: model.accountName) }
-        return nil
     }
 
     /// The status of each CalDAV account's lists, in its block under them.

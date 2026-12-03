@@ -375,13 +375,19 @@ final class CalendarsTodosSettingsModel {
         return status?.line()
     }
 
-    /// Like `statusLine`, but only what is wrong: no access, a missing password, a failed run. Success ("Synced ..."),
-    /// "Syncing..." and "Syncs on ..." are not in it (iPhone and iPad's Reminders row shows only this, so it does not jump).
+    /// Like `statusLine`, but only what is wrong: no access, a missing password, a failed run (also while the next one
+    /// runs, so the line does not come and go). Success ("Synced ..."), "Syncing..." and "Syncs on ..." are not in it.
+    /// All that Reminders shows, on iPhone, iPad and Mac.
     var problemLine: String? {
         guard !sync.syncedLists(account: account).isEmpty else { return nil }
         if isApple, remindersAccess == .denied { return String(localized: "Porridge has no access to Reminders, so nothing syncs.") }
         if needsPassword { return String(localized: "Enter the password of \(accountName) on this device to sync it here.") }
-        if status?.isRunning != true, case .failed(let error) = status?.outcome { return Self.problem(error, name: accountName) }
+        return Self.failure(of: status, name: accountName)
+    }
+
+    /// Why the last run failed, whether or not another one runs now; nil when it did not.
+    static func failure(of status: TaskSyncStatus?, name: String) -> String? {
+        if case .failed(let error) = status?.outcome { return problem(error, name: name) }
         return nil
     }
 

@@ -127,6 +127,17 @@ final class CalendarsTodosSettingsModelTests: XCTestCase {
         XCTAssertTrue(model.calendars.isEmpty)
     }
 
+    func testAFailedRunStaysShownWhileTheNextOneRuns() {
+        var status = TaskSyncStatus(lastSync: Date(), outcome: .failed(.unauthorized))
+        let problem = CalendarsTodosSettingsModel.failure(of: status, name: "Reminders")
+        XCTAssertNotNil(problem)
+        status.isRunning = true
+        XCTAssertEqual(CalendarsTodosSettingsModel.failure(of: status, name: "Reminders"), problem)
+        status.outcome = .done
+        XCTAssertNil(CalendarsTodosSettingsModel.failure(of: status, name: "Reminders"))
+        XCTAssertNil(CalendarsTodosSettingsModel.failure(of: nil, name: "Reminders"))
+    }
+
     func testPauseRowsAndReview() async {
         await sync.setList(account: "apple", list: "R-inbox", title: "Reminders", target: TaskSyncBowl.inbox)
         for i in 1...6 {
@@ -144,7 +155,7 @@ final class CalendarsTodosSettingsModelTests: XCTestCase {
         XCTAssertEqual(row?.toTrash.count, 6)
         XCTAssertEqual(row?.toDelete.count, 0)
         XCTAssertEqual(model.statusLine, "Synced just now · 1 list · 6 to-dos")
-        // The Reminders row on the iPhone shows only problems, never the "Synced ..." line.
+        // Reminders shows only problems, never the "Synced ..." line.
         XCTAssertNil(model.problemLine)
         model.keepPaused(row!)
         XCTAssertTrue(model.pauseRows.isEmpty)
