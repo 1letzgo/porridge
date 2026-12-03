@@ -65,7 +65,7 @@ enum DueDateMenu {
             item.state = current == [priority] ? .on : .off
         }
         submenu.addItem(.separator())
-        let none = submenu.add(String(localized: "None")) { Undoable.priority(nil, todos, in: context) }
+        let none = submenu.add(EntryDetails.noneFeminine) { Undoable.priority(nil, todos, in: context) }
         none.state = !todos.isEmpty && current == [nil] ? .on : .off
         let only = current.count == 1 ? current.first.flatMap { $0 } : nil
         let title = only.map { String(localized: "Priority: \($0.title)") } ?? String(localized: "Priority")

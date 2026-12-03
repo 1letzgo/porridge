@@ -577,7 +577,7 @@ struct PriorityMenuItems: View {
         Button {
             withAnimation(.snappy) { Undoable.priority(nil, notes, in: context) }
         } label: {
-            if only == .some(nil) { Label("None", systemImage: "checkmark") } else { Text("None") }
+            if only == .some(nil) { Label(EntryDetails.noneFeminine, systemImage: "checkmark") } else { Text(EntryDetails.noneFeminine) }
         }
         .disabled(!notes.contains { $0.todoPriority != nil })
         .accessibilityIdentifier("PriorityNone")

@@ -48,6 +48,12 @@ struct EntryContext {
 /// section is shown as "None" by the view.
 @MainActor
 enum EntryDetails {
+    /// No priority or no due date: the same word as "None" in English and German, feminine in French, Spanish, Italian
+    /// and Portuguese.
+    static var noneFeminine: String {
+        String(localized: "value.noneFeminine", defaultValue: "None", comment: "Value of a row, and choice of a menu: no priority or no due date (feminine in some languages)")
+    }
+
     /// The value of a row that lists entries, tags or calendars when there are none ("Keine"); a single empty value is
     /// "None" ("Ohne").
     static var noneListed: String {
@@ -192,7 +198,7 @@ enum EntryDetails {
         switch row {
         case .type: String(localized: "Type")
         case .bowl: String(localized: "Bowl")
-        case .suggestedBowl: String(localized: "Suggested")
+        case .suggestedBowl: String(localized: "details.suggestedBowl", defaultValue: "Suggested", comment: "Label of a row in an entry’s Details: the one bowl that is suggested; not the heading of a list")
         case .due: String(localized: "Due")
         case .repeat: String(localized: "Repeat")
         case .priority: String(localized: "Priority")

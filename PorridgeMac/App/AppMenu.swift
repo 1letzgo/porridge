@@ -255,14 +255,14 @@ enum AppMenu {
         item(document, String(localized: "Edit Details"), command, symbol: "doc.text", tag: NoteCommand.editDocument.rawValue)
         item(menu, String(localized: "Document"), #selector(MainWindowController.entrySubmenu(_:)), symbol: "doc.text", tag: EntrySubmenu.document.rawValue).submenu = document
         // A meeting's recording.
-        let recording = NSMenu(title: String(localized: "Recording"))
+        let recording = NSMenu(title: String(localized: "recording.item", defaultValue: "Recording", comment: "The recording itself: the menu of what can be done with it; not the activity and not the settings page"))
         item(recording, String(localized: "Continue Recording"), command, "", symbol: "mic.badge.plus", tag: NoteCommand.continueRecording.rawValue)
         item(recording, String(localized: "Transcribe Again"), #selector(MainWindowController.transcribeAgain(_:)), "", symbol: "waveform")
         item(recording, String(localized: "Merge with"), command, "", symbol: "arrow.triangle.merge", tag: NoteCommand.merge.rawValue)
         item(recording, String(localized: "Copy Transcript"), #selector(MainWindowController.copyTranscript(_:)), "c", [.command, .shift], symbol: "doc.on.doc")
         recording.addItem(.separator())
         item(recording, String(localized: "Delete Recording"), command, "", symbol: "waveform.slash", tag: NoteCommand.deleteRecording.rawValue)
-        item(menu, String(localized: "Recording"), #selector(MainWindowController.entrySubmenu(_:)), symbol: "waveform", tag: EntrySubmenu.recording.rawValue).submenu = recording
+        item(menu, String(localized: "recording.item", defaultValue: "Recording", comment: "The recording itself: the menu of what can be done with it; not the activity and not the settings page"), #selector(MainWindowController.entrySubmenu(_:)), symbol: "waveform", tag: EntrySubmenu.recording.rawValue).submenu = recording
         // A PDF's pages.
         let pages = NSMenu(title: String(localized: "Pages"))
         item(pages, String(localized: "Edit Pages"), command, symbol: "doc.on.doc", tag: NoteCommand.editPages.rawValue)

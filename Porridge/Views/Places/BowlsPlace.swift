@@ -63,7 +63,7 @@ struct BowlsPlace: View {
                 CardSection {
                     rows(pinned, contents: contents)
                 } header: {
-                    ListHeader(title: String(localized: "Pinned"), tint: .brandProject, isFirst: !showsInbox)
+                    ListHeader(title: String(localized: "pinned.bowls", defaultValue: "Pinned", comment: "Heading over the pinned bowls (plural); not the state of one"), tint: .brandProject, isFirst: !showsInbox)
                 }
             }
             if !others.isEmpty {

@@ -362,7 +362,7 @@ enum NoteListContent {
         let others = bowls.filter { !$0.isPinned }
         var sections: [(ListSection, [ListItem])] = []
         if !pinned.isEmpty {
-            sections.append((ListSection(id: "bowls-pinned", title: String(localized: "Pinned"), tint: .project), pinned.map { .project($0.id) }))
+            sections.append((ListSection(id: "bowls-pinned", title: String(localized: "pinned.bowls", defaultValue: "Pinned", comment: "Heading over the pinned bowls (plural); not the state of one"), tint: .project), pinned.map { .project($0.id) }))
         }
         if !others.isEmpty || pinned.isEmpty {
             sections.append((

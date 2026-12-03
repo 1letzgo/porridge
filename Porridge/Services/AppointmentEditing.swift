@@ -13,7 +13,7 @@ enum AppointmentAlert {
 
     /// "None", "At time of event", "15 minutes before", "1 hour before", "1 day before".
     static func title(_ offset: TimeInterval?) -> String {
-        guard let offset else { return String(localized: "None") }
+        guard let offset else { return String(localized: "alert.none", defaultValue: "None", comment: "Choice of an appointment’s alert: no alert") }
         let minutes = Int((-offset / 60).rounded())
         switch minutes {
         case ..<1: return String(localized: "At time of event")

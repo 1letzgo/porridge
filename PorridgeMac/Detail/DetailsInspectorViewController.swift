@@ -314,7 +314,7 @@ final class DetailsInspectorViewController: NSViewController {
             return [Self.row(label, NSStackView.horizontal([name, NSView(), file, drop], spacing: 6))]
         case .due:
             // With a reminder: "Tomorrow, 3:00 PM" under a bell.
-            let title = note.todoDue.map { TodoReminders.label(note) ?? Todos.dueLabel($0) } ?? String(localized: "None")
+            let title = note.todoDue.map { TodoReminders.label(note) ?? Todos.dueLabel($0) } ?? EntryDetails.noneFeminine
             let color: NSColor = note.todoDue == nil ? .secondaryLabelColor : note.isOverdue ? .brandDangerText : .brandTaskText
             if locked { return [Self.row(label, Self.value(title, color: color))] }
             let button = MenuValueButton(title: title, symbol: note.todoReminder == nil ? nil : "bell", color: color) { [weak self] in
@@ -333,14 +333,14 @@ final class DetailsInspectorViewController: NSViewController {
             return [Self.row(label, button)]
         case .priority:
             // "!!! High" in navy, as the rows mark it.
-            let title = note.todoPriority.map { "\($0.marks) \($0.title)" } ?? String(localized: "None")
+            let title = note.todoPriority.map { "\($0.marks) \($0.title)" } ?? EntryDetails.noneFeminine
             let color: NSColor = note.todoPriority == nil ? .secondaryLabelColor : .brandNavy
             if locked { return [Self.row(label, Self.value(title, color: color))] }
             let button = MenuValueButton(title: title, symbol: nil, color: color) {
                 DueDateMenu.priorityItem(for: [note]).submenu ?? NSMenu()
             }
             button.setAccessibilityLabel(String(localized: "Priority"))
-            button.setAccessibilityValue(note.todoPriority?.title ?? String(localized: "None"))
+            button.setAccessibilityValue(note.todoPriority?.title ?? EntryDetails.noneFeminine)
             return [Self.row(label, button)]
         case .tags:
             let flow = FlowView()
@@ -606,7 +606,7 @@ final class DetailsInspectorViewController: NSViewController {
                 views.append(Self.row(String(localized: "Bowl"), button))
             case .due:
                 let days = Set(changeable.map(\.todoDue))
-                let title = days.count == 1 ? (days.first.flatMap { $0 }.map { Todos.dueLabel($0) } ?? String(localized: "None")) : String(localized: "Several")
+                let title = days.count == 1 ? (days.first.flatMap { $0 }.map { Todos.dueLabel($0) } ?? EntryDetails.noneFeminine) : String(localized: "Several")
                 let button = MenuValueButton(title: title, symbol: nil, color: .brandTaskText) { [weak self] in
                     DueDateMenu.make(for: changeable, window: self?.window)
                 }

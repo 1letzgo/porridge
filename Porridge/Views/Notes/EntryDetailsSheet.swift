@@ -269,12 +269,12 @@ struct EntryDetailsSheet: View {
                         }
                         .foregroundStyle(note.isOverdue ? Color.brandDangerText : Color.brandTaskText)
                     } else {
-                        Text("None").foregroundStyle(Color.secondary)
+                        Text(EntryDetails.noneFeminine).foregroundStyle(Color.secondary)
                     }
                 }
                 .disabled(locked)
                 .accessibilityLabel("Due Date")
-                .accessibilityValue(TodoReminders.label(note) ?? note.todoDue.map { Todos.dueLabel($0) } ?? String(localized: "None"))
+                .accessibilityValue(TodoReminders.label(note) ?? note.todoDue.map { Todos.dueLabel($0) } ?? EntryDetails.noneFeminine)
             }
         case .repeat:
             DetailsRow(label: label, width: labelWidth) {
@@ -299,12 +299,12 @@ struct EntryDetailsSheet: View {
                             Text(priority.title).foregroundStyle(Color.brandNavy)
                         }
                     } else {
-                        Text("None").foregroundStyle(Color.secondary)
+                        Text(EntryDetails.noneFeminine).foregroundStyle(Color.secondary)
                     }
                 }
                 .disabled(locked)
                 .accessibilityLabel("Priority")
-                .accessibilityValue(note.todoPriority?.title ?? String(localized: "None"))
+                .accessibilityValue(note.todoPriority?.title ?? EntryDetails.noneFeminine)
                 .accessibilityIdentifier("DetailsPriority")
             }
         case .tags:

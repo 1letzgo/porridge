@@ -380,7 +380,7 @@ final class RailViewController: NSViewController, NSTableViewDelegate, NSMenuDel
         let pinned = active.filter(\.isPinned)
         if !pinned.isEmpty {
             menu.addItem(.separator())
-            menu.addItem(.sectionHeader(title: String(localized: "Pinned")))
+            menu.addItem(.sectionHeader(title: String(localized: "pinned.bowls", defaultValue: "Pinned", comment: "Heading over the pinned bowls (plural); not the state of one")))
             for bowl in pinned { add(.bowl(bowl.id), bowl.name, symbol: "folder", to: menu) }
         }
         menu.addItem(.separator())
