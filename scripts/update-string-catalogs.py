@@ -14,6 +14,8 @@ a translation. Translations stay. InfoPlist comes from the Info.plist files xcod
 Texts with a number ("%lld entries") have their English plural variants ("%lld entry") written by hand in the catalog,
 in every catalog that has the key; the sync keeps them. The report names texts that look as if they lack them.
 
+New texts still have to be translated: scripts/translations.py.
+
 DerivedData defaults to build/string-catalogs (ignored by git, kept for the next run). Use a folder no other build uses.
 """
 import glob
@@ -24,6 +26,9 @@ import re
 import shutil
 import subprocess
 import sys
+
+sys.dont_write_bytecode = True
+from translations import write_catalog
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -39,12 +44,6 @@ INFO = {
     "Porridge/Info.plist": "Porridge/Localization/InfoPlist.xcstrings",
     "PorridgeMac/Info.plist": "PorridgeMac/Localization/InfoPlist.xcstrings",
 }
-
-
-def write_catalog(path, catalog):
-    """Xcode's own layout (sorted keys, " : "), so that opening a catalog in Xcode changes nothing."""
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(json.dumps(catalog, ensure_ascii=False, indent=2, separators=(",", " : ")))
 
 
 def info_texts(plist):
