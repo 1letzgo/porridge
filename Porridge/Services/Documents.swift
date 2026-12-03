@@ -38,7 +38,7 @@ extension Note {
         return info.isMeaningful || (info.edited && !info.isEmpty)
     }
 
-    /// A document of the kind the word names, in German or English: "Rechnung", "Verträge", "receipts".
+    /// A document of the kind the word names: "Rechnung", "Verträge", "receipts", "factures".
     func isDocument(named word: String) -> Bool {
         guard attachmentsData != nil, let kind = DocumentKind.named(word), isDocument else { return false }
         return (documentInfo?.kind ?? .other) == kind

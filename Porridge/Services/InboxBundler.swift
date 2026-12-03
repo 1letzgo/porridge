@@ -129,6 +129,9 @@ enum InboxBundler {
         "notes", "meeting", "der", "die", "das", "und", "mit", "für", "von", "auf", "ist", "ein", "eine", "einen", "dem", "den",
         "des", "sich", "nicht", "auch", "noch", "aber", "oder", "wie", "was", "bei", "aus", "nach", "über", "unter", "heute",
         "morgen", "notiz", "termin", "empty", "new",
+        // The other languages, only words that are none in German and English.
+        "les", "une", "dans", "avec", "pour", "réunion", "los", "por", "para", "una", "del", "reunión", "nota", "notas", "che", "della", "riunione",
+        "het", "een", "voor", "vergadering", "notitie", "uma", "com", "reunião", "dla", "oraz", "spotkanie", "notatka",
     ]
 
     /// Names that say nothing about what the entries share: a bowl called so would be no place of its own. Compared
@@ -139,6 +142,10 @@ enum InboxBundler {
         "to dos", "task", "tasks", "reminder", "reminders", "import", "imported", "neu", "neue", "unbenannt", "ohne titel",
         "sonstiges", "sonstige", "diverses", "verschiedenes", "allgemein", "eingang", "eintrag", "eintrage", "aufgabe",
         "aufgaben", "erinnerung", "erinnerungen", "importiert",
+        "nouveau", "sans titre", "divers", "autre", "autres", "tache", "taches", "nuevo", "sin titulo", "varios", "otros", "tarea", "tareas",
+        "nuovo", "senza titolo", "varie", "altro", "compiti", "nieuw", "naamloos", "diversen", "overig", "taak", "taken", "novo", "sem titulo",
+        "diversos", "outros", "tarefa", "tarefas", "nowy", "nowa", "bez tytulu", "rozne", "inne", "zadanie", "zadania",
+        "nota", "notas", "notitie", "notities", "notatka", "notatki",
     ]
 
     /// A name worth a bowl: letters in it, not only a placeholder or a word for "anything" (`meaninglessNames`).
@@ -147,7 +154,7 @@ enum InboxBundler {
             .replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard folded.unicodeScalars.filter(CharacterSet.letters.contains).count >= 2 else { return false }
-        return !meaninglessNames.contains(folded)
+        return !meaninglessNames.contains(folded.replacingOccurrences(of: "ł", with: "l"))
     }
 
     /// A name for the group: a tag most of them share; else a word most of their titles share; else none, and then

@@ -1,7 +1,8 @@
 import Foundation
 
 /// Reads what a document is out of its text, on the device and without a model: its kind from words like
-/// "Rechnung" or "Invoice", the date on it, the sender from its letterhead and the total. German and English.
+/// "Rechnung" or "Invoice", the date on it, the sender from its letterhead and the total. German and English here; a
+/// document in another language is read with its `DocumentWords` too, and its dates with the day first.
 /// A first guess right after the text was read; the summary's model (`DocumentLine`) and the user correct it.
 enum DocumentExtractor {
     /// Only the start of a long document is looked at: the letterhead, date and total of a bill are there, the
@@ -13,12 +14,13 @@ enum DocumentExtractor {
     /// was found), so a holiday photo sent by a friend does not become a document of theirs.
     static func extract(from text: String, name: String = "", senderHint: String? = nil, dayHint: String? = nil, now: Date = Date()) -> DocumentInfo {
         let head = String(text.prefix(readLength))
-        let kind = kind(in: head, name: name)
+        let words = DocumentWords.table(for: head)
+        let kind = kind(in: head, name: name, words: words)
         var info = DocumentInfo(kind: kind)
-        info.day = day(in: head, now: now) ?? dayHint
+        info.day = day(in: head, now: now, words: words) ?? dayHint
         let isPaper = kind != nil || Attachment.documentExtensions.contains((name as NSString).pathExtension.lowercased())
-        info.correspondent = correspondent(in: head) ?? (isPaper ? senderHint.flatMap { $0.isEmpty ? nil : String($0.prefix(80)) } : nil)
-        let found = amount(in: head)
+        info.correspondent = correspondent(in: head, words: words) ?? (isPaper ? senderHint.flatMap { $0.isEmpty ? nil : String($0.prefix(80)) } : nil)
+        let found = amount(in: head, words: words)
         if let found, found.labelled || (kind?.hasAmount ?? false) { info.amount = found.value }
         return info
     }
@@ -52,15 +54,22 @@ enum DocumentExtractor {
     ]
 
     /// The kind with the most weight; the file's name counts three times. Nil when no word fits.
-    static func kind(in text: String, name: String = "") -> DocumentKind? {
+    static func kind(in text: String, name: String = "", words table: DocumentWords? = nil) -> DocumentKind? {
         let body = text.lowercased()
         let title = name.lowercased()
+        let plainBody = table == nil ? "" : DocumentWords.plain(text)
+        let plainTitle = table == nil ? "" : DocumentWords.plain(name)
         var best: (kind: DocumentKind, score: Int)?
         for (kind, words) in kindWords {
             var score = 0
-            for (word, weight) in words {
+            // The language's own table has its word for an invoice.
+            for (word, weight) in words where table == nil || !["facture", "factura", "fattura"].contains(word) {
                 if body.contains(word) { score += weight }
                 if !title.isEmpty, title.contains(word) { score += weight * 3 }
+            }
+            for (word, weight) in table?.kinds.first(where: { $0.0 == kind })?.1 ?? [] {
+                if DocumentWords.has(word, in: plainBody) { score += weight }
+                if DocumentWords.has(word, in: plainTitle) { score += weight * 3 }
             }
             // A letter is what is left: any other kind with words wins over the greeting.
             if kind == .letter { score = min(score, 3) }
@@ -102,11 +111,23 @@ enum DocumentExtractor {
     private static let dateLabels = ["rechnungsdatum", "belegdatum", "datum", "invoice date", "date of issue", "issued", "date", "ausgestellt", "vom"]
     private static let otherDateLabels = ["fällig", "zahlbar", "due", "geburt", "birth", "zeitraum", "period", "lieferdatum", "gültig", "valid", "bis "]
 
+    /// Month names of the other languages that German and English do not have, without accents.
+    private static let otherMonths: [String: Int] = TodoDateWords.all.reduce(into: [:]) { names, table in
+        for (name, month) in table.months where name.count >= 4 && monthNames[name] == nil { names[name] = month }
+    }
+    /// "1er mars 2026", "3 de março de 2026", "3 grudnia 2026" (in a text without accents).
+    private static let otherDayMonthYear = try! NSRegularExpression(
+        pattern: #"(?<!\d)(\d{1,2})(?:er|º|°)?\.?\s+(?:de\s+)?("# + otherMonths.keys.sorted { $0.count > $1.count }.joined(separator: "|")
+            + #")\.?\s+(?:de\s+|del\s+)?(\d{4})(?!\d)"#
+    )
+    /// "02/03/26", "02-03-2026": only in a document of a country that writes the day first.
+    private static let dayFirstDate = try! NSRegularExpression(pattern: #"(?<![\d/-])(\d{1,2})([/-])(\d{1,2})\2(\d{4}|\d{2})(?![\d/-])"#)
+
     /// All dates in a line, in order, as day keys ("2026-03-02").
-    static func dates(in line: String) -> [String] { datesWithOffsets(in: line).map(\.day) }
+    static func dates(in line: String, dayFirst: Bool = false) -> [String] { datesWithOffsets(in: line, dayFirst: dayFirst).map(\.day) }
 
     /// The dates of a line with where each starts (UTF-16 offset), in order.
-    static func datesWithOffsets(in line: String) -> [(offset: Int, day: String)] {
+    static func datesWithOffsets(in line: String, dayFirst: Bool = false) -> [(offset: Int, day: String)] {
         let range = NSRange(line.startIndex..., in: line)
         var found: [(Int, String)] = []
         func int(_ match: NSTextCheckingResult, _ group: Int) -> Int? {
@@ -126,7 +147,10 @@ enum DocumentExtractor {
         for match in isoDate.matches(in: line, range: range) {
             add(match, year: int(match, 1), month: int(match, 2), day: int(match, 3))
         }
-        for match in slashDate.matches(in: line, range: range) {
+        for match in dayFirst ? dayFirstDate.matches(in: line, range: range) : [] {
+            add(match, year: int(match, 4).map { $0 < 100 ? $0 + 2000 : $0 }, month: int(match, 3), day: int(match, 1))
+        }
+        for match in dayFirst ? [] : slashDate.matches(in: line, range: range) {
             guard let first = int(match, 1), let second = int(match, 2) else { continue }
             // 03/14/2026 is American, 14/03/2026 European; ambiguous ones are read the American way.
             add(match, year: int(match, 3), month: first > 12 ? second : first, day: first > 12 ? first : second)
@@ -137,22 +161,33 @@ enum DocumentExtractor {
         for match in monthDayYear.matches(in: line, range: range) {
             add(match, year: int(match, 3), month: monthNames[text(match, 1)], day: int(match, 2))
         }
+        let folded = UserLanguage.fold(line)
+        for match in otherDayMonthYear.matches(in: folded, range: NSRange(folded.startIndex..., in: folded)) {
+            func part(_ group: Int) -> String { Range(match.range(at: group), in: folded).map { String(folded[$0]) } ?? "" }
+            add(match, year: Int(part(3)), month: otherMonths[part(2)], day: Int(part(1)))
+        }
         return found.sorted { $0.0 < $1.0 }.map { (offset: $0.0, day: $0.1) }
     }
 
     /// The date of the document: one named as such ("Datum", "Invoice date"), otherwise the first date that is not
     /// a due date, a birthday or the end of a period, otherwise the first date at all. Dates far ahead are skipped.
-    static func day(in text: String, now: Date = Date()) -> String? {
+    static func day(in text: String, now: Date = Date(), words: DocumentWords? = nil) -> String? {
         let latest = DocumentInfo.dayKey(now.addingTimeInterval(60 * 86_400))
         var labelled: String?
         var plain: String?
         var any: String?
         for line in text.components(separatedBy: .newlines) {
-            let dates = dates(in: line).filter { $0 <= latest && $0 >= "1950-01-01" }
+            let dates = dates(in: line, dayFirst: words != nil).filter { $0 <= latest && $0 >= "1950-01-01" }
             guard let first = dates.first else { continue }
             let lower = line.lowercased()
-            let isOther = otherDateLabels.contains { lower.contains($0) }
-            if labelled == nil, !isOther, dateLabels.contains(where: { lower.contains($0) }) { labelled = first }
+            var isOther = otherDateLabels.contains { lower.contains($0) }
+            var isLabelled = dateLabels.contains { lower.contains($0) }
+            if let words {
+                let plain = DocumentWords.plain(line)
+                isOther = isOther || words.otherDateLabels.contains { DocumentWords.has($0, in: plain) }
+                isLabelled = isLabelled || words.dateLabels.contains { DocumentWords.has($0, in: plain) }
+            }
+            if labelled == nil, !isOther, isLabelled { labelled = first }
             if plain == nil, !isOther { plain = first }
             if any == nil { any = first }
         }
@@ -166,7 +201,7 @@ enum DocumentExtractor {
         pattern: #"(?<![\d.,])-?\d{1,3}(?:[.,']\d{3})*[.,]\d{2}(?!\d|[.,]\d)|(?<![\d.,])-?\d+[.,]\d{2}(?!\d|[.,]\d)"#
     )
 
-    private static let currencyCode = try! NSRegularExpression(pattern: #"(?<![\p{L}])(eur|euro|usd|gbp|chf)(?![\p{L}])"#, options: .caseInsensitive)
+    private static let currencyCode = try! NSRegularExpression(pattern: #"(?<![\p{L}])(eur|euro|usd|gbp|chf|pln|zł|brl)(?![\p{L}])"#, options: .caseInsensitive)
 
     /// Labels of a total, with weight; net amounts, taxes and subtotals count against a line.
     private static let amountLabels: [(String, Int)] = [
@@ -181,11 +216,13 @@ enum DocumentExtractor {
     static func currency(in line: String) -> String? {
         if line.contains("€") { return "EUR" }
         if line.contains("£") { return "GBP" }
+        // The Brazilian real is written with a dollar sign too.
+        if line.contains("R$") { return "BRL" }
         if line.contains("$") { return "USD" }
         guard let match = currencyCode.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
               let range = Range(match.range(at: 1), in: line) else { return nil }
         let code = line[range].uppercased()
-        return code == "EURO" ? "EUR" : code
+        return code == "EURO" ? "EUR" : code == "ZŁ" ? "PLN" : code
     }
 
     /// A label counts at the start of a word: "ust" is VAT, "August" is not.
@@ -198,12 +235,27 @@ enum DocumentExtractor {
         return false
     }
 
+    /// The space of "1 234,56", as French and Polish write thousands.
+    private static let thousandsSpace = try! NSRegularExpression(
+        pattern: #"(?<=\d)[ \u00A0\u202F](?=\d{3}(?:[ \u00A0\u202F]\d{3})*[.,]\d{2}(?!\d))"#
+    )
+
     /// The total of the document as "119.00 EUR". `labelled` says whether a line named it a total.
-    static func amount(in text: String) -> (value: String, labelled: Bool)? {
+    static func amount(in text: String, words: DocumentWords? = nil) -> (value: String, labelled: Bool)? {
         var best: (value: Decimal, currency: String?, score: Int)?
         var firstCurrency: String?
-        for line in text.components(separatedBy: .newlines) {
+        for rawLine in text.components(separatedBy: .newlines) {
+            var line = rawLine
             let lower = line.lowercased()
+            var label = amountLabels.reduce(0) { hasLabel(lower, $1.0) ? $0 + $1.1 : $0 }
+            if let words {
+                let plain = DocumentWords.plain(line)
+                label += words.amounts.reduce(0) { DocumentWords.has($1.0, in: plain) ? $0 + $1.1 : $0 }
+                // A plain space may also part two columns: it counts only in the line of a total.
+                if label > 0 || line.contains(where: { $0 == "\u{00A0}" || $0 == "\u{202F}" }) {
+                    line = thousandsSpace.stringByReplacingMatches(in: line, range: NSRange(line.startIndex..., in: line), withTemplate: "")
+                }
+            }
             let currency = currency(in: line)
             if firstCurrency == nil { firstCurrency = currency }
             let range = NSRange(line.startIndex..., in: line)
@@ -212,7 +264,6 @@ enum DocumentExtractor {
             }
             // The last number of a line is its amount: "Summe 2 Artikel 19,99".
             guard let value = values.last, value > 0 else { continue }
-            let label = amountLabels.reduce(0) { hasLabel(lower, $1.0) ? $0 + $1.1 : $0 }
             // A line without a label and without a currency is a number in a table, not an amount.
             guard label > 0 || currency != nil else { continue }
             let score = label * 10 + (currency != nil ? 1 : 0)
@@ -279,7 +330,7 @@ enum DocumentExtractor {
     /// The company or office the document comes from: the first line of its head that names one. On a letter it is the
     /// small sender line above the address ("Muster GmbH · Hauptstr. 1 · 12345 Berlin"), on a receipt the shop's name
     /// at the top. Nil when none is clear.
-    static func correspondent(in text: String) -> String? {
+    static func correspondent(in text: String, words table: DocumentWords? = nil) -> String? {
         let lines = text.components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
@@ -291,9 +342,14 @@ enum DocumentExtractor {
                   number.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) == nil else { continue }
             let lower = name.lowercased()
             if organizationParts.contains(where: lower.contains) { return name }
+            if let table {
+                let plain = DocumentWords.plain(name)
+                if table.organizations.contains(where: { DocumentWords.has($0, in: plain) }) { return name }
+            }
             // A legal form only as the last word after a name that starts with a capital: "Muster AG".
             let words = name.split(separator: " ").map { $0.trimmingCharacters(in: .punctuationCharacters) }
-            if words.count >= 2, let last = words.last, legalFormWords.contains(last.lowercased()),
+            if words.count >= 2, let last = words.last?.lowercased(),
+               legalFormWords.contains(last) || table?.legalForms.contains(last.replacingOccurrences(of: ".", with: "")) == true,
                words.first?.first?.isUppercase == true {
                 return name
             }

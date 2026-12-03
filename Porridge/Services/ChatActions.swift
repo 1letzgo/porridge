@@ -656,11 +656,13 @@ enum ChatActionResolver {
         return list.filter { seen.insert($0.lowercased()).inserted }
     }
 
-    /// A day as "yyyy-MM-dd": written so, as "17.11.2026" / "17.11.", or as today, tomorrow (German too).
+    /// A day as "yyyy-MM-dd": written so, as "17.11.2026" / "17.11.", or as today, tomorrow (in the app's languages).
     static func day(_ raw: String, now: Date, calendar: Calendar = .current) -> String? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let offsets = ["today": 0, "heute": 0, "tomorrow": 1, "morgen": 1, "übermorgen": 2, "day after tomorrow": 2, "yesterday": -1, "gestern": -1]
         if let offset = offsets[text], let date = calendar.date(byAdding: .day, value: offset, to: now) { return Todos.dueKey(date, calendar: calendar) }
+        if let offset = TodoDateWords.all.compactMap({ $0.plainDays[UserLanguage.fold(text)] }).first,
+           let date = calendar.date(byAdding: .day, value: offset, to: now) { return Todos.dueKey(date, calendar: calendar) }
         let numbers = text.split { !$0.isNumber }.compactMap { Int($0) }
         if text.contains("-"), numbers.count == 3, numbers[0] > 31 { return DocumentInfo.dayKey(year: numbers[0], month: numbers[1], day: numbers[2]) }
         if text.contains("."), numbers.count >= 2 {
@@ -682,6 +684,8 @@ enum ChatActionResolver {
         let symbols: [String: String] = ["€": "EUR", "$": "USD", "£": "GBP", "¥": "JPY", "chf": "CHF", "fr.": "CHF"]
         var currency: String?
         for (symbol, code) in symbols where text.lowercased().contains(symbol) { currency = code }
+        if text.contains("R$") { currency = "BRL" }
+        if text.lowercased().contains("zł") { currency = "PLN" }
         if let code = text.uppercased().split(whereSeparator: { !$0.isLetter }).map(String.init).first(where: { $0.count == 3 && Locale.commonISOCurrencyCodes.contains($0) }) {
             currency = code
         }

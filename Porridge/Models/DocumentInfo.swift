@@ -88,11 +88,22 @@ enum DocumentKind: String, CaseIterable, Codable, Identifiable {
         return words
     }()
 
-    /// The kind a word names ("Rechnungen", "contract", "Quittung"); nil for one that is not known.
+    /// The kind a word names ("Rechnungen", "contract", "Quittung", "facturas"); nil for one that is not known.
     static func named(_ word: String) -> DocumentKind? {
         let key = word.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-        return DocumentKind(rawValue: key) ?? words[key]
+        return DocumentKind(rawValue: key) ?? words[key] ?? otherWords[UserLanguage.fold(key)]
     }
+
+    /// The words of the other languages that mean no more than a kind of document in any of them (`ChatWords`).
+    private static let otherWords: [String: DocumentKind] = {
+        // "Avis" is a company, the others are English words or say too little alone.
+        let ambiguous: Set<String> = ["avis", "ticket", "tickets", "salaire", "salaires", "decyzje", "attestation", "attestations", "listy", "estratto", "estratti"]
+        var words: [String: DocumentKind] = [:]
+        for table in ChatWords.all {
+            for (word, kind) in table.documents where !ambiguous.contains(word) { words[word] = kind }
+        }
+        return words
+    }()
 
     /// Kinds whose amount is worth showing: what was paid, is to be paid, or was offered.
     var hasAmount: Bool {

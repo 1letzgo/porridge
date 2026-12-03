@@ -109,10 +109,18 @@ enum ScannedPDF {
         return smaller.jpegData(compressionQuality: 0.7).flatMap(UIImage.init(data:)) ?? smaller
     }
 
+    /// What the system's camera calls a scan, in the languages of the app: Apple's title ("Scanned Documents") and the
+    /// same for one document; case and accents aside.
+    private static let genericTitles = UserLanguage.list("""
+        Scanned Document, Gescanntes Dokument, Gescannte Dokumente, Document scanné, Documents scannés, Document numérisé, Documents numérisés, \
+        Documento escaneado, Documentos escaneados, Documento scansionato, Documenti scansionati, Gescand document, Documentscan, \
+        Documento digitalizado, Documentos digitalizados, Zeskanowany dokument, Zeskanowane dokumenty
+        """)
+
     /// "Scan 21 Nov 2026 at 14.32.pdf"; the camera's own title ("Scanned Document") says nothing. The names the app
     /// gives files ("Scan", "Photo", "Image", "Pasted Image") are data: stored in English in every language.
     static func fileName(title: String, date: Date = Date()) -> String {
-        let generic = title.isEmpty || title.hasPrefix("Scanned Document") || title.hasPrefix("Gescanntes Dokument")
+        let generic = title.isEmpty || genericTitles.contains { UserLanguage.fold(title).hasPrefix($0) }
         let name = generic ? "Scan \(date.formatted(date: .abbreviated, time: .shortened))" : title
         return name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".") + ".pdf"
     }

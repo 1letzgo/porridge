@@ -142,7 +142,8 @@ struct ChatDocument: Codable, Equatable {
 // MARK: - The question as filters
 
 /// What a question asks for beyond its words: a kind of entry, a bowl, the state of a to-do, a time. Read from the
-/// question by fixed word lists (German and English); the words it was read from are not searched for.
+/// question by fixed word lists (German and English here, `ChatWords` for a question in another language); the words it
+/// was read from are not searched for.
 struct ChatQuery: Equatable {
     enum TodoFilter: String { case open, done, overdue }
     /// Which date of an entry the time is about.
@@ -190,6 +191,8 @@ struct ChatQuery: Equatable {
     static let moreWords = ["über", "mehr als", "ab", "over", "more than", "above", "at least", "mindestens"]
     static let lessWords = ["unter", "weniger als", "höchstens", "under", "less than", "below", "at most"]
     static let currencyWords: Set<String> = ["€", "euro", "eur", "$", "dollar", "usd", "chf", "franken", "£", "pfund", "gbp"]
+    /// Besides them in a question in another language, without accents.
+    static let otherCurrencyWords: Set<String> = ["euros", "reais", "real", "brl", "pln", "zl", "zlotych", "zlote", "zloty", "dolares", "dolarow", "dollars", "dollari", "francs"]
     static let weekdays: [String: Int] = [
         "sonntag": 1, "montag": 2, "dienstag": 3, "mittwoch": 4, "donnerstag": 5, "freitag": 6, "samstag": 7, "sonnabend": 7,
         "sunday": 1, "monday": 2, "tuesday": 3, "wednesday": 4, "thursday": 5, "friday": 6, "saturday": 7,
@@ -210,8 +213,12 @@ struct ChatQuery: Equatable {
         let all = words(question)
         var used = Set<Int>()
         func take(_ index: Int) { used.insert(index) }
+        let other = ChatWords.table(for: question)
+        let folded = other == nil ? [] : all.map(UserLanguage.fold)
 
         for (index, word) in all.enumerated() {
+            // "Le mie due riunioni", "todos los documentos": not "due", not to-dos.
+            if other?.homographs.contains(word) == true { continue }
             for (kind, list) in kindWords where list.contains(word) {
                 query.kinds.insert(kind)
                 take(index)
@@ -222,9 +229,20 @@ struct ChatQuery: Equatable {
             if dueWords.contains(word) { query.dateField = .due; take(index) }
             if bucketWords.contains(word) { take(index) }
             if word == "inbox" { query.inbox = true; take(index) }
-            if !ambiguousDocumentWords.contains(word), let kind = DocumentKind.named(word), kind != .other {
+            if !ambiguousDocumentWords.contains(word), let kind = DocumentKind(rawValue: word) ?? DocumentKind.words[word], kind != .other {
                 query.documentKinds.insert(kind)
                 take(index)
+            }
+        }
+
+        if let other {
+            for (index, word) in folded.enumerated() {
+                for (kind, list) in other.kinds where list.contains(word) { query.kinds.insert(kind); take(index) }
+                if other.open.contains(word) { query.todo = query.todo ?? .open; take(index) }
+                if other.done.contains(word) { query.todo = .done; take(index) }
+                if other.overdue.contains(word) { query.todo = .overdue; take(index) }
+                if other.due.contains(word) { query.dateField = .due; take(index) }
+                if let kind = other.documents[word] { query.documentKinds.insert(kind); take(index) }
             }
         }
 
@@ -247,7 +265,7 @@ struct ChatQuery: Equatable {
             guard let found else { continue }
             query.senders.insert(key.joined(separator: " "))
             found.forEach(take)
-            if let first = found.first, first > 0, senderWords.contains(all[first - 1]) { take(first - 1) }
+            if let first = found.first, first > 0, senderWords.contains(all[first - 1]) || other?.from.contains(folded[first - 1]) == true { take(first - 1) }
         }
 
         // An amount: "über 100 Euro", "mehr als 50 €", "under $20".
@@ -256,25 +274,26 @@ struct ChatQuery: Equatable {
                   word.allSatisfy({ $0.isNumber || $0 == "," || $0 == "." }) else { continue }
             let hasCurrency = (i + 1 < all.count && currencyWords.contains(all[i + 1])) || question.contains("€\(word)") || question.contains("$\(word)")
                 || question.contains("\(word) €") || question.contains("\(word)€") || question.contains("\(word) $")
+                || (other != nil && (question.contains("R$ \(word)") || (i + 1 < all.count && otherCurrencyWords.contains(folded[i + 1]))))
             guard hasCurrency else { continue }
             func before(_ phrases: [String]) -> Int? {
                 for phrase in phrases {
                     let parts = phrase.split(separator: " ").map(String.init)
-                    guard i >= parts.count, Array(all[(i - parts.count)..<i]) == parts else { continue }
+                    guard i >= parts.count, Array(all[(i - parts.count)..<i]) == parts || (other != nil && Array(folded[(i - parts.count)..<i]) == parts) else { continue }
                     return parts.count
                 }
                 return nil
             }
-            if let length = before(moreWords) {
+            if let length = before((other?.more ?? []) + moreWords) {
                 query.minAmount = value
                 ((i - length)...i).forEach(take)
-            } else if let length = before(lessWords) {
+            } else if let length = before((other?.less ?? []) + lessWords) {
                 query.maxAmount = value
                 ((i - length)...i).forEach(take)
             } else {
                 continue
             }
-            if i + 1 < all.count, currencyWords.contains(all[i + 1]) { take(i + 1) }
+            if i + 1 < all.count, currencyWords.contains(all[i + 1]) || (other != nil && otherCurrencyWords.contains(folded[i + 1])) { take(i + 1) }
         }
 
         // A bowl named in the question, by its whole name ("Reisen", "Haus und Garten").
@@ -300,6 +319,11 @@ struct ChatQuery: Equatable {
         ) {
             query.range = range
             consumed.forEach(take)
+        } else if let other, let (range, consumed) = timeRange(
+            folded, question: question, future: query.dateField == .due || query.todo == .open, in: other, now: now, calendar: calendar
+        ) {
+            query.range = range
+            consumed.forEach(take)
         }
 
         // A due day or a to-do state is about to-dos.
@@ -316,7 +340,7 @@ struct ChatQuery: Equatable {
 
         let rest = all.enumerated().filter { !used.contains($0.offset) }.map(\.element).joined(separator: " ")
         var seen = Set<String>()
-        query.words = ChatRetrieval.queryWords(rest).filter { seen.insert($0).inserted }
+        query.words = ChatRetrieval.queryWords(rest, in: other).filter { seen.insert($0).inserted }
         return query
     }
 
@@ -432,6 +456,67 @@ struct ChatQuery: Equatable {
         }
         return nil
     }
+
+    /// The time a question names in another language (`words` without accents): "les 3 derniers jours", "la semana
+    /// pasada", "w piątek", "17/11"; the same spans as in German and English.
+    private static func timeRange(
+        _ words: [String], question: String, future: Bool, in other: ChatWords, now: Date, calendar: Calendar
+    ) -> (DateInterval, [Int])? {
+        let today = calendar.startOfDay(for: now)
+        func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today) ?? today }
+        func days(_ from: Int, _ to: Int) -> DateInterval { DateInterval(start: day(from), end: day(to)) }
+        let weekday = calendar.component(.weekday, from: today)
+        let monday = -((weekday + 5) % 7)
+        func month(_ offset: Int) -> DateInterval {
+            let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
+            let start = calendar.date(byAdding: .month, value: offset, to: thisMonth) ?? thisMonth
+            return DateInterval(start: start, end: calendar.date(byAdding: .month, value: 1, to: start) ?? start)
+        }
+        // The day first, with or without the year.
+        if let match = slashDate.firstMatch(in: question, range: NSRange(question.startIndex..., in: question)) {
+            func value(_ group: Int) -> Int? { Range(match.range(at: group), in: question).flatMap { Int(question[$0]) } }
+            let year = value(3).map { $0 < 100 ? 2000 + $0 : $0 } ?? calendar.component(.year, from: today)
+            let components = DateComponents(year: year, month: value(2), day: value(1))
+            if components.isValidDate(in: calendar), let start = calendar.date(from: components) {
+                let consumed = words.indices.filter { words[$0].allSatisfy(\.isNumber) }
+                return (DateInterval(start: start, end: calendar.date(byAdding: .day, value: 1, to: start) ?? start), consumed)
+            }
+        }
+        if let found = other.count(in: words) {
+            let length = found.unit == .day ? found.count : found.unit == .weekOfYear ? 7 * found.count : 30 * found.count
+            return (found.isAhead ? days(0, length + 1) : days(-length, 1), found.used)
+        }
+        if let (time, used) = other.time(in: words) {
+            let range: DateInterval = switch time {
+            case .dayAfter: days(2, 3)
+            case .dayBefore: days(-2, -1)
+            case .today: days(0, 1)
+            case .yesterday: days(-1, 0)
+            case .tomorrow: days(1, 2)
+            case .nextWeek: days(monday + 7, monday + 14)
+            case .lastWeek: days(monday - 7, monday)
+            case .thisWeek: days(monday, monday + 7)
+            case .nextMonth: month(1)
+            case .lastMonth: month(-1)
+            case .thisMonth: month(0)
+            case .recent: days(-7, 1)
+            }
+            return (range, used)
+        }
+        // A weak name ("segunda", "domingo") only after a word that goes with a day.
+        guard let table = TodoDateWords.all.first(where: { $0.language == other.language }) else { return nil }
+        for (i, word) in words.enumerated() {
+            guard let target = table.weekdays[word] else { continue }
+            let lead = i > 0 ? words[i - 1] : ""
+            let isLed = table.before.contains(lead) || table.fillers.contains([lead]) || table.dateFillers.contains(lead)
+            guard isLed || !target.weak else { continue }
+            let offset = future ? (target.day - weekday + 7) % 7 : -((weekday - target.day + 7) % 7)
+            return (days(offset, offset + 1), isLed ? [i - 1, i] : [i])
+        }
+        return nil
+    }
+
+    private static let slashDate = try! NSRegularExpression(pattern: #"(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?(?![\d/])"#)
 
     /// Whether an entry is one the question asks for.
     func matches(_ document: ChatDocument, now: Date = Date(), calendar: Calendar = .current) -> Bool {

@@ -62,7 +62,7 @@ enum TodoSuggestions {
             if due == nil, let day = dueDay(from: dateText, meetingDate: meetingDate, calendar: calendar) {
                 due = day
             } else if owner == nil, !containsDigit(cleaned) {
-                owner = cleaned.replacingOccurrences(of: #"^(owner|verantwortlich|zuständig|wer)\s*:\s*"#, with: "", options: [.regularExpression, .caseInsensitive])
+                owner = cleaned.replacingOccurrences(of: #"^(owner|verantwortlich|zuständig|wer|responsable|responsabile|verantwoordelijke?|responsável|odpowiedzialn[ya])\s*:\s*"#, with: "", options: [.regularExpression, .caseInsensitive])
             }
         }
         // Small models copy the meeting's own date into every task: that day counts only for a task due "today".
@@ -92,7 +92,7 @@ enum TodoSuggestions {
     private static let placeholders: Set<String> = [
         "-", "–", "—", "?", "n/a", "na", "none", "unknown", "tbd", "tba", "not named", "not specified", "unassigned", "nobody",
         "keine", "keiner", "niemand", "unbekannt", "offen", "nicht genannt", "nicht festgelegt", "k.a.", "ka", "ohne",
-        "aucun", "inconnu", "ninguno", "nessuno", "geen", "nenhum", "brak",
+        "aucun", "inconnu", "desconocido", "sconosciuto", "onbekend", "desconhecido", "nieznany", "ninguno", "nessuno", "geen", "nenhum", "brak",
     ]
 
     private static func isPlaceholder(_ text: String) -> Bool {

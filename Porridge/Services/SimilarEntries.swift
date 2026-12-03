@@ -27,6 +27,12 @@ enum SimilarEntries {
         "und", "ist", "mit", "for", "von", "den", "dem", "ein", "eine", "nicht", "auch", "sich", "that", "this", "with", "are", "was",
     ]
 
+    /// The same in the other languages, only words that are none in German and English.
+    nonisolated static let otherIgnoredWords: Set<String> = [
+        "les", "une", "est", "dans", "avec", "pour", "que", "qui", "pas", "nous", "vous", "sont", "los", "por", "para", "como", "del", "una",
+        "che", "della", "sono", "gli", "nel", "het", "een", "voor", "niet", "zijn", "ook", "dat", "uma", "não", "com", "dos", "nie", "się", "dla", "oraz", "jak",
+    ]
+
     /// At least this cosine (of the centered vectors) to count as similar.
     nonisolated static let minimumVectorScore: Float = 0.2
     /// At least this share of words in common (Jaccard), and at least `minimumSharedWords` of them, without vectors.
@@ -45,7 +51,7 @@ enum SimilarEntries {
             guard !content.isEmpty else { continue }
             var set = Set<String>()
             for chunk in content {
-                for word in chunk.frequencies.keys where word.count >= 3 && !ignoredWords.contains(word) && !word.allSatisfy(\.isNumber) {
+                for word in chunk.frequencies.keys where word.count >= 3 && !ignoredWords.contains(word) && !otherIgnoredWords.contains(word) && !word.allSatisfy(\.isNumber) {
                     set.insert(word)
                 }
             }

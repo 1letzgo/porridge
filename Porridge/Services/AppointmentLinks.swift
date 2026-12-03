@@ -613,9 +613,16 @@ extension AppointmentEntryChoice {
             "weekly", "daily", "monthly", "wochentlich", "taglich", "jour", "fixe", "untitled", "online", "room", "raum",
             "teams", "zoom", "google", "meet", "webex", "with", "und", "the", "and",
         ]
+        // The device's other languages: a title is too short to tell its own.
+        let others: [UserLanguage: String] = [
+            .french: "réunion, rendez-vous, rdv, appel, point", .spanish: "reunión, cita, llamada", .italian: "riunione, appuntamento, chiamata, incontro",
+            .dutch: "vergadering, afspraak, overleg", .portuguese: "reunião, compromisso, chamada, consulta", .polish: "spotkanie, wizyta, rozmowa, termin",
+        ]
+        let device = ChatWords.all.filter { UserLanguage.device.contains($0.language) }
+            .reduce(into: Set<String>()) { $0.formUnion($1.stopWords.union(UserLanguage.set(others[$1.language] ?? ""))) }
         // What an appointment without a title is called in the app's language (`CalendarAccess.appointment`).
         let untitled = words(String(localized: "Untitled")).map(String.init)
-        return Set(ChatRetrieval.stopWords.union(SimilarEntries.ignoredWords).union(own).union(untitled).map(canonical))
+        return Set(ChatRetrieval.stopWords.union(SimilarEntries.ignoredWords).union(own).union(untitled).union(device).map(canonical))
     }()
 
     /// A text as words are compared: case, accents and width aside, "ß" as "ss" and "ae", "oe", "ue" as "a", "o", "u"

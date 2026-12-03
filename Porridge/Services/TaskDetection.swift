@@ -17,6 +17,7 @@ struct DetectedTask: Equatable, Identifiable {
 }
 
 /// Finds actionable lines in a plain note, cheaply and on the device: rules on the words of each line, no model.
+/// German and English here, the other languages by `TaskWords`.
 /// The note page asks a moment after typing stopped (`debounce`) and offers what it found under the editor. Nothing
 /// changes without a tap. Never for saved links, shared files or meetings (`applies`).
 enum TaskDetection {
@@ -54,7 +55,7 @@ enum TaskDetection {
     }
 
     /// The task in a line, or nil when the line does not read like one.
-    static func taskText(of line: String) -> String? {
+    static func taskText(of line: String, languages: Set<UserLanguage> = UserLanguage.device) -> String? {
         if line.hasPrefix("#") || line.hasPrefix(">") || line.hasPrefix("|") { return nil }
         if isChecklist(line) { return nil }
         let (isListItem, rest) = withoutListMark(line)
@@ -63,8 +64,16 @@ enum TaskDetection {
         if body.contains("://") && body.split(separator: " ").count <= 2 { return nil }
 
         // "TODO: …", "Aufgabe: …": said outright.
-        if let marked = withoutMarker(body) {
+        let foldedWords = wordList(UserLanguage.fold(body))
+        let isFalseStart = TaskWords.isFalseStart(foldedWords, in: body)
+        if !isFalseStart, let marked = withoutMarker(body) {
             return marked.isEmpty ? nil : clean(marked)
+        }
+        // "À faire : …", "Zadanie: …".
+        if let colon = body.firstIndex(of: ":"), TaskWords.allMarkers.contains(UserLanguage.fold(body[..<colon].trimmingCharacters(in: .whitespaces))) {
+            let marked = clean(String(body[body.index(after: colon)...]))
+            // A link alone is never a task.
+            return marked.isEmpty || (marked.contains("://") && !marked.contains(" ")) ? nil : marked
         }
         guard !body.hasSuffix("?") else { return nil }
         body = clean(body)
@@ -73,9 +82,9 @@ enum TaskDetection {
         let lower = " " + words.joined(separator: " ") + " "
 
         // "I need to …", "ich muss …", "nicht vergessen: …".
-        if modalPhrases.contains(where: { lower.contains($0) }) { return body }
+        if let phrase = modalPhrases.first(where: { lower.contains($0) }), phrase != " todo " || !(isFalseStart || isSpanishAll(lower, body)) { return body }
         // "Call Anna about the offer": an English imperative at the start.
-        if let first = words.first, englishVerbs.contains(first), words.count <= 14 { return body }
+        if let first = words.first, englishVerbs.contains(first), words.count <= 14, !isFalseStart { return body }
         // "Anna anrufen", "- Milch kaufen": a German infinitive at the end of a short line without a subject.
         // A deadline after the verb ("Rechnung bezahlen bis 28.11.") does not hide it.
         let cut = words.lastIndex { deadlineWords.contains($0) }.flatMap { $0 > 0 ? $0 : nil } ?? words.count
@@ -84,7 +93,17 @@ enum TaskDetection {
            words.count <= (isListItem ? 10 : 7), !words.contains(where: { germanSubjects.contains($0) }) {
             return body
         }
-        return nil
+        // The same in the other languages, when the line is in one of them.
+        let straight = wordList(body.replacingOccurrences(of: "’", with: "'"))
+        guard foldedWords.count == straight.count else { return nil }
+        let others = Set(TaskWords.all.filter { $0.fits(straight, folded: foldedWords, isListItem: isListItem) }.map(\.language))
+        return UserLanguage.confirms(others, in: body, device: languages) ? body : nil
+    }
+
+    /// "Lo hice todo bien": "all" in Spanish and Portuguese, in a line with no other word for something to do.
+    private static func isSpanishAll(_ lower: String, _ line: String) -> Bool {
+        !modalPhrases.contains { $0 != " todo " && lower.contains($0) } && !line.contains("TODO")
+            && UserLanguage.confirms([.spanish, .portuguese], in: line, device: []) && lower.split(separator: " ").count >= 4
     }
 
     private static let checklist = try! NSRegularExpression(pattern: #"^[-*+][ \t]+\[[ xX]\]"#)

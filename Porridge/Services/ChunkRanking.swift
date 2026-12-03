@@ -208,7 +208,18 @@ enum ChatRetrieval {
     /// of a request ("stelle mir … vor", "show me") and the words of time ("letzten Tage"), which `since` reads.
     /// Only questions are cut this way; the passages keep all their words.
     static func queryWords(_ question: String) -> [String] {
-        tokens(question).filter { !stopWords.contains($0) }
+        queryWords(question, in: ChatWords.table(for: question))
+    }
+
+    /// `queryWords` with the words of the question's language, when that is neither German nor English.
+    static func queryWords(_ question: String, in other: ChatWords?) -> [String] {
+        let words = tokens(question).filter { !stopWords.contains($0) }
+        guard let other else { return words }
+        // The tokenizer keeps "l'article" and "dell'affitto" whole: the part after the apostrophe is the word.
+        return words.map { word in
+            guard let mark = word.lastIndex(where: { $0 == "'" || $0 == "’" }), word.distance(from: word.startIndex, to: mark) <= 5 else { return word }
+            return String(word[word.index(after: mark)...])
+        }.filter { $0.count >= 2 && !other.stopWords.contains(UserLanguage.fold($0)) }
     }
 
     /// German and English words that say nothing about what is searched for.
@@ -290,7 +301,24 @@ enum ChatRetrieval {
             "letzter zeit", "letzten zeit", "kürzlich", "neulich", "zuletzt", "neueste", "neuesten",
             "last days", "last few days", "past days", "past few days", "recent", "recently", "lately", "latest",
         ]) { return daysBack(7) }
-        return nil
+
+        // The same in another language.
+        guard let other = ChatWords.table(for: question) else { return nil }
+        let folded = ChatWords.words(question)
+        if let found = other.count(in: folded), !found.isAhead {
+            return calendar.date(byAdding: found.unit, value: -found.count, to: today)
+        }
+        switch other.time(in: folded)?.0 {
+        case .today: return today
+        case .dayBefore: return daysBack(2)
+        case .yesterday: return daysBack(1)
+        case .thisWeek: return thisWeek
+        case .lastWeek: return calendar.date(byAdding: .day, value: -7, to: thisWeek)
+        case .thisMonth: return thisMonth
+        case .lastMonth: return calendar.date(byAdding: .month, value: -1, to: thisMonth)
+        case .recent: return daysBack(7)
+        case .dayAfter, .tomorrow, .nextWeek, .nextMonth, nil: return nil
+        }
     }
 
     /// With nothing matching ("what happened this week?"), the newest summaries and notes are the context.

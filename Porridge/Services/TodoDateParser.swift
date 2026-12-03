@@ -1,13 +1,18 @@
 import Foundation
 
 /// A due day typed into a to-do's title ("Call Mom tomorrow", "Zahnarzt am Freitag um 15 Uhr", "Tomorrow: send the
-/// offer"), in English and German. Pure: clock, calendar (with its time zone) and locale come in.
+/// offer"), in English and German, and with `TodoDateWords` in French, Spanish, Italian, Dutch, Portuguese and Polish.
+/// Pure: clock, calendar (with its time zone), locale and the device's languages come in.
 ///
 /// Careful by design: only a whole phrase at the end of the title, or at its start, counts, never words in the
 /// middle ("Monday meeting notes vorbereiten" and "Buy May a present" stay as they are). At the start only the plain
 /// day words (today, tomorrow, heute, morgen …) count by themselves; anything else there needs a filler word ("am
 /// Freitag …", "on Friday …") or a separator after it ("Friday: …", "12.3. – …"). Nothing is found when the title
 /// would be empty without the phrase.
+///
+/// The other languages are read beside English and German and the longest phrase wins ("domani alle 15:00" is more
+/// than "15:00"), English and German first at the same length. A phrase is one language's alone, and counts only when
+/// the whole title is in that language (`UserLanguage.confirms`).
 enum TodoDateParser {
     struct Result: Equatable {
         /// The due day, "yyyy-MM-dd" (`Todos.dueKey`).
@@ -28,16 +33,39 @@ enum TodoDateParser {
     /// The most words a phrase has ("in der nächsten Woche um 15:30 Uhr").
     private static let longest = 8
 
-    static func parse(_ title: String, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current) -> Result? {
+    static func parse(_ title: String, now: Date = Date(), calendar: Calendar = .current, locale: Locale = .current,
+                      languages: Set<UserLanguage> = UserLanguage.device) -> Result? {
         let tokens = title.split(whereSeparator: \.isWhitespace).map(String.init)
         guard tokens.count >= 2 else { return nil }
         let context = Context(now: now, calendar: calendar, locale: locale)
         // A title that is a date and nothing else ("Tomorrow at 3pm") keeps it.
         if tokens.count <= longest, context.phrase(tokens, atStart: false) != nil { return nil }
+        let readers = TodoDateWords.fitting(tokens.map { UserLanguage.fold(trimEnd($0)) }).map { LanguageReader(words: $0, context: context) }
+        if tokens.count <= longest, readers.contains(where: { $0.phrase(tokens) != nil }) { return nil }
+        var confirmed: [Set<UserLanguage>: Bool] = [:]
+        /// The phrase in another language. Words that two of them share ("sábado") are either's.
+        func other(_ words: [String]) -> (found: LanguageReader.Found, dangling: Set<String>, notAfter: Set<String>)? {
+            let hits = readers.compactMap { reader in reader.phrase(words).map { (found: $0, words: reader.words) } }
+            guard let first = hits.first else { return nil }
+            let tables = hits.filter { $0.found.day == first.found.day }.map(\.words)
+            let same = Set(tables.map(\.language))
+            let isConfirmed = confirmed[same] ?? UserLanguage.confirms(same, in: title, device: languages)
+            confirmed[same] = isConfirmed
+            guard isConfirmed else { return nil }
+            return (first.found, tables.reduce(into: []) { $0.formUnion($1.dangling) }, tables.reduce(into: []) { $0.formUnion($1.notAfter) })
+        }
         // The end first, the longest phrase first ("bis morgen" before "morgen").
         for count in stride(from: min(longest, tokens.count - 1), through: 1, by: -1) {
             let words = Array(tokens.suffix(count))
-            guard let found = context.phrase(words, atStart: false) else { continue }
+            guard let found = context.phrase(words, atStart: false) else {
+                guard let (found, dangling, _) = other(words) else { continue }
+                // "Le monde de demain", "Yoga los lunes", "De 10h à 15h": the phrase belongs to what is before it.
+                let last = UserLanguage.fold(tokens[tokens.count - count - 1])
+                if dangling.contains(last) || (found.isOnlyTime && last.first?.isNumber == true) { return nil }
+                let rest = cleanRest(tokens.dropLast(count).joined(separator: " "))
+                guard hasWords(rest) else { continue }
+                return Result(dueDay: found.day, hour: found.time?.hour, minute: found.time?.minute, title: rest)
+            }
             let rest = cleanRest(tokens.dropLast(count).joined(separator: " "))
             guard hasWords(rest) else { continue }
             return Result(dueDay: found.day, hour: found.time?.hour, minute: found.time?.minute, title: rest)
@@ -47,7 +75,11 @@ enum TodoDateParser {
             let next = tokens[count]
             let separated = words.last.map { $0.hasSuffix(":") || $0.hasSuffix(",") } ?? false
                 || ["-", "–", "—", ":"].contains(next)
-            guard let found = context.phrase(words, atStart: true, separated: separated) else { continue }
+            var start = context.phrase(words, atStart: true, separated: separated)
+            if start == nil, let (found, _, notAfter) = other(words), separated || (found.mayStart && !notAfter.contains(UserLanguage.fold(next))) {
+                start = Found(day: found.day, time: found.time)
+            }
+            guard let found = start else { continue }
             var rest = cleanRest(tokens.dropFirst(count).joined(separator: " "))
             guard hasWords(rest) else { continue }
             // "Tomorrow call Mom" → "Call Mom": the title starts as it started.
@@ -73,14 +105,14 @@ enum TodoDateParser {
 
     // MARK: Phrases
 
-    private struct Found {
+    fileprivate struct Found {
         var day: String
         var time: (hour: Int, minute: Int)?
         /// The day is one of the plain day words (`plainDays`), which may start a title by themselves.
         var plain = false
     }
 
-    private struct Context {
+    struct Context {
         let now: Date
         let calendar: Calendar
         let locale: Locale
@@ -88,7 +120,7 @@ enum TodoDateParser {
         var today: Date { calendar.startOfDay(for: now) }
 
         /// The words as a day (and time) phrase, or nil. `separated`: a separator follows (only at the start).
-        func phrase(_ raw: [String], atStart: Bool, separated: Bool = false) -> Found? {
+        fileprivate func phrase(_ raw: [String], atStart: Bool, separated: Bool = false) -> Found? {
             var words = raw.map { $0.lowercased() }
             // Punctuation around the phrase: "tomorrow!", "(Friday)", "Friday:". A date's own dot stays ("12.3.").
             words[0] = String(words[0].drop(while: { "([\"'„“".contains($0) }))
@@ -120,10 +152,7 @@ enum TodoDateParser {
                 if let t = time(a), let d = day(b) { return Found(day: d, time: t, plain: isPlain(b)) }
             }
             if let t = time(words) {
-                // A time alone: today while it is still ahead, else tomorrow.
-                let c = calendar.dateComponents([.hour, .minute], from: now)
-                let ahead = (t.hour, t.minute) > (c.hour ?? 0, c.minute ?? 0)
-                return Found(day: key(adding: ahead ? 0 : 1), time: t)
+                return Found(day: day(ofTime: t), time: t)
             }
             return nil
         }
@@ -132,8 +161,30 @@ enum TodoDateParser {
             TodoDateParser.plainDays[words.joined(separator: " ")] != nil
         }
 
-        private func key(adding days: Int) -> String {
-            Todos.dueKey(calendar.date(byAdding: .day, value: days, to: today) ?? today, calendar: calendar)
+        func key(adding count: Int, _ unit: Calendar.Component = .day) -> String {
+            Todos.dueKey(calendar.date(byAdding: unit, value: count, to: today) ?? today, calendar: calendar)
+        }
+
+        /// A time alone: today while it is still ahead, else tomorrow.
+        func day(ofTime time: (hour: Int, minute: Int)) -> String {
+            let c = calendar.dateComponents([.hour, .minute], from: now)
+            let ahead = (time.hour, time.minute) > (c.hour ?? 0, c.minute ?? 0)
+            return key(adding: ahead ? 0 : 1)
+        }
+
+        /// The next such day; today does not count.
+        func next(weekday: Int) -> String {
+            let current = calendar.component(.weekday, from: today)
+            let ahead = (weekday - current + 7) % 7
+            return key(adding: ahead == 0 ? 7 : ahead)
+        }
+
+        /// The next such day of a month, today included; the 31st may be that of a later month.
+        func next(dayOfMonth: Int) -> String? {
+            guard (1...31).contains(dayOfMonth) else { return nil }
+            return (0...62).first { offset in
+                calendar.date(byAdding: .day, value: offset, to: today).map { calendar.component(.day, from: $0) == dayOfMonth } ?? false
+            }.map { key(adding: $0) }
         }
 
         // MARK: Days
@@ -148,10 +199,7 @@ enum TodoDateParser {
             if let days = TodoDateParser.plainDays[text] { return key(adding: days) }
             if let choice = TodoDateParser.choices[text] { return Todos.dueKey(for: choice, now: now, calendar: calendar) }
             if let weekday = weekday(words) {
-                // The next such day; today does not count.
-                let current = calendar.component(.weekday, from: today)
-                let ahead = (weekday - current + 7) % 7
-                return key(adding: ahead == 0 ? 7 : ahead)
+                return next(weekday: weekday)
             }
             if let days = inDays(text) { return days }
             return absolute(text)
@@ -208,7 +256,7 @@ enum TodoDateParser {
             return m < d
         }
 
-        private func year(_ text: String) -> Int? {
+        func year(_ text: String) -> Int? {
             guard let y = Int(text) else { return nil }
             return y < 100 ? 2000 + y : y
         }
@@ -220,7 +268,7 @@ enum TodoDateParser {
             return Todos.dueKey(date, calendar: calendar)
         }
 
-        private func resolve(year: Int?, month: Int?, day: Int?) -> String? {
+        func resolve(year: Int?, month: Int?, day: Int?) -> String? {
             if let year { return valid(year, month, day) }
             let thisYear = calendar.component(.year, from: today)
             let todayKey = Todos.dueKey(today, calendar: calendar)
@@ -319,7 +367,7 @@ enum TodoDateParser {
     ]
 
     /// The last word without punctuation after it; a date's own closing dot stays ("12.3.").
-    fileprivate static func trimEnd(_ word: String) -> String {
+    static func trimEnd(_ word: String) -> String {
         var word = word
         while let last = word.last, "!?,;:…)]\"'“”".contains(last) { word.removeLast() }
         if word.hasSuffix("."), match(dottedEnd, word) == nil { word.removeLast() }
@@ -329,13 +377,13 @@ enum TodoDateParser {
 
     // MARK: Patterns (whole phrase, lowercased)
 
-    private static func re(_ pattern: String) -> NSRegularExpression { try! NSRegularExpression(pattern: "^(?:" + pattern + ")$") }
+    static func re(_ pattern: String) -> NSRegularExpression { try! NSRegularExpression(pattern: "^(?:" + pattern + ")$") }
 
     fileprivate static let inPattern = re(#"in\s+(\d{1,3}|\p{L}+)\s+(days?|tag|tagen|tage|weeks?|woche|wochen|months?|monat|monaten)"#)
     fileprivate static let iso = re(#"(\d{4})-(\d{1,2})-(\d{1,2})"#)
     fileprivate static let dotted = re(#"(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})?"#)
     fileprivate static let dottedEnd = re(#".*\d{1,2}\.\d{1,2}\."#)
-    fileprivate static let slashed = re(#"(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?"#)
+    static let slashed = re(#"(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?"#)
     fileprivate static let dayMonth = re(#"(\d{1,2})(?:\.|st|nd|rd|th)?\s+(?:of\s+)?(\p{L}+)\.?(?:\s+(\d{4}))?"#)
     fileprivate static let monthDay = re(#"(\p{L}+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?(?:\s+(\d{4}))?"#)
     fileprivate static let twelveHour = re(#"(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?"#)
@@ -343,8 +391,15 @@ enum TodoDateParser {
     fileprivate static let oClock = re(#"(\d{1,2})(?:[.:](\d{2}))?\s*uhr"#)
     fileprivate static let bareHour = re(#"(\d{1,2})"#)
 
+    // For the other languages (`LanguageReader`), without accents.
+    static let dashed = re(#"(\d{1,2})-(\d{1,2})(?:-(\d{4}|\d{2}))?"#)
+    static let pointed = re(#"(\d{1,2})\.(\d{1,2})(?:\.(\d{4}|\d{2}))?"#)
+    /// "3 mars", "1er mars", "3 de marzo de 2027", "3 grudnia 2026 r.".
+    static let dayOfMonth = re(#"(\d{1,2})(?:er|º|°|o|e)?\.?\s+(?:de\s+)?(\p{L}+)\.?(?:\s+(?:de\s+|del\s+)?(\d{4})(?:\s+r\.?)?)?"#)
+    static let hourMinute = re(#"(\d{1,2})([:.])(\d{2})(?:\s*h)?"#)
+
     /// The groups of a whole match ("" for one that took part in nothing), or nil.
-    fileprivate static func match(_ pattern: NSRegularExpression, _ text: String) -> [String]? {
+    static func match(_ pattern: NSRegularExpression, _ text: String) -> [String]? {
         let ns = text as NSString
         guard let m = pattern.firstMatch(in: text, range: NSRange(location: 0, length: ns.length)) else { return nil }
         return (0..<m.numberOfRanges).map { i in
