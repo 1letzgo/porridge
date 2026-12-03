@@ -38,7 +38,7 @@ extension ChatRetrieval {
     /// with a reminder ", reminder at 15:00" after the due day, with a priority ", high priority" before the subtasks.
     static func todoLine(_ note: Note, now: Date = Date(), calendar: Calendar = .current) -> String {
         var head = "To-do, " + (note.isDone ? "done" : "open")
-        if note.isDone, let at = note.todoDoneAt { head += " on " + at.formatted(.dateTime.day().month(.abbreviated).year()) }
+        if note.isDone, let at = note.todoDoneAt { head += " on " + at.formatted(.dateTime.day().month(.abbreviated).year().locale(.forModels)) }
         if let due = note.todoDue {
             head += ", due " + Todos.dueText(due)
             if let reminder = note.todoReminder { head += ", reminder at " + TodoReminders.timeText24(reminder) }
@@ -376,7 +376,7 @@ final class ChatService {
         earlier: [String] = [], bucket: String?, limit: Int = .max, actions: ActionMode = .none, now: Date = Date()
     ) -> (system: String, user: String) {
         var system = """
-        Today is \(now.formatted(date: .complete, time: .omitted)) (\(ChatDocument.dayText(now))).
+        Today is \(now.modelText(date: .complete, time: .omitted)) (\(ChatDocument.dayText(now))).
         You are the assistant of a private notes app. Answer the question only from the entries and excerpts below; do not use outside knowledge and do not guess. They are taken from the user's notes, meetings (transcripts and summaries), to-dos, saved web links (with the text of the page), images and files (with the text read out of them)\(bucket.map { ", all of them filed in the bowl \"\($0)\"" } ?? "").
         Every item starts with a number in brackets and a header: «title» — kind (for a to-do its state, due day and subtasks), the day it was created, its bowl (or Inbox), tags, and for a link its address. Use the header for questions about kind, dates, bowls and to-dos.
         When a list of matching entries is given, it holds every entry of the kind, bowl, to-do state or time the question asks for: answer list questions from it in full and add nothing that is not in it. When the question also names a topic, take those entries of the list that are about it (they come first and say what they mention).

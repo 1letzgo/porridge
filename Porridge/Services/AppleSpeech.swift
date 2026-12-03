@@ -11,19 +11,37 @@ enum AppleSpeech {
         return false
     }
 
-    /// The locale to transcribe in. "Automatic" falls back to the device language,
-    /// because Apple's model needs one concrete language.
-    static func requestedLocale(for language: Language?) -> Locale {
-        guard let language, language.rawValue != "auto" else { return Locale.current }
-        return Locale(identifier: language.rawValue)
+    /// The locales to transcribe in, the first one Apple's model has is taken. "Automatic" is the device's language
+    /// (Apple's model needs one concrete language), not the app's: `Locale.current` is in a language the app is
+    /// translated into, whatever is spoken. The app's is only the last resort.
+    static func requestedLocales(
+        for language: Language?, preferred: [String] = deviceLanguages, current: Locale = .current
+    ) -> [Locale] {
+        guard let language, language.rawValue != "auto" else {
+            return preferred.map { identifier in
+                // "de" without a region: the device's region, as `Locale.current` has it.
+                var components = Locale.Components(identifier: identifier)
+                if components.languageComponents.region == nil { components.languageComponents.region = current.region }
+                return Locale(components: components)
+            } + [current]
+        }
+        return [Locale(identifier: language.rawValue)]
+    }
+
+    /// The languages set on the device, in their order: a language chosen for Porridge alone does not count.
+    static var deviceLanguages: [String] {
+        let all = CFPreferencesCopyValue(
+            "AppleLanguages" as CFString, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost
+        ) as? [String]
+        return all.flatMap { $0.isEmpty ? nil : $0 } ?? Locale.preferredLanguages
     }
 
     @available(iOS 26, macOS 26, *)
     private static func supportedLocale(for language: Language?) async throws -> Locale {
-        guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requestedLocale(for: language)) else {
-            throw AppleSpeechError.unsupportedLanguage
+        for requested in requestedLocales(for: language) {
+            if let locale = await SpeechTranscriber.supportedLocale(equivalentTo: requested) { return locale }
         }
-        return locale
+        throw AppleSpeechError.unsupportedLanguage
     }
 
     /// Whether the language pack for the selected language is on the device.

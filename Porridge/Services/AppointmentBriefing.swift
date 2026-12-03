@@ -184,10 +184,10 @@ enum AppointmentBriefing {
     /// The appointment's facts as the prompt gives them.
     static func appointmentLines(_ appointment: CalendarAppointment, calendar: Calendar = .current) -> [String] {
         var lines = ["Appointment: \(appointment.title)"]
-        let day = appointment.start.formatted(.dateTime.weekday(.wide).day().month(.wide).year())
+        let day = appointment.start.formatted(.dateTime.weekday(.wide).day().month(.wide).year().locale(.forModels))
         let when = appointment.isAllDay
             ? "\(day), all day"
-            : "\(day), \(appointment.start.formatted(date: .omitted, time: .shortened))–\(appointment.end.formatted(date: .omitted, time: .shortened))"
+            : "\(day), \(appointment.start.modelText(date: .omitted, time: .shortened))–\(appointment.end.modelText(date: .omitted, time: .shortened))"
         lines.append("When: \(when)")
         if let location = appointment.location?.trimmingCharacters(in: .whitespacesAndNewlines), !location.isEmpty {
             lines.append("Place: \(location)")
@@ -228,11 +228,11 @@ enum AppointmentBriefing {
         Keep it short: at most about 1,800 characters in all. Write plain bullets ("- "), never checkboxes. Do not create tasks and do not propose appointments.
         The sources are in \(language.sourceName). Write the whole briefing in \(language.name) and in no other language, even though these instructions are in English.
         """
-        var user = "Today is \(now.formatted(date: .complete, time: .omitted)).\n\n"
+        var user = "Today is \(now.modelText(date: .complete, time: .omitted)).\n\n"
         user += appointmentLines(appointment).joined(separator: "\n") + "\n\n"
         user += "Sources (\(sources.count) linked entr\(sources.count == 1 ? "y" : "ies")):\n\n"
         for (index, source) in sources.enumerated() {
-            let day = source.date.formatted(.dateTime.day().month(.abbreviated).year())
+            let day = source.date.formatted(.dateTime.day().month(.abbreviated).year().locale(.forModels))
             user += "\(token(index + 1)) «\(source.title)» — \(source.kind), \(day)\n\(source.text)\n\n"
         }
         if !unreadable.isEmpty {

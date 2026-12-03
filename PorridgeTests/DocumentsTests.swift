@@ -399,6 +399,33 @@ final class DocumentsTests: XCTestCase {
         XCTAssertNil(copy.documentInfo, "someone else's entry: its guess would go to everyone as my change")
     }
 
+    // MARK: The app's language
+
+    /// Dates and amounts for a model are in English with the region's order; an English app changes nothing.
+    func testLocaleForModels() {
+        let english = Locale(identifier: "en_DE")
+        XCTAssertEqual(Locale.english(english), english)
+        let made = Locale.english(Locale(identifier: "de_DE"))
+        XCTAssertEqual(made.language.languageCode, .english)
+        XCTAssertEqual(made.region, .germany)
+        let day = Date(timeIntervalSince1970: 1_796_299_200)
+        func text(_ locale: Locale) -> String { day.formatted(Date.FormatStyle(date: .complete, time: .omitted, locale: locale)) }
+        XCTAssertEqual(text(made), text(english))
+        XCTAssertTrue(text(made).contains("December"))
+    }
+
+    /// Apple Speech on Automatic follows the device's languages, not the one the app is shown in; a chosen language is
+    /// asked for as it is.
+    func testAutomaticSpeechFollowsTheDevice() {
+        let app = Locale(identifier: "en_DE")
+        func codes(_ locales: [Locale]) -> [String] { locales.map { $0.identifier(.bcp47) } }
+        XCTAssertEqual(codes(AppleSpeech.requestedLocales(for: nil, preferred: ["de-DE", "en-GB"], current: app)), ["de-DE", "en-GB", "en-DE"])
+        XCTAssertEqual(codes(AppleSpeech.requestedLocales(for: nil, preferred: ["de"], current: app)), ["de-DE", "en-DE"])
+        XCTAssertEqual(codes(AppleSpeech.requestedLocales(for: nil, preferred: ["en-US"], current: Locale(identifier: "de_DE"))), ["en-US", "de-DE"])
+        XCTAssertEqual(codes(AppleSpeech.requestedLocales(for: .french, preferred: ["de-DE"], current: app)), ["fr"])
+        XCTAssertFalse(AppleSpeech.deviceLanguages.isEmpty)
+    }
+
     // MARK: Scans
 
     func testScannedPagesBecomeOnePDF() throws {

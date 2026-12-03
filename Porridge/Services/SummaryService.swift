@@ -104,6 +104,27 @@ struct SummaryLanguage {
     }
 }
 
+extension Locale {
+    /// For dates and amounts a model reads: English words whatever the app's language (the prompts are English), with
+    /// the region's order and clock. The same as `current` while the app is in English.
+    static var forModels: Locale { english(.current) }
+
+    static func english(_ locale: Locale) -> Locale {
+        guard locale.language.languageCode != .english else { return locale }
+        var components = Locale.Components(locale: locale)
+        components.languageComponents.languageCode = .english
+        components.languageComponents.script = nil
+        return Locale(components: components)
+    }
+}
+
+extension Date {
+    /// `formatted(date:time:)` for a model (`Locale.forModels`).
+    func modelText(date: Date.FormatStyle.DateStyle, time: Date.FormatStyle.TimeStyle) -> String {
+        formatted(Date.FormatStyle(date: date, time: time, locale: .forModels))
+    }
+}
+
 @MainActor
 enum SummaryService {
     /// True when a summary can start by itself: the chosen on-device model is already there, or a key is set.
@@ -159,7 +180,7 @@ enum SummaryService {
         let answer = try await run(
             model: chosen,
             header: (hasTranscript ? header(for: note)
-                : "Date: \(note.createdAt.formatted(date: .long, time: .shortened))" + (note.url.map { "\nSource: \($0)" } ?? "")) + spelling,
+                : "Date: \(note.createdAt.modelText(date: .long, time: .shortened))" + (note.url.map { "\nSource: \($0)" } ?? "")) + spelling,
             material: material, language: language,
             system: (hasTranscript ? systemPrompt(language, template: template) : notePrompt(language, isLink: note.isSaved || note.isBriefing, isDocument: !note.isLink && !note.isBriefing))
                 + Inbox.promptLine(buckets) + (isDocument ? DocumentLine.prompt : ""),
@@ -427,7 +448,7 @@ enum SummaryService {
     }
 
     private static func header(for meeting: Note) -> String {
-        var header = "Date: \(meeting.createdAt.formatted(date: .long, time: .shortened))\nDuration: \(meeting.duration.fixedDurationText)"
+        var header = "Date: \(meeting.createdAt.modelText(date: .long, time: .shortened))\nDuration: \(meeting.duration.fixedDurationText)"
         let names = meeting.speakers.map(\.name)
         if !names.isEmpty {
             header += "\nParticipants: \(names.joined(separator: ", "))"

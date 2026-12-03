@@ -211,12 +211,14 @@ struct DocumentInfo: Codable, Hashable {
     }
 
     /// The amount as the user reads it, "119,00 €" in German.
-    var amountText: String? {
+    var amountText: String? { amountText(locale: .current) }
+
+    private func amountText(locale: Locale) -> String? {
         guard let (value, currency) = DocumentInfo.parts(ofAmount: amount) else { return amount }
         if let currency {
-            return value.formatted(.currency(code: currency))
+            return value.formatted(.currency(code: currency).locale(locale))
         }
-        return value.formatted(.number.precision(.fractionLength(2)))
+        return value.formatted(.number.precision(.fractionLength(2)).locale(locale))
     }
 
     /// The date as the user reads it, "3 Mar 2026".
@@ -238,12 +240,13 @@ struct DocumentInfo: Codable, Hashable {
         return parts.isEmpty ? String(localized: "Document") : parts.joined(separator: " · ")
     }
 
-    /// The document in a sentence, for the chat's passages: "Invoice from Telekom, dated 2 Mar 2026, amount 119,00 €".
+    /// The document in a sentence, for the chat's passages: "Invoice from Telekom, dated 2 Mar 2026, amount 119,00 €";
+    /// English in every language (`Locale.forModels`).
     var sentence: String {
         var text = (kind ?? .other).fixedTitle
         if let correspondent { text += " from " + correspondent }
-        if let dayText { text += ", dated " + dayText }
-        if let amountText { text += ", amount " + amountText }
+        if let date { text += ", dated " + date.modelText(date: .abbreviated, time: .omitted) }
+        if let amount = amountText(locale: .forModels) { text += ", amount " + amount }
         return text
     }
 
