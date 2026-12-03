@@ -74,6 +74,9 @@
     "All filed. New notes wait here." : {
 
     },
+    "Call the plumber" : {
+      "comment" : "Example in the widget gallery"
+    },
     "Complete To-do" : {
 
     },
@@ -92,6 +95,9 @@
     "How much waits in your inbox." : {
 
     },
+    "Ideas for the offsite" : {
+      "comment" : "Example in the widget gallery"
+    },
     "Inbox" : {
 
     },
@@ -100,6 +106,9 @@
     },
     "Low priority" : {
 
+    },
+    "Lunch with Anna" : {
+      "comment" : "Example in the widget gallery"
     },
     "Mark %@ as Done" : {
 
@@ -158,6 +167,9 @@
     "Paused" : {
 
     },
+    "Receipt" : {
+      "comment" : "Example in the widget gallery"
+    },
     "Recording" : {
 
     },
@@ -169,6 +181,9 @@
     },
     "Saving" : {
 
+    },
+    "Send the invoice" : {
+      "comment" : "Example in the widget gallery"
     },
     "Start Meeting" : {
 
@@ -199,6 +214,12 @@
     },
     "View only" : {
 
+    },
+    "Water the plants" : {
+      "comment" : "Example in the widget gallery"
+    },
+    "Weekly sync" : {
+      "comment" : "Example in the widget gallery"
     },
     "What waits in your inbox, and a new note in one tap." : {
 

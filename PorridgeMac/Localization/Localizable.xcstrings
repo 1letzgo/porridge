@@ -4,7 +4,23 @@
     "" : {
 
     },
+    "## Attendees\n- {{cursor}}\n\n## Agenda\n-\n\n## Notes\n\n\n## Next Steps\n- [ ]" : {
+      "comment" : "The Markdown marks and {{cursor}} stay as they are"
+    },
+    "#%@ is written in the text of «%@»: remove it there." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "#%1$@ is written in the text of «%2$@»: remove it there."
+          }
+        }
+      }
+    },
     "%@ (Me)" : {
+
+    },
+    "%@ (on-device)" : {
 
     },
     "%@ Copy" : {
@@ -26,8 +42,38 @@
     "%@ call started" : {
 
     },
+    "%@ character" : {
+
+    },
+    "%@ characters" : {
+
+    },
+    "%@ did not accept the API key. Check it in Settings, under AI." : {
+
+    },
     "%@ did not accept the password." : {
 
+    },
+    "%@ has a problem right now (%lld). Try again later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ has a problem right now (%2$lld). Try again later."
+          }
+        }
+      }
+    },
+    "%@ in %@" : {
+      "comment" : "Create Note in Bowl “Taxes”",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ in %2$@"
+          }
+        }
+      }
     },
     "%@ is already the shortcut for %@." : {
       "localizations" : {
@@ -38,6 +84,9 @@
           }
         }
       }
+    },
+    "%@ is busy or your usage limit is reached. Try again later." : {
+
     },
     "%@ is used by %@." : {
       "localizations" : {
@@ -55,7 +104,16 @@
     "%@ syncs your lists now; this device takes over when it does not for a while." : {
 
     },
+    "%@ took too long to answer. Try again in a moment." : {
+
+    },
     "%@ without spaces" : {
+
+    },
+    "%@ word" : {
+
+    },
+    "%@ words" : {
 
     },
     "%@ · with %@" : {
@@ -64,6 +122,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · with %2$@"
+          }
+        }
+      }
+    },
+    "%@, %lld already in your calendar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld already in your calendar"
           }
         }
       }
@@ -79,6 +147,19 @@
       }
     },
     "%@, 1 to-do" : {
+
+    },
+    "%@, due %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, due %2$@"
+          }
+        }
+      }
+    },
+    "%@, no due day" : {
 
     },
     "%lld Entries Selected" : {
@@ -99,7 +180,13 @@
     "%lld appointments" : {
 
     },
+    "%lld appointments added" : {
+
+    },
     "%lld bowls" : {
+
+    },
+    "%lld changes made" : {
 
     },
     "%lld days" : {
@@ -140,6 +227,16 @@
         }
       }
     },
+    "%lld h %lld min" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld h %2$lld min"
+          }
+        }
+      }
+    },
     "%lld hours before" : {
 
     },
@@ -150,6 +247,9 @@
 
     },
     "%lld lists" : {
+
+    },
+    "%lld min" : {
 
     },
     "%lld min read" : {
@@ -216,13 +316,22 @@
     "%lld pages" : {
 
     },
+    "%lld possible to-dos" : {
+
+    },
     "%lld reminders come in as to-dos" : {
+
+    },
+    "%lld sec" : {
 
     },
     "%lld speakers" : {
 
     },
     "%lld subtasks" : {
+
+    },
+    "%lld suggested to-dos" : {
 
     },
     "%lld tasks come in as to-dos" : {
@@ -271,6 +380,15 @@
     "%lld weeks" : {
 
     },
+    "%lldm" : {
+      "comment" : "Minutes until a meeting, very short, in the menu bar"
+    },
+    ", reminder at %@" : {
+
+    },
+    ", repeats %@" : {
+
+    },
     "1 List" : {
 
     },
@@ -284,6 +402,9 @@
 
     },
     "1 appointment" : {
+
+    },
+    "1 appointment added" : {
 
     },
     "1 bowl" : {
@@ -328,10 +449,16 @@
     "1 page" : {
 
     },
+    "1 possible to-do" : {
+
+    },
     "1 reminder comes in as a to-do" : {
 
     },
     "1 subtask" : {
+
+    },
+    "1 suggested to-do" : {
 
     },
     "1 task comes in as a to-do" : {
@@ -358,10 +485,16 @@
     "<1 min read" : {
 
     },
+    "A bowl named “%@” already exists." : {
+
+    },
     "A link asked Porridge to record a meeting." : {
 
     },
     "A list of %@ is gone." : {
+
+    },
+    "A name is missing." : {
 
     },
     "A template starts a note or a to-do with your headings, checklists and tables. Make one with “New Template”." : {
@@ -370,11 +503,17 @@
     "A ticked to-do leaves Today (with Undo) and stays in its bowl. A bowl’s To-dos lists its to-dos by day; a smart filter in Smart can gather them from every bowl." : {
 
     },
+    "Acknowledgements" : {
+
+    },
     "Activity" : {
 
     },
     "Add" : {
 
+    },
+    "Add %@" : {
+      "comment" : "Add tags to an entry"
     },
     "Add Column" : {
 
@@ -444,6 +583,9 @@
         }
       }
     },
+    "Adding to the meeting…" : {
+
+    },
     "After" : {
 
     },
@@ -507,6 +649,18 @@
     "Any Time" : {
 
     },
+    "App Switcher" : {
+
+    },
+    "Apple Intelligence is not available on this device right now." : {
+
+    },
+    "Apple speech recognition does not support this language." : {
+
+    },
+    "Apple speech recognition needs iOS 26 or newer." : {
+
+    },
     "Appointment" : {
 
     },
@@ -520,7 +674,7 @@
 
     },
     "Archive" : {
-
+      "comment" : "Page title"
     },
     "Archive Bowl" : {
 
@@ -555,6 +709,9 @@
     "At time of event" : {
 
     },
+    "Automatic" : {
+      "comment" : "Language setting: the language is detected"
+    },
     "Before" : {
 
     },
@@ -563,6 +720,55 @@
     },
     "Bowl" : {
 
+    },
+    "Bowl “%@”" : {
+
+    },
+    "Bowl “%@” already exists." : {
+
+    },
+    "Bowl “%@” is archived." : {
+
+    },
+    "Bowl “%@” made with %lld entries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bowl “%1$@” made with %2$lld entries"
+          }
+        }
+      }
+    },
+    "Bowl “%@” made with %lld entry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bowl “%1$@” made with %2$lld entry"
+          }
+        }
+      }
+    },
+    "Bowl “%@” made: %lld entries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bowl “%1$@” made: %2$lld entries"
+          }
+        }
+      }
+    },
+    "Bowl “%@” made: %lld entry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bowl “%1$@” made: %2$lld entry"
+          }
+        }
+      }
     },
     "Bowl, due date, tags, appointment and speakers are in Details: tap the line under an entry’s title." : {
 
@@ -589,6 +795,9 @@
 
     },
     "By Mail" : {
+
+    },
+    "Calendar" : {
 
     },
     "Calendar:" : {
@@ -636,7 +845,13 @@
     "Changed by %@" : {
 
     },
+    "Changes" : {
+
+    },
     "Character" : {
+
+    },
+    "Character Viewer" : {
 
     },
     "Chat" : {
@@ -646,6 +861,9 @@
 
     },
     "Check that this Mac is signed in to iCloud." : {
+
+    },
+    "Checked" : {
 
     },
     "Checking…" : {
@@ -690,6 +908,12 @@
     "Close What’s New" : {
 
     },
+    "Close Window" : {
+
+    },
+    "Clothes" : {
+
+    },
     "Code" : {
 
     },
@@ -703,6 +927,12 @@
 
     },
     "Commands" : {
+
+    },
+    "Confirm these changes:" : {
+
+    },
+    "Confirm this change:" : {
 
     },
     "Connected, but no to-do lists were found." : {
@@ -753,16 +983,37 @@
     "Could Not Save" : {
 
     },
+    "Could not reach %@. Check the internet connection and try again." : {
+
+    },
     "Couldn’t reach %@." : {
 
     },
     "Create" : {
 
     },
+    "Create Bowl “%@”" : {
+
+    },
+    "Create Note" : {
+
+    },
+    "Create To-do" : {
+
+    },
     "Created" : {
 
     },
     "Created with %@" : {
+
+    },
+    "Custom (OpenAI-compatible)" : {
+
+    },
+    "Customer Call" : {
+
+    },
+    "Cut" : {
 
     },
     "Daily" : {
@@ -798,10 +1049,19 @@
     "Delete Now" : {
 
     },
+    "Delete Old Recordings" : {
+
+    },
+    "Delete Old Recordings?" : {
+
+    },
     "Delete Preset" : {
 
     },
     "Delete Recording" : {
+
+    },
+    "Delete Recordings" : {
 
     },
     "Delete Row" : {
@@ -849,6 +1109,9 @@
     "Details of the Entry" : {
 
     },
+    "Detecting speakers…" : {
+
+    },
     "Dictation" : {
 
     },
@@ -883,6 +1146,15 @@
 
     },
     "Done: “%@”" : {
+
+    },
+    "Downloading model … %lld %%" : {
+
+    },
+    "Downloading model…" : {
+
+    },
+    "Downloading recording…" : {
 
     },
     "Downloading speech model (one time)… %lld %%" : {
@@ -934,6 +1206,9 @@
     "Duplicate %@" : {
 
     },
+    "Dutch" : {
+
+    },
     "Edit" : {
 
     },
@@ -967,6 +1242,9 @@
     "Empty" : {
 
     },
+    "Empty Note" : {
+
+    },
     "End Triage" : {
 
     },
@@ -976,10 +1254,16 @@
     "Ends:" : {
 
     },
+    "English" : {
+
+    },
     "Enhance with AI" : {
 
     },
     "Enhanced “%@”" : {
+
+    },
+    "Enhancing note…" : {
 
     },
     "Enter Password" : {
@@ -1052,8 +1336,11 @@
     "Exporting %lld entries…" : {
 
     },
+    "Failed" : {
+      "comment" : "State of an entry: its transcription or page failed"
+    },
     "File" : {
-
+      "comment" : "Kind of entry"
     },
     "File into %@" : {
 
@@ -1079,6 +1366,12 @@
     "Find in Note" : {
 
     },
+    "Finder Search" : {
+
+    },
+    "Fix Spelling & Grammar" : {
+
+    },
     "Follow-up" : {
 
     },
@@ -1091,7 +1384,13 @@
     "Following Up" : {
 
     },
+    "Force Quit" : {
+
+    },
     "Format" : {
+
+    },
+    "French" : {
 
     },
     "From" : {
@@ -1109,7 +1408,13 @@
     "From then on, changes go both ways." : {
 
     },
+    "General" : {
+      "comment" : "Summary template"
+    },
     "General · Recording · AI" : {
+
+    },
+    "German" : {
 
     },
     "Go through the Inbox one entry at a time: F files, J skips, ⌫ deletes." : {
@@ -1166,8 +1471,23 @@
     "Highlight" : {
 
     },
-    "Image" : {
+    "I cannot do “%@” from the chat." : {
 
+    },
+    "I could not find the entry “%@”. Which one do you mean?" : {
+
+    },
+    "I could not read the amount “%@”." : {
+
+    },
+    "I could not read the date “%@”." : {
+
+    },
+    "I could not read the due day “%@”." : {
+
+    },
+    "Image" : {
+      "comment" : "Kind of entry"
     },
     "Image from Files" : {
 
@@ -1176,7 +1496,7 @@
 
     },
     "Import" : {
-
+      "comment" : "How an entry came in: an imported audio file"
     },
     "Import Audio" : {
 
@@ -1191,6 +1511,9 @@
 
     },
     "Imported Audio" : {
+
+    },
+    "Improve Writing" : {
 
     },
     "In Bowl %@" : {
@@ -1215,6 +1538,12 @@
 
     },
     "Indent" : {
+
+    },
+    "Input Sources" : {
+
+    },
+    "Insert AI Text" : {
 
     },
     "Insert Below" : {
@@ -1262,6 +1591,55 @@
     "Insurance" : {
 
     },
+    "Interview" : {
+      "comment" : "Summary template"
+    },
+    "Into bowl “%@” with %lld entries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Into bowl “%1$@” with %2$lld entries"
+          }
+        }
+      }
+    },
+    "Into bowl “%@” with %lld entry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Into bowl “%1$@” with %2$lld entry"
+          }
+        }
+      }
+    },
+    "Into bowl “%@”: %lld entries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Into bowl “%1$@”: %2$lld entries"
+          }
+        }
+      }
+    },
+    "Into bowl “%@”: %lld entry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Into bowl “%1$@”: %2$lld entry"
+          }
+        }
+      }
+    },
+    "Invalid model id: %@" : {
+
+    },
+    "Invalid port %@" : {
+
+    },
     "Invited" : {
 
     },
@@ -1269,6 +1647,9 @@
 
     },
     "It is deleted from your calendar. The entries linked to it stay." : {
+
+    },
+    "Italian" : {
 
     },
     "Italic" : {
@@ -1284,6 +1665,15 @@
 
     },
     "Keep All" : {
+
+    },
+    "Keep Audio" : {
+
+    },
+    "Keep Audio is off: the recordings are deleted and the merged meeting has no audio." : {
+
+    },
+    "Keep Audio on This Device" : {
 
     },
     "Keep Recording" : {
@@ -1325,6 +1715,9 @@
     "Leaving…" : {
 
     },
+    "Lecture" : {
+      "comment" : "Summary template"
+    },
     "Left" : {
 
     },
@@ -1335,7 +1728,7 @@
 
     },
     "Link" : {
-
+      "comment" : "Kind of entry"
     },
     "Link %@" : {
 
@@ -1373,6 +1766,9 @@
     "Links" : {
 
     },
+    "Links, saved files and meetings cannot be to-dos." : {
+
+    },
     "Listening…" : {
 
     },
@@ -1388,16 +1784,34 @@
     "Loading model…" : {
 
     },
+    "Loading page…" : {
+
+    },
+    "Loading speech model…" : {
+
+    },
     "Location" : {
 
     },
     "Location:" : {
 
     },
+    "Lock Screen" : {
+
+    },
+    "Longer" : {
+      "comment" : "AI command: make the text longer"
+    },
     "Low" : {
 
     },
     "Low priority" : {
+
+    },
+    "Mail" : {
+      "comment" : "Title of an entry made from a mail without subject and sender"
+    },
+    "Mail from %@" : {
 
     },
     "Make %lld Separate To-dos" : {
@@ -1415,10 +1829,22 @@
     "Make To-do" : {
 
     },
+    "Make To-do, Done" : {
+
+    },
+    "Make a List" : {
+
+    },
     "Make the Name a Link" : {
 
     },
     "Manage Sharing" : {
+
+    },
+    "Mark Done" : {
+
+    },
+    "Mark Open" : {
 
     },
     "Mark as Done" : {
@@ -1430,6 +1856,9 @@
     "Me" : {
 
     },
+    "Medication" : {
+
+    },
     "Medium" : {
 
     },
@@ -1437,7 +1866,7 @@
 
     },
     "Meeting" : {
-
+      "comment" : "Kind of entry"
     },
     "Meeting Alert" : {
 
@@ -1482,10 +1911,19 @@
     "Microphone + System Audio" : {
 
     },
+    "Minimize" : {
+
+    },
     "Model: %@" : {
 
     },
     "Monthly" : {
+
+    },
+    "More Casual" : {
+
+    },
+    "More Formal" : {
 
     },
     "Move All to Today" : {
@@ -1650,6 +2088,9 @@
     "No Smart Filters" : {
 
     },
+    "No answer from the server." : {
+
+    },
     "No bowls yet. A bowl holds everything about one topic." : {
 
     },
@@ -1663,6 +2104,21 @@
 
     },
     "No lists found in Reminders." : {
+
+    },
+    "No microphone available." : {
+
+    },
+    "No model is ready for the chat. Download or add one in Settings, under AI." : {
+
+    },
+    "No model is ready. Download or add one in Settings, under AI." : {
+
+    },
+    "No text could be read from this file." : {
+
+    },
+    "No text could be read from this image." : {
 
     },
     "No to-do lists found on the server." : {
@@ -1680,6 +2136,9 @@
     "Not Done" : {
 
     },
+    "Not Now" : {
+
+    },
     "Not Set" : {
 
     },
@@ -1687,6 +2146,9 @@
 
     },
     "Not Syncing" : {
+
+    },
+    "Not checked" : {
 
     },
     "Not done: “%@”" : {
@@ -1702,7 +2164,7 @@
 
     },
     "Note" : {
-
+      "comment" : "Kind of entry"
     },
     "Note Templates" : {
 
@@ -1734,6 +2196,9 @@
     "Nothing to bring over yet." : {
 
     },
+    "Nothing to change: it already is that way." : {
+
+    },
     "Notifications are off for Porridge. Allow them in System Settings to be reminded." : {
 
     },
@@ -1744,6 +2209,9 @@
 
     },
     "Official Notice" : {
+
+    },
+    "On this device" : {
 
     },
     "One bowl per topic; Archive and Recently Deleted have their own rows." : {
@@ -1758,10 +2226,16 @@
     "One per line." : {
 
     },
+    "One-on-One" : {
+
+    },
     "Only This Line" : {
 
     },
     "Only people invited to the bowl can open it." : {
+
+    },
+    "Only the live transcript is here: the recording was not transcribed." : {
 
     },
     "Only the saved search is deleted. The entries stay where they are." : {
@@ -1828,11 +2302,17 @@
     "Overdue" : {
 
     },
+    "Overdue, due %@" : {
+
+    },
     "Owner: %@" : {
 
     },
     "PDF" : {
 
+    },
+    "Pack for {{title}}" : {
+      "comment" : "{{title}} stays as it is"
     },
     "Packing List" : {
 
@@ -1866,6 +2346,9 @@
         }
       }
     },
+    "Passport and tickets" : {
+
+    },
     "Paste" : {
 
     },
@@ -1889,6 +2372,9 @@
 
     },
     "People invited to this appointment may see its notes, and so this briefing." : {
+
+    },
+    "Phone charger" : {
 
     },
     "Photo" : {
@@ -1918,6 +2404,21 @@
     "Placeholders: %@." : {
 
     },
+    "Please add your %@ API key in Settings." : {
+
+    },
+    "Please allow microphone access in Settings." : {
+
+    },
+    "Please choose a model in Settings." : {
+
+    },
+    "Please enter the address of your server in Settings." : {
+
+    },
+    "Polish" : {
+
+    },
     "Porridge" : {
 
     },
@@ -1942,10 +2443,34 @@
     "Porridge has no access to your calendars. Allow it in System Settings." : {
 
     },
+    "Porridge may not add events to your calendar. You can allow it in Settings." : {
+
+    },
     "Porridge may not read your calendars" : {
 
     },
+    "Porridge needs to restart for this to take effect." : {
+
+    },
+    "Porridge no longer keeps recordings once they are transcribed. Delete the %lld transcribed recordings from this device and from iCloud? They are removed from all your devices and cannot be restored. Transcripts, speakers and summaries stay." : {
+
+    },
+    "Porridge no longer keeps recordings once they are transcribed. Delete the transcribed recording from this device and from iCloud? It is removed from all your devices and cannot be restored. Transcripts, speakers and summaries stay." : {
+
+    },
+    "Porridge will stop syncing. Your notes stay on this device, but changes will no longer reach your other devices, and theirs will no longer arrive here. New attachments stay on this device only." : {
+
+    },
+    "Port %@ is used by another program." : {
+
+    },
+    "Portuguese" : {
+
+    },
     "Prepare Briefing" : {
+
+    },
+    "Preparing audio…" : {
 
     },
     "Previous 30 Days" : {
@@ -1969,6 +2494,15 @@
     "Priority: %@" : {
 
     },
+    "Processing on another device" : {
+
+    },
+    "Quick Actions" : {
+
+    },
+    "Quit" : {
+
+    },
     "Quote" : {
 
     },
@@ -1981,6 +2515,19 @@
     "Range" : {
 
     },
+    "Reading part %lld of %lld…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reading part %1$lld of %2$lld…"
+          }
+        }
+      }
+    },
+    "Reading text…" : {
+
+    },
     "Receipt" : {
 
     },
@@ -1988,6 +2535,9 @@
 
     },
     "Recently Deleted" : {
+
+    },
+    "Recognizing voices…" : {
 
     },
     "Record" : {
@@ -2017,6 +2567,9 @@
     "Recordings Stay Here" : {
 
     },
+    "Recordings are deleted once they are transcribed and are never synced with iCloud. With Keep Audio on, they stay on this device only. Without the recording there is no playback, no Transcribe Again and no Detect Speakers Again." : {
+
+    },
     "Recordings are no longer synced with iCloud and are deleted once they are transcribed; transcript, speakers and summary stay on all your devices. Older recordings in iCloud go only when you say so. Settings › Recording › Keep Audio keeps them on this device." : {
 
     },
@@ -2033,10 +2586,13 @@
 
     },
     "Reminders" : {
-
+      "comment" : "Apple's Reminders app"
     },
     "Remove" : {
 
+    },
+    "Remove %@" : {
+      "comment" : "Remove tags from an entry"
     },
     "Remove Appointment" : {
 
@@ -2078,6 +2634,9 @@
 
     },
     "Replace All" : {
+
+    },
+    "Result" : {
 
     },
     "Results" : {
@@ -2146,8 +2705,11 @@
     "Scan More Pages" : {
 
     },
-    "Search" : {
+    "Screenshot" : {
 
+    },
+    "Search" : {
+      "comment" : "Page title"
     },
     "Search Entries" : {
 
@@ -2159,6 +2721,12 @@
 
     },
     "Search or Ask (⌘K)" : {
+
+    },
+    "Searching your notes…" : {
+
+    },
+    "Select All" : {
 
     },
     "Select Text to Rewrite" : {
@@ -2191,6 +2759,9 @@
     "Sender:" : {
 
     },
+    "Set Document: %@" : {
+
+    },
     "Set Sender of %lld" : {
 
     },
@@ -2213,7 +2784,7 @@
 
     },
     "Shared" : {
-
+      "comment" : "How an entry came in: shared from another app"
     },
     "Shared Bowl" : {
 
@@ -2257,6 +2828,9 @@
     "Sharing of this bowl is still being stopped. Try again in a moment." : {
 
     },
+    "Shorter" : {
+      "comment" : "AI command: make the text shorter"
+    },
     "Show" : {
 
     },
@@ -2297,7 +2871,7 @@
 
     },
     "Smart" : {
-
+      "comment" : "Page of the smart filters"
     },
     "Smart Filter" : {
 
@@ -2306,6 +2880,9 @@
 
     },
     "Smart filters: saved searches that gather entries from every bowl, such as open to-dos or a year’s invoices." : {
+
+    },
+    "Some recordings are not on this device or in iCloud. The merged meeting will have no audio." : {
 
     },
     "Someone" : {
@@ -2320,10 +2897,19 @@
     "Sources: " : {
 
     },
+    "Spanish" : {
+
+    },
     "Speaker %@" : {
 
     },
     "Speaker %lld" : {
+
+    },
+    "Speaker detection failed: %@" : {
+
+    },
+    "Speaker detection found no speech (%lld segments)." : {
 
     },
     "Speakers" : {
@@ -2401,6 +2987,12 @@
     "Summarize Again" : {
 
     },
+    "Summarized" : {
+
+    },
+    "Summarizing…" : {
+
+    },
     "Superscript" : {
 
     },
@@ -2454,11 +3046,14 @@
     "Tags:" : {
 
     },
+    "Team Meeting" : {
+
+    },
     "Template" : {
 
     },
     "Text" : {
-
+      "comment" : "File format: plain text"
     },
     "Text to show" : {
 
@@ -2473,6 +3068,12 @@
         }
       }
     },
+    "The Apple model declined this text. Try one of the downloaded models." : {
+
+    },
+    "The Apple model does not support this language. Try one of the downloaded models." : {
+
+    },
     "The Bowl Could Not Be Left" : {
 
     },
@@ -2480,6 +3081,15 @@
 
     },
     "The Inbox on top: everything new lands there until it is filed. Then one bowl per topic and the Archive." : {
+
+    },
+    "The PDF changed or was not opened completely, so nothing was saved. Please open it again." : {
+
+    },
+    "The PDF could not be opened." : {
+
+    },
+    "The PDF could not be saved." : {
 
     },
     "The People of This Bowl Could Not Be Loaded" : {
@@ -2509,6 +3119,9 @@
     "The appointment needs a title." : {
 
     },
+    "The appointments could not be added. Nothing was changed. (%@)" : {
+
+    },
     "The big “+” right of the tabs adds a note, to-do, meeting, link or file where you are." : {
 
     },
@@ -2518,13 +3131,31 @@
     "The bowl and its entries are removed from your devices. The owner keeps them." : {
 
     },
+    "The bowl is no longer there." : {
+
+    },
+    "The bowl is shared with you to view only." : {
+
+    },
     "The bowl opens as soon as iCloud is ready." : {
 
     },
     "The call seems to have ended." : {
 
     },
+    "The chat cannot delete or archive anything." : {
+
+    },
+    "The entry is no longer there." : {
+
+    },
     "The export failed. %@" : {
+
+    },
+    "The file could not be downloaded from iCloud in time. Check the connection and try again." : {
+
+    },
+    "The file could not be downloaded from iCloud. %@" : {
 
     },
     "The link could not be loaded. %@" : {
@@ -2533,13 +3164,70 @@
     "The link was accepted, but it does not lead to a bowl (%@)." : {
 
     },
+    "The model returned no response." : {
+
+    },
+    "The model stopped before it was finished. Try a shorter selection or another model." : {
+
+    },
     "The model stopped before the briefing was finished. Try again or choose another model." : {
+
+    },
+    "The model stopped before the note was finished, so your text was kept. Try a model with a longer output." : {
+
+    },
+    "The note is empty." : {
+
+    },
+    "The note is too long for this model. Choose a larger model or a cloud model." : {
+
+    },
+    "The note was changed while it was being enhanced, so your text was kept." : {
+
+    },
+    "The on-device model returned no text." : {
 
     },
     "The people you shared it with lose access. Its entries stay with you." : {
 
     },
+    "The question and excerpts of your notes goes to %@." : {
+
+    },
+    "The question and excerpts of your notes goes to your server." : {
+
+    },
+    "The question was cancelled." : {
+
+    },
+    "The recording is not available on this device." : {
+
+    },
+    "The recording is only on the device it was made on." : {
+
+    },
+    "The recording is removed from iCloud and all your devices. Transcript, speakers and summary stay." : {
+
+    },
+    "The recording is removed from this device. Transcript, speakers and summary stay." : {
+
+    },
+    "The recordings could not be combined." : {
+
+    },
     "The selected text changed in the meantime, so the note was left as it is." : {
+
+    },
+    "The selected text goes to %@." : {
+
+    },
+    "The selected text goes to your server." : {
+
+    },
+    "The selection is too long for this model (up to %@ characters). Select less or choose a cloud model." : {
+
+    },
+    "The server answered %lld." : {
 
     },
     "The server answered with an error (%lld)." : {
@@ -2560,10 +3248,38 @@
     "The shared bowl could not be opened. %@" : {
 
     },
+    "The text of the linked entries goes to %@." : {
+
+    },
+    "The text of the linked entries goes to your server." : {
+
+    },
     "The to-do becomes due on this day." : {
 
     },
+    "The transcript is empty." : {
+
+    },
     "The user name or password was not accepted. Use an app password where the server asks for one." : {
+
+    },
+    "There are %lld bowls named “%@”. Which one do you mean?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "There are %1$lld bowls named “%2$@”. Which one do you mean?"
+          }
+        }
+      }
+    },
+    "There is nothing in the Inbox." : {
+
+    },
+    "There is nothing in this bowl yet." : {
+
+    },
+    "There is nothing in your notes yet." : {
 
     },
     "Thinking…" : {
@@ -2587,7 +3303,31 @@
     "This appointment's calendar cannot be changed, so the briefing cannot be saved to it." : {
 
     },
+    "This audio format is not supported." : {
+
+    },
     "This bowl is not shared any more." : {
+
+    },
+    "This device isn't signed in to iCloud; syncing starts once you sign in." : {
+
+    },
+    "This document is no PDF." : {
+
+    },
+    "This entry is not a document." : {
+
+    },
+    "This file is not in iCloud yet. Open Porridge on the device it was added on, so it can upload it." : {
+
+    },
+    "This file is on another device." : {
+
+    },
+    "This is not a web address." : {
+
+    },
+    "This is too long for the Apple model. Try one of the downloaded models." : {
 
     },
     "This link is not for Porridge (%@)." : {
@@ -2618,7 +3358,7 @@
 
     },
     "To-do" : {
-
+      "comment" : "Kind of entry"
     },
     "To-do Reminders are off in Settings." : {
 
@@ -2650,7 +3390,19 @@
     "Tomorrow" : {
 
     },
+    "Toothbrush" : {
+
+    },
     "Transcribe Again" : {
+
+    },
+    "Transcribing…" : {
+
+    },
+    "Translate to English" : {
+
+    },
+    "Translate to German" : {
 
     },
     "Triage" : {
@@ -2660,6 +3412,18 @@
 
     },
     "Try Again" : {
+
+    },
+    "Turn Off" : {
+
+    },
+    "Turn Off iCloud Sync?" : {
+
+    },
+    "Turn On" : {
+
+    },
+    "Turn On iCloud Sync?" : {
 
     },
     "Type" : {
@@ -2713,6 +3477,12 @@
     "View" : {
 
     },
+    "Waiting for transcription" : {
+
+    },
+    "Waiting…" : {
+
+    },
     "Warning" : {
 
     },
@@ -2725,8 +3495,36 @@
     "What is it about?" : {
 
     },
+    "What should the new bowl be called?" : {
+
+    },
+    "What should the new note say?" : {
+
+    },
     "What’s New in Porridge" : {
 
+    },
+    "Which bowl do you mean?" : {
+
+    },
+    "Which bowl should «%@» go into?" : {
+
+    },
+    "Which entry do you mean?" : {
+
+    },
+    "Which entry do you mean? I have no entry [%@]." : {
+
+    },
+    "Which “%@” do you mean: %@?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Which “%1$@” do you mean: %2$@?"
+          }
+        }
+      }
     },
     "With %@" : {
 
@@ -2754,6 +3552,9 @@
       }
     },
     "Writing a briefing for “%@” from 1 linked entry." : {
+
+    },
+    "Writing summary…" : {
 
     },
     "Writing…" : {
@@ -2787,25 +3588,116 @@
     "You were invited to this appointment; only its organizer can change its notes." : {
 
     },
+    "Your Presets" : {
+
+    },
+    "Your notes, bowls and attachments will be uploaded to your iCloud account and kept in sync on all your devices signed in to it." : {
+
+    },
+    "Your server" : {
+      "comment" : "Starts a sentence: Your server has a problem"
+    },
+    "approx. 1 GB" : {
+
+    },
+    "approx. 2.3 GB" : {
+
+    },
+    "approx. 3.1 GB" : {
+
+    },
+    "approx. 4.2 GB" : {
+
+    },
+    "built into the system" : {
+
+    },
     "by %@" : {
+
+    },
+    "dated %@" : {
 
     },
     "example.com" : {
 
     },
     "from %@" : {
-
+      "comment" : "The sender of a document"
     },
     "iCloud Sync is off: changes in this shared bowl are not sent to the others, and theirs do not arrive. Turn it on in Settings › General." : {
+
+    },
+    "iCloud sync couldn't start, so changes stay on this device for now. Porridge tries again at the next launch. (%@)" : {
 
     },
     "just now" : {
 
     },
+    "new Bowl “%@”" : {
+      "comment" : "Inside a sentence: Move to new Bowl “Taxes”"
+    },
+    "state.done" : {
+      "comment" : "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Done"
+          }
+        }
+      }
+    },
     "today" : {
 
     },
+    "your server" : {
+      "comment" : "Inside a sentence: Could not reach your server"
+    },
+    "{{date}}, {{time}}, {{weekday}}, {{title}}, {{cursor}}; a format as in {{date:yyyy-MM-dd}}" : {
+      "comment" : "The placeholders in double braces stay as they are"
+    },
+    "«%@» already has these tags." : {
+
+    },
+    "«%@» already is an open to-do." : {
+
+    },
+    "«%@» already is done." : {
+
+    },
+    "«%@» already says so." : {
+
+    },
+    "«%@» is a link: it cannot be a to-do." : {
+
+    },
+    "«%@» is a meeting: it cannot be a to-do." : {
+
+    },
+    "«%@» is a saved file: it cannot be a to-do." : {
+
+    },
+    "«%@» is already in Bowl “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "«%1$@» is already in Bowl “%2$@”."
+          }
+        }
+      }
+    },
+    "«%@» is already in the Inbox." : {
+
+    },
+    "«%@» is not a document." : {
+
+    },
     "“%@” is in your bowls already." : {
+
+    },
+    "“%@” is not a document kind I know." : {
 
     },
     "“%@” is your own bowl, it is in your list already. To try the invitation, open the link with another Apple Account." : {

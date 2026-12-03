@@ -1,7 +1,30 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Bowl" : {
 
+    },
+    "Could not save" : {
+
+    },
+    "Inbox" : {
+
+    },
+    "Not saved" : {
+
+    },
+    "Nothing to save" : {
+
+    },
+    "Saving …" : {
+
+    },
+    "Undo" : {
+
+    },
+    "✓  Saved to Porridge" : {
+
+    }
   },
   "version" : "1.0"
 }
