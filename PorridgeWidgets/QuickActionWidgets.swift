@@ -65,8 +65,8 @@ private struct QuickActionsView: View {
     var body: some View {
         let layout = family == .systemMedium ? AnyLayout(HStackLayout(spacing: Space.m)) : AnyLayout(VStackLayout(spacing: Space.s))
         layout {
-            ActionTile(intent: StartMeetingIntent(), title: "Meeting", systemImage: "mic.fill", tint: .widgetMeeting, foreground: .white)
-            ActionTile(intent: NewNoteIntent(), title: "Note", systemImage: "square.and.pencil", tint: .widgetNote, foreground: .widgetMeeting)
+            ActionTile(intent: StartMeetingIntent(), title: String(localized: "Meeting"), systemImage: "mic.fill", tint: .widgetMeeting, foreground: .white)
+            ActionTile(intent: NewNoteIntent(), title: String(localized: "Note"), systemImage: "square.and.pencil", tint: .widgetNote, foreground: .widgetMeeting)
         }
         .containerBackground(for: .widget) { Color(.systemBackground) }
     }

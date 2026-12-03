@@ -26,7 +26,7 @@ final class ShareViewController: UIViewController {
         label.adjustsFontForContentSizeCategory = true
         label.textAlignment = .center
         label.numberOfLines = 0
-        label.text = "Saving …"
+        label.text = String(localized: "Saving …")
         spinner.startAnimating()
 
         buttons.axis = .horizontal
@@ -40,7 +40,7 @@ final class ShareViewController: UIViewController {
             button.addAction(UIAction { [weak self] _ in self?.closing?.cancel() }, for: .menuActionTriggered)
             buttons.addArrangedSubview(button)
         }
-        undoButton.configuration?.title = "Undo"
+        undoButton.configuration?.title = String(localized: "Undo")
         undoButton.configuration?.buttonSize = .small
         undoButton.addAction(UIAction { [weak self] _ in self?.undo() }, for: .primaryActionTriggered)
         buttons.addArrangedSubview(undoButton)
@@ -96,7 +96,7 @@ final class ShareViewController: UIViewController {
             if entry.url != nil, entry.files.isEmpty { entry.text = nil }
             guard !entry.isEmpty else {
                 ShareInbox.remove(entry.id)
-                return fail("Nothing to save")
+                return fail(String(localized: "Nothing to save"))
             }
             // The title is only useful when it is not the address or the text itself.
             let clean = title?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -106,7 +106,7 @@ final class ShareViewController: UIViewController {
             showSaved()
         } catch {
             ShareInbox.remove(entry.id)
-            fail("Could not save")
+            fail(String(localized: "Could not save"))
         }
     }
 
@@ -194,7 +194,7 @@ final class ShareViewController: UIViewController {
     private func showSaved() {
         spinner.stopAnimating()
         spinner.isHidden = true
-        label.text = "✓  Saved to Porridge"
+        label.text = String(localized: "✓  Saved to Porridge")
         buttons.isHidden = false
         updateButtons()
         closeSoon(after: 2.5)
@@ -205,11 +205,11 @@ final class ShareViewController: UIViewController {
         let projects = ShareInbox.projects()
         bucketButton.isHidden = projects.isEmpty
         let chosen = projects.first { $0.id == entry.projectID }
-        bucketButton.configuration?.title = chosen?.name ?? "Bowl"
+        bucketButton.configuration?.title = chosen?.name ?? String(localized: "Bowl")
         bucketButton.configuration?.image = UIImage(systemName: "folder")
         bucketButton.configuration?.imagePadding = 4
         bucketButton.menu = UIMenu(children: [
-            UIAction(title: "Inbox", image: UIImage(systemName: "tray"), state: chosen == nil ? .on : .off) { [weak self] _ in
+            UIAction(title: String(localized: "Inbox"), image: UIImage(systemName: "tray"), state: chosen == nil ? .on : .off) { [weak self] _ in
                 self?.change { $0.projectID = nil }
             },
         ] + projects.map { project in
@@ -232,7 +232,7 @@ final class ShareViewController: UIViewController {
 
     /// The app took the share in while the card was open: it is saved as it was, the buttons go.
     private func showAlreadySaved() {
-        label.text = "✓  Saved to Porridge"
+        label.text = String(localized: "✓  Saved to Porridge")
         buttons.isHidden = true
         closeSoon(after: 1.2)
     }
@@ -243,7 +243,7 @@ final class ShareViewController: UIViewController {
         if let entry { ShareInbox.remove(entry.id) }
         entry = nil
         buttons.isHidden = true
-        label.text = "Not saved"
+        label.text = String(localized: "Not saved")
         closeSoon(after: 0.7)
     }
 

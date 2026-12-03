@@ -58,20 +58,20 @@ extension NotesEntry {
         return NotesEntry(date: .now, snapshot: WidgetSnapshot(
             inboxCount: 4,
             inbox: [
-                .init(id: UUID().uuidString, title: "Ideas for the offsite", symbol: "text.alignleft"),
-                .init(id: UUID().uuidString, title: "Weekly sync", symbol: "waveform"),
+                .init(id: UUID().uuidString, title: String(localized: "Ideas for the offsite", comment: "Example in the widget gallery"), symbol: "text.alignleft"),
+                .init(id: UUID().uuidString, title: String(localized: "Weekly sync", comment: "Example in the widget gallery"), symbol: "waveform"),
                 .init(id: UUID().uuidString, title: "github.com", symbol: "link"),
-                .init(id: UUID().uuidString, title: "Receipt", symbol: "doc.richtext"),
+                .init(id: UUID().uuidString, title: String(localized: "Receipt", comment: "Example in the widget gallery"), symbol: "doc.richtext"),
             ],
             openTodoCount: 5,
             todos: [
-                .init(id: UUID().uuidString, title: "Send the invoice", due: yesterday),
-                .init(id: UUID().uuidString, title: "Call the plumber", due: today),
-                .init(id: UUID().uuidString, title: "Water the plants", due: today, isRepeating: true),
+                .init(id: UUID().uuidString, title: String(localized: "Send the invoice", comment: "Example in the widget gallery"), due: yesterday),
+                .init(id: UUID().uuidString, title: String(localized: "Call the plumber", comment: "Example in the widget gallery"), due: today),
+                .init(id: UUID().uuidString, title: String(localized: "Water the plants", comment: "Example in the widget gallery"), due: today, isRepeating: true),
             ],
             appointments: [
-                .init(id: "sample-1", title: "Weekly sync", start: .now.addingTimeInterval(-15 * 60), end: .now.addingTimeInterval(30 * 60)),
-                .init(id: "sample-2", title: "Lunch with Anna", start: .now.addingTimeInterval(2 * 3600), end: .now.addingTimeInterval(3 * 3600)),
+                .init(id: "sample-1", title: String(localized: "Weekly sync", comment: "Example in the widget gallery"), start: .now.addingTimeInterval(-15 * 60), end: .now.addingTimeInterval(30 * 60)),
+                .init(id: "sample-2", title: String(localized: "Lunch with Anna", comment: "Example in the widget gallery"), start: .now.addingTimeInterval(2 * 3600), end: .now.addingTimeInterval(3 * 3600)),
             ]
         ))
     }
