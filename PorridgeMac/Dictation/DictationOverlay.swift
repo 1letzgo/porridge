@@ -126,7 +126,7 @@ private final class DictationOverlayView: NSView {
             icon.image = .symbol("mic.fill", size: 17, weight: .bold)
             icon.contentTintColor = .brandSkyText
             spinner.stopAnimation(nil)
-            title.stringValue = "Listening…"
+            title.stringValue = String(localized: "Listening…")
             title.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .bold)
             meter.isHidden = false
             clock.isHidden = false
@@ -134,7 +134,7 @@ private final class DictationOverlayView: NSView {
         case .transcribing:
             icon.isHidden = true
             spinner.startAnimation(nil)
-            title.stringValue = "Writing it down…"
+            title.stringValue = String(localized: "Writing it down…")
             meter.isHidden = true
             clock.isHidden = true
         case .message(let text):

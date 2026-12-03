@@ -159,7 +159,7 @@ final class DictationController {
         Task {
             defer { isStarting = false }
             guard await AudioRecorder.requestPermission() else {
-                show("Microphone access is off. Allow it in System Settings → Privacy & Security → Microphone.")
+                show(String(localized: "Microphone access is off. Allow it in System Settings → Privacy & Security → Microphone."))
                 return
             }
             do {
@@ -210,14 +210,14 @@ final class DictationController {
             let output = try await TranscriptionEngine.shared.transcribe(prepared.monoURL, language: AppSettings.language)
             let text = output.text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else {
-                show("No speech detected.")
+                show(String(localized: "No speech detected."))
                 return
             }
             if await TextInserter.insert(text) {
                 set(.idle)
             } else {
                 TextInserter.requestAccess()
-                show("Copied. Press ⌘V to paste. Allow Accessibility in System Settings to paste automatically.", seconds: 5)
+                show(String(localized: "Copied. Press ⌘V to paste. Allow Accessibility in System Settings to paste automatically."), seconds: 5)
             }
         } catch {
             show(error.localizedDescription)
