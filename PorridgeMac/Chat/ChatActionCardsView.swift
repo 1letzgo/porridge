@@ -42,7 +42,7 @@ final class ChatActionCardsView: NSStackView {
         let title = NSTextField.label(action.title, font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), lines: 0)
         var texts: [NSView] = [title]
         if let subject = action.subject {
-            texts.append(NSTextField.label("«\(subject)»", font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2))
+            texts.append(NSTextField.label(String(localized: "«\(subject)»"), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2))
         }
         let column = NSStackView.vertical(texts, spacing: Space.xxs)
         column.setContentHuggingPriority(.defaultLow, for: .horizontal)

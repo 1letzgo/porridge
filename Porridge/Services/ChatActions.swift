@@ -575,7 +575,7 @@ enum ChatActionResolver {
         }
         guard !fits.isEmpty else { throw Problem(text: String(localized: "I could not find the entry “\(cleaned)”. Which one do you mean?")) }
         guard fits.count == 1 else {
-            let names = fits.prefix(4).map { "«\($0.displayTitle)» (\($0.createdAt.formatted(date: .abbreviated, time: .omitted)))" }
+            let names = fits.prefix(4).map { String(localized: "«\($0.displayTitle)»") + " (\($0.createdAt.formatted(date: .abbreviated, time: .omitted)))" }
             throw Problem(text: String(localized: "Which “\(cleaned)” do you mean: \(names.joined(separator: ", "))?"))
         }
         return fits[0]
@@ -801,7 +801,7 @@ enum ChatUndoMessage {
     /// "«Invoice»: Move to Bowl “Taxes”" for one change, "3 changes made" for several.
     static func text(for done: [ChatAction]) -> String {
         guard done.count == 1, let action = done.first else { return String(localized: "\(done.count) changes made") }
-        let subject = action.subject.map { "«\($0)»: " } ?? ""
+        let subject = action.subject.map { String(localized: "«\($0)»") + ": " } ?? ""
         return subject + action.title
     }
 }
