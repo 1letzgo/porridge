@@ -94,8 +94,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Zur ${applicationName} Inbox hinzufügen",
-              "Füge etwas zu meiner ${applicationName} Inbox hinzu",
+              "Zum ${applicationName}-Eingang hinzufügen",
+              "Füge etwas zu meinem Eingang in ${applicationName} hinzu",
               "Erfasse etwas in ${applicationName}"
             ]
           }
@@ -114,8 +114,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Añadir a la Inbox de ${applicationName}",
-              "Añadir a mi Inbox de ${applicationName}",
+              "Añadir a Recibidos de ${applicationName}",
+              "Añadir a mis Recibidos de ${applicationName}",
               "Capturar en ${applicationName}"
             ]
           }
@@ -124,8 +124,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Ajouter à l’Inbox de ${applicationName}",
-              "Ajouter à mon Inbox ${applicationName}",
+              "Ajouter à Réception dans ${applicationName}",
+              "Ajouter à ma Réception ${applicationName}",
               "Capturer dans ${applicationName}"
             ]
           }
@@ -134,8 +134,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Aggiungi all'Inbox di ${applicationName}",
-              "Aggiungi alla mia Inbox di ${applicationName}",
+              "Aggiungi a Entrata di ${applicationName}",
+              "Aggiungi alla mia Entrata di ${applicationName}",
               "Acquisisci in ${applicationName}"
             ]
           }
@@ -144,8 +144,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Voeg toe aan de inbox van ${applicationName}",
-              "Zet iets in mijn ${applicationName}-inbox",
+              "Voeg toe aan Inkomend van ${applicationName}",
+              "Zet iets in Inkomend van ${applicationName}",
               "Leg vast in ${applicationName}"
             ]
           }
@@ -154,8 +154,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Dodaj do Inboxu ${applicationName}",
-              "Dodaj do mojego Inboxu w ${applicationName}",
+              "Dodaj do Przychodzących w ${applicationName}",
+              "Dodaj do moich Przychodzących w ${applicationName}",
               "Zapisz coś w ${applicationName}"
             ]
           }
@@ -164,8 +164,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Adicionar à Inbox do ${applicationName}",
-              "Adicionar à minha inbox do ${applicationName}",
+              "Adicionar à Entrada do ${applicationName}",
+              "Adicionar à minha Entrada do ${applicationName}",
               "Capturar no ${applicationName}"
             ]
           }
@@ -496,8 +496,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Öffne die ${applicationName} Inbox",
-              "Öffne meine Inbox in ${applicationName}"
+              "Öffne den ${applicationName}-Eingang",
+              "Öffne meinen Eingang in ${applicationName}"
             ]
           }
         },
@@ -514,8 +514,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Abrir la Inbox de ${applicationName}",
-              "Abrir mi Inbox en ${applicationName}"
+              "Abrir Recibidos de ${applicationName}",
+              "Abrir mis Recibidos en ${applicationName}"
             ]
           }
         },
@@ -523,8 +523,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Ouvrir l’Inbox de ${applicationName}",
-              "Ouvrir mon Inbox dans ${applicationName}"
+              "Ouvrir Réception dans ${applicationName}",
+              "Ouvrir ma Réception dans ${applicationName}"
             ]
           }
         },
@@ -532,8 +532,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Apri l'Inbox di ${applicationName}",
-              "Apri la mia Inbox in ${applicationName}"
+              "Apri Entrata di ${applicationName}",
+              "Apri la mia Entrata in ${applicationName}"
             ]
           }
         },
@@ -541,8 +541,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Open de ${applicationName}-inbox",
-              "Open mijn inbox in ${applicationName}"
+              "Open Inkomend in ${applicationName}",
+              "Toon Inkomend in ${applicationName}"
             ]
           }
         },
@@ -550,8 +550,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Otwórz Inbox w ${applicationName}",
-              "Otwórz mój Inbox w ${applicationName}"
+              "Otwórz Przychodzące w ${applicationName}",
+              "Otwórz moje Przychodzące w ${applicationName}"
             ]
           }
         },
@@ -559,8 +559,8 @@
           "stringSet" : {
             "state" : "translated",
             "values" : [
-              "Abrir inbox do ${applicationName}",
-              "Abrir minha inbox no ${applicationName}"
+              "Abrir Entrada do ${applicationName}",
+              "Abrir minha Entrada no ${applicationName}"
             ]
           }
         }

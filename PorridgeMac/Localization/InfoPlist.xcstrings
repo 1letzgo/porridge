@@ -325,7 +325,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Porridge gleicht die To-dos einer Bowl oder der Inbox in beide Richtungen mit der Liste in „Erinnerungen“ ab, die du dafür unter „Einstellungen“ › „Kalender & To-dos“ wählst, und ändert Erinnerungen nur in den gewählten Listen."
+            "value" : "Porridge gleicht die To-dos einer Bowl oder des Eingangs in beide Richtungen mit der Liste in „Erinnerungen“ ab, die du dafür unter „Einstellungen“ › „Kalender & To-dos“ wählst, und ändert Erinnerungen nur in den gewählten Listen."
           }
         },
         "en" : {
@@ -337,37 +337,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Porridge mantiene sincronizados los to-dos de un bowl o de la Inbox con la lista de Recordatorios que eliges para ellos en Ajustes › Calendarios y to-dos, en ambos sentidos, y solo modifica recordatorios de las listas elegidas."
+            "value" : "Porridge mantiene sincronizados los to-dos de un bowl o de Recibidos con la lista de Recordatorios que eliges para ellos en Ajustes › Calendarios y to-dos, en ambos sentidos, y solo modifica recordatorios de las listas elegidas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Porridge synchronise les to-dos d’un bowl ou de l’Inbox avec la liste de Rappels que vous choisissez pour eux dans Réglages › Calendriers et to-dos, dans les deux sens, et ne modifie les rappels que dans les listes choisies."
+            "value" : "Porridge synchronise les to-dos d’un bowl ou de Réception avec la liste de Rappels que vous choisissez pour eux dans Réglages › Calendriers et to-dos, dans les deux sens, et ne modifie les rappels que dans les listes choisies."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Porridge mantiene allineati i to-do di una bowl o dell'Inbox con la lista di Promemoria che scegli per essa in Impostazioni › Calendari e to-do, in entrambe le direzioni, e modifica i promemoria solo nelle liste che hai scelto."
+            "value" : "Porridge mantiene allineati i to-do di una bowl o di Entrata con la lista di Promemoria che scegli per essa in Impostazioni › Calendari e to-do, in entrambe le direzioni, e modifica i promemoria solo nelle liste che hai scelto."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Porridge houdt de to-do's van een bowl of de inbox gelijk met de lijst in Herinneringen die je daarvoor kiest in Instellingen › Agenda's en to-do's, in beide richtingen, en wijzigt alleen herinneringen in de lijsten die je hebt gekozen."
+            "value" : "Porridge houdt de to-do's van een bowl of Inkomend gelijk met de lijst in Herinneringen die je daarvoor kiest in Instellingen › Agenda's en to-do's, in beide richtingen, en wijzigt alleen herinneringen in de lijsten die je hebt gekozen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Porridge synchronizuje to-do z bowla lub Inboxu w obie strony z listą w Przypomnieniach wybraną dla nich w „Ustawienia” › „Kalendarze i to-do” i zmienia przypomnienia tylko na wybranych listach."
+            "value" : "Porridge synchronizuje to-do z bowla lub Przychodzących w obie strony z listą w Przypomnieniach wybraną dla nich w „Ustawienia” › „Kalendarze i to-do” i zmienia przypomnienia tylko na wybranych listach."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Porridge mantém os to-dos de uma bowl ou da Inbox em sincronia com a lista do app Lembretes que você escolher para ela em Ajustes › Calendários e To-dos, nos dois sentidos, e só altera lembretes nas listas escolhidas."
+            "value" : "O Porridge mantém os to-dos de uma bowl ou da Entrada em sincronia com a lista do app Lembretes que você escolher para ela em Ajustes › Calendários e To-dos, nos dois sentidos, e só altera lembretes nas listas escolhidas."
           }
         }
       }

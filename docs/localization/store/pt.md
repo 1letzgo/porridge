@@ -12,7 +12,7 @@ Notas, reuniões, ditado
 
 Grave uma reunião e receba transcrição com falantes e resumo. Dite notas, guarde links e organize tudo em bowls. O reconhecimento de fala acontece no seu dispositivo.
 
-## Description · 2195/4000
+## Description · 2198/4000
 
 O Porridge grava o que é dito numa reunião, transcreve com os nomes dos falantes e transforma tudo em um resumo. Notas, links, digitalizações e to-dos ficam em uma única lista tranquila, organizada em bowls.
 
@@ -23,7 +23,7 @@ NOTAS E DITADO
 Escreva com títulos, listas e checklists. Dite em qualquer nota; no Mac, um atalho global digita em qualquer app. Compartilhe uma página da web com o Porridge para guardá-la e resumi-la. Digitalize documentos com a câmera e leia o texto no dispositivo.
 
 ORGANIZAÇÃO
-Uma bowl reúne as notas, reuniões e links de um mesmo assunto. Tudo o que é novo chega à Inbox até você classificá-lo. As recipes salvam uma busca. “Hoje” mostra a agenda e os to-dos, e o Porridge pode avisar antes de uma reunião para você gravá-la. A busca encontra notas, transcrições e resumos, e “Perguntar” responde a uma pergunta com base nas suas notas.
+Uma bowl reúne as notas, reuniões e links de um mesmo assunto. Tudo o que é novo chega à Entrada até você classificá-lo. As receitas salvam uma busca. “Hoje” mostra a agenda e os to-dos, e o Porridge pode avisar antes de uma reunião para você gravá-la. A busca encontra notas, transcrições e resumos, e “Perguntar” responde a uma pergunta com base nas suas notas.
 
 SEUS DADOS
 • O reconhecimento de fala e de falantes acontece no seu dispositivo; você escolhe a Fala da Apple, o Parakeet ou o Whisper. Os modelos são baixados uma única vez.
@@ -47,14 +47,14 @@ O Porridge agora está disponível em oito idiomas: português, alemão, inglês
 
 O Porridge grava reuniões, transcreve com os nomes dos falantes e transforma tudo em resumos. Também organiza em bowls notas, links, documentos digitalizados e to-dos. O reconhecimento de fala acontece no seu dispositivo; a sincronização do iCloud vem ativada e pode ser desativada em Ajustes. Este beta está disponível para iPhone, iPad e Mac em português, alemão, inglês, francês, espanhol, italiano, holandês e polonês.
 
-## TestFlight what to test · 861/4000
+## TestFlight what to test · 862/4000
 
 Experimente alguns destes pontos e conte o que está errado, confuso ou faltando.
 
 1. Grave uma reunião curta (um minuto basta) e confira a transcrição, os falantes e o resumo.
 2. Dite em uma nota e, no Mac, experimente o atalho global de ditado.
 3. Compartilhe uma página da web com o Porridge e digitalize um documento com a câmera.
-4. Coloque itens em bowls, crie uma recipe e use a busca e “Perguntar”.
+4. Coloque itens em bowls, crie uma receita e use a busca e “Perguntar”.
 5. Se você usa mais de um dispositivo, ative a sincronização do iCloud e confira se as notas chegam ao outro.
 
 Idiomas: mude o idioma do dispositivo para um dos oito (Ajustes › Geral › Idioma e Região no iPhone e no iPad, Ajustes do Sistema › Geral › Idioma e Região no Mac) e veja o app. Conte quais textos aparecem cortados, errados ou pouco naturais, indicando a tela.

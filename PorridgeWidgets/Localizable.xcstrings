@@ -208,43 +208,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld in der Inbox"
+            "value" : "%lld im Eingang"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld en la Inbox"
+            "value" : "%lld en Recibidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld dans l’Inbox"
+            "value" : "%lld dans Réception"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld nell'Inbox"
+            "value" : "%lld in Entrata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld in inbox"
+            "value" : "%lld in Inkomend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W Inboxie: %lld"
+            "value" : "W Przychodzących: %lld"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld na Inbox"
+            "value" : "%lld na Entrada"
           }
         }
       }
@@ -1037,43 +1037,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wie viel in deiner Inbox wartet."
+            "value" : "Wie viel in deinem Eingang wartet."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuánto espera en tu Inbox."
+            "value" : "Cuánto espera en Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Combien d’éléments attendent dans votre Inbox."
+            "value" : "Combien d’éléments attendent dans votre Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quanto aspetta nella tua Inbox."
+            "value" : "Quanto aspetta in Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoeveel er in je inbox wacht."
+            "value" : "Hoeveel er in Inkomend wacht."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ile wpisów czeka w Twoim Inboxie."
+            "value" : "Ile wpisów czeka w Przychodzących."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quanto espera na sua Inbox."
+            "value" : "Quanto espera na sua Entrada."
           }
         }
       }
@@ -1130,43 +1130,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Eingang"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Recibidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Réception"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Entrata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Inkomend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Przychodzące"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Entrada"
           }
         }
       }
@@ -1176,43 +1176,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox, %lld wartend"
+            "value" : "Eingang, %lld wartend"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox, %lld en espera"
+            "value" : "Recibidos, %lld en espera"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox, %lld en attente"
+            "value" : "Réception, %lld en attente"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox, %lld in attesa"
+            "value" : "Entrata, %lld in attesa"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox, wachtend: %lld"
+            "value" : "Inkomend, wachtend: %lld"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox, czeka: %lld"
+            "value" : "Przychodzące, czeka: %lld"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox, aguardando: %lld"
+            "value" : "Entrada, aguardando: %lld"
           }
         }
       }
@@ -1821,43 +1821,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne Porridge einmal, um deine Inbox zu sehen."
+            "value" : "Öffne Porridge einmal, um deinen Eingang zu sehen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Porridge una vez para ver tu Inbox."
+            "value" : "Abre Porridge una vez para ver Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez Porridge une fois pour voir votre Inbox."
+            "value" : "Ouvrez Porridge une fois pour voir votre Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri Porridge una volta per vedere la tua Inbox."
+            "value" : "Apri Porridge una volta per vedere Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Porridge één keer om je inbox te zien."
+            "value" : "Open Porridge één keer om Inkomend te zien."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz Porridge jeden raz, aby zobaczyć swój Inbox."
+            "value" : "Otwórz Porridge jeden raz, aby zobaczyć Przychodzące."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Porridge uma vez para ver sua Inbox."
+            "value" : "Abra o Porridge uma vez para ver sua Entrada."
           }
         }
       }
@@ -3021,43 +3021,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was in deiner Inbox wartet, und eine neue Notiz mit einem Tipp."
+            "value" : "Was in deinem Eingang wartet, und eine neue Notiz mit einem Tipp."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que espera en tu Inbox y una nota nueva con un toque."
+            "value" : "Lo que espera en Recibidos y una nota nueva con un toque."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce qui attend dans votre Inbox et une nouvelle note en un geste."
+            "value" : "Ce qui attend dans votre Réception et une nouvelle note en un geste."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cosa aspetta nella tua Inbox, e una nuova nota con un tocco."
+            "value" : "Cosa aspetta in Entrata, e una nuova nota con un tocco."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wat er in je inbox wacht, en met één tik een nieuwe notitie."
+            "value" : "Wat er in Inkomend wacht, en met één tik een nieuwe notitie."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To, co czeka w Twoim Inboxie, i nowa notatka jednym stuknięciem."
+            "value" : "To, co czeka w Przychodzących, i nowa notatka jednym stuknięciem."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O que espera na sua Inbox e uma nova nota com um toque."
+            "value" : "O que espera na sua Entrada e uma nova nota com um toque."
           }
         }
       }

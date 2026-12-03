@@ -6,7 +6,8 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 
 - **Context first.** Read the comment, then look at the place in the code (`git grep`). A word with two meanings has two keys; when one key turns out to need two words, the code gets a key of its own, the translation does not guess.
 - **The system's words exactly as Apple writes them** in that language: the menu bar, Settings, Privacy & Security, Reminders, Calendar, Files, Recently Deleted, Undo, Quick Look. Look them up in the `.loctable` files of macOS (`/System/Applications/*.app`, AppKit).
-- **Not translated:** Porridge, Bowl, Inbox, Recipes and Recipe, Triage, To-do, Briefing, names of brands and models (Parakeet, pyannote, Apple Intelligence, Nextcloud), file formats, Markdown marks, `{{placeholders}}`, keys (⌘K, Esc). Languages with another script may write Bowl and Inbox as they write foreign names.
+- **Not translated:** Porridge, Bowl, Triage, To-do, Briefing, names of brands and models (Parakeet, pyannote, Apple Intelligence, Nextcloud), file formats, Markdown marks, `{{placeholders}}`, keys (⌘K, Esc). Languages with another script may write Bowl as they write foreign names.
+- **Inbox, Recipes and Recipe are translated** (owner, 2026-12-03: "Übersetze Recipe in die Sprachen", "Inbox ebenfalls"): the words are in each language's list below. Inbox takes the name Apple's Mail gives it in that language, or a short form of it that fits a sidebar row; Spanish takes Recibidos because Entrada is an entry. Search keywords keep the English words (inbox, recipes, recipe, smart, filters) beside the language's own, so both find the place. Stored values, internal names and texts for models stay English.
 - **Placeholders** stay, in kind and number; the order may change with positions (`%2$@ … %1$@`). A name put in stands where no ending or article depends on it; if it would, put it after a colon ("Fällig: %@").
 - **What is put in for %@** can be a day ("Today", "Fri", "12 Dec"), a bowl, a person or a title. The sentence has to work with all of them.
 - **Plural:** every form of the language (`PLURALS` in the script), each with the number.
@@ -37,10 +38,11 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **States and progress:** "Wird geladen…", "Zusammengefasst", "Fehlgeschlagen".
 - **Quotation marks** „…“, also around names of settings, apps and pages in a sentence: „Einstellungen“ › „Allgemein“, in „Erinnerungen“, in „Heute“.
 - **Compounds** with a foreign word take a hyphen: Meeting-Hinweis, CalDAV-Account, iCloud-Sync.
-- **Gender:** die Bowl (Mehrzahl Bowls), die Inbox, das Recipe (Mehrzahl Recipes: Neues Recipe, Alle Recipes), das To-do (des To-dos), das Meeting, das Briefing, das Tag (a label; der Tag is the day), das PDF, das Transkript.
+- **Gender:** die Bowl (Mehrzahl Bowls), der Eingang (im Eingang, in den Eingang, Eingangsleiste), das Rezept (Mehrzahl Rezepte: Neues Rezept, Alle Rezepte, Keine Rezepte; the page is „Rezepte“), das To-do (des To-dos), das Meeting, das Briefing, das Tag (a label; der Tag is the day), das PDF, das Transkript.
 
 | English | German |
 |---|---|
+| Inbox, Recipes, Recipe | Eingang, Rezepte, Rezept |
 | Entry, Note, Meeting, Appointment | Eintrag, Notiz, Meeting, Termin |
 | Transcript, Transcription, Transcribe | Transkript, Transkription, transkribieren |
 | Summary, Summarize, Template | Zusammenfassung, zusammenfassen, Vorlage |
@@ -79,11 +81,13 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Address:** "vous", as little as possible. Buttons and menus in the infinitive ("Ajouter une note", "Supprimer"); sentences that tell what to do use the imperative ("Vérifiez la connexion").
 - **Typography:** « … » with a no-break space inside, and a no-break space before : ; ! ? and before %. Apostrophe ’. Case as Apple: only the first letter of a label is a capital.
 - **Plural:** `one` (0 and 1), `many` (millions: "%lld de fichiers") and `other`.
-- **Not translated:** Bowl (masculine: un bowl), Inbox (feminine: la Inbox, l’Inbox), Recipe (masculine: un recipe, des recipes; the page is Recipes), Triage, To-do (un to-do, des to-dos), Briefing, Tag (un tag).
+- **Inbox and Recipe:** Réception (short for Apple Mail's « Boîte de réception », which is too long for a sidebar row; a name without article, like Aujourd’hui: dans Réception, à Réception, de Réception), recette (feminine: une recette, Nouvelle recette, Toutes les recettes; the page is Recettes).
+- **Not translated:** Bowl (masculine: un bowl), Triage, To-do (un to-do, des to-dos), Briefing, Tag (un tag).
 - **Chat:** the feature is "Chat"; a single chat is a "conversation".
 
 | English | French |
 |---|---|
+| Inbox, Recipes, Recipe | Réception, Recettes, recette |
 | Entry, Note, Meeting, Appointment | élément, note, réunion, rendez-vous |
 | Transcript, Transcribe, Summary, Summarize, Template | transcription, transcrire, résumé, résumer, modèle |
 | Archive (noun / verb), Unarchive | Archives / archiver, désarchiver |
@@ -119,11 +123,13 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Address:** "tú", as little as possible, no "por favor". Buttons and menus in the infinitive with the object first ("Añadir nota", "Eliminar"); sentences that tell what to do use the imperative ("Comprueba la conexión"). Sentence case, not English Title Case.
 - **Quotation marks** “…” as Apple writes them in Spanish, also for the English «…»; questions with ¿ ?.
 - **Plural:** `one`, `many`, `other`. `many` (millions) takes "de": "%lld de entradas".
-- **Gender:** el bowl (los bowls), la Inbox, el to-do (los to-dos), el briefing, el recipe (los recipes; the page is Recipes), la entrada, la cita, la reunión.
+- **Inbox:** Recibidos, a name without article like Hoy (en Recibidos, a Recibidos, de Recibidos); not "Entrada", which is an entry.
+- **Gender:** el bowl (los bowls), el to-do (los to-dos), el briefing, la receta (las recetas: Nueva receta, Todas las recetas; the page is Recetas), la entrada, la cita, la reunión.
 - **Dates after a colon:** "Vence: %@" because a day may be "Today" or "12 Dec" and an article would not fit both.
 
 | English | Spanish |
 |---|---|
+| Inbox, Recipes, Recipe | Recibidos, Recetas, receta |
 | Entry, Note, Meeting, Appointment | Entrada, Nota, Reunión, Cita |
 | Transcript, Transcription, Transcribe | Transcripción, Transcripción, transcribir |
 | Summary, Summarize, Template | Resumen, resumir, Plantilla |
@@ -159,12 +165,13 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 
 - **Address:** "tu", as little as possible, as Apple does. Buttons and menus in the imperative ("Elimina", "Annulla", "Salva", "Aggiungi nota"); states and progress as in Apple's apps ("Download in corso…", "Completato", "Non riuscito").
 - **Quotation marks** “…” (also for the English «…»), around names of buttons and settings inside a sentence: “Chiedi”, “Conserva audio”. Paths and app names stay plain: Impostazioni › Generali, in Promemoria.
-- **Elisions** before Inbox: l'Inbox, nell'Inbox, all'Inbox. Bowl, Inbox, Recipe, Triage, To-do and Briefing are not translated; "bowl", "recipe" and "to-do" do not change in the plural (the page keeps its name Recipes); "meeting" and "link" likewise. Gender: la bowl, la inbox, il recipe, il to-do, il meeting.
+- **Inbox and Recipe:** Entrata, as Apple's Mail writes it in its menus (the mailbox is “In entrata”), a name without article (in Entrata, a Entrata, di Entrata: "Sposta in Entrata"); ricetta (la ricetta, le ricette: Nuova ricetta, Tutte le ricette; the page is Ricette). Bowl, Triage, To-do and Briefing are not translated; "bowl" and "to-do" do not change in the plural; "meeting" and "link" likewise. Gender: la bowl, la ricetta, il to-do, il meeting.
 - **Plural:** one, many (as "%lld di elementi", the form for millions) and other.
 - **Apple's words:** Impostazioni, Impostazioni di Sistema, Promemoria, Calendario, File, Eliminati di recente, Barra laterale, Notifiche, Accessibilità, Elenco applicazioni, Visualizzazione rapida (Quick Look), Contrai, Ridimensiona (Zoom), Annulla, Ripristina (Redo), Taglia, Copia, Incolla, Incolla e adegua lo stile, Vista (menu), Finestra, Aiuto, Trattini e Virgolette smart.
 
 | English | Italian |
 |---|---|
+| Inbox, Recipes, Recipe | Entrata, Ricette, ricetta |
 | Entry, Note, Meeting, Appointment | elemento, nota, meeting, appuntamento |
 | Transcript, Transcription, Transcribe | trascrizione (both), trascrivere |
 | Summary, Summarize, Template | riassunto, riassumere, modello |
@@ -195,11 +202,13 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Address:** "je" as Apple writes it, as little as possible; no "u". Buttons and menus are imperatives without "je", as Apple does: "Verwijder", "Annuleer", "Bewaar", "Voeg toe". Questions in alerts use the infinitive: "Opname verwijderen?".
 - **Quotation marks** “…” (also for the English «…»), around names of settings, apps and pages in a sentence.
 - **Case:** sentence case; page and app names capitalised (Vandaag, Herinneringen, Instellingen).
-- **Not translated:** Bowl (de bowl, bowls), Inbox (de inbox), Recipe (het recipe, recipes), Triage, To-do (to-do's, to-dolijst), Meeting (meetings), Briefing, Tag.
+- **Inbox and Recipe:** Inkomend, as Apple's Mail names it, a name without article like Vandaag (in Inkomend, naar Inkomend); het recept (recepten: Nieuw recept, Alle recepten; the page is Recepten).
+- **Not translated:** Bowl (de bowl, bowls), Triage, To-do (to-do's, to-dolijst), Meeting (meetings), Briefing, Tag.
 - **System terms as Apple writes them:** Instellingen, Systeeminstellingen, Herinneringen, Agenda (agenda's), Bestanden, Recent verwijderd, Meldingen, Toegankelijkheid, Navigatiekolom, Infovenster, Archief (File menu), Wijzig (Edit menu), Weergave, Venster, Help, Voorzieningen, Herstel and Opnieuw (Undo, Redo), Knip, Kopieer, Plak, Plak en pas stijl aan, Geef snel weer (Quick Look), Opmaak (Format), Vergroot/verklein (Zoom), Menubalk.
 
 | English | Dutch |
 |---|---|
+| Inbox, Recipes, Recipe | Inkomend, Recepten, recept |
 | Entry, Note, Meeting, Appointment | Item, Notitie, Meeting, Afspraak |
 | Transcript, Transcribe | Transcriptie, transcriberen |
 | Summary, Summarize, Template | Samenvatting, samenvatten, Sjabloon |
@@ -231,10 +240,12 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Address:** "você", as little as possible; no "por favor". Buttons and menus in the infinitive ("Apagar", "Cancelar", "Salvar"), sentences that tell what to do in the imperative ("Verifique a conexão").
 - **Case:** Title Case with the small words (de, para, a, da, do, em, e, com) in lower case where English has Title Case; sentences in sentence case. Quotation marks “…” (also for the English «…»).
 - **Plural:** `one` also covers 0; `many` (millions) is the `other` text with "de" after the number ("1 milhão de itens"); the import tool's text for it is made from `other`.
-- **Kept English:** Bowl (a bowl, as bowls), Inbox (a Inbox), To-do (o to-do, os to-dos), Recipe (a recipe, as recipes, as receita), Triage, Briefing, Tag, Link, chat, app.
+- **Inbox and Recipe:** a Entrada (na Entrada, para a Entrada; short for Apple Mail's Caixa de Entrada), a receita (as receitas: Nova Receita, Todas as Receitas; the page is Receitas).
+- **Kept English:** Bowl (a bowl, as bowls), To-do (o to-do, os to-dos), Triage, Briefing, Tag, Link, chat, app.
 
 | English | Portuguese |
 |---|---|
+| Inbox, Recipes, Recipe | Entrada, Receitas, receita |
 | Entry, Note, Meeting, Appointment | item, nota, reunião, compromisso |
 | Transcript, Transcription, Transcribe | transcrição, transcrição, transcrever |
 | Summary, Summarize, Template | resumo, resumir, modelo (an AI model is "modelo" too, with "de IA", "de chat" or "de fala") |
@@ -276,7 +287,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Buttons and menus** in the imperative: "Usuń", "Dodaj notatkę". Questions in titles in the infinitive: "Usunąć nagranie?"
 - **States and progress:** "Wczytuję…", "Pobieram…" as Apple; "Podsumowane", "Błąd importu"; "Nie można …", "Nie można było …".
 - **Quotation marks** „…”, also around settings and pages in a sentence: „Ustawienia” › „Ogólne”, w „Dziś”. Names of apps without them, inflected: w Przypomnieniach, w Ustawieniach systemowych.
-- **Bowl and Inbox** are inflected: bowl, bowla, w bowlu, bowle, bowli; Inbox, Inboxu, w Inboxie. Not inflected: to-do (neuter, the same in the plural: 5 otwartych to-do), recipe (neuter, plural recipes: nowe recipe, wszystkie recipes), Triage, Porridge.
+- **Bowl** is inflected: bowl, bowla, w bowlu, bowle, bowli. **Inbox** is Przychodzące, as Apple's Mail names it, plural: do Przychodzących, w Przychodzących, Przychodzące są puste. **Recipe** is przepis (masculine: nowy przepis, wszystkie przepisy, brak przepisów, tego przepisu; the page is Przepisy). Not inflected: to-do (neuter, the same in the plural: 5 otwartych to-do), Triage, Porridge.
 - **Names put in** stand after a colon, in „…” or after a noun that carries the case: "Termin: %@", "hasło konta %@", "w bowlu „%@”".
 - **Plural:** one, few (2–4, 22–24), many (5–21), other (fractions: genitive singular); the verb and the adjective follow. A pure count may stand after a colon: "Zaznaczone: %lld".
 
@@ -304,7 +315,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 | AI, Enhance, Rewrite, Polishing | AI, Ulepsz, Przeredaguj, Wygładzanie |
 | Preset (of Rewrite), Follow-up (question) | własne polecenie, Dopytaj |
 | Term (of the vocabulary) | pojęcie ("termin" is the due date) |
-| Recipe, Recipes, iCloud Sync | recipe, Recipes, Synchronizacja iCloud |
+| Inbox, Recipe, Recipes, iCloud Sync | Przychodzące, przepis, Przepisy, Synchronizacja iCloud |
 | Callout, Divider, Code Block | ramka, linia podziału, blok kodu |
 | Came In, None (a value) | Wpłynęło, Brak |
 | Account, API Key, App Password, Shortcut | konto, klucz API, hasło aplikacji, skrót |

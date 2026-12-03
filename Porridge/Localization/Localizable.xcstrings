@@ -5548,13 +5548,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Eintrag in der Inbox"
+                  "value" : "%lld Eintrag im Eingang"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld Einträge in der Inbox"
+                  "value" : "%lld Einträge im Eingang"
                 }
               }
             }
@@ -5584,19 +5584,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld de entradas en la Inbox"
+                  "value" : "%lld de entradas en Recibidos"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld entrada en la Inbox"
+                  "value" : "%lld entrada en Recibidos"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld entradas en la Inbox"
+                  "value" : "%lld entradas en Recibidos"
                 }
               }
             }
@@ -5608,19 +5608,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld d’éléments dans l’Inbox"
+                  "value" : "%lld d’éléments dans Réception"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld élément dans l’Inbox"
+                  "value" : "%lld élément dans Réception"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld éléments dans l’Inbox"
+                  "value" : "%lld éléments dans Réception"
                 }
               }
             }
@@ -5632,19 +5632,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld di elementi nell'Inbox"
+                  "value" : "%lld di elementi in Entrata"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld elemento nell'Inbox"
+                  "value" : "%lld elemento in Entrata"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld elementi nell'Inbox"
+                  "value" : "%lld elementi in Entrata"
                 }
               }
             }
@@ -5656,13 +5656,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld item in de inbox"
+                  "value" : "%lld item in Inkomend"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld items in de inbox"
+                  "value" : "%lld items in Inkomend"
                 }
               }
             }
@@ -5674,25 +5674,25 @@
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld wpisy w Inboxie"
+                  "value" : "%lld wpisy w Przychodzących"
                 }
               },
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld wpisów w Inboxie"
+                  "value" : "%lld wpisów w Przychodzących"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld wpis w Inboxie"
+                  "value" : "%lld wpis w Przychodzących"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld wpisu w Inboxie"
+                  "value" : "%lld wpisu w Przychodzących"
                 }
               }
             }
@@ -5704,19 +5704,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld de itens na Inbox"
+                  "value" : "%lld de itens na Entrada"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld item na Inbox"
+                  "value" : "%lld item na Entrada"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld itens na Inbox"
+                  "value" : "%lld itens na Entrada"
                 }
               }
             }
@@ -12390,43 +12390,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Recipe sammelt jeden Eintrag, der dazu passt, egal wo er abgelegt ist. Erstelle eines mit + oben."
+            "value" : "Ein Rezept sammelt jeden Eintrag, der dazu passt, egal wo er abgelegt ist. Erstelle eines mit + oben."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un recipe reúne todas las entradas que encajan con él, estén donde estén. Crea uno con + arriba."
+            "value" : "Una receta reúne todas las entradas que encajan con ella, estén donde estén. Crea una con + arriba."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un recipe rassemble tous les éléments qui lui correspondent, où qu’ils soient classés. Créez-en un avec + ci-dessus."
+            "value" : "Une recette rassemble tous les éléments qui lui correspondent, où qu’ils soient classés. Créez-en une avec + ci-dessus."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un recipe raccoglie ogni elemento che gli corrisponde, ovunque si trovi. Creane uno con + qui sopra."
+            "value" : "Una ricetta raccoglie ogni elemento che le corrisponde, ovunque si trovi. Creane una con + qui sopra."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een recipe verzamelt elk item dat erbij past, waar het ook is gerangschikt. Maak er een met + hierboven."
+            "value" : "Een recept verzamelt elk item dat erbij past, waar het ook is gerangschikt. Maak er een met + hierboven."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe zbiera każdy pasujący wpis, niezależnie od tego, gdzie się znajduje. Utwórz je, używając + powyżej."
+            "value" : "Przepis zbiera każdy pasujący wpis, niezależnie od tego, gdzie się znajduje. Utwórz go, używając + powyżej."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma recipe reúne todos os itens que combinam com ela, onde quer que estejam. Crie uma com + acima."
+            "value" : "Uma receita reúne todos os itens que combinam com ela, onde quer que estejam. Crie uma com + acima."
           }
         }
       }
@@ -12482,43 +12482,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein abgehaktes To-do verschwindet aus „Heute“ (mit „Widerrufen“) und bleibt in seiner Bowl. „To-dos“ in einer Bowl zeigt ihre To-dos nach Tagen; ein Recipe kann sie aus allen Bowls sammeln."
+            "value" : "Ein abgehaktes To-do verschwindet aus „Heute“ (mit „Widerrufen“) und bleibt in seiner Bowl. „To-dos“ in einer Bowl zeigt ihre To-dos nach Tagen; ein Rezept kann sie aus allen Bowls sammeln."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un to-do marcado sale de Hoy (con Deshacer) y se queda en su bowl. Los to-dos de un bowl se muestran por día; un recipe puede reunirlos de todos los bowls."
+            "value" : "Un to-do marcado sale de Hoy (con Deshacer) y se queda en su bowl. Los to-dos de un bowl se muestran por día; una receta puede reunirlos de todos los bowls."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un to-do coché quitte Aujourd’hui (avec Annuler) et reste dans son bowl. La liste To-dos d’un bowl classe ses to-dos par jour ; un recipe peut les rassembler depuis tous les bowls."
+            "value" : "Un to-do coché quitte Aujourd’hui (avec Annuler) et reste dans son bowl. La liste To-dos d’un bowl classe ses to-dos par jour ; une recette peut les rassembler depuis tous les bowls."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un to-do spuntato lascia Oggi (con Annulla) e resta nella sua bowl. I To-do di una bowl elencano i suoi to-do per giorno; un recipe può raccoglierli da tutte le bowl."
+            "value" : "Un to-do spuntato lascia Oggi (con Annulla) e resta nella sua bowl. I To-do di una bowl elencano i suoi to-do per giorno; una ricetta può raccoglierli da tutte le bowl."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een afgevinkte to-do verdwijnt uit Vandaag (met Herstel) en blijft in zijn bowl. De To-do's van een bowl tonen zijn to-do's per dag; een recipe kan ze uit alle bowls verzamelen."
+            "value" : "Een afgevinkte to-do verdwijnt uit Vandaag (met Herstel) en blijft in zijn bowl. De To-do's van een bowl tonen zijn to-do's per dag; een recept kan ze uit alle bowls verzamelen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odhaczone to-do znika z widoku „Dziś” (z możliwością użycia „Cofnij”) i pozostaje w swoim bowlu. Widok „To-do” w bowlu pokazuje jego to-do według dni. Recipe może zebrać je ze wszystkich bowli."
+            "value" : "Odhaczone to-do znika z widoku „Dziś” (z możliwością użycia „Cofnij”) i pozostaje w swoim bowlu. Widok „To-do” w bowlu pokazuje jego to-do według dni. Przepis może zebrać je ze wszystkich bowli."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um to-do marcado sai de Hoje (com Desfazer) e continua na bowl dele. Os To-dos de uma bowl listam seus to-dos por dia; uma recipe pode reuni-los de todas as bowls."
+            "value" : "Um to-do marcado sai de Hoje (com Desfazer) e continua na bowl dele. Os To-dos de uma bowl listam seus to-dos por dia; uma receita pode reuni-los de todas as bowls."
           }
         }
       }
@@ -13172,43 +13172,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "${text} zur Porridge-Inbox hinzufügen"
+            "value" : "${text} zum Porridge-Eingang hinzufügen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadir ${text} a la Inbox de Porridge"
+            "value" : "Añadir ${text} a Recibidos de Porridge"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter ${text} à l’Inbox de Porridge"
+            "value" : "Ajouter ${text} à Réception dans Porridge"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi ${text} all'Inbox di Porridge"
+            "value" : "Aggiungi ${text} a Entrata di Porridge"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voeg ${text} toe aan de Porridge-inbox"
+            "value" : "Voeg ${text} toe aan Inkomend van Porridge"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaj ${text} do Inboxu Porridge"
+            "value" : "Dodaj ${text} do Przychodzących Porridge"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar ${text} à Inbox do Porridge"
+            "value" : "Adicionar ${text} à Entrada do Porridge"
           }
         }
       }
@@ -14553,43 +14553,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zur Inbox hinzufügen"
+            "value" : "Zum Eingang hinzufügen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadir a la Inbox"
+            "value" : "Añadir a Recibidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter à l’Inbox"
+            "value" : "Ajouter à Réception"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi all'Inbox"
+            "value" : "Aggiungi a Entrata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voeg toe aan inbox"
+            "value" : "Voeg toe aan Inkomend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaj do Inboxu"
+            "value" : "Dodaj do Przychodzących"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar à Inbox"
+            "value" : "Adicionar à Entrada"
           }
         }
       }
@@ -14599,43 +14599,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zur Porridge-Inbox hinzufügen"
+            "value" : "Zum Porridge-Eingang hinzufügen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadir a la Inbox de Porridge"
+            "value" : "Añadir a Recibidos de Porridge"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter à l’Inbox de Porridge"
+            "value" : "Ajouter à Réception dans Porridge"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi all'Inbox di Porridge"
+            "value" : "Aggiungi a Entrata di Porridge"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voeg toe aan Porridge-inbox"
+            "value" : "Voeg toe aan Inkomend van Porridge"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaj do Inboxu Porridge"
+            "value" : "Dodaj do Przychodzących Porridge"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionar à Inbox do Porridge"
+            "value" : "Adicionar à Entrada do Porridge"
           }
         }
       }
@@ -14737,43 +14737,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zu deiner Inbox hinzugefügt."
+            "value" : "Zu deinem Eingang hinzugefügt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadido a tu Inbox."
+            "value" : "Añadido a Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouté à votre Inbox."
+            "value" : "Ajouté à votre Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiunto alla tua Inbox."
+            "value" : "Aggiunto a Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toegevoegd aan je inbox."
+            "value" : "Toegevoegd aan Inkomend."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodano do Twojego Inboxu."
+            "value" : "Dodano do Przychodzących."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adicionado à sua Inbox."
+            "value" : "Adicionado à sua Entrada."
           }
         }
       }
@@ -14939,43 +14939,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ zu deiner Inbox hinzugefügt."
+            "value" : "„%@“ zu deinem Eingang hinzugefügt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ha añadido “%@” a tu Inbox."
+            "value" : "Se ha añadido “%@” a Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » ajouté à votre Inbox."
+            "value" : "« %@ » ajouté à votre Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiunto “%@” alla tua Inbox."
+            "value" : "Aggiunto “%@” a Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” toegevoegd aan je inbox."
+            "value" : "“%@” toegevoegd aan Inkomend."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodano „%@” do Twojego Inboxu."
+            "value" : "Dodano „%@” do Przychodzących."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” adicionado à sua Inbox."
+            "value" : "“%@” adicionado à sua Entrada."
           }
         }
       }
@@ -15181,43 +15181,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fügt ein To-do zur Porridge-Inbox oder einer Bowl hinzu, ohne die App zu öffnen. Ohne Fälligkeit wird ein Tag im Titel („Mama anrufen morgen 15 Uhr“) zu Fälligkeit und Erinnerung."
+            "value" : "Fügt ein To-do zum Porridge-Eingang oder einer Bowl hinzu, ohne die App zu öffnen. Ohne Fälligkeit wird ein Tag im Titel („Mama anrufen morgen 15 Uhr“) zu Fälligkeit und Erinnerung."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade un to-do a la Inbox de Porridge o a un bowl sin abrir la app. Sin fecha de vencimiento, un día en el título (“Llamar a mamá mañana a las 3”) pasa a ser su fecha de vencimiento y su recordatorio."
+            "value" : "Añade un to-do a Recibidos de Porridge o a un bowl sin abrir la app. Sin fecha de vencimiento, un día en el título (“Llamar a mamá mañana a las 3”) pasa a ser su fecha de vencimiento y su recordatorio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajoute un to-do à l’Inbox de Porridge ou à un bowl sans ouvrir l’app. Sans échéance, un jour dans le titre (« Appeler maman demain 15 h ») devient son échéance et son rappel."
+            "value" : "Ajoute un to-do à Réception dans Porridge ou à un bowl sans ouvrir l’app. Sans échéance, un jour dans le titre (« Appeler maman demain 15 h ») devient son échéance et son rappel."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiunge un to-do all'Inbox di Porridge o a una bowl senza aprire l'app. Senza una scadenza, un giorno nel titolo (“Chiama mamma domani alle 15”) diventa la sua scadenza e il suo promemoria."
+            "value" : "Aggiunge un to-do a Entrata di Porridge o a una bowl senza aprire l'app. Senza una scadenza, un giorno nel titolo (“Chiama mamma domani alle 15”) diventa la sua scadenza e il suo promemoria."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voegt een to-do toe aan de Porridge-inbox of een bowl zonder de app te openen. Zonder deadline wordt een dag in de titel (“Bel mama morgen 15:00”) de deadline en herinnering."
+            "value" : "Voegt een to-do toe aan Inkomend van Porridge of aan een bowl zonder de app te openen. Zonder deadline wordt een dag in de titel (“Bel mama morgen 15:00”) de deadline en herinnering."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dodaje to-do do Inboxu Porridge lub do bowla bez otwierania aplikacji. Jeśli nie podano terminu, dzień w tytule („Zadzwonić do mamy jutro o 15:00”) staje się terminem i przypomnieniem."
+            "value" : "Dodaje to-do do Przychodzących Porridge lub do bowla bez otwierania aplikacji. Jeśli nie podano terminu, dzień w tytule („Zadzwonić do mamy jutro o 15:00”) staje się terminem i przypomnieniem."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adiciona um to-do à Inbox do Porridge ou a uma bowl sem abrir o app. Sem vencimento definido, um dia no título (“Ligar para a mamãe amanhã às 15h”) vira o vencimento e o lembrete."
+            "value" : "Adiciona um to-do à Entrada do Porridge ou a uma bowl sem abrir o app. Sem vencimento definido, um dia no título (“Ligar para a mamãe amanhã às 15h”) vira o vencimento e o lembrete."
           }
         }
       }
@@ -15872,43 +15872,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle Recipes"
+            "value" : "Alle Rezepte"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todos los recipes"
+            "value" : "Todas las recetas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tous les recipes"
+            "value" : "Toutes les recettes"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tutti i recipe"
+            "value" : "Tutte le ricette"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alle recipes"
+            "value" : "Alle recepten"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wszystkie recipes"
+            "value" : "Wszystkie przepisy"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Todas as Recipes"
+            "value" : "Todas as Receitas"
           }
         }
       }
@@ -25822,43 +25822,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe löschen"
+            "value" : "Rezept löschen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eliminar recipe"
+            "value" : "Eliminar receta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimer le recipe"
+            "value" : "Supprimer la recette"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimina recipe"
+            "value" : "Elimina ricetta"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verwijder recipe"
+            "value" : "Verwijder recept"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usuń recipe"
+            "value" : "Usuń przepis"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apagar Recipe"
+            "value" : "Apagar Receita"
           }
         }
       }
@@ -30481,43 +30481,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe bearbeiten"
+            "value" : "Rezept bearbeiten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar recipe"
+            "value" : "Editar receta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier le recipe"
+            "value" : "Modifier la recette"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifica recipe"
+            "value" : "Modifica ricetta"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wijzig recipe"
+            "value" : "Wijzig recept"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edytuj recipe"
+            "value" : "Edytuj przepis"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar Recipe"
+            "value" : "Editar Receita"
           }
         }
       }
@@ -35001,43 +35001,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gehe die Inbox Eintrag für Eintrag durch: F legt ab, J überspringt, ⌫ löscht."
+            "value" : "Gehe den Eingang Eintrag für Eintrag durch: F legt ab, J überspringt, ⌫ löscht."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repasa la Inbox entrada por entrada: F clasifica, J omite, ⌫ elimina."
+            "value" : "Repasa Recibidos entrada por entrada: F clasifica, J omite, ⌫ elimina."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parcourez l’Inbox élément par élément : F classe, J passe, ⌫ supprime."
+            "value" : "Parcourez Réception élément par élément : F classe, J passe, ⌫ supprime."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passa in rassegna l'Inbox un elemento alla volta: F classifica, J salta, ⌫ elimina."
+            "value" : "Passa in rassegna Entrata un elemento alla volta: F classifica, J salta, ⌫ elimina."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Loop de inbox item voor item door: F rangschikt, J slaat over, ⌫ verwijdert."
+            "value" : "Loop Inkomend item voor item door: F rangschikt, J slaat over, ⌫ verwijdert."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przejdź przez Inbox wpis po wpisie: F umieszcza w bowlu, J pomija, ⌫ usuwa."
+            "value" : "Przejdź przez Przychodzące wpis po wpisie: F umieszcza w bowlu, J pomija, ⌫ usuwa."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Percorra a Inbox um item por vez: F guarda, J pula, ⌫ apaga."
+            "value" : "Percorra a Entrada um item por vez: F guarda, J pula, ⌫ apaga."
           }
         }
       }
@@ -36613,43 +36613,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Eingang"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Recibidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Réception"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Entrata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Inkomend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Przychodzące"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox"
+            "value" : "Entrada"
           }
         }
       }
@@ -36659,43 +36659,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox leer"
+            "value" : "Eingang leer"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox vacía"
+            "value" : "Recibidos vacío"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox vide"
+            "value" : "Réception vide"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox vuota"
+            "value" : "Entrata vuota"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox leeg"
+            "value" : "Inkomend is leeg"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox jest pusty"
+            "value" : "Przychodzące są puste"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox Vazia"
+            "value" : "Entrada Vazia"
           }
         }
       }
@@ -36705,43 +36705,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox-Streichgesten"
+            "value" : "Streichgesten im Eingang"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslizamientos de la Inbox"
+            "value" : "Deslizamientos en Recibidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gestes de balayage dans l’Inbox"
+            "value" : "Gestes de balayage dans Réception"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Swipe dell'Inbox"
+            "value" : "Swipe in Entrata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox-veegacties"
+            "value" : "Veegacties in Inkomend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przesunięcia w Inboxie"
+            "value" : "Przesunięcia w Przychodzących"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslizes na Inbox"
+            "value" : "Deslizes na Entrada"
           }
         }
       }
@@ -36751,37 +36751,37 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox durchgesehen"
+            "value" : "Eingang durchgesehen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox repasada"
+            "value" : "Recibidos repasado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox triée"
+            "value" : "Réception triée"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Triage dell'Inbox completato"
+            "value" : "Triage di Entrata completato"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox doorgenomen"
+            "value" : "Inkomend doorgenomen"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox przejrzany"
+            "value" : "Przychodzące przejrzane"
           }
         },
         "pt" : {
@@ -38592,43 +38592,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ihre Meetings, Notizen, To-dos, Links und Dateien bleiben und kommen in die Inbox."
+            "value" : "Ihre Meetings, Notizen, To-dos, Links und Dateien bleiben und kommen in den Eingang."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sus reuniones, notas, to-dos, enlaces y archivos se conservan y pasan a la Inbox."
+            "value" : "Sus reuniones, notas, to-dos, enlaces y archivos se conservan y pasan a Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses réunions, notes, to-dos, liens et fichiers restent et vont dans l’Inbox."
+            "value" : "Ses réunions, notes, to-dos, liens et fichiers restent et vont dans Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I suoi meeting, note, to-do, link e file restano e vanno nell'Inbox."
+            "value" : "I suoi meeting, note, to-do, link e file restano e vanno in Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De meetings, notities, to-do's, links en bestanden ervan blijven bestaan en gaan naar de inbox."
+            "value" : "De meetings, notities, to-do's, links en bestanden ervan blijven bestaan en gaan naar Inkomend."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jego spotkania, notatki, to-do, łącza i pliki pozostaną i trafią do Inboxu."
+            "value" : "Jego spotkania, notatki, to-do, łącza i pliki pozostaną i trafią do Przychodzących."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suas reuniões, notas, to-dos, links e arquivos permanecem e vão para a Inbox."
+            "value" : "Suas reuniões, notas, to-dos, links e arquivos permanecem e vão para a Entrada."
           }
         }
       }
@@ -38638,43 +38638,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ihre Meetings, Notizen, To-dos, Links und Dateien bleiben und kommen in die Inbox. Die Personen, mit denen du sie geteilt hast, verlieren den Zugriff."
+            "value" : "Ihre Meetings, Notizen, To-dos, Links und Dateien bleiben und kommen in den Eingang. Die Personen, mit denen du sie geteilt hast, verlieren den Zugriff."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sus reuniones, notas, to-dos, enlaces y archivos se conservan y pasan a la Inbox. Las personas con las que lo compartiste pierden el acceso."
+            "value" : "Sus reuniones, notas, to-dos, enlaces y archivos se conservan y pasan a Recibidos. Las personas con las que lo compartiste pierden el acceso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ses réunions, notes, to-dos, liens et fichiers restent et vont dans l’Inbox. Les personnes avec qui vous l’avez partagé perdent l’accès."
+            "value" : "Ses réunions, notes, to-dos, liens et fichiers restent et vont dans Réception. Les personnes avec qui vous l’avez partagé perdent l’accès."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I suoi meeting, note, to-do, link e file restano e vanno nell'Inbox. Le persone con cui l'hai condivisa perdono l'accesso."
+            "value" : "I suoi meeting, note, to-do, link e file restano e vanno in Entrata. Le persone con cui l'hai condivisa perdono l'accesso."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De meetings, notities, to-do's, links en bestanden ervan blijven bestaan en gaan naar de inbox. De mensen met wie je de bowl hebt gedeeld, verliezen toegang."
+            "value" : "De meetings, notities, to-do's, links en bestanden ervan blijven bestaan en gaan naar Inkomend. De mensen met wie je de bowl hebt gedeeld, verliezen toegang."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jego spotkania, notatki, to-do, łącza i pliki pozostaną i trafią do Inboxu. Osoby, którym go udostępniono, stracą dostęp."
+            "value" : "Jego spotkania, notatki, to-do, łącza i pliki pozostaną i trafią do Przychodzących. Osoby, którym go udostępniono, stracą dostęp."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suas reuniões, notas, to-dos, links e arquivos permanecem e vão para a Inbox. As pessoas com quem você a compartilhou perdem o acesso."
+            "value" : "Suas reuniões, notas, to-dos, links e arquivos permanecem e vão para a Entrada. As pessoas com quem você a compartilhou perdem o acesso."
           }
         }
       }
@@ -45089,43 +45089,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In die Inbox bewegen"
+            "value" : "In den Eingang bewegen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mover a la Inbox"
+            "value" : "Mover a Recibidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déplacer dans l’Inbox"
+            "value" : "Déplacer dans Réception"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sposta nell'Inbox"
+            "value" : "Sposta in Entrata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verplaats naar inbox"
+            "value" : "Verplaats naar Inkomend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przenieś do Inboxu"
+            "value" : "Przenieś do Przychodzących"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mover para a Inbox"
+            "value" : "Mover para a Entrada"
           }
         }
       }
@@ -46654,43 +46654,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neues Recipe"
+            "value" : "Neues Rezept"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuevo recipe"
+            "value" : "Nueva receta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouveau recipe"
+            "value" : "Nouvelle recette"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuovo recipe"
+            "value" : "Nuova ricetta"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nieuw recipe"
+            "value" : "Nieuw recept"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nowe recipe"
+            "value" : "Nowy przepis"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nova Recipe"
+            "value" : "Nova Receita"
           }
         }
       }
@@ -48034,43 +48034,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Recipes"
+            "value" : "Keine Rezepte"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin recipes"
+            "value" : "Sin recetas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun recipe"
+            "value" : "Aucune recette"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun recipe"
+            "value" : "Nessuna ricetta"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geen recipes"
+            "value" : "Geen recepten"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brak recipes"
+            "value" : "Brak przepisów"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sem Recipes"
+            "value" : "Sem Receitas"
           }
         }
       }
@@ -48724,43 +48724,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerade passt kein Eintrag zu diesem Recipe. Bearbeite es, um etwas anderes zu suchen."
+            "value" : "Gerade passt kein Eintrag zu diesem Rezept. Bearbeite es, um etwas anderes zu suchen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguna entrada encaja con este recipe ahora mismo. Edítalo para cambiar lo que busca."
+            "value" : "Ninguna entrada encaja con esta receta ahora mismo. Edítala para cambiar lo que busca."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun élément ne correspond pour le moment à ce recipe. Modifiez-le pour changer sa recherche."
+            "value" : "Aucun élément ne correspond pour le moment à cette recette. Modifiez-la pour changer sa recherche."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al momento nessun elemento corrisponde a questo recipe. Modificalo per cambiare ciò che cerca."
+            "value" : "Al momento nessun elemento corrisponde a questa ricetta. Modificala per cambiare ciò che cerca."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Op dit moment past geen item bij dit recipe. Wijzig het om aan te passen waar het naar zoekt."
+            "value" : "Op dit moment past geen item bij dit recept. Wijzig het om aan te passen waar het naar zoekt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Żaden wpis nie pasuje teraz do tego recipe. Edytuj je, aby zmienić, czego szuka."
+            "value" : "Żaden wpis nie pasuje teraz do tego przepisu. Edytuj go, aby zmienić, czego szuka."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum item corresponde a esta recipe no momento. Edite-a para mudar o que ela procura."
+            "value" : "Nenhum item corresponde a esta receita no momento. Edite-a para mudar o que ela procura."
           }
         }
       }
@@ -50565,43 +50565,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nichts wird bewegt: Die Einträge bleiben in ihrer Bowl oder der Inbox. Das Datum eines Dokuments ist das darauf angegebene."
+            "value" : "Nichts wird bewegt: Die Einträge bleiben in ihrer Bowl oder im Eingang. Das Datum eines Dokuments ist das darauf angegebene."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se mueve nada: las entradas se quedan en su bowl o en la Inbox. La fecha de un documento es la que figura en él."
+            "value" : "No se mueve nada: las entradas se quedan en su bowl o en Recibidos. La fecha de un documento es la que figura en él."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rien n’est déplacé : les éléments restent dans leur bowl ou dans l’Inbox. La date d’un document est celle qui y figure."
+            "value" : "Rien n’est déplacé : les éléments restent dans leur bowl ou dans Réception. La date d’un document est celle qui y figure."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non viene spostato nulla: gli elementi restano nella loro bowl o nell'Inbox. La data di un documento è quella che vi è riportata."
+            "value" : "Non viene spostato nulla: gli elementi restano nella loro bowl o in Entrata. La data di un documento è quella che vi è riportata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er wordt niets verplaatst: de items blijven in hun bowl of de inbox. De datum van een document is die op het document zelf."
+            "value" : "Er wordt niets verplaatst: de items blijven in hun bowl of in Inkomend. De datum van een document is die op het document zelf."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nic nie jest przenoszone: wpisy pozostają w swoim bowlu lub Inboxie. Data dokumentu to data na nim podana."
+            "value" : "Nic nie jest przenoszone: wpisy pozostają w swoim bowlu lub w Przychodzących. Data dokumentu to data na nim podana."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nada é movido: os itens permanecem na bowl ou na Inbox. A data de um documento é a que consta nele."
+            "value" : "Nada é movido: os itens permanecem na bowl ou na Entrada. A data de um documento é a que consta nele."
           }
         }
       }
@@ -52129,43 +52129,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nur das Recipe wird gelöscht. Die Einträge bleiben, wo sie sind."
+            "value" : "Nur das Rezept wird gelöscht. Die Einträge bleiben, wo sie sind."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo se elimina el recipe. Las entradas se quedan donde están."
+            "value" : "Solo se elimina la receta. Las entradas se quedan donde están."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seul le recipe est supprimé. Les éléments restent où ils sont."
+            "value" : "Seule la recette est supprimée. Les éléments restent où ils sont."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Viene eliminato solo il recipe. Gli elementi restano dove sono."
+            "value" : "Viene eliminata solo la ricetta. Gli elementi restano dove sono."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alleen het recipe wordt verwijderd. De items blijven waar ze zijn."
+            "value" : "Alleen het recept wordt verwijderd. De items blijven waar ze zijn."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usunięte zostanie tylko recipe. Wpisy pozostaną na swoich miejscach."
+            "value" : "Usunięty zostanie tylko przepis. Wpisy pozostaną na swoich miejscach."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Só a recipe é apagada. Os itens permanecem onde estão."
+            "value" : "Só a receita é apagada. Os itens permanecem onde estão."
           }
         }
       }
@@ -52451,43 +52451,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox öffnen"
+            "value" : "Eingang öffnen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir Inbox"
+            "value" : "Abrir Recibidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir l’Inbox"
+            "value" : "Ouvrir Réception"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri Inbox"
+            "value" : "Apri Entrata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open inbox"
+            "value" : "Open Inkomend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz Inbox"
+            "value" : "Otwórz Przychodzące"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir Inbox"
+            "value" : "Abrir Entrada"
           }
         }
       }
@@ -52957,43 +52957,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne ein Recipe, um seine Einträge hier zu sehen."
+            "value" : "Öffne ein Rezept, um seine Einträge hier zu sehen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre un recipe para ver aquí sus entradas."
+            "value" : "Abre una receta para ver aquí sus entradas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez un recipe pour voir ses éléments ici."
+            "value" : "Ouvrez une recette pour voir ses éléments ici."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri un recipe per vederne qui gli elementi."
+            "value" : "Apri una ricetta per vederne qui gli elementi."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open een recipe om de items hier te zien."
+            "value" : "Open een recept om de items hier te zien."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz recipe, aby zobaczyć tutaj jego wpisy."
+            "value" : "Otwórz przepis, aby zobaczyć tutaj jego wpisy."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra uma recipe para ver aqui os itens dela."
+            "value" : "Abra uma receita para ver aqui os itens dela."
           }
         }
       }
@@ -53371,43 +53371,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet die Inbox in Porridge."
+            "value" : "Öffnet den Eingang in Porridge."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre la Inbox de Porridge."
+            "value" : "Abre Recibidos de Porridge."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvre l’Inbox de Porridge."
+            "value" : "Ouvre Réception dans Porridge."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apre l'Inbox di Porridge."
+            "value" : "Apre Entrata di Porridge."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opent de Porridge-inbox."
+            "value" : "Opent Inkomend van Porridge."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwiera Inbox w Porridge."
+            "value" : "Otwiera Przychodzące w Porridge."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre a Inbox do Porridge."
+            "value" : "Abre a Entrada do Porridge."
           }
         }
       }
@@ -55449,43 +55449,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe wählen"
+            "value" : "Rezept wählen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegir un recipe"
+            "value" : "Elegir una receta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisir un recipe"
+            "value" : "Choisir une recette"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli un recipe"
+            "value" : "Scegli una ricetta"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een recipe"
+            "value" : "Kies een recept"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz recipe"
+            "value" : "Wybierz przepis"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolher uma Recipe"
+            "value" : "Escolher uma Receita"
           }
         }
       }
@@ -58071,43 +58071,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Legt eine Notiz in die Porridge-Inbox, ohne die App zu öffnen."
+            "value" : "Legt eine Notiz in den Porridge-Eingang, ohne die App zu öffnen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añade una nota a la Inbox de Porridge sin abrir la app."
+            "value" : "Añade una nota a Recibidos de Porridge sin abrir la app."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Place une note dans l’Inbox de Porridge sans ouvrir l’app."
+            "value" : "Place une note dans Réception dans Porridge sans ouvrir l’app."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mette una nota nell'Inbox di Porridge senza aprire l'app."
+            "value" : "Mette una nota in Entrata di Porridge senza aprire l'app."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zet een notitie in de Porridge-inbox zonder de app te openen."
+            "value" : "Zet een notitie in Inkomend van Porridge zonder de app te openen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Umieszcza notatkę w Inboxie Porridge bez otwierania aplikacji."
+            "value" : "Umieszcza notatkę w Przychodzących Porridge bez otwierania aplikacji."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coloca uma nota na Inbox do Porridge sem abrir o app."
+            "value" : "Coloca uma nota na Entrada do Porridge sem abrir o app."
           }
         }
       }
@@ -58584,43 +58584,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe"
+            "value" : "Rezept"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe"
+            "value" : "Receta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe"
+            "value" : "Recette"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe"
+            "value" : "Ricetta"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe"
+            "value" : "Recept"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe"
+            "value" : "Przepis"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe"
+            "value" : "Receita"
           }
         }
       }
@@ -58630,43 +58630,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe gelöscht"
+            "value" : "Rezept gelöscht"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe eliminado"
+            "value" : "Receta eliminada"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe supprimé"
+            "value" : "Recette supprimée"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe eliminato"
+            "value" : "Ricetta eliminata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe verwijderd"
+            "value" : "Recept verwijderd"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usunięto recipe"
+            "value" : "Usunięto przepis"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe Apagada"
+            "value" : "Receita Apagada"
           }
         }
       }
@@ -58677,43 +58677,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes"
+            "value" : "Rezepte"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes"
+            "value" : "Recetas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes"
+            "value" : "Recettes"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes"
+            "value" : "Ricette"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes"
+            "value" : "Recepten"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes"
+            "value" : "Przepisy"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes"
+            "value" : "Receitas"
           }
         }
       }
@@ -58723,43 +58723,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes sammeln Einträge aus allen Bowls, zum Beispiel offene To-dos oder die Rechnungen eines Jahres."
+            "value" : "Rezepte sammeln Einträge aus allen Bowls, zum Beispiel offene To-dos oder die Rechnungen eines Jahres."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los recipes reúnen entradas de todos los bowls, como los to-dos abiertos o las facturas de un año."
+            "value" : "Las recetas reúnen entradas de todos los bowls, como los to-dos abiertos o las facturas de un año."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les recipes rassemblent des éléments de tous les bowls, comme les to-dos ouverts ou les factures d’une année."
+            "value" : "Les recettes rassemblent des éléments de tous les bowls, comme les to-dos ouverts ou les factures d’une année."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I recipe raccolgono elementi da ogni bowl, come to-do aperti o le fatture di un anno."
+            "value" : "Le ricette raccolgono elementi da ogni bowl, come to-do aperti o le fatture di un anno."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes verzamelen items uit elke bowl, zoals open to-do's of de facturen van een jaar."
+            "value" : "Recepten verzamelen items uit elke bowl, zoals open to-do's of de facturen van een jaar."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes zbierają wpisy ze wszystkich bowli, na przykład otwarte to-do lub faktury z danego roku."
+            "value" : "Przepisy zbierają wpisy ze wszystkich bowli, na przykład otwarte to-do lub faktury z danego roku."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As recipes reúnem itens de todas as bowls, como to-dos abertos ou as faturas de um ano."
+            "value" : "As receitas reúnem itens de todas as bowls, como to-dos abertos ou as faturas de um ano."
           }
         }
       }
@@ -60290,43 +60290,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipe umbenennen"
+            "value" : "Rezept umbenennen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renombrar recipe"
+            "value" : "Renombrar receta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renommer le recipe"
+            "value" : "Renommer la recette"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rinomina recipe"
+            "value" : "Rinomina ricetta"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wijzig naam van recipe"
+            "value" : "Wijzig naam van recept"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zmień nazwę recipe"
+            "value" : "Zmień nazwę przepisu"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renomear Recipe"
+            "value" : "Renomear Receita"
           }
         }
       }
@@ -61905,43 +61905,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als Recipe sichern"
+            "value" : "Als Rezept sichern"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardar como recipe"
+            "value" : "Guardar como receta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrer comme recipe"
+            "value" : "Enregistrer comme recette"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salva come recipe"
+            "value" : "Salva come ricetta"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewaar als recipe"
+            "value" : "Bewaar als recept"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zachowaj jako recipe"
+            "value" : "Zachowaj jako przepis"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salvar como Recipe"
+            "value" : "Salvar como Receita"
           }
         }
       }
@@ -63930,43 +63930,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Einstellungen“ › „Kalender & To-dos“: Wähle für eine Bowl oder die Inbox eine Liste aus „Erinnerungen“ oder von einem CalDAV-Server (Nextcloud, Fastmail…), und ihre To-dos werden in beide Richtungen abgeglichen. Die Kalender eines CalDAV-Accounts erscheinen auch in „Heute“, und jeder Kalender lässt sich dort ausblenden."
+            "value" : "„Einstellungen“ › „Kalender & To-dos“: Wähle für eine Bowl oder den Eingang eine Liste aus „Erinnerungen“ oder von einem CalDAV-Server (Nextcloud, Fastmail…), und ihre To-dos werden in beide Richtungen abgeglichen. Die Kalender eines CalDAV-Accounts erscheinen auch in „Heute“, und jeder Kalender lässt sich dort ausblenden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes › Calendarios y to-dos: elige una lista de Recordatorios o de un servidor CalDAV (Nextcloud, Fastmail…) para un bowl o la Inbox, y sus to-dos se mantienen sincronizados en ambos sentidos. Los calendarios de una cuenta CalDAV también aparecen en Hoy, y cualquier calendario se puede ocultar allí."
+            "value" : "Ajustes › Calendarios y to-dos: elige una lista de Recordatorios o de un servidor CalDAV (Nextcloud, Fastmail…) para un bowl o Recibidos, y sus to-dos se mantienen sincronizados en ambos sentidos. Los calendarios de una cuenta CalDAV también aparecen en Hoy, y cualquier calendario se puede ocultar allí."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Réglages › Calendriers et to-dos : choisissez une liste de Rappels ou d’un serveur CalDAV (Nextcloud, Fastmail…) pour un bowl ou l’Inbox, et ses to-dos restent synchronisés dans les deux sens. Les calendriers d’un compte CalDAV apparaissent aussi dans Aujourd’hui, et chaque calendrier peut y être masqué."
+            "value" : "Réglages › Calendriers et to-dos : choisissez une liste de Rappels ou d’un serveur CalDAV (Nextcloud, Fastmail…) pour un bowl ou Réception, et ses to-dos restent synchronisés dans les deux sens. Les calendriers d’un compte CalDAV apparaissent aussi dans Aujourd’hui, et chaque calendrier peut y être masqué."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impostazioni › Calendari e to-do: scegli una lista di Promemoria o di un server CalDAV (Nextcloud, Fastmail…) per una bowl o per l'Inbox, e i suoi to-do restano allineati in entrambe le direzioni. I calendari di un account CalDAV compaiono anche in Oggi e ogni calendario può essere nascosto lì."
+            "value" : "Impostazioni › Calendari e to-do: scegli una lista di Promemoria o di un server CalDAV (Nextcloud, Fastmail…) per una bowl o per Entrata, e i suoi to-do restano allineati in entrambe le direzioni. I calendari di un account CalDAV compaiono anche in Oggi e ogni calendario può essere nascosto lì."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instellingen › Agenda's en to-do's: kies een lijst in Herinneringen of op een CalDAV-server (Nextcloud, Fastmail…) voor een bowl of de inbox, en de to-do's ervan blijven in beide richtingen gelijk. De agenda's van een CalDAV-account verschijnen ook in Vandaag en elke agenda kan daar worden verborgen."
+            "value" : "Instellingen › Agenda's en to-do's: kies een lijst in Herinneringen of op een CalDAV-server (Nextcloud, Fastmail…) voor een bowl of Inkomend, en de to-do's ervan blijven in beide richtingen gelijk. De agenda's van een CalDAV-account verschijnen ook in Vandaag en elke agenda kan daar worden verborgen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Ustawienia” › „Kalendarze i to-do”: wybierz dla bowla lub Inboxu listę z Przypomnień lub z serwera CalDAV (Nextcloud, Fastmail…), a ich to-do będą synchronizowane w obie strony. Kalendarze konta CalDAV też pojawiają się w „Dziś”, a każdy kalendarz można tam ukryć."
+            "value" : "„Ustawienia” › „Kalendarze i to-do”: wybierz dla bowla lub Przychodzących listę z Przypomnień lub z serwera CalDAV (Nextcloud, Fastmail…), a ich to-do będą synchronizowane w obie strony. Kalendarze konta CalDAV też pojawiają się w „Dziś”, a każdy kalendarz można tam ukryć."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes › Calendários e To-dos: escolha uma lista do app Lembretes ou de um servidor CalDAV (Nextcloud, Fastmail…) para uma bowl ou a Inbox, e os to-dos dela ficam em sincronia nos dois sentidos. Os calendários de uma conta CalDAV também aparecem em Hoje, e qualquer calendário pode ser ocultado lá."
+            "value" : "Ajustes › Calendários e To-dos: escolha uma lista do app Lembretes ou de um servidor CalDAV (Nextcloud, Fastmail…) para uma bowl ou a Entrada, e os to-dos dela ficam em sincronia nos dois sentidos. Os calendários de uma conta CalDAV também aparecem em Hoje, e qualquer calendário pode ser ocultado lá."
           }
         }
       }
@@ -69841,43 +69841,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oben die Inbox: Alles Neue landet dort, bis es abgelegt ist. Darunter eine Bowl pro Thema und das Archiv."
+            "value" : "Oben der Eingang: Alles Neue landet dort, bis es abgelegt ist. Darunter eine Bowl pro Thema und das Archiv."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La Inbox arriba: todo lo nuevo llega allí hasta que se clasifica. Después, un bowl por tema y Archivados."
+            "value" : "Recibidos arriba: todo lo nuevo llega allí hasta que se clasifica. Después, un bowl por tema y Archivados."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’Inbox en haut : tout ce qui est nouveau y arrive jusqu’à son classement. Ensuite, un bowl par sujet et les Archives."
+            "value" : "Réception en haut : tout ce qui est nouveau y arrive jusqu’à son classement. Ensuite, un bowl par sujet et les Archives."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'Inbox in alto: tutto ciò che è nuovo arriva lì finché non viene classificato. Poi una bowl per argomento e l'Archivio."
+            "value" : "Entrata in alto: tutto ciò che è nuovo arriva lì finché non viene classificato. Poi una bowl per argomento e l'Archivio."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De inbox staat bovenaan: alles wat nieuw is, komt daar terecht tot het is gerangschikt. Daarna één bowl per onderwerp en het Archief."
+            "value" : "Inkomend staat bovenaan: alles wat nieuw is, komt daar terecht tot het is gerangschikt. Daarna één bowl per onderwerp en het Archief."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Na górze Inbox: wszystko, co nowe, trafia tam i pozostaje do umieszczenia w bowlu. Niżej jeden bowl na każdy temat i „Archiwum”."
+            "value" : "Na górze Przychodzące: wszystko, co nowe, trafia tam i pozostaje do umieszczenia w bowlu. Niżej jeden bowl na każdy temat i „Archiwum”."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Inbox no topo: tudo que é novo chega lá até ser guardado. Depois, uma bowl por assunto e as Arquivadas."
+            "value" : "A Entrada no topo: tudo que é novo chega lá até ser guardado. Depois, uma bowl por assunto e as Arquivadas."
           }
         }
       }
@@ -70439,43 +70439,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Blitz in der Inbox geht neue Einträge einzeln durch: „Ablegen“, „Überspringen“, „Löschen“."
+            "value" : "Der Blitz im Eingang geht neue Einträge einzeln durch: „Ablegen“, „Überspringen“, „Löschen“."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El rayo de la Inbox repasa las entradas nuevas de una en una: Clasificar, Omitir, Eliminar."
+            "value" : "El rayo de Recibidos repasa las entradas nuevas de una en una: Clasificar, Omitir, Eliminar."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’éclair dans l’Inbox parcourt les nouveaux éléments un par un : Classer, Passer, Supprimer."
+            "value" : "L’éclair dans Réception parcourt les nouveaux éléments un par un : Classer, Passer, Supprimer."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il fulmine nell'Inbox passa in rassegna i nuovi elementi uno alla volta: Classifica, Salta, Elimina."
+            "value" : "Il fulmine in Entrata passa in rassegna i nuovi elementi uno alla volta: Classifica, Salta, Elimina."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De bliksem in de inbox loopt de nieuwe items één voor één door: Rangschik, Sla over, Verwijder."
+            "value" : "De bliksem in Inkomend loopt de nieuwe items één voor één door: Rangschik, Sla over, Verwijder."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Błyskawica w Inboxie przechodzi przez nowe wpisy po kolei: „Umieść”, „Pomiń”, „Usuń”."
+            "value" : "Błyskawica w Przychodzących przechodzi przez nowe wpisy po kolei: „Umieść”, „Pomiń”, „Usuń”."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O raio na Inbox percorre os itens novos um por vez: Guardar, Pular, Apagar."
+            "value" : "O raio na Entrada percorre os itens novos um por vez: Guardar, Pular, Apagar."
           }
         }
       }
@@ -70669,43 +70669,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Bowl, in die es kommt. Leer: die Inbox."
+            "value" : "Die Bowl, in die es kommt. Leer: der Eingang."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El bowl al que va. Vacío: la Inbox."
+            "value" : "El bowl al que va. Vacío: Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le bowl où il va. Vide : l’Inbox."
+            "value" : "Le bowl où il va. Vide : Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La bowl in cui va. Vuoto: l'Inbox."
+            "value" : "La bowl in cui va. Vuoto: Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De bowl waar het in komt. Leeg: de inbox."
+            "value" : "De bowl waar het in komt. Leeg: Inkomend."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bowl, do którego trafi. Jeśli puste: Inbox."
+            "value" : "Bowl, do którego trafi. Jeśli puste: Przychodzące."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A bowl para onde vai. Vazio: a Inbox."
+            "value" : "A bowl para onde vai. Vazio: a Entrada."
           }
         }
       }
@@ -73889,43 +73889,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In der Inbox ist nichts."
+            "value" : "Im Eingang ist nichts."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No hay nada en la Inbox."
+            "value" : "No hay nada en Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’Inbox est vide."
+            "value" : "Réception est vide."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non c'è nulla nell'Inbox."
+            "value" : "Non c'è nulla in Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Er staat niets in de inbox."
+            "value" : "Er staat niets in Inkomend."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W Inboxie nic nie ma."
+            "value" : "W Przychodzących nic nie ma."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não há nada na Inbox."
+            "value" : "Não há nada na Entrada."
           }
         }
       }
@@ -74625,43 +74625,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diese Bowl ist nicht mehr verfügbar. Wähle eine andere oder lass „Bowl“ für die Inbox leer."
+            "value" : "Diese Bowl ist nicht mehr verfügbar. Wähle eine andere oder lass „Bowl“ für den Eingang leer."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este bowl ya no está disponible. Elige otro o deja Bowl vacío para la Inbox."
+            "value" : "Este bowl ya no está disponible. Elige otro o deja Bowl vacío para Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce bowl n’est plus disponible. Choisissez-en un autre ou laissez Bowl vide pour l’Inbox."
+            "value" : "Ce bowl n’est plus disponible. Choisissez-en un autre ou laissez Bowl vide pour Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa bowl non è più disponibile. Scegline un'altra o lascia vuoto Bowl per l'Inbox."
+            "value" : "Questa bowl non è più disponibile. Scegline un'altra o lascia vuoto Bowl per Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deze bowl is niet meer beschikbaar. Kies een andere of laat Bowl leeg voor de inbox."
+            "value" : "Deze bowl is niet meer beschikbaar. Kies een andere of laat Bowl leeg voor Inkomend."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ten bowl nie jest już dostępny. Wybierz inny lub pozostaw puste pole „Bowl”, aby użyć Inboxu."
+            "value" : "Ten bowl nie jest już dostępny. Wybierz inny lub pozostaw puste pole „Bowl”, aby użyć Przychodzących."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta bowl não está mais disponível. Escolha outra ou deixe Bowl vazia para a Inbox."
+            "value" : "Esta bowl não está mais disponível. Escolha outra ou deixe Bowl vazia para a Entrada."
           }
         }
       }
@@ -75315,43 +75315,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses Recipe ist nicht mehr da."
+            "value" : "Dieses Rezept ist nicht mehr da."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este recipe ya no existe."
+            "value" : "Esta receta ya no existe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce recipe n’existe plus."
+            "value" : "Cette recette n’existe plus."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo recipe non esiste più."
+            "value" : "Questa ricetta non esiste più."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dit recipe bestaat niet meer."
+            "value" : "Dit recept bestaat niet meer."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tego recipe już nie ma."
+            "value" : "Tego przepisu już nie ma."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta recipe não existe mais."
+            "value" : "Esta receita não existe mais."
           }
         }
       }
@@ -76328,43 +76328,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Heute“, „Bowls“, „Recipes“ und „Suchen“ sind die Tabs, daneben das große „+“ zum Hinzufügen. Die Inbox ist die erste Zeile in „Bowls“; das Zahnrad für die Einstellungen ist oben in „Heute“."
+            "value" : "„Heute“, „Bowls“, „Rezepte“ und „Suchen“ sind die Tabs, daneben das große „+“ zum Hinzufügen. Der Eingang ist die erste Zeile in „Bowls“; das Zahnrad für die Einstellungen ist oben in „Heute“."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoy, Bowls, Recipes y Buscar son las pestañas, con el “+” grande al lado para añadir lo que quieras. La Inbox es la primera fila de Bowls; el engranaje de Ajustes está en la barra de Hoy."
+            "value" : "Hoy, Bowls, Recetas y Buscar son las pestañas, con el “+” grande al lado para añadir lo que quieras. Recibidos es la primera fila de Bowls; el engranaje de Ajustes está en la barra de Hoy."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aujourd’hui, Bowls, Recipes et Recherche sont les onglets, avec le grand « + » à côté pour tout ajouter. L’Inbox est la première ligne de Bowls ; la roue dentée des Réglages se trouve dans la barre d’Aujourd’hui."
+            "value" : "Aujourd’hui, Bowls, Recettes et Recherche sont les onglets, avec le grand « + » à côté pour tout ajouter. Réception est la première ligne de Bowls ; la roue dentée des Réglages se trouve dans la barre d’Aujourd’hui."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oggi, Bowl, Recipes e Cerca sono le schede, con il grande “+” accanto per aggiungere qualsiasi cosa. L'Inbox è la prima riga di Bowl; l'ingranaggio per Impostazioni si trova nella barra di Oggi."
+            "value" : "Oggi, Bowl, Ricette e Cerca sono le schede, con il grande “+” accanto per aggiungere qualsiasi cosa. Entrata è la prima riga di Bowl; l'ingranaggio per Impostazioni si trova nella barra di Oggi."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vandaag, Bowls, Recipes en Zoek zijn de tabbladen, met de grote “+” ernaast om iets toe te voegen. De inbox is de eerste rij van Bowls; het tandwiel voor Instellingen staat in de balk van Vandaag."
+            "value" : "Vandaag, Bowls, Recepten en Zoek zijn de tabbladen, met de grote “+” ernaast om iets toe te voegen. Inkomend is de eerste rij van Bowls; het tandwiel voor Instellingen staat in de balk van Vandaag."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Karty to „Dziś”, „Bowle”, „Recipes” i „Szukaj”, a obok nich jest duży „+” do dodawania czegokolwiek. Inbox to pierwszy wiersz na karcie „Bowle”. Koło zębate otwierające Ustawienia jest na pasku „Dziś”."
+            "value" : "Karty to „Dziś”, „Bowle”, „Przepisy” i „Szukaj”, a obok nich jest duży „+” do dodawania czegokolwiek. Przychodzące to pierwszy wiersz na karcie „Bowle”. Koło zębate otwierające Ustawienia jest na pasku „Dziś”."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoje, Bowls, Recipes e Buscar são as abas, com o grande “+” ao lado para adicionar qualquer coisa. A Inbox é a primeira linha de Bowls; a engrenagem de Ajustes fica na barra de Hoje."
+            "value" : "Hoje, Bowls, Receitas e Buscar são as abas, com o grande “+” ao lado para adicionar qualquer coisa. A Entrada é a primeira linha de Bowls; a engrenagem de Ajustes fica na barra de Hoje."
           }
         }
       }
@@ -76374,43 +76374,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Heute“, „Inbox“, „Recipes“ und „Bowls“ stehen oben in der Seitenleiste (⌘1–4); „Chat“ hat eine eigene Zeile (⌘5)."
+            "value" : "„Heute“, „Eingang“, „Rezepte“ und „Bowls“ stehen oben in der Seitenleiste (⌘1–4); „Chat“ hat eine eigene Zeile (⌘5)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoy, Inbox, Recipes y Bowls encabezan la barra lateral (⌘1–4); Chat tiene su propia fila (⌘5)."
+            "value" : "Hoy, Recibidos, Recetas y Bowls encabezan la barra lateral (⌘1–4); Chat tiene su propia fila (⌘5)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aujourd’hui, Inbox, Recipes et Bowls ouvrent la barre latérale (⌘1–4) ; Chat a sa propre ligne (⌘5)."
+            "value" : "Aujourd’hui, Réception, Recettes et Bowls ouvrent la barre latérale (⌘1–4) ; Chat a sa propre ligne (⌘5)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oggi, Inbox, Recipes e Bowl sono in cima alla barra laterale (⌘1–4); la chat ha una riga propria (⌘5)."
+            "value" : "Oggi, Entrata, Ricette e Bowl sono in cima alla barra laterale (⌘1–4); la chat ha una riga propria (⌘5)."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vandaag, Inbox, Recipes en Bowls staan bovenaan in de navigatiekolom (⌘1–4); Chat heeft een eigen rij (⌘5)."
+            "value" : "Vandaag, Inkomend, Recepten en Bowls staan bovenaan in de navigatiekolom (⌘1–4); Chat heeft een eigen rij (⌘5)."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Dziś”, „Inbox”, „Recipes” i „Bowle” są na górze paska bocznego (⌘1–4). „Czat” ma własny wiersz (⌘5)."
+            "value" : "„Dziś”, „Przychodzące”, „Przepisy” i „Bowle” są na górze paska bocznego (⌘1–4). „Czat” ma własny wiersz (⌘5)."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoje, Inbox, Recipes e Bowls abrem a barra lateral (⌘1–4); o Chat tem uma linha própria (⌘5)."
+            "value" : "Hoje, Entrada, Receitas e Bowls abrem a barra lateral (⌘1–4); o Chat tem uma linha própria (⌘5)."
           }
         }
       }
@@ -76880,43 +76880,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox-Triage"
+            "value" : "Triage im Eingang"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Triage de la Inbox"
+            "value" : "Triage de Recibidos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Triage de l’Inbox"
+            "value" : "Triage de Réception"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Triage dell'Inbox"
+            "value" : "Triage di Entrata"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inbox-triage"
+            "value" : "Triage van Inkomend"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Triage Inboxu"
+            "value" : "Triage Przychodzących"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Triage da Inbox"
+            "value" : "Triage da Entrada"
           }
         }
       }
@@ -77340,43 +77340,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schreibe etwas, um deine Einträge zu durchsuchen oder zu einem Bereich, einem Recipe oder einer Bowl zu gehen; „Fragen“ stellt die Frage an Porridge. Tags erscheinen hier, sobald du welche hast."
+            "value" : "Schreibe etwas, um deine Einträge zu durchsuchen oder zu einem Bereich, einem Rezept oder einer Bowl zu gehen; „Fragen“ stellt die Frage an Porridge. Tags erscheinen hier, sobald du welche hast."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribe para buscar en tus entradas, ir a una sección, un recipe o un bowl; Preguntar se lo plantea a Porridge. Las etiquetas aparecen aquí cuando tengas alguna."
+            "value" : "Escribe para buscar en tus entradas, ir a una sección, una receta o un bowl; Preguntar se lo plantea a Porridge. Las etiquetas aparecen aquí cuando tengas alguna."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisissez pour rechercher vos éléments, accéder à un emplacement, un recipe ou un bowl ; Demander interroge Porridge. Les tags apparaissent ici dès que vous en avez."
+            "value" : "Saisissez pour rechercher vos éléments, accéder à un emplacement, une recette ou un bowl ; Demander interroge Porridge. Les tags apparaissent ici dès que vous en avez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrivi per cercare tra i tuoi elementi, andare a un luogo, a un recipe o a una bowl; “Chiedi” lo rivolge a Porridge. I tag compaiono qui quando ne hai."
+            "value" : "Scrivi per cercare tra i tuoi elementi, andare a un luogo, a una ricetta o a una bowl; “Chiedi” lo rivolge a Porridge. I tag compaiono qui quando ne hai."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Typ om je items te doorzoeken, naar een plek, recipe of bowl te gaan; Vraag legt het voor aan Porridge. Tags verschijnen hier zodra je er hebt."
+            "value" : "Typ om je items te doorzoeken, naar een plek, recept of bowl te gaan; Vraag legt het voor aan Porridge. Tags verschijnen hier zodra je er hebt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wpisz tekst, aby przeszukać wpisy albo przejść do miejsca, recipe lub bowla. „Zapytaj” kieruje pytanie do Porridge. Tagi pojawią się tutaj, gdy jakieś dodasz."
+            "value" : "Wpisz tekst, aby przeszukać wpisy albo przejść do miejsca, przepisu lub bowla. „Zapytaj” kieruje pytanie do Porridge. Tagi pojawią się tutaj, gdy jakieś dodasz."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digite para buscar seus itens, ir a um lugar, recipe ou bowl; Perguntar leva a pergunta ao Porridge. As tags aparecem aqui quando você tiver algumas."
+            "value" : "Digite para buscar seus itens, ir a um lugar, receita ou bowl; Perguntar leva a pergunta ao Porridge. As tags aparecem aqui quando você tiver algumas."
           }
         }
       }
@@ -78766,43 +78766,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Was soll in die Inbox?"
+            "value" : "Was soll in den Eingang?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Qué debe ir a la Inbox?"
+            "value" : "¿Qué debe ir a Recibidos?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Que faut-il mettre dans l’Inbox ?"
+            "value" : "Que faut-il mettre dans Réception ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cosa deve andare nell'Inbox?"
+            "value" : "Cosa deve andare in Entrata?"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wat moet er in de inbox?"
+            "value" : "Wat moet er in Inkomend?"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Co ma trafić do Inboxu?"
+            "value" : "Co ma trafić do Przychodzących?"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O que deve ir para a Inbox?"
+            "value" : "O que deve ir para a Entrada?"
           }
         }
       }
@@ -80428,43 +80428,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du hast alles Neue durchgesehen. Übersprungenes wartet in der Inbox."
+            "value" : "Du hast alles Neue durchgesehen. Übersprungenes wartet im Eingang."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Has repasado todo lo nuevo. Lo que omitiste espera en la Inbox."
+            "value" : "Has repasado todo lo nuevo. Lo que omitiste espera en Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous avez parcouru tout ce qui est nouveau. Ce que vous avez passé attend dans l’Inbox."
+            "value" : "Vous avez parcouru tout ce qui est nouveau. Ce que vous avez passé attend dans Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hai passato in rassegna tutte le novità. Ciò che hai saltato aspetta nell'Inbox."
+            "value" : "Hai passato in rassegna tutte le novità. Ciò che hai saltato aspetta in Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je hebt alles wat nieuw was doorgenomen. Wat je hebt overgeslagen, wacht in de inbox."
+            "value" : "Je hebt alles wat nieuw was doorgenomen. Wat je hebt overgeslagen, wacht in Inkomend."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wszystko, co nowe, jest już przejrzane. Pominięte wpisy czekają w Inboxie."
+            "value" : "Wszystko, co nowe, jest już przejrzane. Pominięte wpisy czekają w Przychodzących."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você percorreu tudo o que era novo. O que você pulou espera na Inbox."
+            "value" : "Você percorreu tudo o que era novo. O que você pulou espera na Entrada."
           }
         }
       }
@@ -83257,7 +83257,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "nuovo, non classificato, inbox"
+            "value" : "nuovo, non classificato, entrata, inbox"
           }
         },
         "nl" : {
@@ -83433,43 +83433,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recipes, Recipe, Smart, Filter, gesichert, gespeichert, Suchen"
+            "value" : "Rezepte, Rezept, Recipes, Recipe, Smart, Filter, gesichert, gespeichert, Suchen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "recipes, recipe, smart, filtros, guardadas, búsquedas"
+            "value" : "recetas, receta, recipes, recipe, smart, filtros, guardadas, búsquedas"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "recipes, recipe, smart, filtres, enregistrés, recherches"
+            "value" : "recettes, recette, recipes, recipe, smart, filtres, enregistrés, recherches"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "recipes, recipe, smart, filtri, salvate, ricerche"
+            "value" : "ricette, ricetta, recipes, recipe, smart, filtri, salvate, ricerche"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "recipes, recipe, smart, filters, bewaard, zoekopdrachten"
+            "value" : "recepten, recept, recipes, recipe, smart, filters, bewaard, zoekopdrachten"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "recipes, recipe, smart, filtry, zachowane, zapisane, wyszukiwania"
+            "value" : "przepisy, przepis, recipes, recipe, smart, filtry, zachowane, zapisane, wyszukiwania"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "recipes, recipe, smart, filtros, salvos, buscas"
+            "value" : "receitas, receita, recipes, recipe, smart, filtros, salvos, buscas"
           }
         }
       }
@@ -84665,43 +84665,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@“ ist bereits in der Inbox."
+            "value" : "„%@“ ist bereits im Eingang."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” ya está en la Inbox."
+            "value" : "“%@” ya está en Recibidos."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« %@ » est déjà dans l’Inbox."
+            "value" : "« %@ » est déjà dans Réception."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” è già nell'Inbox."
+            "value" : "“%@” è già in Entrata."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” staat al in de inbox."
+            "value" : "“%@” staat al in Inkomend."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„%@” jest już w Inboxie."
+            "value" : "„%@” jest już w Przychodzących."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” já está na Inbox."
+            "value" : "“%@” já está na Entrada."
           }
         }
       }
@@ -85172,43 +85172,43 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„✦ Bowl“ hinter einem Eintrag der Inbox legt ihn mit einem Klick in der vorgeschlagenen Bowl ab."
+            "value" : "„✦ Bowl“ hinter einem Eintrag im Eingang legt ihn mit einem Klick in der vorgeschlagenen Bowl ab."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“✦ Bowl” tras una entrada de la Inbox la clasifica en el bowl sugerido con un clic."
+            "value" : "“✦ Bowl” tras una entrada de Recibidos la clasifica en el bowl sugerido con un clic."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "« ✦ Bowl » après un élément de l’Inbox le classe en un clic dans le bowl suggéré."
+            "value" : "« ✦ Bowl » après un élément de Réception le classe en un clic dans le bowl suggéré."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“✦ Bowl” dopo un elemento dell'Inbox lo classifica nella bowl suggerita con un clic."
+            "value" : "“✦ Bowl” dopo un elemento di Entrata lo classifica nella bowl suggerita con un clic."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“✦ Bowl” na een inbox-item rangschikt het met één klik in de voorgestelde bowl."
+            "value" : "“✦ Bowl” na een item in Inkomend rangschikt het met één klik in de voorgestelde bowl."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„✦ Bowl” za wpisem w Inboxie umieszcza go jednym kliknięciem w proponowanym bowlu."
+            "value" : "„✦ Bowl” za wpisem w Przychodzących umieszcza go jednym kliknięciem w proponowanym bowlu."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“✦ Bowl” após um item da Inbox o guarda na bowl sugerida com um clique."
+            "value" : "“✦ Bowl” após um item da Entrada o guarda na bowl sugerida com um clique."
           }
         }
       }

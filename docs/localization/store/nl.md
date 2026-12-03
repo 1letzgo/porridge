@@ -12,7 +12,7 @@ Notities, meetings, dicteren
 
 Neem een meeting op en krijg een transcriptie met sprekers en een samenvatting. Dicteer notities, bewaar links, orden alles in bowls. Spraakherkenning op je apparaat.
 
-## Description · 2264/4000
+## Description · 2265/4000
 
 Porridge neemt op wat er in een meeting wordt gezegd, schrijft het uit met de namen van de sprekers en maakt er een samenvatting van. Notities, links, scans en to-do's staan in één rustige lijst, geordend in bowls.
 
@@ -23,7 +23,7 @@ NOTITIES EN DICTEREN
 Schrijf met koppen, lijsten en checklists. Dicteer in elke notitie; op de Mac typt een globale toetscombinatie in elke app. Deel een webpagina met Porridge om die te bewaren en samen te vatten. Scan documenten met de camera en lees de tekst op je apparaat.
 
 ORDE
-Een bowl houdt de notities, meetings en links over één onderwerp bij elkaar. Alles wat nieuw is, komt in de inbox terecht tot je het rangschikt. Recipes bewaren een zoekopdracht. “Vandaag” toont je agenda en to-do's, en Porridge kan je vóór een meeting een melding geven, zodat je hem kunt opnemen. Zoeken vindt notities, transcripties en samenvattingen, en “Vraag” beantwoordt een vraag op basis van je notities.
+Een bowl houdt de notities, meetings en links over één onderwerp bij elkaar. Alles wat nieuw is, komt in Inkomend terecht tot je het rangschikt. Recepten bewaren een zoekopdracht. “Vandaag” toont je agenda en to-do's, en Porridge kan je vóór een meeting een melding geven, zodat je hem kunt opnemen. Zoeken vindt notities, transcripties en samenvattingen, en “Vraag” beantwoordt een vraag op basis van je notities.
 
 JE GEGEVENS
 • Spraakherkenning en sprekerherkenning gebeuren op je apparaat; je kiest Apple-spraak, Parakeet of Whisper. De modellen worden één keer geladen.
@@ -54,7 +54,7 @@ Probeer een paar van deze punten en laat ons weten wat er niet klopt, onduidelij
 1. Neem een korte meeting op (een minuut is genoeg) en controleer de transcriptie, de sprekers en de samenvatting.
 2. Dicteer in een notitie en probeer op de Mac de globale toetscombinatie voor dicteren.
 3. Deel een webpagina met Porridge en scan een document met de camera.
-4. Zet items in bowls, maak een recipe en gebruik Zoeken en “Vraag”.
+4. Zet items in bowls, maak een recept en gebruik Zoeken en “Vraag”.
 5. Gebruik je meer dan één apparaat? Schakel dan iCloud-synchronisatie in en controleer of notities op het andere aankomen.
 
 Talen: zet de taal van je apparaat op een van de acht (Instellingen › Algemeen › Taal en regio op iPhone en iPad, Systeeminstellingen › Algemeen › Taal en regio op de Mac) en bekijk de app. Meld teksten die afgekapt, onjuist of onnatuurlijk zijn en noem het scherm.
