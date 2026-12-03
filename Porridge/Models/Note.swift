@@ -259,7 +259,14 @@ final class Note {
         if !title.isEmpty { parts.append("# \(title)") }
         parts.append(createdAt.formatted(date: .long, time: .shortened))
         if let url { parts.append(url) }
-        if isTodo { parts.append((isDone ? "[x] To-do, done" : "[ ] To-do") + (todoDue.map { ", due " + Todos.dueText($0) } ?? "") + (todoReminder.map { ", reminder at " + TodoReminders.timeText24($0) } ?? "") + (todoRepeat.map { ", repeats " + $0.title.lowercased() } ?? "") + (todoPriority.map { ", " + $0.plainText } ?? "")) }
+        if isTodo {
+            var line = isDone ? "[x] To-do, done" : "[ ] To-do"
+            if let todoDue { line += ", due " + Todos.dueText(todoDue) }
+            if let todoReminder { line += ", reminder at " + TodoReminders.timeText24(todoReminder) }
+            if let todoRepeat { line += ", repeats " + todoRepeat.title.lowercased() }
+            if let todoPriority { line += ", " + todoPriority.plainText }
+            parts.append(line)
+        }
         if !text.isEmpty { parts.append(text) }
         if let summary, !summary.isEmpty { parts.append("## Summary\n\n\(summary)") }
         if !segments.isEmpty { parts.append("## Transcript\n\n\(transcriptText())") }
