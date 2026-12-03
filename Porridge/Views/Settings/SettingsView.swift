@@ -368,6 +368,20 @@ struct SettingsView: View {
 
     private var summaryCard: some View {
         SettingsCard(title: String(localized: "Summary")) {
+            if SummaryModel.available.isEmpty {
+                ValueRow(title: String(localized: "Default Model"), value: String(localized: "None added"))
+            } else {
+                MenuRow(
+                    title: String(localized: "Default Model"),
+                    selection: Binding(get: { defaultModel }, set: {
+                        defaultModel = $0
+                        SummaryModel.current = $0
+                    }),
+                    options: SummaryModel.available.map { (value: $0, title: $0.name) }
+                )
+            }
+            CardDivider()
+
             // Links, images, files, shared text and imported audio are summarized as they come in (`AutoSummary`).
             SettingsToggle(String(localized: "Summarize Incoming Entries"), isOn: $summarizeIncoming)
             CardDivider()
@@ -407,23 +421,9 @@ struct SettingsView: View {
         }
     }
 
-    /// The default model on top, then the models on this device and in the cloud.
+    /// The models on this device and in the cloud (the default model is the first row of the Summary card).
     private var modelsCard: some View {
         SettingsCard(title: String(localized: "Models")) {
-            if SummaryModel.available.isEmpty {
-                ValueRow(title: String(localized: "Default Model"), value: String(localized: "None added"))
-            } else {
-                MenuRow(
-                    title: String(localized: "Default Model"),
-                    selection: Binding(get: { defaultModel }, set: {
-                        defaultModel = $0
-                        SummaryModel.current = $0
-                    }),
-                    options: SummaryModel.available.map { (value: $0, title: $0.name) }
-                )
-            }
-            CardDivider()
-
             if AppleLLM.availability == .available {
                 ModelRow(
                     title: LocalModel.apple.displayName, subtitle: String(localized: "On this device · built into the system"),
