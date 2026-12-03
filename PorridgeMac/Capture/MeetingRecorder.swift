@@ -190,7 +190,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
     private let clock = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: 54, weight: .bold))
     private let meter = LevelBarView()
     private let stereo = NSStackView()
-    private let nameFields = [NSTextField(string: "Speaker 1"), NSTextField(string: "Speaker 2")]
+    private let nameFields = [1, 2].map { NSTextField(string: SpeakerName.display(SpeakerName.numbered($0))) }
     private let stereoMeters = [LevelBarView(), LevelBarView()]
     private let transcript = LiveBubblesView()
     private let notesList = NSStackView()
@@ -215,15 +215,15 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         #if DEBUG
         if replayFile != nil {
             // Recorded as such a meeting, from the file (`AudioRecorder.startReplay`), whatever the setting says.
-            nameFields[0].stringValue = AppSettings.myName ?? "Me"
-            nameFields[1].stringValue = SystemAudioMix.othersName
+            nameFields[0].stringValue = SpeakerName.display(AppSettings.myName ?? SpeakerName.me)
+            nameFields[1].stringValue = SpeakerName.display(SpeakerName.others)
             return
         }
         #endif
         if MeetingAudio.includesSystemAudio {
             recorder.secondChannel = SystemAudioTap()
-            nameFields[0].stringValue = AppSettings.myName ?? "Me"
-            nameFields[1].stringValue = SystemAudioMix.othersName
+            nameFields[0].stringValue = SpeakerName.display(AppSettings.myName ?? SpeakerName.me)
+            nameFields[1].stringValue = SpeakerName.display(SpeakerName.others)
         }
     }
 
@@ -410,8 +410,8 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
     }
 
     private func render() {
-        let input = recorder.inputName.isEmpty ? "Microphone"
-            : (recorder.isSplitStereo && !recorder.includesSystemAudio ? "\(recorder.inputName) · 2 channels" : recorder.inputName)
+        let name = RecordingInput.display(recorder.inputName.isEmpty ? RecordingInput.microphone : recorder.inputName)
+        let input = !recorder.inputName.isEmpty && recorder.isSplitStereo && !recorder.includesSystemAudio ? "\(name) · 2 channels" : name
         inputLabel.stringValue = recorder.isPausedForCall ? "Paused for Call" : recorder.isPaused ? "Paused" : input
         stereo.isHidden = !recorder.isSplitStereo
         meter.isHidden = recorder.isSplitStereo
@@ -467,7 +467,10 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
     private var currentNames: (me: String, others: String) {
         let me = nameFields[0].stringValue.trimmingCharacters(in: .whitespaces)
         let others = nameFields[1].stringValue.trimmingCharacters(in: .whitespaces)
-        return (me.isEmpty ? (AppSettings.myName ?? "Me") : me, others.isEmpty ? SystemAudioMix.othersName : others)
+        return (
+            me.isEmpty ? (AppSettings.myName ?? SpeakerName.me) : SpeakerName.stored(for: me),
+            others.isEmpty ? SpeakerName.others : SpeakerName.stored(for: others)
+        )
     }
 
     static func bubbles(
@@ -498,7 +501,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
     private var speakerNames: [String] {
         nameFields.enumerated().map { index, field in
             let trimmed = field.stringValue.trimmingCharacters(in: .whitespaces)
-            return trimmed.isEmpty ? "Speaker \(index + 1)" : trimmed
+            return trimmed.isEmpty ? SpeakerName.numbered(index + 1) : SpeakerName.stored(for: trimmed)
         }
     }
 

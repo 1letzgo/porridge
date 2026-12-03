@@ -61,11 +61,15 @@ enum VoiceProfiles {
     /// Speech needed from a speaker before a match is trusted.
     static let minSeconds = 4.0
 
-    private static let defaultNamePrefix = "Speaker "
-
     /// Still has the name it was given when detected ("Speaker 2"): nobody named it.
     static func isUnnamed(_ speaker: Speaker) -> Bool {
-        speaker.profileID == nil && speaker.name.hasPrefix(defaultNamePrefix)
+        speaker.profileID == nil && SpeakerName.isNumbered(speaker.name)
+    }
+
+    /// Whether a speaker not linked to a person yet has a name that teaches its voice right after recording: one the
+    /// user gave (or "Me", the microphone of a call), not "Speaker 2", and not "Others" (the Mac's sound is no person).
+    static func teachesWhenRecorded(_ speaker: Speaker) -> Bool {
+        speaker.profileID == nil && !SpeakerName.isNumbered(speaker.name) && speaker.name != SpeakerName.others
     }
 
     /// Whether a known voice is the user's: the voice marked as the user's, a name of the user, or "Me" (the
@@ -77,7 +81,7 @@ enum VoiceProfiles {
     static func isUser(id: String, name: String) -> Bool {
         id == UserDefaults.standard.string(forKey: AppSettings.myVoiceKey)
             || AppSettings.isMe(name)
-            || name.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Me") == .orderedSame
+            || SpeakerName.isMe(name.trimmingCharacters(in: .whitespaces))
     }
 
     /// A speaker of the right channel ("ch1", "ch1.2"…). In a call recorded with the Mac's sound
@@ -113,10 +117,7 @@ enum VoiceProfiles {
             result[index].voiceSeconds = print.seconds
         }
         // Speakers that were named while recording (e.g. the two DJI microphones) teach their voices right away.
-        for index in result.indices
-        where result[index].profileID == nil && !result[index].name.hasPrefix(defaultNamePrefix)
-            // "Others" (the Mac's sound) is no person: never learned as a voice.
-            && result[index].name != SystemAudioMix.othersName {
+        for index in result.indices where teachesWhenRecorded(result[index]) {
             teach(&result[index], context: context)
         }
         try? context.save()
@@ -159,7 +160,7 @@ enum VoiceProfiles {
         struct Candidate { let speaker: Int; let profile: VoiceProfile; let score: Float; let runnerUp: Float }
         var candidates: [Candidate] = []
         for (index, speaker) in result.enumerated() {
-            guard speaker.profileID == nil, speaker.name.hasPrefix(defaultNamePrefix),
+            guard speaker.profileID == nil, SpeakerName.isNumbered(speaker.name),
                   let data = speaker.voice, (speaker.voiceSeconds ?? 0) >= minSeconds else { continue }
             let voice = VoiceMath.floats(from: data)
             let scored = (systemAudio && isOthers(speaker.id) ? othersProfiles : profiles)
@@ -266,7 +267,7 @@ enum VoiceProfiles {
             if let before = previous.first(where: { $0.id == speaker.id }), before.name == speaker.name,
                let id = before.profileID, known[id] != nil {
                 result[index].profileID = id
-            } else if !speaker.name.hasPrefix(defaultNamePrefix),
+            } else if !SpeakerName.isNumbered(speaker.name),
                       let person = person(named: speaker.name, voice: speaker.voice.map(VoiceMath.floats(from:)), linked: nil, among: profiles) {
                 result[index].profileID = person.id.uuidString
             }
@@ -279,8 +280,8 @@ enum VoiceProfiles {
         let stillFree = others.filter { person in !result.contains { $0.profileID == person.id.uuidString } }
         var asUnnamed = result
         var named: [Int] = []
-        for index in asUnnamed.indices where asUnnamed[index].profileID == nil && !asUnnamed[index].name.hasPrefix(defaultNamePrefix) {
-            asUnnamed[index].name = defaultNamePrefix + asUnnamed[index].id
+        for index in asUnnamed.indices where asUnnamed[index].profileID == nil && !SpeakerName.isNumbered(asUnnamed[index].name) {
+            asUnnamed[index].name = SpeakerName.numberedPrefix + asUnnamed[index].id
             named.append(index)
         }
         if !named.isEmpty {

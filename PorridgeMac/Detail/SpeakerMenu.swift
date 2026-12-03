@@ -7,7 +7,7 @@ import AppKit
 enum SpeakerMenu {
     static func make(for speaker: Speaker, in note: Note, segment: TranscriptSegment? = nil, window: NSWindow?) -> NSMenu {
         let menu = NSMenu()
-        menu.addItem(.sectionHeader(title: String(localized: "\(speaker.name) is…")))
+        menu.addItem(.sectionHeader(title: String(localized: "\(speaker.displayName) is…")))
         let choices = SpeakerNaming.choices(for: speaker.id, in: note)
         for name in choices {
             let item = menu.add(name) { rename(speaker.id, to: name, in: note) }
@@ -17,7 +17,7 @@ enum SpeakerMenu {
             menu.add(String(localized: "\(me) (Me)")) { rename(speaker.id, to: me, in: note) }
         }
         menu.add(String(localized: "Other Name"), symbol: "pencil") {
-            Alerts.ask("Rename Speaker", placeholder: "Name", value: speaker.name, action: "Save", in: window) { text in
+            Alerts.ask("Rename Speaker", placeholder: "Name", value: speaker.displayName, action: "Save", in: window) { text in
                 rename(speaker.id, to: text, in: note)
             }
         }
@@ -26,7 +26,7 @@ enum SpeakerMenu {
             if !others.isEmpty {
                 let line = NSMenu()
                 for other in others {
-                    line.add(other.name) { reassign(segment, to: other, in: note) }
+                    line.add(other.displayName) { reassign(segment, to: other, in: note) }
                 }
                 let item = NSMenuItem(title: String(localized: "Only This Line"), action: nil, keyEquivalent: "")
                 item.image = NSImage(systemSymbolName: "text.line.first.and.arrowtriangle.forward", accessibilityDescription: nil)

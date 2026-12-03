@@ -51,8 +51,8 @@ struct LiveTranscript {
         // processing), unless the user named the others' field.
         let right = SpeakerAssigner.rightChannelID
         if spoken.contains(where: { $0.speakerID?.hasPrefix(right + ".") == true }),
-           let index = speakers.firstIndex(where: { $0.id == right && $0.name == SystemAudioMix.othersName && $0.profileID == nil }) {
-            speakers[index].name = SystemAudioMix.defaultNamePrefix + "2"
+           let index = speakers.firstIndex(where: { $0.id == right && $0.name == SpeakerName.others && $0.profileID == nil }) {
+            speakers[index].name = SpeakerName.numbered(2)
         }
         for id in spoken.compactMap(\.speakerID) where !speakers.contains(where: { $0.id == id }) {
             speakers.append(Self.addedSpeaker(id: id, existing: speakers))
@@ -73,18 +73,18 @@ struct LiveTranscript {
     static func addedSpeaker(id: String, existing: [Speaker]) -> Speaker {
         let further = SpeakerAssigner.rightChannelID + "."
         if id.hasPrefix(further), let number = Int(id.dropFirst(further.count)), number >= 2 {
-            let name = "Speaker \(number + 1)"
+            let name = SpeakerName.numbered(number + 1)
             if !existing.contains(where: { $0.name == name || $0.colorIndex == number }) {
                 return Speaker(id: id, name: name, colorIndex: number)
             }
         }
         if id.hasPrefix("s"), let number = Int(id.dropFirst()), number >= 1 {
-            let name = "Speaker \(number)"
+            let name = SpeakerName.numbered(number)
             if !existing.contains(where: { $0.name == name || $0.colorIndex == number - 1 }) {
                 return Speaker(id: id, name: name, colorIndex: number - 1)
             }
         }
-        return Speaker(id: id, name: "Speaker \(existing.count + 1)", colorIndex: existing.count)
+        return Speaker(id: id, name: SpeakerName.numbered(existing.count + 1), colorIndex: existing.count)
     }
 }
 

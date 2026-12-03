@@ -120,9 +120,9 @@ final class AudioRecorder {
         if isExternal, session.maximumInputNumberOfChannels >= 2 {
             try? session.setPreferredInputNumberOfChannels(2)
         }
-        inputName = port?.portName ?? "Microphone"
+        inputName = port?.portName ?? RecordingInput.microphone
         #else
-        inputName = "Microphone"
+        inputName = RecordingInput.microphone
         #endif
 
         let engine = AVAudioEngine()

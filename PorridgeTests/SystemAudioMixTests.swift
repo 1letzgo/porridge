@@ -90,6 +90,85 @@ final class SystemAudioMixTests: XCTestCase {
         XCTAssertFalse(SystemAudioMix.splitsOthers(known))
     }
 
+    // MARK: Standard names
+
+    /// As a German app would show them.
+    private func german(_ name: SpeakerName.Standard) -> String {
+        switch name {
+        case .me: "Ich"
+        case .others: "Andere"
+        case .numbered(let number): "Sprecher \(number)"
+        }
+    }
+
+    /// Synced and compared by earlier versions: these never change.
+    func testStoredNamesStayAsTheyAre() {
+        XCTAssertEqual(SpeakerName.me, "Me")
+        XCTAssertEqual(SpeakerName.others, "Others")
+        XCTAssertEqual(SpeakerName.numbered(2), "Speaker 2")
+        XCTAssertEqual(SpeakerName.numberedPrefix, "Speaker ")
+        XCTAssertEqual(SystemAudioMix.inputName, "Microphone + System Audio")
+        XCTAssertEqual(RecordingInput.microphone, "Microphone")
+        XCTAssertEqual(RecordingInput.imported, "Import")
+        XCTAssertEqual(RecordingInput.recovered, "Recovered")
+        XCTAssertEqual(Note.meetingTitlePrefix, "Meeting · ")
+        XCTAssertTrue(Note.defaultMeetingTitle(for: Date()).hasPrefix("Meeting · "))
+        XCTAssertEqual(MailNote.fromLabel, "**From:** ")
+        XCTAssertEqual(MailNote.dateLabel, "**Date:** ")
+    }
+
+    func testOnlyStandardNamesAreTranslated() {
+        XCTAssertEqual(SpeakerName.display("Speaker 2", translate: german), "Sprecher 2")
+        XCTAssertEqual(SpeakerName.display("Others", translate: german), "Andere")
+        XCTAssertEqual(SpeakerName.display("Me", translate: german), "Ich")
+        for name in ["Anna", "me", "Speaker", "Speaker ", "Speaker 02", "Speaker 0", "Speaker 2026", "Speaker Anna", "Others 2", ""] {
+            XCTAssertEqual(SpeakerName.display(name, translate: german), name)
+        }
+        XCTAssertEqual(RecordingInput.display("DJI Mic"), "DJI Mic")
+    }
+
+    /// The field shows "Sprecher 2"; saved unchanged (or typed), the stored name is "Speaker 2".
+    func testTranslatedNamesAreNeverStored() {
+        func stored(_ typed: String, current: String? = nil, myName: String? = nil) -> String {
+            SpeakerName.stored(for: typed, current: current, myName: myName, translate: german)
+        }
+        for name in ["Me", "Others", "Speaker 1", "Speaker 12", "Speaker 999"] {
+            XCTAssertEqual(stored(SpeakerName.display(name, translate: german), current: name), name)
+            XCTAssertEqual(stored(name), name)
+        }
+        for name in ["Anna", "Sprecher", "Sprecher 02", "Sprecher 2026", "Anna 2", "Speaker Anna", ""] {
+            XCTAssertEqual(stored(name), name)
+        }
+        XCTAssertEqual(stored("Ich", myName: "Ich"), "Ich", "the user's own name")
+        XCTAssertEqual(stored("Ich", current: "Ich"), "Ich", "a name given before, saved unchanged")
+    }
+
+    /// What the logic knows a standard name by is the stored one, whatever is shown; none is learned as a voice.
+    @MainActor
+    func testStandardNamesAreKnownAndNotLearnedWhateverIsShown() {
+        for shown in ["Sprecher 2", "Andere"] {
+            let name = SpeakerName.stored(for: shown, myName: nil, translate: german)
+            let speaker = Speaker(id: "ch1", name: name, colorIndex: 1)
+            XCTAssertNotEqual(speaker.name, shown)
+            XCTAssertTrue(SystemAudioMix.splitsOthers(speaker), shown)
+            XCTAssertFalse(VoiceProfiles.teachesWhenRecorded(speaker), shown)
+        }
+        XCTAssertTrue(VoiceProfiles.isUnnamed(Speaker(id: "s2", name: "Speaker 2", colorIndex: 1)))
+        XCTAssertTrue(VoiceProfiles.teachesWhenRecorded(Speaker(id: "ch1", name: "Anna", colorIndex: 1)))
+        // The microphone of a call is the user: learned as before, and known as the user by its stored name.
+        let me = Speaker(id: "ch0", name: SpeakerName.stored(for: "Ich", myName: nil, translate: german), colorIndex: 0)
+        XCTAssertTrue(VoiceProfiles.teachesWhenRecorded(me))
+        XCTAssertEqual(TranscriptBubbles.meIDs(in: [me]), ["ch0"])
+        XCTAssertTrue(VoiceProfiles.isUser(id: "x", name: me.name))
+    }
+
+    /// In English everything reads as it is stored.
+    func testEnglishShowsTheStoredNames() throws {
+        try XCTSkipUnless(Bundle.main.preferredLocalizations.first?.hasPrefix("en") ?? true, "English only")
+        for name in ["Me", "Others", "Speaker 1", "Speaker 999"] { XCTAssertEqual(SpeakerName.display(name), name) }
+        for name in ["Microphone", "Microphone + System Audio", "Import", "Recovered"] { XCTAssertEqual(RecordingInput.display(name), name) }
+    }
+
     // MARK: Splitting the others
 
     private func words(_ count: Int, length: Double = 1) -> [Word] {

@@ -431,11 +431,11 @@ final class DetailsInspectorViewController: NSViewController {
             let flow = FlowView()
             flow.spacing = 5
             flow.setViews(note.speakers.map { speaker in
-                var title = AppSettings.isMe(speaker) ? String(localized: "\(speaker.name) (Me)") : speaker.name
+                var title = AppSettings.isMe(speaker) ? String(localized: "\(speaker.displayName) (Me)") : speaker.displayName
                 if VoiceProfiles.isUnnamed(speaker) { title += " · " + String(localized: "Name") }
                 let pill = PillButton(title: title, symbol: nil, tint: .speaker(speaker.colorIndex), target: nil, action: nil)
                 pill.isEnabled = !locked
-                pill.setAccessibilityLabel(String(localized: "Rename \(speaker.name)"))
+                pill.setAccessibilityLabel(String(localized: "Rename \(speaker.displayName)"))
                 ClosureTarget.attach(to: pill) { [weak self, weak pill] in
                     guard let pill else { return }
                     SpeakerMenu.make(for: speaker, in: note, window: self?.window)

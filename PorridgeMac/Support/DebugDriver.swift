@@ -1063,8 +1063,8 @@ enum DebugDriver {
                 }
                 note.speakerMode = .channels
                 note.speakers = [
-                    Speaker(id: SpeakerAssigner.leftChannelID, name: AppSettings.myName ?? "Me", colorIndex: 0),
-                    Speaker(id: SpeakerAssigner.rightChannelID, name: SystemAudioMix.othersName, colorIndex: 1),
+                    Speaker(id: SpeakerAssigner.leftChannelID, name: AppSettings.myName ?? SpeakerName.me, colorIndex: 0),
+                    Speaker(id: SpeakerAssigner.rightChannelID, name: SpeakerName.others, colorIndex: 1),
                 ]
                 library.context.insert(note)
                 library.save()

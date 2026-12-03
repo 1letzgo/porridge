@@ -23,7 +23,7 @@ struct SegmentRow: View {
                             Menu { speakerMenu() } label: { speakerName(speaker, isMenu: true) }
                                 .menuStyle(.button)
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Speaker \(speaker.name)")
+                                .accessibilityLabel("Speaker \(speaker.displayName)")
                                 .accessibilityHint("Name the speaker")
                         } else {
                             speakerName(speaker, isMenu: false)
@@ -39,7 +39,7 @@ struct SegmentRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .contentShape(Rectangle())
                     .onTapGesture { onPlay?() }
-                    .accessibilityLabel(speaker.map { "\($0.name): \(segment.text)" } ?? segment.text)
+                    .accessibilityLabel(speaker.map { "\($0.displayName): \(segment.text)" } ?? segment.text)
                     .accessibilityAddTraits(onPlay == nil ? [] : .isButton)
                     .accessibilityHint(onPlay == nil ? "" : "Plays the recording from here.")
                     .accessibilityAction { onPlay?() }
@@ -58,7 +58,7 @@ struct SegmentRow: View {
     private func speakerName(_ speaker: Speaker, isMenu: Bool) -> some View {
         HStack(spacing: Space.s) {
             Circle().fill(Color.speaker(speaker.colorIndex)).frame(width: 10, height: 10)
-            Text(speaker.name)
+            Text(speaker.displayName)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.brandNavy)
             if AppSettings.isMe(speaker) { MeBadge() }

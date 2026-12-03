@@ -44,7 +44,7 @@ enum NoteStore {
         note.titleIsCustom = true
         note.statusRaw = ProcessingStatus.recorded.rawValue
         note.audioFileName = fileName
-        note.inputName = "Import"
+        note.inputName = RecordingInput.imported
         note.source = source
         if let info = AudioStore.audioInfo(for: fileName) {
             note.duration = info.duration

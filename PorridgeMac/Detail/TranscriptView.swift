@@ -184,7 +184,7 @@ final class TranscriptView: NSView, NSTableViewDataSource, NSTableViewDelegate, 
             menu.addItem(.separator())
             menu.addItem(NSMenuItem.sectionHeader(title: "Assign Speaker"))
             for speaker in speakers {
-                let item = menu.add(speaker.name) { [weak self] in self?.onAssign?(segment, speaker) }
+                let item = menu.add(speaker.displayName) { [weak self] in self?.onAssign?(segment, speaker) }
                 item.state = segment.speakerId == speaker.id ? .on : .off
             }
         }
@@ -356,7 +356,7 @@ private final class SegmentCell: NSTableCellView {
         name.isHidden = !showsName
         let oneLine = NSMutableParagraphStyle()
         oneLine.lineBreakMode = .byTruncatingTail
-        let title = NSMutableAttributedString(string: speaker?.name ?? "", attributes: [
+        let title = NSMutableAttributedString(string: speaker?.displayName ?? "", attributes: [
             .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), .foregroundColor: NSColor.brandNavy,
             .paragraphStyle: oneLine,
         ])
@@ -368,8 +368,8 @@ private final class SegmentCell: NSTableCellView {
             ]))
         }
         name.attributedTitle = title
-        name.toolTip = speaker.map { String(localized: "Name \($0.name)") }
-        name.setAccessibilityLabel(speaker.map { String(localized: "Speaker \($0.name)") })
+        name.toolTip = speaker.map { String(localized: "Name \($0.displayName)") }
+        name.setAccessibilityLabel(speaker.map { String(localized: "Speaker \($0.displayName)") })
         me.isHidden = !(showsName && (speaker.map(AppSettings.isMe) ?? false))
         time.stringValue = segment.start.clockString
         text.stringValue = segment.text
@@ -377,7 +377,7 @@ private final class SegmentCell: NSTableCellView {
         setAccessibilityElement(true)
         setAccessibilityRole(canPlay ? .button : .group)
         // The name is read for every passage, also where it is not shown.
-        setAccessibilityLabel([speaker?.name, segment.start.clockString, segment.text].compactMap { $0 }.joined(separator: ", "))
+        setAccessibilityLabel([speaker?.displayName, segment.start.clockString, segment.text].compactMap { $0 }.joined(separator: ", "))
         setAccessibilityHelp(canPlay ? "Plays the recording from here." : "")
     }
 }

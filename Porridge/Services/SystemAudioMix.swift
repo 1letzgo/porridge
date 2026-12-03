@@ -11,13 +11,33 @@ protocol SecondChannelSource: AnyObject, Sendable {
     func stop()
 }
 
+/// The input names the app gives a recording by itself (`Note.inputName`). Stored, synced and compared (one marks a
+/// call with the Mac's sound), so they stay English in every language; only what is shown is translated. Any other
+/// input name is a device's own.
+enum RecordingInput {
+    static let microphone = "Microphone"
+    static let microphoneAndSystemAudio = "Microphone + System Audio"
+    /// An audio or video file from outside.
+    static let imported = "Import"
+    /// Made from the safety copy of a recording that was cut off (`RecordingJournal`).
+    static let recovered = "Recovered"
+
+    /// A stored input name as it is shown: one of the app's own in its language, a device's name unchanged.
+    static func display(_ stored: String) -> String {
+        switch stored {
+        case microphone: String(localized: "Microphone")
+        case microphoneAndSystemAudio: String(localized: "Microphone + System Audio")
+        case imported: String(localized: "Import")
+        case recovered: String(localized: "Recovered")
+        default: stored
+        }
+    }
+}
+
 /// Meetings recorded with the microphone on the left and the Mac's sound on the right: the left channel is the
 /// user, the right one the others. No field of its own marks them; the input name says it.
 enum SystemAudioMix {
-    static let inputName = "Microphone + System Audio"
-    /// The right channel's name until the user gives it one; several voices on it are then told apart.
-    static let othersName = "Others"
-    static let defaultNamePrefix = "Speaker "
+    static let inputName = RecordingInput.microphoneAndSystemAudio
 
     static func isSystemAudio(inputName: String?) -> Bool {
         inputName == Self.inputName
@@ -28,7 +48,7 @@ enum SystemAudioMix {
     static func splitsOthers(_ speaker: Speaker?) -> Bool {
         guard let speaker else { return true }
         guard speaker.profileID == nil else { return false }
-        return speaker.name == othersName || speaker.name.hasPrefix(defaultNamePrefix)
+        return speaker.name == SpeakerName.others || SpeakerName.isNumbered(speaker.name)
     }
 
     /// The microphone (all its channels mixed) on the left, `fifo` on the right, as one stereo buffer.

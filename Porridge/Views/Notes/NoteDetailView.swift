@@ -963,7 +963,7 @@ struct NoteDetailView: View {
                             if speakers.count > 1, !isLocked {
                                 Section("Assign Speaker") {
                                     ForEach(speakers) { speaker in
-                                        Button(speaker.name) { reassign(segment, to: speaker) }
+                                        Button(speaker.displayName) { reassign(segment, to: speaker) }
                                     }
                                 }
                             }
@@ -975,7 +975,7 @@ struct NoteDetailView: View {
     }
 
     private func askName(for speaker: Speaker) {
-        renameText = speaker.name
+        renameText = speaker.displayName
         renamingSpeaker = speaker
     }
 

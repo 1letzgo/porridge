@@ -231,12 +231,12 @@ final class RecordingJournal: @unchecked Sendable {
         note.audioFileName = fileName
         note.duration = duration
         note.channelCount = info.soundChannels
-        note.inputName = info.soundChannels == 2 ? (info.inputName ?? "Recovered") : "Recovered"
+        note.inputName = info.soundChannels == 2 ? (info.inputName ?? RecordingInput.recovered) : RecordingInput.recovered
         note.text = RecordingNote.markdown(info.notes.map { RecordingNote(at: $0.at, text: $0.text) })
         // Two channels are kept only for a split stereo recording (`AudioRecorder.onRecordedBuffer`).
         if info.soundChannels == 2, info.isSplitStereo != false {
             let systemAudio = info.includesSystemAudio ?? SystemAudioMix.isSystemAudio(inputName: info.inputName)
-            let fallback = systemAudio ? [AppSettings.myName ?? "Me", SystemAudioMix.othersName] : ["Speaker 1", "Speaker 2"]
+            let fallback = systemAudio ? [AppSettings.myName ?? SpeakerName.me, SpeakerName.others] : [SpeakerName.numbered(1), SpeakerName.numbered(2)]
             let names = (0..<2).map { index in
                 let name = (info.speakerNames ?? []).indices.contains(index) ? info.speakerNames![index].trimmingCharacters(in: .whitespaces) : ""
                 return name.isEmpty ? fallback[index] : name

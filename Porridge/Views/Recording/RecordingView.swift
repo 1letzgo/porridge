@@ -15,7 +15,7 @@ struct RecordingView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var recorder = AudioRecorder()
     @State private var live = LiveTranscriber()
-    @State private var speakerNames = ["Speaker 1", "Speaker 2"]
+    @State private var speakerNames = [1, 2].map { SpeakerName.display(SpeakerName.numbered($0)) }
     @State private var errorMessage: String?
     @State private var confirmDiscard = false
     @State private var finished = false
@@ -212,8 +212,9 @@ struct RecordingView: View {
     }
 
     private var inputLabel: String {
-        guard !recorder.inputName.isEmpty else { return "Microphone" }
-        return recorder.isSplitStereo ? "\(recorder.inputName) · 2 channels" : recorder.inputName
+        guard !recorder.inputName.isEmpty else { return RecordingInput.display(RecordingInput.microphone) }
+        let name = RecordingInput.display(recorder.inputName)
+        return recorder.isSplitStereo ? "\(name) · 2 channels" : name
     }
 
     @ViewBuilder
@@ -328,7 +329,7 @@ struct RecordingView: View {
     private var storedSpeakerNames: [String] {
         speakerNames.enumerated().map { index, name in
             let trimmed = name.trimmingCharacters(in: .whitespaces)
-            return trimmed.isEmpty ? "Speaker \(index + 1)" : trimmed
+            return trimmed.isEmpty ? SpeakerName.numbered(index + 1) : SpeakerName.stored(for: trimmed)
         }
     }
 
@@ -391,8 +392,8 @@ struct LiveTranscriptCard: View {
         var speakers: [String: BubbleSpeaker] = [:]
         for id in ids {
             speakers[id] = TranscriptBubbles.liveSpeaker(
-                id: id, allIDs: ids, knownNames: live.knownNames, meName: AppSettings.myName ?? "Me",
-                othersName: SystemAudioMix.othersName, isMeName: { AppSettings.isMe($0) }, userIDs: live.userIDs)
+                id: id, allIDs: ids, knownNames: live.knownNames, meName: AppSettings.myName ?? SpeakerName.me,
+                othersName: SpeakerName.others, isMeName: { AppSettings.isMe($0) }, userIDs: live.userIDs)
         }
         return TranscriptBubbles.bubbles(utterances.map {
             TranscriptBubbles.Item(
@@ -446,7 +447,7 @@ private struct LiveBubble: View {
         let trailing = bubble.side == .trailing
         VStack(alignment: trailing ? .trailing : .leading, spacing: Space.xs) {
             if bubble.showsName, let speaker = bubble.speaker {
-                Text(speaker.name)
+                Text(speaker.displayName)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, Space.xs)
@@ -469,7 +470,7 @@ private struct LiveBubble: View {
         }
         .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([bubble.speaker?.name, bubble.text].compactMap { $0 }.joined(separator: ": "))
+        .accessibilityLabel([bubble.speaker?.displayName, bubble.text].compactMap { $0 }.joined(separator: ": "))
     }
 }
 

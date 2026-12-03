@@ -68,7 +68,7 @@ struct VoicesView: View {
             TextField("Name", text: $newName)
             Button("Cancel", role: .cancel) { renaming = nil }
             Button("Save") {
-                let name = newName.trimmingCharacters(in: .whitespaces)
+                let name = SpeakerName.stored(for: newName.trimmingCharacters(in: .whitespaces), current: renaming?.name)
                 if let renaming, !name.isEmpty {
                     VoiceProfiles.rename(renaming, to: name, context: context)
                 }
@@ -78,7 +78,7 @@ struct VoicesView: View {
         // A centered alert as every question of the app, one button per other voice (owner, 2026-12-03: "Ja, beide
         // umstellen"; DESIGN.md › Controls). The voice goes into the buttons with it (`presenting`), as below.
         .alert(
-            mergingFrom.map { "Merge “\($0.name)” with…" } ?? "",
+            mergingFrom.map { "Merge “\(SpeakerName.display($0.name))” with…" } ?? "",
             isPresented: Binding(get: { mergingFrom != nil }, set: { if !$0 { mergingFrom = nil } }),
             presenting: mergingFrom
         ) { source in
@@ -105,7 +105,7 @@ struct VoicesView: View {
                 mergingGroup = nil
             }
         } message: { group in
-            Text("The \(group.count) voices named \(group.first?.name ?? "") become one. Merge them only if they are the same person.")
+            Text("The \(group.count) voices named \(SpeakerName.display(group.first?.name ?? "")) become one. Merge them only if they are the same person.")
         }
         // The same person taught on two devices becomes one where that is sure; the rest is offered above.
         .task { VoiceProfiles.mergeDuplicates(context: context) }
@@ -122,10 +122,11 @@ struct VoicesView: View {
 
     private func row(_ voice: VoiceProfile) -> some View {
         let isMe = voice.id.uuidString == myVoice
+        let name = SpeakerName.display(voice.name)
         return HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 // The name alone: the line below tells voices of one name apart by their speech.
-                Text(isMe ? "\(voice.name) (me)" : voice.name).font(.body)
+                Text(isMe ? "\(name) (me)" : name).font(.body)
                 Text("\(voice.seconds.clockString) of speech")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -139,7 +140,7 @@ struct VoicesView: View {
             }
             .accessibilityLabel(isMe ? "Not Me" : "This Is Me")
             Button {
-                newName = voice.name
+                newName = name
                 renaming = voice
             } label: {
                 Image(systemName: "pencil")
@@ -167,13 +168,14 @@ struct VoicesView: View {
     private func label(_ voice: VoiceProfile) -> String {
         let key = VoiceProfiles.nameKey(voice.name)
         let twins = voices.filter { VoiceProfiles.nameKey($0.name) == key }.count
-        return twins > 1 ? "\(voice.name) · \(voice.seconds.clockString)" : voice.name
+        let name = SpeakerName.display(voice.name)
+        return twins > 1 ? "\(name) · \(voice.seconds.clockString)" : name
     }
 
     /// "2 voices are named Anna · Merge": a quiet line above the list while two or more voices share a name.
     private func sameNameHint(_ group: [VoiceProfile]) -> some View {
         SettingsRowLayout {
-            SettingsFootnote("\(group.count) voices are named \(group.first?.name ?? "")")
+            SettingsFootnote("\(group.count) voices are named \(SpeakerName.display(group.first?.name ?? ""))")
         } trailing: {
             Button("Merge") { mergingGroup = group }
                 .buttonStyle(PillButtonStyle())

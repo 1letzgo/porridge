@@ -70,7 +70,7 @@ final class RecordingJournalTests: XCTestCase {
         info.isSplitStereo = true
         info.includesSystemAudio = true
         let note = RecordingJournal.makeNote(info, fileName: "a.m4a", duration: 5)
-        XCTAssertEqual(note.speakers.map(\.name), [AppSettings.myName ?? "Me", SystemAudioMix.othersName])
+        XCTAssertEqual(note.speakers.map(\.name), [AppSettings.myName ?? "Me", "Others"])
     }
 
     @MainActor

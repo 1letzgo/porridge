@@ -420,7 +420,7 @@ final class ProcessingService {
             speakerIds = channelIds ?? SpeakerAssigner.byChannel(output.words, energy: energy)
             for (index, channelID) in [SpeakerAssigner.leftChannelID, SpeakerAssigner.rightChannelID].enumerated()
             where !speakers.contains(where: { $0.id == channelID }) {
-                speakers.append(Speaker(id: channelID, name: "Speaker \(index + 1)", colorIndex: index))
+                speakers.append(Speaker(id: channelID, name: SpeakerName.numbered(index + 1), colorIndex: index))
             }
             if SystemAudioMix.isSystemAudio(inputName: meeting.inputName), AppSettings.speakerDetectionEnabled,
                SystemAudioMix.splitsOthers(speakers.first(where: { $0.id == SpeakerAssigner.rightChannelID })) {
@@ -437,11 +437,11 @@ final class ProcessingService {
                     if !split.added.isEmpty {
                         speakerIds = split.ids
                         if let index = speakers.firstIndex(where: { $0.id == SpeakerAssigner.rightChannelID }),
-                           speakers[index].name == SystemAudioMix.othersName {
-                            speakers[index].name = "Speaker 2"
+                           speakers[index].name == SpeakerName.others {
+                            speakers[index].name = SpeakerName.numbered(2)
                         }
                         for sid in split.added where !speakers.contains(where: { $0.id == sid }) {
-                            speakers.append(Speaker(id: sid, name: "Speaker \(speakers.count + 1)", colorIndex: speakers.count))
+                            speakers.append(Speaker(id: sid, name: SpeakerName.numbered(speakers.count + 1), colorIndex: speakers.count))
                         }
                     }
                 } catch {
@@ -453,8 +453,8 @@ final class ProcessingService {
             if SystemAudioMix.isSystemAudio(inputName: meeting.inputName),
                !speakerIds.contains(where: { $0?.hasPrefix(SpeakerAssigner.rightChannelID + ".") == true }),
                let index = speakers.firstIndex(where: { $0.id == SpeakerAssigner.rightChannelID }),
-               speakers[index].profileID == nil, speakers[index].name == SystemAudioMix.defaultNamePrefix + "2" {
-                speakers[index].name = SystemAudioMix.othersName
+               speakers[index].profileID == nil, speakers[index].name == SpeakerName.numbered(2) {
+                speakers[index].name = SpeakerName.others
             }
         } else if AppSettings.speakerDetectionEnabled, !output.words.isEmpty {
             stages[id] = "Detecting speakers…"
@@ -470,7 +470,7 @@ final class ProcessingService {
                     speakerIds = assignment.ids
                     speakers = assignment.speakers.enumerated().map { index, sid in
                         speakers.first(where: { $0.id == sid })
-                            ?? Speaker(id: sid, name: "Speaker \(index + 1)", colorIndex: index)
+                            ?? Speaker(id: sid, name: SpeakerName.numbered(index + 1), colorIndex: index)
                     }
                     mode = .diarized
                 } else {

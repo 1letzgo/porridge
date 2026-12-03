@@ -240,7 +240,7 @@ private final class LiveBubbleRow: NSView {
         trailingEdge.isActive = trailing
         column.alignment = trailing ? .trailing : .leading
         tint = bubble.speaker.map { NSColor.speaker($0.colorIndex) } ?? .systemGray
-        name.stringValue = bubble.speaker?.name ?? ""
+        name.stringValue = bubble.speaker?.displayName ?? ""
         name.isHidden = !bubble.showsName
         let font = NSFont.preferredFont(forTextStyle: .body)
         let content = NSMutableAttributedString()
@@ -251,6 +251,6 @@ private final class LiveBubbleRow: NSView {
         }
         if text.attributedStringValue != content { text.attributedStringValue = content }
         updateLayer()
-        setAccessibilityLabel([bubble.speaker?.name, bubble.text].compactMap { $0 }.joined(separator: ": "))
+        setAccessibilityLabel([bubble.speaker?.displayName, bubble.text].compactMap { $0 }.joined(separator: ": "))
     }
 }

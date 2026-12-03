@@ -61,8 +61,9 @@ final class VoicesSheetController: NSViewController {
 
     private func row(_ voice: VoiceProfile, among voices: [VoiceProfile], width: CGFloat) -> NSView {
         let isMe = voice.id.uuidString == UserDefaults.standard.string(forKey: AppSettings.myVoiceKey)
+        let shown = SpeakerName.display(voice.name)
         // The name alone: the line below tells voices of one name apart by their speech.
-        let name = NSTextField.label(isMe ? "\(voice.name) (me)" : voice.name)
+        let name = NSTextField.label(isMe ? "\(shown) (me)" : shown)
         let detail = NSTextField.label("\(voice.seconds.clockString) of speech", font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
         let me = NSButton.symbolButton(
             isMe ? "person.crop.circle.fill" : "person.crop.circle", label: isMe ? "Not Me" : "This Is Me",
@@ -87,9 +88,9 @@ final class VoicesSheetController: NSViewController {
     }
 
     private func rename(_ voice: VoiceProfile) {
-        Alerts.ask("Rename Voice", placeholder: "Name", value: voice.name, action: "Save", in: view.window) { [weak self] text in
+        Alerts.ask("Rename Voice", placeholder: "Name", value: SpeakerName.display(voice.name), action: "Save", in: view.window) { [weak self] text in
             guard let self else { return }
-            let name = text.trimmingCharacters(in: .whitespaces)
+            let name = SpeakerName.stored(for: text.trimmingCharacters(in: .whitespaces), current: voice.name)
             guard !name.isEmpty else { return }
             VoiceProfiles.rename(voice, to: name, context: self.context)
             self.render()
@@ -100,13 +101,14 @@ final class VoicesSheetController: NSViewController {
     private func label(_ voice: VoiceProfile, among voices: [VoiceProfile]) -> String {
         let key = VoiceProfiles.nameKey(voice.name)
         let twins = voices.filter { VoiceProfiles.nameKey($0.name) == key }.count
-        return twins > 1 ? "\(voice.name) · \(voice.seconds.clockString)" : voice.name
+        let name = SpeakerName.display(voice.name)
+        return twins > 1 ? "\(name) · \(voice.seconds.clockString)" : name
     }
 
     /// "2 voices are named Anna · Merge": a quiet line above the list while two or more voices share a name.
     private func sameNameHint(_ group: [VoiceProfile], width: CGFloat) -> NSView {
         let text = NSTextField.label(
-            String(localized: "\(group.count) voices are named \(group.first?.name ?? "")"),
+            String(localized: "\(group.count) voices are named \(SpeakerName.display(group.first?.name ?? ""))"),
             font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
         text.setContentHuggingPriority(.init(1), for: .horizontal)
         let merge = NSButton.push("Merge") { [weak self] in self?.mergeAll(group) }
@@ -119,7 +121,7 @@ final class VoicesSheetController: NSViewController {
     /// "Merge With": the other voices as a menu under the button.
     private func offerMerge(_ source: VoiceProfile, among voices: [VoiceProfile], at button: NSView) {
         let menu = NSMenu()
-        let head = NSMenuItem(title: String(localized: "Merge “\(source.name)” With"), action: nil, keyEquivalent: "")
+        let head = NSMenuItem(title: String(localized: "Merge “\(SpeakerName.display(source.name))” With"), action: nil, keyEquivalent: "")
         head.isEnabled = false
         menu.addItem(head)
         // By the object: copies of one voice (the sync brought it twice) share their `id`.
@@ -139,7 +141,7 @@ final class VoicesSheetController: NSViewController {
     }
 
     private func mergeAll(_ group: [VoiceProfile]) {
-        guard let name = group.first?.name else { return }
+        guard let name = group.first.map({ SpeakerName.display($0.name) }) else { return }
         let message = String(localized: "The \(group.count) voices named \(name) become one. Merge them only if they are the same person.")
         Alerts.confirm("Merge Voices?", message: message, action: "Merge", isDestructive: false, in: view.window) { [weak self] in
             guard let self else { return }

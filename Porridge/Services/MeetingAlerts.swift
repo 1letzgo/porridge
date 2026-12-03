@@ -204,11 +204,13 @@ enum SpeakerNaming {
 
     /// Names a speaker: the voice is learned under the name (`VoiceProfiles`), earlier unnamed speakers are checked
     /// against it, and the summary follows (`ProcessingService.speakersRenamed`). A name another speaker of the
-    /// meeting already has makes the two one speaker (`mergingSameName`).
+    /// meeting already has makes the two one speaker (`mergingSameName`). A standard name as it is shown in the app's
+    /// language is stored in its fixed form (`SpeakerName.stored`), so saving the field unchanged changes nothing.
     @MainActor
     static func rename(_ speakerID: String, to rawName: String, in note: Note, context: ModelContext, processing: ProcessingService) {
-        let name = rawName.trimmingCharacters(in: .whitespaces)
-        guard !name.isEmpty, let old = note.speakers.first(where: { $0.id == speakerID })?.name, old != name else { return }
+        guard let old = note.speakers.first(where: { $0.id == speakerID })?.name else { return }
+        let name = SpeakerName.stored(for: rawName.trimmingCharacters(in: .whitespaces), current: old)
+        guard !name.isEmpty, old != name else { return }
         note.speakers = VoiceProfiles.rename(speakerID: speakerID, to: name, in: note.speakers, context: context)
         let merged = mergingSameName(speakerID, speakers: note.speakers, segments: note.segments)
         if merged.speakers != note.speakers {

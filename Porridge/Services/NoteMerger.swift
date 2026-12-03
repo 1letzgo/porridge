@@ -15,8 +15,6 @@ enum NoteMerger {
         }
     }
 
-    private static let defaultNamePrefix = "Speaker "
-
     /// Merges `others` into `base`; `base` keeps its title and the others are deleted.
     /// Without "Keep Audio" (`AudioRetention`) and with every recording no longer needed for its own sake
     /// (`AudioRetention.isReleasable`), the recordings are not joined: the ones on this device only are deleted once
@@ -120,8 +118,8 @@ enum NoteMerger {
         }
         // Several unnamed speakers from different meetings would all be called "Speaker 1".
         var number = 1
-        for index in speakers.indices where speakers[index].name.hasPrefix(defaultNamePrefix) && speakers[index].profileID == nil {
-            speakers[index].name = "\(defaultNamePrefix)\(number)"
+        for index in speakers.indices where SpeakerName.isNumbered(speakers[index].name) && speakers[index].profileID == nil {
+            speakers[index].name = SpeakerName.numbered(number)
             number += 1
         }
 
@@ -159,8 +157,8 @@ enum NoteMerger {
 
     private static func isSamePerson(_ a: Speaker, _ b: Speaker) -> Bool {
         if let pa = a.profileID, let pb = b.profileID { return pa == pb }
-        let aNamed = !a.name.hasPrefix(defaultNamePrefix)
-        let bNamed = !b.name.hasPrefix(defaultNamePrefix)
+        let aNamed = !SpeakerName.isNumbered(a.name)
+        let bNamed = !SpeakerName.isNumbered(b.name)
         if aNamed, bNamed { return a.name.caseInsensitiveCompare(b.name) == .orderedSame }
         // At least one is unnamed: compare voices.
         guard let da = a.voice, let db = b.voice else { return false }

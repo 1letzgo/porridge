@@ -426,7 +426,7 @@ struct EntryDetailsSheet: View {
                         } label: {
                             SpeakerChip(speaker: speaker)
                         }
-                        .accessibilityLabel("Rename \(speaker.name)")
+                        .accessibilityLabel("Rename \(speaker.displayName)")
                     }
                 }
             }
@@ -589,7 +589,7 @@ struct EntryDetailsSheet: View {
     }
 
     private func askName(_ speaker: Speaker) {
-        renameText = speaker.name
+        renameText = speaker.displayName
         renaming = speaker
     }
 
@@ -669,7 +669,7 @@ struct SpeakerChip: View {
     var body: some View {
         HStack(spacing: Space.s) {
             Circle().fill(Color.speaker(speaker.colorIndex)).frame(width: 9, height: 9)
-            Text(speaker.name).fontWeight(.semibold).lineLimit(1)
+            Text(speaker.displayName).fontWeight(.semibold).lineLimit(1)
             if AppSettings.isMe(speaker) { MeBadge() }
             if VoiceProfiles.isUnnamed(speaker) {
                 Text("Name").foregroundStyle(.secondary)
@@ -697,7 +697,7 @@ struct SpeakerMenuItems: View {
 
     var body: some View {
         let choices = SpeakerNaming.choices(for: speaker.id, in: note)
-        Section("\(speaker.name) is…") {
+        Section("\(speaker.displayName) is…") {
             ForEach(choices, id: \.self) { name in
                 Button {
                     SpeakerNaming.rename(speaker.id, to: name, in: note, context: context, processing: processing)
@@ -720,7 +720,7 @@ struct SpeakerMenuItems: View {
             if !others.isEmpty {
                 Menu {
                     ForEach(others) { other in
-                        Button(other.name) { reassign(segment, to: other) }
+                        Button(other.displayName) { reassign(segment, to: other) }
                     }
                 } label: {
                     Label("Only This Line", systemImage: "text.line.first.and.arrowtriangle.forward")

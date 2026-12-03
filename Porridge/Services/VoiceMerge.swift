@@ -158,7 +158,8 @@ extension VoiceProfiles {
 
     /// What a merge by hand does, said before it is done.
     static func mergeMessage(_ source: VoiceProfile, into target: VoiceProfile, context: ModelContext) -> String {
-        var message = String(localized: "Merges \(source.name) into \(target.name). Recordings that name \(source.name) will show \(target.name).")
+        let (from, to) = (SpeakerName.display(source.name), SpeakerName.display(target.name))
+        var message = String(localized: "Merges \(from) into \(to). Recordings that name \(from) will show \(to).")
         if isNamedInSharedEntries(source, context: context) {
             message += " " + String(localized: "In shared bowls the names others gave stay.")
         }

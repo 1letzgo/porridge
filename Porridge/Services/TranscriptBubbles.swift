@@ -13,6 +13,9 @@ struct BubbleSpeaker: Equatable, Sendable {
     var name: String
     var colorIndex: Int
     var isMe: Bool
+
+    /// The name as it is shown (`SpeakerName.display`).
+    var displayName: String { SpeakerName.display(name) }
 }
 
 /// What was said by one speaker in a row, as one chat bubble. Its parts keep what is confirmed apart from what the
@@ -115,7 +118,7 @@ enum TranscriptBubbles {
     /// speaker literally called "Me" (the microphone's default name when recording a call on the Mac).
     @MainActor
     static func meIDs(in speakers: [Speaker]) -> Set<String> {
-        Set(speakers.filter { AppSettings.isMe($0) || $0.name.caseInsensitiveCompare("Me") == .orderedSame }.map(\.id))
+        Set(speakers.filter { AppSettings.isMe($0) || SpeakerName.isMe($0.name) }.map(\.id))
     }
 
     /// How a live speaker is shown. "ch0" is the microphone of a call on the Mac (the user, `meName`); "ch1" the Mac's
@@ -139,18 +142,18 @@ enum TranscriptBubbles {
         }
         // The Mac's sound is the others: never the user, not even by a known voice's name.
         let isOthers = id == right || id.hasPrefix(right + ".")
-        let other = isOthers && known.map { isMeName($0) || $0.caseInsensitiveCompare("Me") == .orderedSame } == true ? nil : known
+        let other = isOthers && known.map { isMeName($0) || SpeakerName.isMe($0) } == true ? nil : known
         if id == right {
             let split = allIDs.contains { $0.hasPrefix(right + ".") }
-            return BubbleSpeaker(id: id, name: other ?? (split ? "Speaker 2" : othersName), colorIndex: 1, isMe: false)
+            return BubbleSpeaker(id: id, name: other ?? (split ? SpeakerName.numbered(2) : othersName), colorIndex: 1, isMe: false)
         }
         if id.hasPrefix(right + "."), let number = Int(id.dropFirst(right.count + 1)) {
-            return BubbleSpeaker(id: id, name: other ?? "Speaker \(number + 1)", colorIndex: number, isMe: false)
+            return BubbleSpeaker(id: id, name: other ?? SpeakerName.numbered(number + 1), colorIndex: number, isMe: false)
         }
         if id.hasPrefix("s"), let number = Int(id.dropFirst()) {
             // One microphone has no fixed "Me": a voice recognized as the user's (`LiveKnownVoice.isUser`) is.
             let isMe = userIDs.contains(id) || (known.map(isMeName) ?? false)
-            return BubbleSpeaker(id: id, name: known ?? "Speaker \(number)", colorIndex: max(0, number - 1), isMe: isMe)
+            return BubbleSpeaker(id: id, name: known ?? SpeakerName.numbered(number), colorIndex: max(0, number - 1), isMe: isMe)
         }
         return BubbleSpeaker(id: id, name: known ?? id, colorIndex: 0, isMe: false)
     }
