@@ -89,7 +89,7 @@ enum FullExport {
         /// "high", "medium" or "low"; nil without one.
         var priority: String? = nil
         var subtasks: [Subtask]
-        /// How it repeats, as shown ("Every week"); nil when it does not.
+        /// How it repeats, in English ("Weekly", `TodoRepeat.exportTitle`); nil when it does not.
         var repeats: String?
         /// The repeat rule as stored ("w:1:…").
         var repeatRule: String?
@@ -284,7 +284,7 @@ enum FullExport {
                 remind: note.todoReminder?.raw,
                 priority: note.todoPriority?.rawValue,
                 subtasks: Todos.subtasks(in: note.text).map { Subtask(text: $0.text, done: $0.done, indent: $0.indent) },
-                repeats: note.todoRepeat?.title,
+                repeats: note.todoRepeat?.exportTitle,
                 repeatRule: note.todoRepeat?.raw
             ) : nil,
             document: info.flatMap { info in

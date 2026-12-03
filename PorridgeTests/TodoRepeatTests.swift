@@ -21,6 +21,8 @@ final class TodoRepeatTests: XCTestCase {
         XCTAssertEqual(TodoRepeat(raw: "day:0")?.interval, 1, "an interval is at least 1")
         XCTAssertEqual(TodoRepeat.everyDays(3).title, "Every 3 Days")
         XCTAssertEqual(TodoRepeat.weekly.title, "Weekly")
+        let rules = TodoRepeat.presets + [.everyDays(3)] + [TodoRepeat.Unit.week, .month, .year].map { TodoRepeat(unit: $0, interval: 2) }
+        XCTAssertEqual(rules.map(\.exportTitle), ["Daily", "Weekly", "Monthly", "Yearly", "Every 3 Days", "Every 2 Weeks", "Every 2 Months", "Every 2 Years"])
     }
 
     // MARK: Next occurrence

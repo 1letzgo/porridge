@@ -135,6 +135,11 @@ final class EntryLinksTests: XCTestCase {
         XCTAssertNil(EntryLinks.mentionTitle(of: short))
         short.title = "Roadmap"
         XCTAssertEqual(EntryLinks.mentionTitle(of: short), "Roadmap")
+        let recording = Note()
+        recording.source = .meeting
+        recording.audioFileName = "a.m4a"
+        recording.title = "Meeting · 3 Dec at 10:00"
+        XCTAssertNil(EntryLinks.mentionTitle(of: recording), "the app's own title")
     }
 
     func testCandidatesFuzzyWithoutSelfOrTrash() throws {

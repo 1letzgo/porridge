@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// A mail as the text of an inbox entry, and back: the header lines the entry starts with say who sent it and when,
 /// which the document recognition takes as a hint (`DocumentExtractor.extract`). Pure, so it is tested without a store.
 enum MailNote {
+    /// Part of the entry's text and read back from it: they stay English in every language.
     static let fromLabel = "**From:** "
     static let toLabel = "**To:** "
     static let ccLabel = "**Cc:** "

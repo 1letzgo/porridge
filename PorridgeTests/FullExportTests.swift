@@ -249,7 +249,7 @@ final class FullExportTests: XCTestCase {
         XCTAssertEqual(bill?.document?.sender, "Telekom")
         let task = plan.archive.entries.first { $0.title == "Water plants" }
         XCTAssertNotNil(task?.todo?.repeatRule)
-        XCTAssertNotNil(task?.todo?.repeats)
+        XCTAssertEqual(task?.todo?.repeats, "Weekly", "English in every language")
         if let bill {
             let markdown = FullExport.markdown(for: bill)
             XCTAssertTrue(markdown.contains("  kind: invoice"))

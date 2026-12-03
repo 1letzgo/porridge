@@ -216,7 +216,7 @@ enum EntryLinks {
         let words = title.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
         // One word must be long enough not to turn up by chance ("Plan", "Ideas").
         if words.count < 2, title.count < 6 { return nil }
-        if note.isRecording, title.hasPrefix("Meeting · ") { return nil }
+        if note.isRecording, title.hasPrefix(Note.meetingTitlePrefix) { return nil }
         return title
     }
 

@@ -238,8 +238,12 @@ final class Note {
         updatedAt = Date()
     }
 
+    /// How the title the app gives a recording starts. Stored as the entry's title and compared (`EntryLinks`), so it
+    /// stays English in every language.
+    static let meetingTitlePrefix = "Meeting · "
+
     static func defaultMeetingTitle(for date: Date) -> String {
-        "Meeting · " + date.formatted(.dateTime.day().month(.abbreviated).hour().minute())
+        meetingTitlePrefix + date.formatted(.dateTime.day().month(.abbreviated).hour().minute())
     }
 
     func transcriptText(speakers: [Speaker]? = nil, timestamps: Bool = true) -> String {
@@ -263,7 +267,7 @@ final class Note {
             var line = isDone ? "[x] To-do, done" : "[ ] To-do"
             if let todoDue { line += ", due " + Todos.dueText(todoDue) }
             if let todoReminder { line += ", reminder at " + TodoReminders.timeText24(todoReminder) }
-            if let todoRepeat { line += ", repeats " + todoRepeat.title.lowercased() }
+            if let todoRepeat { line += ", repeats " + todoRepeat.exportTitle.lowercased() }
             if let todoPriority { line += ", " + todoPriority.plainText }
             parts.append(line)
         }

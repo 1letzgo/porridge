@@ -77,6 +77,20 @@ struct TodoRepeat: Hashable {
         }
     }
 
+    /// The same in English whatever the app's language: for files and texts that leave the app.
+    var exportTitle: String {
+        switch (unit, interval) {
+        case (.day, 1): "Daily"
+        case (.week, 1): "Weekly"
+        case (.month, 1): "Monthly"
+        case (.year, 1): "Yearly"
+        case (.day, let n): "Every \(n) Days"
+        case (.week, let n): "Every \(n) Weeks"
+        case (.month, let n): "Every \(n) Months"
+        case (.year, let n): "Every \(n) Years"
+        }
+    }
+
     // MARK: Next occurrence
 
     /// The day after `key` by the rule: days and weeks count calendar days, months and years keep the anchor day
