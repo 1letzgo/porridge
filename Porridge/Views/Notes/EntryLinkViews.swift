@@ -72,7 +72,7 @@ struct EntryLinksSection: View {
                     ForEach(mentions) { other in
                         row(other) {
                             if !BowlSharing.shared.isReadOnly(other) {
-                                Button("Link") {
+                                Button(String(localized: "action.link", defaultValue: "Link", comment: "Verb: turn the mention into a link; not the noun")) {
                                     if EntryLinks.linkMention(in: other, to: note) {
                                         withAnimation(.snappy) {
                                             mentions.removeAll { $0.id == other.id }

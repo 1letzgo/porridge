@@ -89,7 +89,7 @@ struct InboxPlace: View {
         }
     }
 
-    static let emptyTitle = "Inbox Empty"
-    static let emptyMessage = "Everything is filed into a bowl. New things land here first and stay until they are filed."
+    static let emptyTitle = String(localized: "Inbox Empty")
+    static let emptyMessage = String(localized: "Everything is filed into a bowl. New things land here first and stay until they are filed.")
 }
 

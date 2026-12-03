@@ -100,7 +100,7 @@ struct AppointmentBriefingSection: View {
             .buttonStyle(ChunkyButtonStyle())
             .disabled(!canPrepare)
             .accessibilityIdentifier("AppointmentBriefingButton")
-            if let hint = model.sendsHint("text of the linked entries") {
+            if let hint = model.sendsHint(String(localized: "text of the linked entries", comment: "What a cloud model is sent: “The … goes to your server.”")) {
                 Text(hint)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

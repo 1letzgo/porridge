@@ -33,7 +33,7 @@ struct BowlPickerSheet: View {
             }
             .overlay {
                 if open.isEmpty {
-                    EmptyStateView(title: "No Bowls Yet", message: "Make a bowl with + in the Bowls tab.", systemImage: "folder")
+                    EmptyStateView(title: String(localized: "No Bowls Yet"), message: String(localized: "Make a bowl with + in the Bowls tab."), systemImage: "folder")
                 }
             }
             .navigationTitle("Bowl")
@@ -61,7 +61,7 @@ struct BowlPickerSheet: View {
             }
             .contentShape(Rectangle())
         }
-        .accessibilityLabel(isSuggested ? "\(bowl.name), suggested" : bowl.name)
+        .accessibilityLabel(isSuggested ? String(localized: "\(bowl.name), suggested") : bowl.name)
     }
 }
 

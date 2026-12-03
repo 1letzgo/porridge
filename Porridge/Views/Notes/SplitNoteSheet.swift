@@ -144,7 +144,7 @@ struct SplitNoteSheet: View {
             let better = try await NoteSplitter.proposeWithModel(note, model: model)
             withAnimation(.snappy) { proposal = better }
         } catch {
-            modelNote = "The model could not split the note; this split follows its structure."
+            modelNote = String(localized: "The model could not split the note; this split follows its structure.")
         }
     }
 

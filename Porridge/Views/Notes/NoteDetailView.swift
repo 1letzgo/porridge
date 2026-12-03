@@ -96,15 +96,15 @@ struct NoteDetailView: View {
     private var tabs: [(NoteTab, String)] {
         var list: [(NoteTab, String)] = []
         // Meetings and links open on their summary (first tab); they have no text field of their own unless they have text.
-        if opensOnSummary { list.append((.summary, "Summary")) }
+        if opensOnSummary { list.append((.summary, String(localized: "Summary"))) }
         // The tab stays while it is open, even when its text was just cleared.
-        if !opensOnSummary || !note.text.isEmpty || tab == .note { list.append((.note, "Note")) }
-        if note.isRecording { list.append((.transcript, "Transcript")) }
-        if note.isLink { list.append((.article, "Article")) }
+        if !opensOnSummary || !note.text.isEmpty || tab == .note { list.append((.note, String(localized: "Note"))) }
+        if note.isRecording { list.append((.transcript, String(localized: "Transcript"))) }
+        if note.isLink { list.append((.article, String(localized: "Article"))) }
         // What was read out of the note's images and PDFs.
-        else if note.attachmentsData != nil, !(note.pageText ?? "").isEmpty { list.append((.article, "Text")) }
+        else if note.attachmentsData != nil, !(note.pageText ?? "").isEmpty { list.append((.article, String(localized: "Text", comment: "Noun, a tab: the text read out of the note’s images and PDFs"))) }
         // A plain note is enhanced, not summarized; one summarized earlier keeps its summary.
-        if !opensOnSummary, note.summary != nil || isSummarizing || tab == .summary { list.append((.summary, "Summary")) }
+        if !opensOnSummary, note.summary != nil || isSummarizing || tab == .summary { list.append((.summary, String(localized: "Summary"))) }
         return list
     }
 
@@ -140,7 +140,7 @@ struct NoteDetailView: View {
                 } else {
                     NoteBodyEditor(
                         text: $note.text, isEditable: !isLocked && !isEnhancing, controller: editor,
-                        placeholder: note.isTodo ? "Notes and subtasks" : "Start typing or dictate", growsWithText: true,
+                        placeholder: note.isTodo ? String(localized: "Notes and subtasks") : String(localized: "Start typing or dictate"), growsWithText: true,
                         // A to-do: as tall as its lines, "Add Subtask" right under them (the stack's 12 pt and
                         // the button's 4 pt), not far down an empty page.
                         minimumGrowingHeight: note.isTodo ? 0 : 480, bottomSpace: note.isTodo ? 0 : 200
@@ -369,7 +369,7 @@ struct NoteDetailView: View {
             }
         }
         .sheet(isPresented: $showEnhanceOptions) {
-            SummaryOptionsSheet(replacesSummary: false, showsTemplates: false, material: "note", enhances: true) { _, model in
+            SummaryOptionsSheet(replacesSummary: false, showsTemplates: false, material: .note, enhances: true) { _, model in
                 enhance(model: model)
             }
         }
@@ -382,7 +382,7 @@ struct NoteDetailView: View {
             SummaryOptionsSheet(
                 replacesSummary: note.summary != nil,
                 showsTemplates: !note.segments.isEmpty,
-                material: !note.segments.isEmpty ? "transcript" : note.isLink ? "page" : "note"
+                material: !note.segments.isEmpty ? .transcript : note.isLink ? .page : .note
             ) { template, model in
                 summarize(template: template, model: model)
             }
@@ -557,7 +557,7 @@ struct NoteDetailView: View {
             .flatPanel(.gray)
         } else if note.status == .failed {
             VStack(alignment: .leading, spacing: Space.m) {
-                Label(note.errorMessage ?? "Transcription failed", systemImage: "exclamationmark.triangle.fill")
+                Label(note.errorMessage ?? String(localized: "Transcription failed"), systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Color.brandDangerText)
                 if note.isLink {
                     Button("Try Again") {
@@ -1017,7 +1017,7 @@ struct NoteDetailView: View {
                         // The editor hands over its last typing when it goes away: after Done or Cancel it is not taken.
                         if summaryDraft != nil { summaryDraft = text }
                     }),
-                    controller: summaryEditor, placeholder: "Summary", growsWithText: true,
+                    controller: summaryEditor, placeholder: String(localized: "Summary"), growsWithText: true,
                     minimumGrowingHeight: 240, bottomSpace: 120
                 )
             } else if let summary = note.summary {
@@ -1105,8 +1105,8 @@ struct NoteDetailView: View {
 
     private var summarizeMessage: String {
         note.isRecording
-            ? "Let AI summarize this meeting – including decisions and action items."
-            : note.isLink ? "Let AI summarize this page." : note.isImage ? "Let AI summarize this image." : note.isFile ? "Let AI summarize this file." : "Let AI summarize this note."
+            ? String(localized: "Let AI summarize this meeting – including decisions and action items.")
+            : note.isLink ? String(localized: "Let AI summarize this page.") : note.isImage ? String(localized: "Let AI summarize this image.") : note.isFile ? String(localized: "Let AI summarize this file.") : String(localized: "Let AI summarize this note.")
     }
 
     /// Edit Summary: the summary's text turns into the editor in place, the cursor in it (the user asked for it).
@@ -1259,7 +1259,7 @@ struct NoteDetailView: View {
             editor.blur()
             dictation.onLiveText = { text in liveText = text }
             dictation.onStopRequested = { Task { await finishDictation() } }
-            await dictation.start(title: note.title.isEmpty ? "Note" : note.title)
+            await dictation.start(title: note.title.isEmpty ? String(localized: "Note") : note.title)
         case .recording:
             await finishDictation()
         case .polishing:
@@ -1403,7 +1403,7 @@ private struct DictationButton: View {
     }
 
     private var label: String {
-        dictation.phase == .recording ? "Stop Dictation" : "Dictate"
+        dictation.phase == .recording ? String(localized: "Stop Dictation") : String(localized: "Dictate")
     }
 }
 

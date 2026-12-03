@@ -5,11 +5,13 @@ struct SummaryOptionsSheet: View {
     let replacesSummary: Bool
     /// Templates shape only a meeting summary; a note or a link starts with the model alone.
     var showsTemplates = true
-    /// What goes to a cloud model, for the hint: "transcript", "note" or "page".
-    var material = "transcript"
+    /// What goes to a cloud model, for the hint.
+    var material = Material.transcript
     /// Asks for the model of an enhance (a plain note's text is rewritten) instead of a summary.
     var enhances = false
     let onStart: (SummaryTemplate, SummaryModel) -> Void
+
+    enum Material { case transcript, note, page }
 
     @Environment(\.dismiss) private var dismiss
     @State private var model = SummaryModel.current
@@ -23,8 +25,16 @@ struct SummaryOptionsSheet: View {
 
     private var hint: String? {
         switch model {
-        case .cloud(let provider, _): "The \(material) goes to \(provider == .custom ? "your server" : provider.label)."
-        case .local(let local): model.isOnHand ? nil : "The model downloads first (\(local.sizeText))."
+        case .cloud(let provider, _): sendsHint(to: provider == .custom ? String(localized: "your server", comment: "Where a text goes: “The note goes to your server.”") : provider.label)
+        case .local(let local): model.isOnHand ? nil : String(localized: "The model downloads first (\(local.sizeText)).")
+        }
+    }
+
+    private func sendsHint(to receiver: String) -> String {
+        switch material {
+        case .transcript: String(localized: "The transcript goes to \(receiver).")
+        case .note: String(localized: "The note goes to \(receiver).")
+        case .page: String(localized: "The page goes to \(receiver).")
         }
     }
 
@@ -32,7 +42,7 @@ struct SummaryOptionsSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
-                    MenuRow(title: "Model", selection: $model, options: options)
+                    MenuRow(title: String(localized: "Model"), selection: $model, options: options)
                     if let hint {
                         Text(hint).font(.footnote).foregroundStyle(.secondary)
                     }
@@ -88,7 +98,7 @@ struct SummaryOptionsSheet: View {
                 .padding(Space.xl)
             }
             .background(Color.appBackground)
-            .brandNavigationTitle(enhances ? "Enhance" : replacesSummary ? "Summarize Again" : "Summarize")
+            .brandNavigationTitle(enhances ? String(localized: "Enhance") : replacesSummary ? String(localized: "Summarize Again") : String(localized: "Summarize"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

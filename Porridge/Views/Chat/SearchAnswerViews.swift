@@ -120,7 +120,7 @@ struct ChatThinkingRow: View {
     var body: some View {
         HStack(spacing: Space.m) {
             ProgressView()
-            Text(ChatService.shared.status.isEmpty ? "Thinking…" : ChatService.shared.status)
+            Text(ChatService.shared.status.isEmpty ? String(localized: "Thinking…") : ChatService.shared.status)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer(minLength: 0)
@@ -174,7 +174,7 @@ struct ChatModelMenu: View {
 /// What a cloud model is sent, under the answer (none with a model on this device).
 struct ChatSendsHint: View {
     var body: some View {
-        if let hint = SummaryModel.chat.sendsHint("question and excerpts of your notes") {
+        if let hint = SummaryModel.chat.sendsHint(String(localized: "question and excerpts of your notes", comment: "What a cloud model is sent: “The … goes to your server.”")) {
             Text(hint)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -620,7 +620,7 @@ struct AllChatsList: View {
                     HStack(alignment: .top, spacing: Space.m) {
                         ThingsRowIcon(systemImage: "bubble.left.and.bubble.right.fill", tint: .brandNavy)
                         VStack(alignment: .leading, spacing: Space.xs) {
-                            Text(thread.title.isEmpty ? "New Chat" : thread.title)
+                            Text(thread.title.isEmpty ? String(localized: "New Chat") : thread.title)
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                             Text(SearchAsk.chatName(thread.projectID, bowls: projects) + " · " + thread.updatedAt.formatted(.dateTime.day().month(.abbreviated).hour().minute()))
@@ -649,7 +649,7 @@ struct AllChatsList: View {
         .cardList()
         .overlay {
             if threads.isEmpty {
-                EmptyStateView(title: "No Chats Yet", message: "Type a question in Search and tap Ask.", systemImage: "bubble.left.and.bubble.right")
+                EmptyStateView(title: String(localized: "No Chats Yet"), message: String(localized: "Type a question in Search and tap Ask."), systemImage: "bubble.left.and.bubble.right")
             }
         }
         .alert(

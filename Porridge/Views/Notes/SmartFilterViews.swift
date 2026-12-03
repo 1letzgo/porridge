@@ -133,7 +133,7 @@ struct SmartFilterPage: View {
         .overlay {
             if found.isEmpty {
                 EmptyStateView(
-                    title: "Nothing Matches", message: "No entry fits this smart filter right now. Edit it to change what it looks for.",
+                    title: String(localized: "Nothing Matches"), message: String(localized: "No entry fits this smart filter right now. Edit it to change what it looks for."),
                     systemImage: "line.3.horizontal.decrease"
                 )
             }

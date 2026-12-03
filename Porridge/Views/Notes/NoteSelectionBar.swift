@@ -81,14 +81,14 @@ struct NoteSelectionBar: View {
                     Button { change(.move(toBowl: Projects.key(bowl))) } label: { Label(bowl.name, systemImage: "folder") }
                 }
             } label: {
-                item("Move", systemImage: "folder")
+                item(String(localized: "Move"), systemImage: "folder")
             }
             .disabled(picked.isEmpty)
             .accessibilityIdentifier("SelectionMove")
             Button {
                 withAnimation(.snappy) { Undoable.done(openTodos, in: context) }
             } label: {
-                item("Done", systemImage: "checkmark.square")
+                item(String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet"), systemImage: "checkmark.square")
             }
             .disabled(openTodos.isEmpty)
             .accessibilityLabel("Mark as Done")
@@ -98,7 +98,7 @@ struct NoteSelectionBar: View {
                 Menu {
                     BulkDueMenuItems(notes: dueTodos) { pickingDue = dueTodos }
                 } label: {
-                    item("Due", systemImage: "calendar")
+                    item(String(localized: "Due", comment: "The day a to-do is due"), systemImage: "calendar")
                 }
                 .menuOrder(.fixed)
                 .disabled(!allTodos || dueTodos.isEmpty)
@@ -145,7 +145,7 @@ struct NoteSelectionBar: View {
                 }
                 .disabled(picked.isEmpty)
             } label: {
-                item("More", systemImage: "ellipsis.circle")
+                item(String(localized: "More"), systemImage: "ellipsis.circle")
             }
             // In the order of the design (Delete last), also when the menu opens upwards from the bar.
             .menuOrder(.fixed)
@@ -207,7 +207,7 @@ struct NoteSelectionBar: View {
     }
 
     /// One of the buttons: symbol over word, navy; dimmed while it does not apply.
-    private func item(_ title: LocalizedStringKey, systemImage: String) -> some View {
+    private func item(_ title: String, systemImage: String) -> some View {
         SelectionBarItem(title: title, systemImage: systemImage)
     }
 
@@ -234,7 +234,7 @@ struct NoteSelectionBar: View {
 
 /// A button of the selection bar: symbol over a small word, like a tab.
 private struct SelectionBarItem: View {
-    let title: LocalizedStringKey
+    let title: String
     let systemImage: String
     @Environment(\.isEnabled) private var isEnabled
 
@@ -312,7 +312,7 @@ struct DocumentInfoSheet: View {
                     }
                 }
             }
-            .brandNavigationTitle("Document")
+            .brandNavigationTitle(String(localized: "Document"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

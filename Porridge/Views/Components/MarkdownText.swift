@@ -68,12 +68,12 @@ struct MarkdownText: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(inline(text)))
-                    .accessibilityValue(done ? "Done" : "Not Done")
+                    .accessibilityValue(done ? String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet") : String(localized: "Not Done"))
                     .accessibilityAddTraits(.isToggle)
                 } else {
                     Image(systemName: done ? "checkmark.square.fill" : "square")
                         .foregroundStyle(Color.brandTaskText)
-                        .accessibilityLabel(done ? "Done" : "Not Done")
+                        .accessibilityLabel(done ? String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet") : String(localized: "Not Done"))
                 }
                 Text(inline(text))
                     .strikethrough(done, color: .secondary)

@@ -106,7 +106,7 @@ struct RecordingView: View {
 
             Spacer()
 
-            Label(recorder.isPausedForCall ? "Paused for Call" : recorder.isPaused ? "Paused" : inputLabel, systemImage: recorder.isPaused ? "pause.fill" : recorder.isExternal ? "mic.badge.plus" : "mic")
+            Label(recorder.isPausedForCall ? String(localized: "Paused for Call") : recorder.isPaused ? String(localized: "Paused") : inputLabel, systemImage: recorder.isPaused ? "pause.fill" : recorder.isExternal ? "mic.badge.plus" : "mic")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.accentColor)
                 .padding(.horizontal, Space.l)
@@ -214,7 +214,7 @@ struct RecordingView: View {
     private var inputLabel: String {
         guard !recorder.inputName.isEmpty else { return RecordingInput.display(RecordingInput.microphone) }
         let name = RecordingInput.display(recorder.inputName)
-        return recorder.isSplitStereo ? "\(name) · 2 channels" : name
+        return recorder.isSplitStereo ? String(localized: "\(name) · 2 channels") : name
     }
 
     @ViewBuilder
@@ -244,11 +244,11 @@ struct RecordingView: View {
 
     private var hint: String? {
         if recorder.isSplitStereo {
-            return "Each microphone is assigned to one speaker. You can rename them now or later."
+            return String(localized: "Each microphone is assigned to one speaker. You can rename them now or later.")
         }
         // Other external microphones, AirPods among them, have no such switch.
         if recorder.isExternal, recorder.inputName.localizedCaseInsensitiveContains("DJI") {
-            return "Tip: switch your DJI receiver to stereo to separate speakers per microphone."
+            return String(localized: "Tip: switch your DJI receiver to stereo to separate speakers per microphone.")
         }
         return nil
     }
@@ -298,7 +298,7 @@ struct RecordingView: View {
 
     private func start() async {
         guard await AudioRecorder.requestPermission() else {
-            errorMessage = "Please allow microphone access in Settings."
+            errorMessage = String(localized: "Please allow microphone access in Settings.")
             return
         }
         // The task runs again when the presentation settles; a second start would leave the first file behind.
@@ -314,7 +314,7 @@ struct RecordingView: View {
             journal.setInput(name: recorder.inputName, isSplitStereo: recorder.isSplitStereo, includesSystemAudio: recorder.includesSystemAudio)
             if recorder.isSplitStereo { journal.setSpeakerNames(storedSpeakerNames) }
             // Keeps recording visible on the Lock Screen; recording itself continues via the audio background mode.
-            LiveRecording.start(kind: .meeting, title: "Meeting", onTogglePause: { togglePause() }) { finish() }
+            LiveRecording.start(kind: .meeting, title: String(localized: "Meeting"), onTogglePause: { togglePause() }) { finish() }
             // One microphone: its voices are told apart live where the device allows it (`LiveSpeakers`), not when
             // a split stereo receiver's two microphones are the speakers already.
             let layout = LiveLayout.single(separatesVoices: LiveSpeakers.isAvailable && !recorder.isSplitStereo)

@@ -63,7 +63,7 @@ struct AppointmentEditSheet: View {
                         .submitLabel(.done)
                         .accessibilityIdentifier("AppointmentEditTitle")
 
-                    section("Time") {
+                    section(String(localized: "Time")) {
                         row("All-day", systemImage: "sun.max") {
                             Toggle("All-day", isOn: $draft.isAllDay.animation())
                                 .labelsHidden()
@@ -91,7 +91,7 @@ struct AppointmentEditSheet: View {
                         }
                     }
 
-                    section("Place & Notes") {
+                    section(String(localized: "Place & Notes")) {
                         row("Location", systemImage: "mappin.and.ellipse", control: {
                             TextField("Location", text: $draft.location, axis: .vertical)
                                 .accessibilityIdentifier("AppointmentEditLocation")
@@ -104,7 +104,7 @@ struct AppointmentEditSheet: View {
                         }, wide: true)
                     }
 
-                    section("Calendar & Alert") {
+                    section(String(localized: "Calendar & Alert")) {
                         row("Calendar", systemImage: "calendar") {
                             Picker("Calendar", selection: $draft.calendarID) {
                                 ForEach(calendars) { calendar in
@@ -203,7 +203,7 @@ struct AppointmentEditSheet: View {
     /// A section under a header of the appointment's page.
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ListHeader(title: String(localized: String.LocalizationValue(title)), tint: .brandNavy)
+            ListHeader(title: title, tint: .brandNavy)
             content()
         }
     }

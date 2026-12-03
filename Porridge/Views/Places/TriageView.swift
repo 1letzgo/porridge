@@ -217,21 +217,21 @@ struct TriageView: View {
         let canBeDone = note.isTodo && !note.isDone && !readOnly
         let columns = Array(repeating: GridItem(.flexible(), spacing: Space.s), count: canBeDone ? 4 : 3)
         return LazyVGrid(columns: columns, spacing: Space.s) {
-            tile("File", systemImage: "tray.and.arrow.down.fill", tint: .brandProject, id: "TriageFile") { file(note) }
+            tile(String(localized: "action.file", defaultValue: "File", comment: "Verb: put the entry into a bowl; not a file"), systemImage: "tray.and.arrow.down.fill", tint: .brandProject, id: "TriageFile") { file(note) }
                 .disabled(readOnly)
-            tile("Skip", systemImage: "arrow.right", tint: .secondary, id: "TriageSkip") { skip() }
-            tile("Delete", systemImage: "trash.fill", tint: .red, id: "TriageDelete") {
+            tile(String(localized: "Skip"), systemImage: "arrow.right", tint: .secondary, id: "TriageSkip") { skip() }
+            tile(String(localized: "Delete"), systemImage: "trash.fill", tint: .red, id: "TriageDelete") {
                 withAnimation(.snappy) { Undoable.trash([note], in: context) }
             }
             .disabled(readOnly)
             if canBeDone {
-                tile("Done", systemImage: "checkmark.square.fill", tint: .brandTask, id: "TriageDone") { done(note) }
+                tile(String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet"), systemImage: "checkmark.square.fill", tint: .brandTask, id: "TriageDone") { done(note) }
             }
         }
         .padding(.horizontal, Space.pageMargin)
     }
 
-    private func tile(_ title: LocalizedStringKey, systemImage: String, tint: Color, id: String, action: @escaping () -> Void) -> some View {
+    private func tile(_ title: String, systemImage: String, tint: Color, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             VStack(spacing: Space.xs) {
                 Image(systemName: systemImage).font(.title3)

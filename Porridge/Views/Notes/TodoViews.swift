@@ -77,7 +77,7 @@ struct TodoCheckbox: View {
 
     /// "Not Done, 2 of 5 subtasks done" while the ring shows; "Done" / "Not Done" otherwise.
     private var accessibilityValue: String {
-        let state = isDone ? String(localized: "Done") : String(localized: "Not Done")
+        let state = isDone ? String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet") : String(localized: "Not Done")
         guard let ring else { return state }
         return state + ", " + String(localized: "\(ring.done) of \(ring.total) subtasks done")
     }
@@ -237,7 +237,7 @@ struct ReminderMenu: View {
         Menu {
             ReminderMenuItems(note: note, custom: custom)
         } label: {
-            Label(TodoReminders.label(note).map { "Remind Me: \($0)" } ?? String(localized: "Remind Me"), systemImage: "bell")
+            Label(TodoReminders.label(note).map { String(localized: "Remind Me: \($0)") } ?? String(localized: "Remind Me"), systemImage: "bell")
         }
         .accessibilityIdentifier("RemindMe")
     }
@@ -356,7 +356,7 @@ struct RepeatMenu: View {
         Menu {
             RepeatMenuItems(note: note, custom: custom)
         } label: {
-            Label(note.todoRepeat.map { "Repeat: \($0.title)" } ?? String(localized: "Repeat"), systemImage: "repeat")
+            Label(note.todoRepeat.map { String(localized: "Repeat: \($0.title)") } ?? String(localized: "Repeat"), systemImage: "repeat")
         }
     }
 }
@@ -551,7 +551,7 @@ struct PriorityMenu: View {
         Menu {
             PriorityMenuItems(notes: [note])
         } label: {
-            Label(note.todoPriority.map { "Priority: \($0.title)" } ?? String(localized: "Priority"), systemImage: "exclamationmark")
+            Label(note.todoPriority.map { String(localized: "Priority: \($0.title)") } ?? String(localized: "Priority"), systemImage: "exclamationmark")
         }
         .accessibilityIdentifier("PriorityMenu")
     }
@@ -573,7 +573,7 @@ struct PriorityMenuItems: View {
             } label: {
                 if only == priority { Label(priority.title, systemImage: "checkmark") } else { Label(priority.title, systemImage: priority.systemImage) }
             }
-            .accessibilityIdentifier("Priority" + priority.title)
+            .accessibilityIdentifier("Priority" + priority.rawValue.capitalized)
         }
         Divider()
         Button {

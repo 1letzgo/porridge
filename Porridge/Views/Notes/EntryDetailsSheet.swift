@@ -225,7 +225,7 @@ struct EntryDetailsSheet: View {
                         .foregroundStyle(Color.brandProjectText)
                         .lineLimit(1)
                     Spacer(minLength: Space.s)
-                    Button("File") {
+                    Button(String(localized: "action.file", defaultValue: "File", comment: "Verb: put the entry into a bowl; not a file")) {
                         withAnimation(.snappy) { Undoable.move([note], toBowl: Projects.key(bowl), named: bowl.name, in: context) }
                     }
                     .buttonStyle(.bordered)
@@ -574,7 +574,7 @@ struct EntryDetailsSheet: View {
             }
             .padding(.horizontal, Space.pageMargin)
         }
-        .navigationTitle(page == .linkedFrom ? "Linked From" : page == .similar ? "Similar" : AppointmentLinks.shared.appointment(for: note.id)?.title ?? "Same Appointment")
+        .navigationTitle(page == .linkedFrom ? String(localized: "Linked From") : page == .similar ? String(localized: "Similar") : AppointmentLinks.shared.appointment(for: note.id)?.title ?? String(localized: "Same Appointment"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -672,7 +672,7 @@ struct SpeakerChip: View {
             Text(speaker.displayName).fontWeight(.semibold).lineLimit(1)
             if AppSettings.isMe(speaker) { MeBadge() }
             if VoiceProfiles.isUnnamed(speaker) {
-                Text("Name").foregroundStyle(.secondary)
+                Text("Name", comment: "Beside a speaker without a name: asks for one").foregroundStyle(.secondary)
             }
         }
         .foregroundStyle(Color.brandNavy)

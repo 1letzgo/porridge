@@ -171,7 +171,7 @@ struct BowlArchiveButton: View {
         Button {
             withAnimation(.snappy) { Archive.set(!project.isArchived, project, in: context) }
         } label: {
-            Label(project.isArchived ? "Unarchive" : "Archive", systemImage: project.isArchived ? "tray.and.arrow.up" : "archivebox")
+            Label(project.isArchived ? String(localized: "Unarchive") : String(localized: "action.archive", defaultValue: "Archive", comment: "Verb: archive the bowl; not the place"), systemImage: project.isArchived ? "tray.and.arrow.up" : "archivebox")
         }
     }
 }
@@ -291,8 +291,8 @@ struct ProjectPage: View {
             .overlay {
                 if content.count(filter) == 0, appointments.isEmpty {
                     EmptyStateView(
-                        title: "Nothing Here Yet",
-                        message: "Add to the bowl with +, or move entries into it from their Details.",
+                        title: String(localized: "Nothing Here Yet"),
+                        message: String(localized: "Add to the bowl with +, or move entries into it from their Details."),
                         systemImage: "folder"
                     )
                 }

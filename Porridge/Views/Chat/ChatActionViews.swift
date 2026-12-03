@@ -85,11 +85,11 @@ struct ChatActionCards: View {
 
     static func statusText(_ action: ChatAction) -> String {
         switch action.status {
-        case .pending: "Waiting for confirmation"
-        case .done: "Done"
-        case .cancelled: "Cancelled"
-        case .undone: "Undone"
-        case .failed: "Could not be done" + (action.failure.map { ": " + $0 } ?? "")
+        case .pending: String(localized: "Waiting for confirmation")
+        case .done: String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet")
+        case .cancelled: String(localized: "Cancelled")
+        case .undone: String(localized: "Undone")
+        case .failed: action.failure.map { String(localized: "Could not be done: \($0)") } ?? String(localized: "Could not be done")
         }
     }
 

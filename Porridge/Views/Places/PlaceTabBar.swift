@@ -167,7 +167,7 @@ struct PlaceTabBar: View {
         .accessibilityLabel(title)
         .accessibilityValue(count > 0 ? "\(count)" : "")
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
-        .accessibilityIdentifier("Tab" + place.tabTitle)
+        .accessibilityIdentifier("Tab" + place.rawValue.capitalized)
         .accessibilityShowsLargeContentViewer {
             Label { Text(title) } icon: { place.tabIcon(chosen: true) }
         }

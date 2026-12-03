@@ -1071,7 +1071,7 @@ struct NotesView: View {
                 .id(project.id)
             } else {
                 // Deleted on another device.
-                EmptyStateView(title: "Bowl Deleted", message: "This bowl is gone.", systemImage: "folder")
+                EmptyStateView(title: String(localized: "Bowl Deleted"), message: String(localized: "This bowl is gone."), systemImage: "folder")
             }
         case .inbox:
             InboxPlace(
@@ -1092,7 +1092,7 @@ struct NotesView: View {
                     .id(filter.id)
             } else {
                 // Deleted on another device.
-                EmptyStateView(title: "Smart Filter Deleted", message: "This smart filter is gone.", systemImage: "line.3.horizontal.decrease")
+                EmptyStateView(title: String(localized: "Smart Filter Deleted"), message: String(localized: "This smart filter is gone."), systemImage: "line.3.horizontal.decrease")
             }
         case .search:
             searchPage
@@ -1416,8 +1416,8 @@ struct NotesView: View {
         .overlay {
             if folders.isEmpty {
                 EmptyStateView(
-                    title: "Nothing Archived",
-                    message: "Archive a bowl from its ⋯ menu, with a swipe or a long press.",
+                    title: String(localized: "Nothing Archived"),
+                    message: String(localized: "Archive a bowl from its ⋯ menu, with a swipe or a long press."),
                     systemImage: "archivebox"
                 )
             }
@@ -1443,7 +1443,7 @@ struct NotesView: View {
         .cardList()
         .overlay {
             if deleted.isEmpty {
-                EmptyStateView(title: "Nothing Deleted", message: "Deleted notes stay here for \(NoteStore.trashDays) days.", systemImage: "trash")
+                EmptyStateView(title: String(localized: "Nothing Deleted"), message: String(localized: "Deleted notes stay here for \(NoteStore.trashDays) days."), systemImage: "trash")
             }
         }
     }
@@ -1530,8 +1530,8 @@ struct NotesView: View {
                 // Only tags or a kind chosen, and nothing fits (with typed text the line under the results says so).
                 let tags = tagTokens.map { "#" + $0.name }.joined(separator: " ")
                 EmptyStateView(
-                    title: tags.isEmpty ? "No Results" : "No Results for “\(tags)”",
-                    message: "Check the spelling or try a new search.",
+                    title: tags.isEmpty ? String(localized: "No Results") : String(localized: "No Results for “\(tags)”"),
+                    message: String(localized: "Check the spelling or try a new search."),
                     systemImage: "magnifyingglass"
                 )
             }

@@ -228,8 +228,8 @@ struct TodayPage: View {
                         hintBar(isToday: isToday, plan: plan)
                     }
                     EmptyStateView(
-                        title: isToday ? "Nothing Today" : "Nothing on This Day",
-                        message: isToday ? "Today's appointments, the to-dos due and what you capture show up here." : "The day's appointments and the to-dos due on it show up here.",
+                        title: isToday ? String(localized: "Nothing Today") : String(localized: "Nothing on This Day"),
+                        message: isToday ? String(localized: "Today's appointments, the to-dos due and what you capture show up here.") : String(localized: "The day's appointments and the to-dos due on it show up here."),
                         systemImage: "calendar"
                     )
                     .refreshable { calendar.refresh() }

@@ -110,7 +110,7 @@ enum TabBarAction: Equatable {
         switch self {
         case .add, .hidden: String(localized: "Add")
         case .recordMeeting: String(localized: "Record Meeting")
-        case .record: String(localized: "Record")
+        case .record: String(localized: "Record", comment: "Verb: start a recording")
         case .stopRecording: String(localized: "Stop Recording")
         case .polishing: String(localized: "Polishing")
         }

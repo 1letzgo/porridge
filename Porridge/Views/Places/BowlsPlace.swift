@@ -80,13 +80,13 @@ struct BowlsPlace: View {
             // the count only when something is archived.
             CardSection {
                 PlaceLinkRow(
-                    title: String(localized: "Archive"), systemImage: "archivebox.fill", tint: .brandNavy,
+                    title: String(localized: "Archive", comment: "Noun: the place of the archived bowls"), systemImage: "archivebox.fill", tint: .brandNavy,
                     count: HomeList.archivedProjects(projects).count
                 ) { onOpen(.archive) }
                     .lastInSection(true)
                     .accessibilityIdentifier("BowlsArchive")
             } header: {
-                ListHeader(title: String(localized: "Archive"), tint: .brandNavy)
+                ListHeader(title: String(localized: "Archive", comment: "Noun: the place of the archived bowls"), tint: .brandNavy)
             }
         }
         .cardList()

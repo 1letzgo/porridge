@@ -35,7 +35,7 @@ struct MergeNotesSheet: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if candidates.isEmpty {
-                    EmptyStateView(title: "Nothing to Merge", message: "There are no other finished recordings.", systemImage: "person.2.wave.2")
+                    EmptyStateView(title: String(localized: "Nothing to Merge"), message: String(localized: "There are no other finished recordings."), systemImage: "person.2.wave.2")
                 } else {
                     ScrollView {
                         LazyVStack(spacing: Space.l) {
@@ -49,7 +49,7 @@ struct MergeNotesSheet: View {
                 footer
             }
             .background(Color.appGroupedBackground)
-            .brandNavigationTitle("Merge Recordings")
+            .brandNavigationTitle(String(localized: "Merge Recordings"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }.disabled(isMerging)
