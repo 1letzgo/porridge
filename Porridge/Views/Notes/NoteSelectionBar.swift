@@ -312,7 +312,7 @@ struct DocumentInfoSheet: View {
                     }
                 }
             }
-            .brandNavigationTitle(String(localized: "Document"))
+            .sheetTitle(Text(String(localized: "Document")))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

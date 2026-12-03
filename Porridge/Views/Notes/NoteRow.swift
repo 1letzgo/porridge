@@ -95,6 +95,9 @@ struct NoteRow: View {
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: Space.s) { footer(model, compact: false) }
                             HStack(spacing: Space.s) { footer(model, compact: true) }
+                            // Today's timeline in a longer language or a narrow column: a to-do's due day speaks for
+                            // the date, which was cut to "3. Dez. 17…" before.
+                            HStack(spacing: Space.s) { footer(model, compact: true, dueForDate: true) }
                         }
                         .lineLimit(1)
                     }
@@ -144,11 +147,11 @@ struct NoteRow: View {
 
     /// The parts of the footer (`EntryRowModel`), drawn. `compact`: a narrow row, without the parts that give way
     /// (`Part.givesWayWhenNarrow`). `wraps`: laid out by a `WrapLayout` (largest text sizes), so no part keeps a width
-    /// wider than the row and there is no spacer.
+    /// wider than the row and there is no spacer. `dueForDate`: the narrowest row, without the date where a due day stands.
     @ViewBuilder
-    private func footer(_ model: EntryRowModel, compact: Bool, wraps: Bool = false) -> some View {
-        let parts = model.parts.filter { !(compact && $0.givesWayWhenNarrow) }
-        let dueParts = parts.filter(\.isDuePart)
+    private func footer(_ model: EntryRowModel, compact: Bool, wraps: Bool = false, dueForDate: Bool = false) -> some View {
+        let dueParts = model.parts.filter(\.isDuePart)
+        let parts = model.parts.filter { !(compact && $0.givesWayWhenNarrow) && !(dueForDate && !dueParts.isEmpty && $0.role == .date) }
         ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
             // The due day, its repeat and its bell are one group, spoken as one; it stands where its first part is.
             if part.isDuePart {

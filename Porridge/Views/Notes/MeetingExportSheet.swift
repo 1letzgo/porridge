@@ -58,7 +58,7 @@ struct MeetingExportSheet: View {
             }
             .padding(Space.xl)
             .background(Color.appBackground)
-            .brandNavigationTitle(String(localized: "Export", comment: "Noun: the title of the section or sheet"))
+            .sheetTitle(Text(String(localized: "Export", comment: "Noun: the title of the section or sheet")))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

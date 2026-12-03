@@ -54,7 +54,7 @@ struct PDFPageEditor: View {
             }
             .disabled(isWorking || loadedFrom == nil)
             .overlay { if isWorking { ProgressView().controlSize(.large) } }
-            .brandNavigationTitle(String(localized: "Pages"))
+            .sheetTitle(Text(String(localized: "Pages")))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

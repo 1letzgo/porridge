@@ -99,7 +99,7 @@ struct SummaryOptionsSheet: View {
                 .padding(Space.xl)
             }
             .background(Color.appBackground)
-            .brandNavigationTitle(enhances ? String(localized: "Enhance") : replacesSummary ? String(localized: "Summarize Again") : String(localized: "Summarize"))
+            .sheetTitle(Text(enhances ? String(localized: "Enhance") : replacesSummary ? String(localized: "Summarize Again") : String(localized: "Summarize")))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

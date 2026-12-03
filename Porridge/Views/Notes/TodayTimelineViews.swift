@@ -7,6 +7,12 @@ import SwiftUI
 /// grey tells what is over.
 enum TodayTimeline {
     static let timeWidth: CGFloat = 46
+    /// "All Day" in the time column: languages with a longer word have it on two lines ("Ganz-" "tags"), at the size of
+    /// the times.
+    static var allDay: String {
+        String(localized: "time.allDayShort", defaultValue: "All Day",
+               comment: "Very narrow time column of Today, about 6 characters a line: at most two lines, parted by a line break")
+    }
     /// The bar's leading edge and its width (owner, 2026-11-30, from a screenshot: "Und die Art der Timeline Aufbau
     /// Markierung").
     static let barLeading: CGFloat = 50
@@ -85,8 +91,8 @@ private struct TimelineSlot: ViewModifier {
                 Text(time ?? "")
                     .font(.subheadline.weight(.semibold).monospacedDigit())
                     .foregroundStyle(timeColor)
-                    .lineLimit(1)
-                    // "All Day" is a longer word elsewhere ("Ganztägig").
+                    // Two lines only for an "All Day" that has them (`TodayTimeline.allDay`).
+                    .lineLimit(time?.contains("\n") == true ? 2 : 1)
                     .minimumScaleFactor(0.5)
                     .frame(width: TodayTimeline.timeWidth, alignment: .leading)
                     .padding(.top, Space.xxs)

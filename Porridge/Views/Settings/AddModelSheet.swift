@@ -59,7 +59,7 @@ struct AddModelSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Color.appBackground)
-            .brandNavigationTitle(String(localized: "Add Model"))
+            .sheetTitle(Text(String(localized: "Add Model")))
             .navigationDestination(for: AIProvider.self) { provider in
                 AddCloudModelView(provider: provider) {
                     onChange()
@@ -139,7 +139,7 @@ private struct AddCloudModelView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color.appBackground)
-        .brandNavigationTitle(String(localized: "Add Model"))
+        .sheetTitle(Text(String(localized: "Add Model")))
         .onAppear {
             apiKey = provider.apiKey
             if modelID.isEmpty { modelID = provider.suggestedModels.first?.id ?? "" }
