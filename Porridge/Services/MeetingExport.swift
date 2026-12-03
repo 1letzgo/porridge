@@ -16,7 +16,7 @@ struct MeetingExport: Sendable {
     enum Format: String, CaseIterable, Hashable, Sendable {
         case text, pdf
 
-        var title: String { self == .text ? String(localized: "Text", comment: "File format: plain text") : "PDF" }
+        var title: String { self == .text ? String(localized: "format.text", defaultValue: "Text", comment: "File format: plain text") : "PDF" }
     }
 
     struct Line: Sendable, Equatable {

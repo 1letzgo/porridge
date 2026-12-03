@@ -672,7 +672,7 @@ struct SpeakerChip: View {
             Text(speaker.displayName).fontWeight(.semibold).lineLimit(1)
             if AppSettings.isMe(speaker) { MeBadge() }
             if VoiceProfiles.isUnnamed(speaker) {
-                Text("Name", comment: "Beside a speaker without a name: asks for one").foregroundStyle(.secondary)
+                Text(String(localized: "action.name", defaultValue: "Name", comment: "Verb, beside a speaker without a name: asks for one; not the noun")).foregroundStyle(.secondary)
             }
         }
         .foregroundStyle(Color.brandNavy)

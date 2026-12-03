@@ -17,7 +17,7 @@ enum NoteSource: String {
         case .unknown, .note: String(localized: "Note", comment: "Kind of entry")
         case .meeting: String(localized: "Meeting", comment: "Kind of entry")
         case .link: String(localized: "Link", comment: "Kind of entry")
-        case .share: String(localized: "Shared", comment: "How an entry came in: shared from another app")
+        case .share: String(localized: "source.shared", defaultValue: "Shared", comment: "How an entry came in: shared from another app; not a shared bowl")
         case .audioImport: String(localized: "Import", comment: "How an entry came in: an imported audio file")
         }
     }

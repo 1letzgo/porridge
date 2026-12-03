@@ -94,7 +94,7 @@ final class NoteEditorView: NSView {
         format.item(at: 0)?.image = NSImage(systemSymbolName: "textformat", accessibilityDescription: String(localized: "Format"))
         let menu = format.menu!
         for (title, symbol, action) in [
-            (String(localized: "Title"), "textformat.size.larger", #selector(makeHeading1(_:))),
+            (String(localized: "style.title", defaultValue: "Title", comment: "Text style: the largest heading; not the title of an entry"), "textformat.size.larger", #selector(makeHeading1(_:))),
             (String(localized: "Heading"), "textformat.size", #selector(makeHeading2(_:))),
             (String(localized: "Subheading"), "textformat.size.smaller", #selector(makeHeading3(_:))),
             (String(localized: "Body"), "text.alignleft", #selector(makeBody(_:))),

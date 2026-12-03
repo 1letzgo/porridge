@@ -267,7 +267,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
                 return
             }
             Alerts.confirm(
-                pending.title, message: pending.message, action: String(localized: "Sync"), isDestructive: false,
+                pending.title, message: pending.message, action: String(localized: "action.sync", defaultValue: "Sync", comment: "Verb: the button that starts syncing a list; not the section"), isDestructive: false,
                 in: view.window, cancelled: { [weak self] in
                     self?.model.cancelPending()
                     self?.shownLists = []
@@ -389,7 +389,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
                 return
             }
             Alerts.confirm(
-                pending.title, message: pending.message, action: String(localized: "Sync"), isDestructive: false,
+                pending.title, message: pending.message, action: String(localized: "action.sync", defaultValue: "Sync", comment: "Verb: the button that starts syncing a list; not the section"), isDestructive: false,
                 in: view.window, cancelled: { [weak self] in
                     caldav.cancelPending()
                     self?.shownCalDAV = nil

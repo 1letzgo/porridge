@@ -532,7 +532,7 @@ enum NoteMarkdown {
         case "important": return ("exclamationmark.bubble", String(localized: "Important"), colors[2])
         case "warning", "attention", "question", "help", "faq": return ("exclamationmark.triangle", String(localized: "Warning"), colors[3])
         case "caution", "danger", "error", "failure", "fail", "missing", "bug": return ("exclamationmark.octagon", String(localized: "Caution"), colors[4])
-        case "note": return ("info.circle", String(localized: "Note"), colors[0])
+        case "note": return ("info.circle", String(localized: "callout.note", defaultValue: "Note", comment: "Heading of a callout in a text: a remark; not an entry"), colors[0])
         default: return ("info.circle", kind.prefix(1).uppercased() + kind.dropFirst(), colors[0])
         }
     }

@@ -379,7 +379,7 @@ final class ExportViewController: SheetViewController {
     init(note: Note) {
         self.note = note
         super.init(nibName: nil, bundle: nil)
-        title = String(localized: "Export")
+        title = String(localized: "Export", comment: "Noun: the title of the section or sheet")
         width = 400
     }
 

@@ -45,12 +45,12 @@ struct MeetingExportSheet: View {
 
                 if let file {
                     ShareLink(item: file) {
-                        Label("Export", systemImage: "arrow.up.doc").frame(maxWidth: .infinity)
+                        Label(String(localized: "action.export", defaultValue: "Export", comment: "Verb: the menu item or button that exports; not the title of the section or sheet"), systemImage: "arrow.up.doc").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ChunkyButtonStyle())
                 } else {
                     Button {} label: {
-                        Label("Export", systemImage: "arrow.up.doc").frame(maxWidth: .infinity)
+                        Label(String(localized: "action.export", defaultValue: "Export", comment: "Verb: the menu item or button that exports; not the title of the section or sheet"), systemImage: "arrow.up.doc").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(ChunkyButtonStyle())
                     .disabled(true)
@@ -58,7 +58,7 @@ struct MeetingExportSheet: View {
             }
             .padding(Space.xl)
             .background(Color.appBackground)
-            .brandNavigationTitle(String(localized: "Export"))
+            .brandNavigationTitle(String(localized: "Export", comment: "Noun: the title of the section or sheet"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

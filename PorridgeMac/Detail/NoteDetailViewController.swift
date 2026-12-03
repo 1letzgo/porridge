@@ -598,7 +598,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         if note.isLink {
             list.append((.article, String(localized: "Article")))
         } else if note.attachmentsData != nil, !(note.pageText ?? "").isEmpty {
-            list.append((.article, String(localized: "Text", comment: "Noun, a tab: the text read out of the note’s images and PDFs")))
+            list.append((.article, String(localized: "tab.text", defaultValue: "Text", comment: "Noun, a tab: the text read out of the note’s images and PDFs")))
         }
         if !opensOnSummary, note.summary != nil || isSummarizing || tab == .summary { list.append((.summary, String(localized: "Summary"))) }
         return list

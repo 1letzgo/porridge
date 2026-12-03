@@ -16,7 +16,7 @@ enum AppMenu {
         let window = windowMenu()
         main.addItem(submenu(window))
         NSApp.windowsMenu = window
-        let help = NSMenu(title: String(localized: "Help", comment: "The Help menu of the menu bar"))
+        let help = NSMenu(title: String(localized: "Help", comment: "The Help menu of the menu bar: Apple’s standard term"))
         main.addItem(submenu(help))
         NSApp.helpMenu = help
         return main
@@ -42,25 +42,25 @@ enum AppMenu {
 
     private static func appMenu() -> NSMenu {
         let menu = NSMenu(title: "Porridge")
-        item(menu, String(localized: "About Porridge"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
+        item(menu, String(localized: "About Porridge", comment: "Apple’s standard term in the menu bar"), #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
         menu.addItem(.separator())
-        item(menu, String(localized: "Settings"), #selector(AppDelegate.showSettings(_:)), ",")
+        item(menu, String(localized: "Settings", comment: "Apple’s standard term in the menu bar"), #selector(AppDelegate.showSettings(_:)), ",")
         menu.addItem(.separator())
-        let services = NSMenu(title: String(localized: "Services"))
-        let servicesItem = item(menu, String(localized: "Services"), nil)
+        let services = NSMenu(title: String(localized: "Services", comment: "Apple’s standard term in the menu bar"))
+        let servicesItem = item(menu, String(localized: "Services", comment: "Apple’s standard term in the menu bar"), nil)
         servicesItem.submenu = services
         NSApp.servicesMenu = services
         menu.addItem(.separator())
-        item(menu, String(localized: "Hide Porridge"), #selector(NSApplication.hide(_:)), "h")
-        item(menu, String(localized: "Hide Others"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
-        item(menu, String(localized: "Show All"), #selector(NSApplication.unhideAllApplications(_:)))
+        item(menu, String(localized: "Hide Porridge", comment: "Apple’s standard term in the menu bar"), #selector(NSApplication.hide(_:)), "h")
+        item(menu, String(localized: "Hide Others", comment: "Apple’s standard term in the menu bar"), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])
+        item(menu, String(localized: "Show All", comment: "Apple’s standard term in the menu bar"), #selector(NSApplication.unhideAllApplications(_:)))
         menu.addItem(.separator())
-        item(menu, String(localized: "Quit Porridge"), #selector(NSApplication.terminate(_:)), "q")
+        item(menu, String(localized: "Quit Porridge", comment: "Apple’s standard term in the menu bar"), #selector(NSApplication.terminate(_:)), "q")
         return menu
     }
 
     private static func fileMenu() -> NSMenu {
-        let menu = NSMenu(title: String(localized: "File", comment: "Noun: the File menu of the menu bar"))
+        let menu = NSMenu(title: String(localized: "menu.file", defaultValue: "File", comment: "The File menu of the menu bar: Apple’s standard term"))
         item(menu, String(localized: "New Note"), #selector(MainWindowController.newNote(_:)), "n")
         item(menu, String(localized: "New To-do"), #selector(MainWindowController.newTodo(_:)), "n", [.command, .shift], symbol: "checklist")
         item(menu, String(localized: "Record Meeting"), #selector(MainWindowController.recordMeeting(_:)), "r")
@@ -77,56 +77,56 @@ enum AppMenu {
         menu.addItem(.separator())
         item(menu, String(localized: "New Window"), #selector(MainWindowController.newWindow(_:)), "n", [.command, .option])
         item(menu, String(localized: "Open in New Window"), #selector(MainWindowController.openNoteInNewWindow(_:)), "o")
-        item(menu, String(localized: "Close"), #selector(NSWindow.performClose(_:)), "w")
+        item(menu, String(localized: "Close", comment: "Apple’s standard term in the menu bar"), #selector(NSWindow.performClose(_:)), "w")
         menu.addItem(.separator())
-        item(menu, String(localized: "Export"), #selector(MainWindowController.noteCommand(_:)), "e", [.command, .shift], tag: NoteCommand.export.rawValue)
+        item(menu, String(localized: "action.export", defaultValue: "Export", comment: "Verb: the menu item or button that exports; not the title of the section or sheet"), #selector(MainWindowController.noteCommand(_:)), "e", [.command, .shift], tag: NoteCommand.export.rawValue)
         item(menu, String(localized: "Export Bowl"), #selector(MainWindowController.exportBowl(_:)))
         item(menu, String(localized: "Export Everything"), #selector(MainWindowController.exportEverything(_:)))
         return menu
     }
 
     private static func editMenu() -> NSMenu {
-        let menu = NSMenu(title: String(localized: "Edit", comment: "The Edit menu of the menu bar"))
-        item(menu, String(localized: "Undo"), Selector(("undo:")), "z")
-        item(menu, String(localized: "Redo"), Selector(("redo:")), "z", [.command, .shift])
+        let menu = NSMenu(title: String(localized: "menu.edit", defaultValue: "Edit", comment: "The Edit menu of the menu bar: Apple’s standard term; not the button that edits"))
+        item(menu, String(localized: "Undo", comment: "Apple’s standard term in the menu bar"), Selector(("undo:")), "z")
+        item(menu, String(localized: "Redo", comment: "Apple’s standard term in the menu bar"), Selector(("redo:")), "z", [.command, .shift])
         menu.addItem(.separator())
-        item(menu, String(localized: "Cut"), #selector(NSText.cut(_:)), "x")
-        item(menu, String(localized: "Copy"), #selector(NSText.copy(_:)), "c")
-        item(menu, String(localized: "Paste"), #selector(NSText.paste(_:)), "v")
-        item(menu, String(localized: "Paste and Match Style"), #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift])
+        item(menu, String(localized: "Cut", comment: "Apple’s standard term in the menu bar"), #selector(NSText.cut(_:)), "x")
+        item(menu, String(localized: "Copy", comment: "Apple’s standard term in the menu bar"), #selector(NSText.copy(_:)), "c")
+        item(menu, String(localized: "Paste", comment: "Apple’s standard term in the menu bar"), #selector(NSText.paste(_:)), "v")
+        item(menu, String(localized: "Paste and Match Style", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.pasteAsPlainText(_:)), "v", [.command, .option, .shift])
         item(menu, String(localized: "Delete"), #selector(NSText.delete(_:)))
-        item(menu, String(localized: "Select All"), #selector(NSText.selectAll(_:)), "a")
+        item(menu, String(localized: "Select All", comment: "Apple’s standard term in the menu bar"), #selector(NSText.selectAll(_:)), "a")
         menu.addItem(.separator())
         item(menu, String(localized: "Paste as New Note"), #selector(MainWindowController.pasteAsNote(_:)), "v", [.command, .shift])
         menu.addItem(.separator())
-        let find = NSMenu(title: String(localized: "Find"))
-        item(find, String(localized: "Find"), #selector(NSTextView.performFindPanelAction(_:)), "f", tag: Int(NSFindPanelAction.showFindPanel.rawValue))
-        item(find, String(localized: "Find Next"), #selector(NSTextView.performFindPanelAction(_:)), "g", tag: Int(NSFindPanelAction.next.rawValue))
-        item(find, String(localized: "Find Previous"), #selector(NSTextView.performFindPanelAction(_:)), "g", [.command, .shift], tag: Int(NSFindPanelAction.previous.rawValue))
-        item(find, String(localized: "Use Selection for Find"), #selector(NSTextView.performFindPanelAction(_:)), "e", tag: Int(NSFindPanelAction.setFindString.rawValue))
-        item(menu, String(localized: "Find"), nil).submenu = find
-        let spelling = NSMenu(title: String(localized: "Spelling and Grammar"))
-        item(spelling, String(localized: "Show Spelling and Grammar"), #selector(NSText.showGuessPanel(_:)), ":")
-        item(spelling, String(localized: "Check Document Now"), #selector(NSText.checkSpelling(_:)), ";")
-        item(spelling, String(localized: "Check Spelling While Typing"), #selector(NSTextView.toggleContinuousSpellChecking(_:)))
-        item(menu, String(localized: "Spelling and Grammar"), nil).submenu = spelling
-        let substitutions = NSMenu(title: String(localized: "Substitutions"))
-        item(substitutions, String(localized: "Smart Quotes"), #selector(NSTextView.toggleAutomaticQuoteSubstitution(_:)))
-        item(substitutions, String(localized: "Smart Dashes"), #selector(NSTextView.toggleAutomaticDashSubstitution(_:)))
-        item(substitutions, String(localized: "Text Replacement"), #selector(NSTextView.toggleAutomaticTextReplacement(_:)))
-        item(menu, String(localized: "Substitutions"), nil).submenu = substitutions
-        let speech = NSMenu(title: String(localized: "Speech"))
-        item(speech, String(localized: "Start Speaking"), #selector(NSTextView.startSpeaking(_:)))
-        item(speech, String(localized: "Stop Speaking"), #selector(NSTextView.stopSpeaking(_:)))
-        item(menu, String(localized: "Speech"), nil).submenu = speech
+        let find = NSMenu(title: String(localized: "Find", comment: "Apple’s standard term in the menu bar"))
+        item(find, String(localized: "Find", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.performFindPanelAction(_:)), "f", tag: Int(NSFindPanelAction.showFindPanel.rawValue))
+        item(find, String(localized: "Find Next", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.performFindPanelAction(_:)), "g", tag: Int(NSFindPanelAction.next.rawValue))
+        item(find, String(localized: "Find Previous", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.performFindPanelAction(_:)), "g", [.command, .shift], tag: Int(NSFindPanelAction.previous.rawValue))
+        item(find, String(localized: "Use Selection for Find", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.performFindPanelAction(_:)), "e", tag: Int(NSFindPanelAction.setFindString.rawValue))
+        item(menu, String(localized: "Find", comment: "Apple’s standard term in the menu bar"), nil).submenu = find
+        let spelling = NSMenu(title: String(localized: "Spelling and Grammar", comment: "Apple’s standard term in the menu bar"))
+        item(spelling, String(localized: "Show Spelling and Grammar", comment: "Apple’s standard term in the menu bar"), #selector(NSText.showGuessPanel(_:)), ":")
+        item(spelling, String(localized: "Check Document Now", comment: "Apple’s standard term in the menu bar"), #selector(NSText.checkSpelling(_:)), ";")
+        item(spelling, String(localized: "Check Spelling While Typing", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.toggleContinuousSpellChecking(_:)))
+        item(menu, String(localized: "Spelling and Grammar", comment: "Apple’s standard term in the menu bar"), nil).submenu = spelling
+        let substitutions = NSMenu(title: String(localized: "Substitutions", comment: "Apple’s standard term in the menu bar"))
+        item(substitutions, String(localized: "Smart Quotes", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.toggleAutomaticQuoteSubstitution(_:)))
+        item(substitutions, String(localized: "Smart Dashes", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.toggleAutomaticDashSubstitution(_:)))
+        item(substitutions, String(localized: "Text Replacement", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.toggleAutomaticTextReplacement(_:)))
+        item(menu, String(localized: "Substitutions", comment: "Apple’s standard term in the menu bar"), nil).submenu = substitutions
+        let speech = NSMenu(title: String(localized: "Speech", comment: "Apple’s standard term in the menu bar"))
+        item(speech, String(localized: "Start Speaking", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.startSpeaking(_:)))
+        item(speech, String(localized: "Stop Speaking", comment: "Apple’s standard term in the menu bar"), #selector(NSTextView.stopSpeaking(_:)))
+        item(menu, String(localized: "Speech", comment: "Apple’s standard term in the menu bar"), nil).submenu = speech
         return menu
     }
 
     private static func formatMenu() -> NSMenu {
-        let menu = NSMenu(title: String(localized: "Format"))
-        item(menu, String(localized: "Bold"), #selector(NoteEditorView.toggleBold(_:)), "b")
-        item(menu, String(localized: "Italic"), #selector(NoteEditorView.toggleItalic(_:)), "i")
-        item(menu, String(localized: "Underline"), #selector(NoteEditorView.toggleUnderline(_:)), "u")
+        let menu = NSMenu(title: String(localized: "Format", comment: "Apple’s standard term in the menu bar"))
+        item(menu, String(localized: "Bold", comment: "Apple’s standard term in the menu bar"), #selector(NoteEditorView.toggleBold(_:)), "b")
+        item(menu, String(localized: "Italic", comment: "Apple’s standard term in the menu bar"), #selector(NoteEditorView.toggleItalic(_:)), "i")
+        item(menu, String(localized: "Underline", comment: "Apple’s standard term in the menu bar"), #selector(NoteEditorView.toggleUnderline(_:)), "u")
         item(menu, String(localized: "Strikethrough"), #selector(NoteEditorView.toggleStrikethrough(_:)), "x", [.command, .shift])
         item(menu, String(localized: "Highlight"), #selector(NoteEditorView.toggleHighlight(_:)), "h", [.command, .shift])
         item(menu, String(localized: "Code"), #selector(NoteEditorView.toggleCode(_:)), "c", [.command, .option])
@@ -135,7 +135,7 @@ enum AppMenu {
         item(menu, String(localized: "Insert Link"), #selector(NoteEditorView.editLink(_:)), "k", [.command, .option], symbol: "link.badge.plus")
         item(menu, String(localized: "Remove Link"), #selector(NoteEditorView.removeLink(_:)))
         menu.addItem(.separator())
-        item(menu, String(localized: "Title", comment: "Text style"), #selector(NoteEditorView.makeHeading1(_:)), "1", [.command, .option])
+        item(menu, String(localized: "style.title", defaultValue: "Title", comment: "Text style: the largest heading; not the title of an entry"), #selector(NoteEditorView.makeHeading1(_:)), "1", [.command, .option])
         item(menu, String(localized: "Heading", comment: "Text style"), #selector(NoteEditorView.makeHeading2(_:)), "2", [.command, .option])
         item(menu, String(localized: "Subheading", comment: "Text style"), #selector(NoteEditorView.makeHeading3(_:)), "3", [.command, .option])
         // `####` to `######`, in a submenu of their own (their shortcuts work all the same).
@@ -160,7 +160,7 @@ enum AppMenu {
     }
 
     private static func viewMenu() -> NSMenu {
-        let menu = NSMenu(title: String(localized: "View", comment: "Noun: the View menu of the menu bar"))
+        let menu = NSMenu(title: String(localized: "menu.view", defaultValue: "View", comment: "The View menu of the menu bar: Apple’s standard term"))
         item(menu, String(localized: "Search or Ask"), #selector(MainWindowController.showCommandBar(_:)), "k", symbol: "magnifyingglass")
         menu.addItem(.separator())
         // The five places, then the two fixed rows at the end of the sidebar.
@@ -187,11 +187,11 @@ enum AppMenu {
         // The inspector's third mode (woday stage 6): the Inbox rail.
         item(menu, String(localized: "Inbox Rail"), #selector(MainWindowController.showInboxRail(_:)), "b", [.command, .option], symbol: "sidebar.right")
         menu.addItem(.separator())
-        item(menu, String(localized: "Show Sidebar"), #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control])
-        item(menu, String(localized: "Show Toolbar"), #selector(NSWindow.toggleToolbarShown(_:)), "t", [.command, .option])
-        item(menu, String(localized: "Customize Toolbar"), #selector(NSWindow.runToolbarCustomizationPalette(_:)))
+        item(menu, String(localized: "Show Sidebar", comment: "Apple’s standard term in the menu bar"), #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control])
+        item(menu, String(localized: "Show Toolbar", comment: "Apple’s standard term in the menu bar"), #selector(NSWindow.toggleToolbarShown(_:)), "t", [.command, .option])
+        item(menu, String(localized: "Customize Toolbar", comment: "Apple’s standard term in the menu bar"), #selector(NSWindow.runToolbarCustomizationPalette(_:)))
         menu.addItem(.separator())
-        item(menu, String(localized: "Enter Full Screen"), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])
+        item(menu, String(localized: "Enter Full Screen", comment: "Apple’s standard term in the menu bar"), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])
         return menu
     }
 
@@ -313,13 +313,13 @@ enum AppMenu {
     }
 
     private static func windowMenu() -> NSMenu {
-        let menu = NSMenu(title: String(localized: "Window", comment: "The Window menu of the menu bar"))
-        item(menu, String(localized: "Minimize"), #selector(NSWindow.performMiniaturize(_:)), "m")
-        item(menu, String(localized: "Zoom"), #selector(NSWindow.performZoom(_:)))
+        let menu = NSMenu(title: String(localized: "Window", comment: "The Window menu of the menu bar: Apple’s standard term"))
+        item(menu, String(localized: "Minimize", comment: "Apple’s standard term in the menu bar"), #selector(NSWindow.performMiniaturize(_:)), "m")
+        item(menu, String(localized: "Zoom", comment: "Apple’s standard term in the menu bar"), #selector(NSWindow.performZoom(_:)))
         menu.addItem(.separator())
         item(menu, "Porridge", #selector(AppDelegate.showMainWindow(_:)), "0")
         menu.addItem(.separator())
-        item(menu, String(localized: "Bring All to Front"), #selector(NSApplication.arrangeInFront(_:)))
+        item(menu, String(localized: "Bring All to Front", comment: "Apple’s standard term in the menu bar"), #selector(NSApplication.arrangeInFront(_:)))
         return menu
     }
 }

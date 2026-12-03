@@ -26,9 +26,9 @@ enum DocumentKind: String, CaseIterable, Codable, Identifiable {
         case .payslip: String(localized: "Payslip")
         case .notice: String(localized: "Official Notice")
         case .certificate: String(localized: "Certificate")
-        case .offer: String(localized: "Quote")
+        case .offer: String(localized: "document.quote", defaultValue: "Quote", comment: "Kind of document: an offer with prices; not a quotation")
         case .insurance: String(localized: "Insurance")
-        case .other: String(localized: "Other")
+        case .other: String(localized: "document.other", defaultValue: "Other", comment: "Kind of document: none of the others")
         }
     }
 

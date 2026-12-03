@@ -247,7 +247,7 @@ enum EntryDetails {
         if note.source == .share || note.isStored {
             // A mail's entry starts with its header lines (`MailNote.text`).
             let mail = note.text.hasPrefix(MailNote.fromLabel)
-            return (String(localized: "Came In"), (mail ? String(localized: "By Mail") : String(localized: "Shared")) + " · " + when)
+            return (String(localized: "Came In"), (mail ? String(localized: "By Mail") : String(localized: "source.shared", defaultValue: "Shared", comment: "How an entry came in: shared from another app; not a shared bowl")) + " · " + when)
         }
         return (String(localized: "Created"), when)
     }

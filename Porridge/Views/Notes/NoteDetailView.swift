@@ -102,7 +102,7 @@ struct NoteDetailView: View {
         if note.isRecording { list.append((.transcript, String(localized: "Transcript"))) }
         if note.isLink { list.append((.article, String(localized: "Article"))) }
         // What was read out of the note's images and PDFs.
-        else if note.attachmentsData != nil, !(note.pageText ?? "").isEmpty { list.append((.article, String(localized: "Text", comment: "Noun, a tab: the text read out of the note’s images and PDFs"))) }
+        else if note.attachmentsData != nil, !(note.pageText ?? "").isEmpty { list.append((.article, String(localized: "tab.text", defaultValue: "Text", comment: "Noun, a tab: the text read out of the note’s images and PDFs"))) }
         // A plain note is enhanced, not summarized; one summarized earlier keeps its summary.
         if !opensOnSummary, note.summary != nil || isSummarizing || tab == .summary { list.append((.summary, String(localized: "Summary"))) }
         return list

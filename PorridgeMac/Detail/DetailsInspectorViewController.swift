@@ -432,7 +432,7 @@ final class DetailsInspectorViewController: NSViewController {
             flow.spacing = 5
             flow.setViews(note.speakers.map { speaker in
                 var title = AppSettings.isMe(speaker) ? String(localized: "\(speaker.displayName) (Me)") : speaker.displayName
-                if VoiceProfiles.isUnnamed(speaker) { title += " · " + String(localized: "Name", comment: "Beside a speaker without a name: asks for one") }
+                if VoiceProfiles.isUnnamed(speaker) { title += " · " + String(localized: "action.name", defaultValue: "Name", comment: "Verb, beside a speaker without a name: asks for one; not the noun") }
                 let pill = PillButton(title: title, symbol: nil, tint: .speaker(speaker.colorIndex), target: nil, action: nil)
                 pill.isEnabled = !locked
                 pill.setAccessibilityLabel(String(localized: "Rename \(speaker.displayName)"))
@@ -525,7 +525,7 @@ final class DetailsInspectorViewController: NSViewController {
             menu.addItem(.sectionHeader(title: String(localized: "Mentions")))
             for other in mentions {
                 let sub = NSMenu()
-                sub.add(String(localized: "Open", comment: "Verb: open the entry; not the state of a to-do"), symbol: other.kindSymbol) { [weak self] in self?.open(other) }
+                sub.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or smart filter; not the state of a to-do"), symbol: other.kindSymbol) { [weak self] in self?.open(other) }
                 if !BowlSharing.shared.isReadOnly(other) {
                     sub.add(String(localized: "Make the Name a Link"), symbol: "link") { [weak self] in
                         if EntryLinks.linkMention(in: other, to: note) {

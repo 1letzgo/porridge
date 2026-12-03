@@ -135,9 +135,9 @@ struct ExportCard: View {
     @Environment(\.modelContext) private var context
 
     var body: some View {
-        SettingsCard(title: String(localized: "Export")) {
+        SettingsCard(title: String(localized: "Export", comment: "Noun: the title of the section or sheet")) {
             SettingsActionRow(title: String(localized: "Export Everything")) {
-                Button("Export") {
+                Button(String(localized: "action.export", defaultValue: "Export", comment: "Verb: the menu item or button that exports; not the title of the section or sheet")) {
                     ExportPresenter.shared.export(.everything, title: String(localized: "Export Everything"), context: context)
                 }
             }

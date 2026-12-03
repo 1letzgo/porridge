@@ -179,7 +179,7 @@ struct TriageView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Space.s)
-                Button("Other") { bowlNote = note }
+                Button(String(localized: "Other", comment: "Another bowl than the suggested one")) { bowlNote = note }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.brandNavy.readable)
                     // Whole beside a bowl's name of two lines (the name gives way, not "Other").

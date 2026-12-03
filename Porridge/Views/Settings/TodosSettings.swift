@@ -413,7 +413,7 @@ struct TodoAccountView: View {
             presenting: model.pending
         ) { pending in
             Button("Cancel", role: .cancel) { model.cancelPending() }
-            Button("Sync") { Task { await model.confirm(pending) } }
+            Button(String(localized: "action.sync", defaultValue: "Sync", comment: "Verb: the button that starts syncing a list; not the section")) { Task { await model.confirm(pending) } }
         } message: { pending in
             Text(pending.message)
         }

@@ -2769,7 +2769,7 @@ enum NoteKeyCommands {
             Item(title: String(localized: "Indent"), input: "]", modifiers: .command, action: .shift(deeper: true)),
             Item(title: String(localized: "Outdent"), input: "[", modifiers: .command, action: .shift(deeper: false)),
             Item(title: String(localized: "Body"), input: "0", modifiers: option, action: .kind(.paragraph)),
-            Item(title: String(localized: "Title"), input: "1", modifiers: option, action: .kind(.heading(1))),
+            Item(title: String(localized: "style.title", defaultValue: "Title", comment: "Text style: the largest heading; not the title of an entry"), input: "1", modifiers: option, action: .kind(.heading(1))),
             Item(title: String(localized: "Heading"), input: "2", modifiers: option, action: .kind(.heading(2))),
             Item(title: String(localized: "Subheading"), input: "3", modifiers: option, action: .kind(.heading(3))),
             Item(title: String(localized: "Heading 4"), input: "4", modifiers: option, action: .kind(.heading(4))),

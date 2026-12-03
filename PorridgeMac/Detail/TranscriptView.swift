@@ -362,7 +362,7 @@ private final class SegmentCell: NSTableCellView {
         ])
         // An unnamed speaker invites a name.
         if let speaker, VoiceProfiles.isUnnamed(speaker) {
-            title.append(NSAttributedString(string: "  " + String(localized: "Name", comment: "Beside a speaker without a name: asks for one"), attributes: [
+            title.append(NSAttributedString(string: "  " + String(localized: "action.name", defaultValue: "Name", comment: "Verb, beside a speaker without a name: asks for one; not the noun"), attributes: [
                 .font: NSFont.systemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.secondaryLabelColor,
                 .paragraphStyle: oneLine,
             ]))

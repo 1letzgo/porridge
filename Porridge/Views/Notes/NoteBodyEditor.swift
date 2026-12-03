@@ -164,7 +164,7 @@ private struct NoteFormatButtons {
                 Button { controller.perform(.toggleInline("`")) } label: { Label("Code", systemImage: "chevron.left.forwardslash.chevron.right") }
             }
             Divider()
-            Button("Title") { controller.perform(.setKind(.heading(1))) }
+            Button(String(localized: "style.title", defaultValue: "Title", comment: "Text style: the largest heading; not the title of an entry")) { controller.perform(.setKind(.heading(1))) }
             Button("Heading") { controller.perform(.setKind(.heading(2))) }
             Button("Subheading") { controller.perform(.setKind(.heading(3))) }
             // `####` to `######`, kept out of the way.

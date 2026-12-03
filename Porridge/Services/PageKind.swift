@@ -67,7 +67,7 @@ enum PageKind: Equatable, CaseIterable {
         case .smartFilter: String(localized: "Smart Filter")
         case .search: String(localized: "Search", comment: "Page title")
         case .chat: String(localized: "Chat")
-        case .archive: String(localized: "Archive", comment: "Page title")
+        case .archive: String(localized: "Archive", comment: "Noun: the place of the archived bowls")
         case .trash: String(localized: "Recently Deleted")
         case .settings: String(localized: "Settings")
         case .voices: String(localized: "Known Voices")

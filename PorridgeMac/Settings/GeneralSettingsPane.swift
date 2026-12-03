@@ -47,8 +47,8 @@ final class GeneralSettingsPane: SettingsPane {
         form.section(String(localized: "Hints"))
         form.row("", dailyHint)
 
-        form.section(String(localized: "Export"))
-        form.row(String(localized: "Export Everything"), NSButton.push(String(localized: "Export")) { [weak self] in
+        form.section(String(localized: "Export", comment: "Noun: the title of the section or sheet"))
+        form.row(String(localized: "Export Everything"), NSButton.push(String(localized: "action.export", defaultValue: "Export", comment: "Verb: the menu item or button that exports; not the title of the section or sheet")) { [weak self] in
             ExportSheetController.export(.everything, title: String(localized: "Export Everything"), in: self?.view.window)
         })
 

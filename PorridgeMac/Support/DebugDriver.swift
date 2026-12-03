@@ -1224,7 +1224,9 @@ enum DebugDriver {
     /// Writes a menu's rows: dimmed ones "(off)", hidden ones left out, ticks "✓", key equivalents in brackets.
     /// Whether a menu item is the one the script names: by what it shows, or by the English text in another language.
     private static func isTitled(_ item: NSMenuItem, _ name: String) -> Bool {
-        item.title == name || item.title == Bundle.main.localizedString(forKey: name, value: name, table: nil)
+        // A word with two meanings has keys of its own ("menu.file", "action.file"), named after the English text.
+        ([name] + ["menu.", "action.", "style."].map { $0 + name.lowercased() })
+            .contains { item.title == Bundle.main.localizedString(forKey: $0, value: name, table: nil) } || item.title == name
     }
 
     private static func dumpMenu(_ menu: NSMenu, controller: MainWindowController, indent: String) {
