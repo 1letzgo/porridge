@@ -39,7 +39,7 @@ final class ChatListViewController: NSViewController, NSTableViewDataSource, NST
         let menu = NSMenu()
         menu.delegate = self
         table.menu = menu
-        table.setAccessibilityLabel("Chats")
+        table.setAccessibilityLabel(String(localized: "Chats"))
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -47,7 +47,7 @@ final class ChatListViewController: NSViewController, NSTableViewDataSource, NST
         scroll.drawsBackground = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
 
-        let newChat = PillButton(title: "New Chat", symbol: "square.and.pencil", tint: .brandSky, target: self, action: #selector(newChat(_:)))
+        let newChat = PillButton(title: String(localized: "New Chat"), symbol: "square.and.pencil", tint: .brandSky, target: self, action: #selector(newChat(_:)))
         newChat.translatesAutoresizingMaskIntoConstraints = false
 
         let root = NSView()
@@ -123,7 +123,7 @@ final class ChatListViewController: NSViewController, NSTableViewDataSource, NST
         let row = table.clickedRow
         guard row >= 0, row < threads.count else { return }
         let thread = threads[row]
-        menu.add("Delete Chat", symbol: "trash", isDestructive: true) { [weak self] in self?.delete(thread) }
+        menu.add(String(localized: "Delete Chat"), symbol: "trash", isDestructive: true) { [weak self] in self?.delete(thread) }
     }
 
     #if DEBUG
@@ -136,10 +136,10 @@ final class ChatListViewController: NSViewController, NSTableViewDataSource, NST
 
     /// Asks first; once deleted, the undo toast (and ⌘Z) brings the chat back.
     private func delete(_ thread: ChatThread) {
-        let name = thread.title.isEmpty ? "This Chat" : "“\(thread.title)”"
+        let question = thread.title.isEmpty ? String(localized: "Delete This Chat?") : String(localized: "Delete “\(thread.title)”?")
         Alerts.confirm(
-            "Delete \(name)?", message: "Its questions and answers are deleted from this Mac. You can undo this right after.",
-            action: "Delete Chat", in: view.window
+            question, message: String(localized: "Its questions and answers are deleted from this Mac. You can undo this right after."),
+            action: String(localized: "Delete Chat"), in: view.window
         ) { [weak self] in
             guard let self else { return }
             let id = thread.id

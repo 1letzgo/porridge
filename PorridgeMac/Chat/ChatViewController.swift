@@ -60,7 +60,7 @@ final class ChatViewController: NSViewController {
         scope.target = self
         scope.action = #selector(scopeChosen)
         scope.controlSize = .small
-        scope.setAccessibilityLabel("Chat About")
+        scope.setAccessibilityLabel(String(localized: "Chat About"))
         let folder = NSImageView(image: .symbol("folder.fill", size: 11, weight: .bold))
         folder.contentTintColor = .brandProject
         let scopeRow = NSStackView.horizontal([folder, scope], spacing: 6)
@@ -69,7 +69,7 @@ final class ChatViewController: NSViewController {
         modelPopUp.action = #selector(modelChosen)
         modelPopUp.controlSize = .small
         modelPopUp.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        modelPopUp.setAccessibilityLabel("Chat Model")
+        modelPopUp.setAccessibilityLabel(String(localized: "Chat Model"))
         modelPopUp.translatesAutoresizingMaskIntoConstraints = false
 
         followUp.target = self
@@ -165,7 +165,7 @@ final class ChatViewController: NSViewController {
     private func renderModel() {
         let models = SummaryModel.available
         modelPopUp.isHidden = models.isEmpty
-        let titles = ["Same as Default (\(SummaryModel.current.name))"] + models.map(\.menuTitle)
+        let titles = [String(localized: "Same as Default (\(SummaryModel.current.name))")] + models.map(\.menuTitle)
         if modelPopUp.itemTitles != titles {
             modelPopUp.removeAllItems()
             modelPopUp.addItems(withTitles: titles)
@@ -173,7 +173,7 @@ final class ChatViewController: NSViewController {
         let chosen = SummaryModel.chatChoice.flatMap { models.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
         if modelPopUp.indexOfSelectedItem != chosen { modelPopUp.selectItem(at: chosen) }
         let hint = SummaryModel.chat.sendsHint(.question)
-        modelPopUp.toolTip = hint ?? "Answers on this device"
+        modelPopUp.toolTip = hint ?? String(localized: "Answers on this device")
         hintLabel.stringValue = hint ?? ""
         hintLabel.isHidden = hint == nil
     }
@@ -235,7 +235,7 @@ final class ChatViewController: NSViewController {
             spinner.style = .spinning
             spinner.controlSize = .small
             spinner.startAnimation(nil)
-            let label = NSTextField.label(service.status.isEmpty ? "Thinking…" : service.status, color: .secondaryLabelColor)
+            let label = NSTextField.label(service.status.isEmpty ? String(localized: "Thinking…") : service.status, color: .secondaryLabelColor)
             transcript.addArrangedSubview(NSStackView.horizontal([spinner, label], spacing: 10))
         }
         // The newest message stays in view; an empty chat starts at the top.
@@ -253,8 +253,8 @@ final class ChatViewController: NSViewController {
     private func addIntro() {
         let empty = EmptyMessageView()
         empty.show(
-            title: "No Chat Open",
-            message: "Pick a chat in the list, or ask in Search or Ask (⌘K): ⌘Return puts what you typed to Porridge.",
+            title: String(localized: "No Chat Open"),
+            message: String(localized: "Pick a chat in the list, or ask in Search or Ask (⌘K): ⌘Return puts what you typed to Porridge."),
             symbol: "bubble.left.and.text.bubble.right"
         )
         transcript.addArrangedSubview(empty)
@@ -312,7 +312,7 @@ final class ChatViewController: NSViewController {
                     // Gone since (deleted, or a copy of a bowl that was left): shown, not opened.
                     let isGone = library.note(source.noteID) == nil
                     pill.isEnabled = !isGone
-                    pill.setAccessibilityHelp(isGone ? "The note is gone" : "Opens the note")
+                    pill.setAccessibilityHelp(isGone ? String(localized: "The note is gone") : String(localized: "Opens the note"))
                     return pill
                 })
                 parts.append(flow)

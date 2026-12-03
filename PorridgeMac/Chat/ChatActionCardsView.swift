@@ -20,13 +20,13 @@ final class ChatActionCardsView: NSStackView {
         }
         let pending = actions.filter { $0.status == .pending }
         if pending.count > 1 {
-            let cancel = NSButton(title: "Cancel All", target: self, action: #selector(cancelTapped(_:)))
-            let confirm = NSButton(title: "Confirm All (\(pending.count))", target: self, action: #selector(confirmTapped(_:)))
+            let cancel = NSButton(title: String(localized: "Cancel All"), target: self, action: #selector(cancelTapped(_:)))
+            let confirm = NSButton(title: String(localized: "Confirm All (\(pending.count))"), target: self, action: #selector(confirmTapped(_:)))
             confirm.bezelColor = .brandNavy
             // ⌘Return, not Return: Return belongs to the chat's field.
             confirm.keyEquivalent = "\r"
             confirm.keyEquivalentModifierMask = [.command]
-            confirm.toolTip = "Confirm All (⌘Return)"
+            confirm.toolTip = String(localized: "Confirm All (⌘Return)")
             let row = NSStackView.horizontal([NSView(), cancel, confirm], spacing: Space.s)
             addArrangedSubview(row)
             row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
@@ -49,9 +49,9 @@ final class ChatActionCardsView: NSStackView {
         var row: [NSView] = [icon, column]
         switch action.status {
         case .pending:
-            let cancel = NSButton(title: "Cancel", target: self, action: #selector(cancelTapped(_:)))
+            let cancel = NSButton(title: String(localized: "Cancel"), target: self, action: #selector(cancelTapped(_:)))
             cancel.identifier = .init(action.id.uuidString)
-            let confirm = NSButton(title: "Confirm", target: self, action: #selector(confirmTapped(_:)))
+            let confirm = NSButton(title: String(localized: "Confirm"), target: self, action: #selector(confirmTapped(_:)))
             confirm.identifier = .init(action.id.uuidString)
             confirm.bezelColor = .brandNavy
             row += [cancel, confirm]
@@ -71,11 +71,11 @@ final class ChatActionCardsView: NSStackView {
 
     static func statusText(_ action: ChatAction) -> String {
         switch action.status {
-        case .pending: "Waiting"
-        case .done: "✓ Done"
-        case .cancelled: "Cancelled"
-        case .undone: "Undone"
-        case .failed: "Could not be done" + (action.failure.map { ": " + $0 } ?? "")
+        case .pending: String(localized: "Waiting")
+        case .done: "✓ " + String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet")
+        case .cancelled: String(localized: "Cancelled")
+        case .undone: String(localized: "Undone")
+        case .failed: action.failure.map { String(localized: "Could not be done: \($0)") } ?? String(localized: "Could not be done")
         }
     }
 
