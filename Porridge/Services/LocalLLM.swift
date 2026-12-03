@@ -263,18 +263,22 @@ actor LocalLLM {
         container != nil && loadedModel == model
     }
 
+    /// The failures of the models, the newest last, in `Library/Caches/porridge-llm-errors.txt` (the same name in
+    /// the user's Caches for a Mac build without sandbox). The system may delete it; nothing in the app reads it.
     private static func logFailure(_ message: String) {
         print("[llm] failed: \(message)")
-        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        let url = caches.appendingPathComponent("porridge-llm-errors.txt")
         let line = "\(Date().formatted(.iso8601)) \(message)\n"
-        let url = documents.appendingPathComponent("llm-errors.txt")
-        if let handle = try? FileHandle(forWritingTo: url) {
-            handle.seekToEndOfFile()
-            handle.write(Data(line.utf8))
-            try? handle.close()
-        } else {
-            try? line.write(to: url, atomically: true, encoding: .utf8)
-        }
+        try? failureLog((try? Data(contentsOf: url)) ?? Data(), adding: line).write(to: url, options: .atomic)
+    }
+
+    /// The log with the line added, cut to its last `limit` bytes; a line cut in the middle goes as a whole.
+    static func failureLog(_ old: Data, adding line: String, limit: Int = 64_000) -> Data {
+        let all = old + Data(line.utf8)
+        guard all.count > limit else { return all }
+        let newline = UInt8(ascii: "\n")
+        return Data(all.suffix(limit + 1).drop { $0 != newline }.dropFirst())
     }
 
     /// Removes a `<think>…</think>` block (Gemma's kind: `<|channel>…<channel|>`) in case a model writes one anyway.

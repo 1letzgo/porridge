@@ -43,6 +43,13 @@ final class NoteKindTests: XCTestCase {
         XCTAssertEqual(LocalLLM.withoutThinking("Answer<|channel>thought\nhm"), "Answer")
     }
 
+    func testFailureLogKeepsItsLastLines() {
+        XCTAssertEqual(LocalLLM.failureLog(Data(), adding: "one\n"), Data("one\n".utf8))
+        XCTAssertEqual(LocalLLM.failureLog(Data("one\n".utf8), adding: "two\n", limit: 8), Data("one\ntwo\n".utf8))
+        XCTAssertEqual(LocalLLM.failureLog(Data("one\ntwo\n".utf8), adding: "three\n", limit: 10), Data("two\nthree\n".utf8))
+        XCTAssertEqual(LocalLLM.failureLog(Data("one\ntwo\n".utf8), adding: "three\n", limit: 9), Data("three\n".utf8))
+    }
+
     func testNemotronBoltStaysItsOwnModel() {
         XCTAssertEqual(LocalModel(rawValue: "nemotronBolt"), .nemotronBolt)
         XCTAssertEqual(LocalModel.nemotronBolt.repoID, "lmstudio-community/NVIDIA-Nemotron-3.5-Bolt-E4B-MLX-4bit")
