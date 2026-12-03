@@ -135,16 +135,16 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     private var windowTitle: String {
         switch state.page {
-        case .today: "Today"
-        case .inbox: "Inbox"
-        case .bowls: "Bowls"
-        case .smart: "Smart"
-        case .chat: "Chat"
+        case .today: String(localized: "Today")
+        case .inbox: String(localized: "Inbox")
+        case .bowls: String(localized: "Bowls")
+        case .smart: String(localized: "Smart", comment: "Page of the smart filters")
+        case .chat: String(localized: "Chat")
         case .project(let id): library.project(id)?.name ?? "Porridge"
         case .smartFilter(let id): SmartFilterStore.shared.filter(id)?.name ?? "Porridge"
-        case .archive: "Archive"
-        case .trash: "Recently Deleted"
-        case .search: "Search"
+        case .archive: String(localized: "Archive", comment: "Noun: the place of the archived bowls")
+        case .trash: String(localized: "Recently Deleted")
+        case .search: String(localized: "Search", comment: "Page title")
         }
     }
 
@@ -246,9 +246,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         switch identifier {
         case Item.new:
             let item = NSMenuToolbarItem(itemIdentifier: identifier)
-            item.image = NSImage(systemSymbolName: "plus", accessibilityDescription: "New")
-            item.label = "New"
-            item.toolTip = "New"
+            item.image = NSImage(systemSymbolName: "plus", accessibilityDescription: String(localized: "New"))
+            item.label = String(localized: "New")
+            item.toolTip = String(localized: "New")
             item.showsIndicator = true
             item.menu = newMenu()
             return item
@@ -257,9 +257,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case Item.ai:
             // ✦ AI: what a model does to the open entry (`EntryMenus.ai`), filled when it opens.
             let item = NSMenuToolbarItem(itemIdentifier: identifier)
-            item.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: "AI")
-            item.label = "AI"
-            item.toolTip = "AI"
+            item.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: String(localized: "AI"))
+            item.label = String(localized: "AI")
+            item.toolTip = String(localized: "AI")
             item.showsIndicator = true
             item.menu = EntryToolbarMenu.make(.ai)
             return item
@@ -267,13 +267,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             // Share hands over what the entry is (`EntryMenus.share`): the text, the link, the picture or the file;
             // a meeting opens its export sheet.
             let item = NSToolbarItem(itemIdentifier: identifier)
-            item.label = "Share"
-            item.toolTip = "Share"
+            item.label = String(localized: "Share")
+            item.toolTip = String(localized: "Share")
             shareButton.bezelStyle = .toolbar
-            shareButton.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: "Share")
+            shareButton.image = NSImage(systemSymbolName: "square.and.arrow.up", accessibilityDescription: String(localized: "Share"))
             shareButton.target = self
             shareButton.action = #selector(shareEntry(_:))
-            shareButton.setAccessibilityLabel("Share")
+            shareButton.setAccessibilityLabel(String(localized: "Share"))
             item.view = shareButton
             shareItem = item
             updateShareItem()
@@ -281,9 +281,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case Item.noteMenu:
             // ⋯ More: only the short More of the entry's kind (`EntryMenus.more`); the whole list is the Entry menu.
             let item = NSMenuToolbarItem(itemIdentifier: identifier)
-            item.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: "More")
-            item.label = "More"
-            item.toolTip = "More"
+            item.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: String(localized: "More"))
+            item.label = String(localized: "More")
+            item.toolTip = String(localized: "More")
             item.showsIndicator = false
             item.menu = EntryToolbarMenu.make(.more)
             return item
@@ -305,18 +305,18 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return item
         case Item.settings:
             let item = NSToolbarItem(itemIdentifier: identifier)
-            item.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "Settings")
-            item.label = "Settings"
+            item.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: String(localized: "Settings"))
+            item.label = String(localized: "Settings")
             item.isBordered = true
             item.action = #selector(AppDelegate.showSettings(_:))
             return item
         case Item.search:
             // Search or Ask (⌘K): its results hang below it (`CommandBarController`).
             let item = NSSearchToolbarItem(itemIdentifier: identifier)
-            item.label = "Search or Ask"
-            item.searchField.placeholderString = "Search or Ask"
-            item.searchField.setAccessibilityLabel("Search or Ask")
-            item.searchField.toolTip = "Search or Ask (⌘K)"
+            item.label = String(localized: "Search or Ask")
+            item.searchField.placeholderString = String(localized: "Search or Ask")
+            item.searchField.setAccessibilityLabel(String(localized: "Search or Ask"))
+            item.searchField.toolTip = String(localized: "Search or Ask (⌘K)")
             item.searchField.delegate = self
             item.searchField.sendsSearchStringImmediately = true
             item.searchField.target = self
@@ -339,15 +339,15 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             item.keyEquivalentModifierMask = modifiers
             item.image = NSImage.symbol(symbol, size: 13, weight: .medium).tinted(tint.readable)
         }
-        add("New Note", "square.and.pencil", #selector(newNote(_:)), .brandSky, key: "n")
-        add("New To-do", "checklist", #selector(newTodo(_:)), .brandTask, key: "n", modifiers: [.command, .shift])
-        add("Record Meeting", "mic.fill", #selector(recordMeeting(_:)), .brandNavy, key: "r")
-        add("Add Link", "link", #selector(addLink(_:)), .brandLink, key: "l")
+        add(String(localized: "New Note"), "square.and.pencil", #selector(newNote(_:)), .brandSky, key: "n")
+        add(String(localized: "New To-do"), "checklist", #selector(newTodo(_:)), .brandTask, key: "n", modifiers: [.command, .shift])
+        add(String(localized: "Record Meeting"), "mic.fill", #selector(recordMeeting(_:)), .brandNavy, key: "r")
+        add(String(localized: "Add Link"), "link", #selector(addLink(_:)), .brandLink, key: "l")
         menu.addItem(.separator())
-        add("Photo or File", "paperclip", #selector(importFile(_:)), .brandNavy, key: "i", modifiers: [.command, .shift])
-        add("Audio", "waveform", #selector(importAudio(_:)), .brandNavy)
+        add(String(localized: "Photo or File"), "paperclip", #selector(importFile(_:)), .brandNavy, key: "i", modifiers: [.command, .shift])
+        add(String(localized: "Audio"), "waveform", #selector(importAudio(_:)), .brandNavy)
         // Continuity Camera: the system fills it with "Take Photo" and "Scan Documents" of the iPhone or iPad nearby.
-        let device = NSMenuItem(title: "From iPhone or iPad", action: nil, keyEquivalent: "")
+        let device = NSMenuItem(title: String(localized: "From iPhone or iPad"), action: nil, keyEquivalent: "")
         device.identifier = NSMenuItem.importFromDeviceIdentifier
         device.image = NSImage.symbol("iphone", size: 13, weight: .medium).tinted(NSColor.brandNavy.readable)
         menu.addItem(device)
@@ -355,8 +355,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         // A note or to-do from one of the note templates.
         menu.addItem(NoteTemplateMenu.item(for: self))
         menu.addItem(.separator())
-        if AppointmentEditing.canCreate() { add("New Appointment", "calendar.badge.plus", #selector(newAppointment(_:)), .brandNavy) }
-        add("New Bowl", "folder.badge.plus", #selector(newBucket(_:)), .brandProject, key: "n", modifiers: [.command, .control])
+        if AppointmentEditing.canCreate() { add(String(localized: "New Appointment"), "calendar.badge.plus", #selector(newAppointment(_:)), .brandNavy) }
+        add(String(localized: "New Bowl"), "folder.badge.plus", #selector(newBucket(_:)), .brandProject, key: "n", modifiers: [.command, .control])
         return menu
     }
 
@@ -697,7 +697,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
 
     @objc func addLink(_ sender: Any?) {
-        Alerts.ask("Add Link", message: "The page is saved as a note and summarized.", placeholder: "https://", action: "Add",
+        Alerts.ask(String(localized: "Add Link"), message: String(localized: "The page is saved as a note and summarized."), placeholder: "https://", action: String(localized: "Add"),
                    validate: { LinkImport.webAddress(from: $0) != nil }, in: window) { [weak self] text in
             guard let self, let address = LinkImport.webAddress(from: text) else { return }
             if self.state.page == .search || self.state.page == .chat || self.state.page == .bowls || self.state.page == .smart { self.state.page = .inbox }
@@ -717,14 +717,14 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.audio, .movie]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a recording to transcribe."
+        panel.message = String(localized: "Choose a recording to transcribe.")
         guard let window else { return }
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self, response == .OK, let url = panel.url else { return }
             do {
                 try Intake.importAudio(url, project: self.state.projectForNew, state: self.state)
             } catch {
-                Alerts.inform("Import Failed", message: error.localizedDescription, in: self.window)
+                Alerts.inform(String(localized: "Import Failed"), message: error.localizedDescription, in: self.window)
             }
         }
     }
@@ -854,11 +854,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return state.page == .today || window?.firstResponder is NSTextView
         case #selector(togglePin(_:)):
             let saved = notes.filter { $0.modelContext != nil && !$0.isDeleted }
-            item.title = !saved.isEmpty && saved.allSatisfy(\.isPinned) ? "Unpin" : "Pin"
+            item.title = !saved.isEmpty && saved.allSatisfy(\.isPinned) ? String(localized: "Unpin") : String(localized: "Pin")
             return !saved.isEmpty
         case #selector(deleteNote(_:)):
             let deleted = !notes.isEmpty && notes.allSatisfy(\.isDeleted)
-            item.title = deleted ? "Delete Now" : "Delete"
+            item.title = deleted ? String(localized: "Delete Now") : String(localized: "Delete")
             // Entries in a bowl shared with me to view only stay where they are.
             return deleted || notes.contains { !BowlSharing.shared.isReadOnly($0) }
         case #selector(copyNote(_:)):
@@ -888,7 +888,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return (state.page.projectID?.uuidString ?? openNote?.projectIDs.first) != nil
         case #selector(mergePDFs(_:)):
             let mergeable = DocumentFiles.mergeable(notes.filter { $0.isStored && !$0.isDeleted })
-            item.title = mergeable.count >= 2 ? "Merge \(mergeable.count) PDFs" : "Merge PDFs"
+            item.title = mergeable.count >= 2 ? String(localized: "Merge \(mergeable.count) PDFs") : String(localized: "Merge PDFs")
             return mergeable.count >= 2 && !DocumentFiles.isBusy
         case #selector(entrySubmenu(_:)):
             return validateSubmenu(item, notes: notes, note: note)
