@@ -36,9 +36,9 @@ settingGroups:
   Localized:
     SWIFT_EMIT_LOC_STRINGS: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
-    # Only English ships. Other languages can grow in the catalogs without reaching the app; xcodegen lists them in
-    # knownRegions by itself. To switch a finished language on, add it here ("en de").
-    XCSTRINGS_LANGUAGES_TO_COMPILE: en
+    # The languages that ship. Others can grow in the catalogs without reaching the app; xcodegen lists them in
+    # knownRegions by itself. To switch a finished language on (scripts/translations.py check), add it here.
+    XCSTRINGS_LANGUAGES_TO_COMPILE: en de
 targets:
   Porridge:
     type: application

@@ -4,6 +4,12 @@
     "Email Message" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail-Nachricht"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -15,6 +21,12 @@
     "NSAppleEventsUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge setzt den diktierten Text in die App ein, die du gerade verwendest."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -26,6 +38,12 @@
     "NSAudioCaptureUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge nimmt während eines Meetings den Ton deines Mac auf, zum Beispiel die Gegenseite eines Anrufs in Zoom, Meet oder Teams, und transkribiert ihn auf deinem Mac, damit im Transkript alle vorkommen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37,6 +55,12 @@
     "NSCalendarsFullAccessUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge liest deine Kalender, um aufgenommene Meetings nach ihrem Termin zu benennen, die eingeladenen Personen als Namen für Sprecher vorzuschlagen und dich kurz vor einem Meeting zu erinnern, damit du es aufnehmen kannst. Ein Termin wird nur geändert, wenn du ihn in Porridge bearbeitest, erstellst oder löschst und sicherst."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48,6 +72,12 @@
     "NSLocalNetworkUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge verbindet sich mit Servern in deinem Netzwerk, die du selbst eingetragen hast, zum Beispiel mit deinem eigenen KI-Modell."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -59,6 +89,12 @@
     "NSMicrophoneUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge nimmt Meetings und Notizen mit dem Mikrofon auf und transkribiert sie auf deinem Mac. Beim Diktieren hört Porridge zu, solange du den Kurzbefehl gedrückt hältst."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -70,6 +106,12 @@
     "NSRemindersFullAccessUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge gleicht die To-dos einer Bowl oder der Inbox in beide Richtungen mit der Liste in „Erinnerungen“ ab, die du dafür unter „Einstellungen“ › „Kalender & To-dos“ wählst, und ändert Erinnerungen nur in den gewählten Listen."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",

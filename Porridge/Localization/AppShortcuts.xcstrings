@@ -4,6 +4,16 @@
     "Add a to-do in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Füge ein To-do in ${applicationName} hinzu",
+              "Neues To-do in ${applicationName}",
+              "Erstelle ein To-do in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -19,6 +29,16 @@
     "Add to ${applicationName} inbox" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zur ${applicationName} Inbox hinzufügen",
+              "Füge etwas zu meiner ${applicationName} Inbox hinzu",
+              "Erfasse etwas in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -34,6 +54,16 @@
     "Get open to-dos from ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hol offene To-dos aus ${applicationName}",
+              "Was sind meine To-dos in ${applicationName}",
+              "Zeig meine ${applicationName} To-dos"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -49,6 +79,15 @@
     "New note in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Neue Notiz in ${applicationName}",
+              "Schreib eine Notiz in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -63,6 +102,15 @@
     "Open ${applicationName} bowls" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Öffne ${applicationName} Bowls",
+              "Öffne meine Bowls in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -77,6 +125,15 @@
     "Open ${applicationName} chat" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Öffne den ${applicationName} Chat",
+              "Frag ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -91,6 +148,15 @@
     "Open ${applicationName} inbox" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Öffne die ${applicationName} Inbox",
+              "Öffne meine Inbox in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -105,6 +171,15 @@
     "Open ${applicationName} today" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Öffne „Heute“ in ${applicationName}",
+              "Zeig meinen Tag in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -119,6 +194,15 @@
     "Search ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Durchsuche ${applicationName}",
+              "Suche in ${applicationName}"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",
@@ -133,6 +217,15 @@
     "Start a meeting in ${applicationName}" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Starte ein Meeting in ${applicationName}",
+              "Nimm ein Meeting mit ${applicationName} auf"
+            ]
+          }
+        },
         "en" : {
           "stringSet" : {
             "state" : "new",

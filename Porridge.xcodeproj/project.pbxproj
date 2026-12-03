@@ -28,6 +28,7 @@
 		04F1B5AFB8AC04370C0C1467 /* LiveRecording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FDF58B6FB80F0BA8223760 /* LiveRecording.swift */; };
 		05268A212BBD1CC55049D441 /* EditorUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F913F3B1BAE4B7407FD8AD /* EditorUndoTests.swift */; };
 		054F125B4691AF7E195C7C59 /* SummaryTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B340339B5F4B0D022E9A042 /* SummaryTemplate.swift */; };
+		05F3C284BDCE64CD97ACE088 /* ShippedLanguagesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56D149B9BAA4E98D57DF3141 /* ShippedLanguagesTests.swift */; };
 		060491875D7F422BDB6CA946 /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79ECCCF65F69B116998795F1 /* ShareInbox.swift */; };
 		061EB399F6F2F11C7DC1F573 /* WidgetSyncModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAE14BE26291ECBB8A62BFD0 /* WidgetSyncModifier.swift */; };
 		06477653D5DF8C789A352532 /* EntryLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F07FE5EA047E219AE5818E /* EntryLinks.swift */; };
@@ -1025,6 +1026,7 @@
 		56347D6DCA553B0BFCD0F0A3 /* SummaryTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryTasks.swift; sourceTree = "<group>"; };
 		56A1F3B3698D1D0190DDB9E1 /* LinkEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkEditorView.swift; sourceTree = "<group>"; };
 		56C3F8FBC8D5B778CA3154FB /* TodoDateParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoDateParser.swift; sourceTree = "<group>"; };
+		56D149B9BAA4E98D57DF3141 /* ShippedLanguagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShippedLanguagesTests.swift; sourceTree = "<group>"; };
 		56F89F8950E61AF55A64E5DE /* EntryRowModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryRowModelTests.swift; sourceTree = "<group>"; };
 		56FD02EAB29161B15D0292BF /* VoicesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicesView.swift; sourceTree = "<group>"; };
 		5732D5CA32C9C74F8665E080 /* TodoMarks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoMarks.swift; sourceTree = "<group>"; };
@@ -1809,6 +1811,7 @@
 				24321B9F0C72D598DEEDDE5F /* SharedSpeakerTests.swift */,
 				29D0CE59D29E6AD1C1C19576 /* ShareImportTests.swift */,
 				0A5BA31269396F576ACB04B7 /* ShareInboxFixTests.swift */,
+				56D149B9BAA4E98D57DF3141 /* ShippedLanguagesTests.swift */,
 				685CB853C76B7E1E4C7A1679 /* SmartFiltersTests.swift */,
 				C0DCF18AABDDE83AC18E1E34 /* SummaryEventsTests.swift */,
 				75704F7FD804C59ED4192D68 /* SummaryLanguageSettingTests.swift */,
@@ -2500,6 +2503,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				de,
 				en,
 			);
 			mainGroup = 742D19B54D9F4242E9E66938;
@@ -3335,6 +3339,7 @@
 				12F183F86F60F25E874B2E76 /* ShareImportTests.swift in Sources */,
 				EC39F1B7F56E16FC802D3FC4 /* ShareInboxFixTests.swift in Sources */,
 				4DE0D4F85D4CC2C867F95D41 /* SharedSpeakerTests.swift in Sources */,
+				05F3C284BDCE64CD97ACE088 /* ShippedLanguagesTests.swift in Sources */,
 				9F3478BA1C6E1337C835C89A /* SmartFiltersTests.swift in Sources */,
 				B40EF736405601756B38EEF9 /* SummaryEventsTests.swift in Sources */,
 				F755728020D26D6C81B99A80 /* SummaryLanguageSettingTests.swift in Sources */,
@@ -3418,7 +3423,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = en;
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
 			};
 			name = Debug;
 		};
@@ -3444,7 +3449,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = en;
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
 			};
 			name = Release;
 		};
@@ -3466,7 +3471,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = en;
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
 			};
 			name = Release;
 		};
@@ -3505,7 +3510,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = en;
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
 			};
 			name = Debug;
 		};
@@ -3544,7 +3549,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = en;
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
 			};
 			name = Release;
 		};
@@ -3629,7 +3634,7 @@
 				PRODUCT_NAME = Porridge;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				XCSTRINGS_LANGUAGES_TO_COMPILE = en;
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
 			};
 			name = Debug;
 		};
@@ -3653,7 +3658,7 @@
 				PRODUCT_NAME = Porridge;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				XCSTRINGS_LANGUAGES_TO_COMPILE = en;
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
 			};
 			name = Release;
 		};
@@ -3777,7 +3782,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = en;
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
 			};
 			name = Debug;
 		};
