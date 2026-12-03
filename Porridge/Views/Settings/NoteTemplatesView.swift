@@ -222,7 +222,7 @@ struct NoteTemplateEditor: View {
             }
             .background(Color.appBackground)
             .scrollDismissesKeyboard(.interactively)
-            .brandNavigationTitle(draft.isNew ? String(localized: "New Template") : String(localized: "Edit Template"))
+            .sheetTitle(Text(draft.isNew ? "New Template" : "Edit Template"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

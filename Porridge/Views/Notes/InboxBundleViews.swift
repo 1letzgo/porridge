@@ -198,8 +198,7 @@ struct InboxBundleSheet: View {
                     }
                 }
             }
-            .navigationTitle(bundle.isExistingBowl ? "Into Bowl" : "New Bowl")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(Text(bundle.isExistingBowl ? "Into Bowl" : "New Bowl"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

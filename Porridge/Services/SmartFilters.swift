@@ -365,7 +365,7 @@ enum SmartFilters {
         if let kind = criteria.document { parts.append(kind.title) }
         if let source = criteria.noteSource { parts.append(sourceText(source)) }
         if let sender = criteria.trimmedSender { parts.append(sender) }
-        if !criteria.trimmedText.isEmpty { parts.append("“\(criteria.trimmedText)”") }
+        if !criteria.trimmedText.isEmpty { parts.append(String(localized: "“\(criteria.trimmedText)”", comment: "A name or text in quotation marks")) }
         parts += criteria.tags.map { "#" + $0 }
         if let year = criteria.wholeYear {
             parts.append(String(year))

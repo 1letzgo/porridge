@@ -48,6 +48,12 @@ struct EntryContext {
 /// section is shown as "None" by the view.
 @MainActor
 enum EntryDetails {
+    /// The value of a row that lists entries, tags or calendars when there are none ("Keine"); a single empty value is
+    /// "None" ("Ohne").
+    static var noneListed: String {
+        String(localized: "value.noneListed", defaultValue: "None", comment: "Value of a row that lists entries, tags or calendars when there are none of them")
+    }
+
     struct Section: Identifiable, Equatable {
         enum Kind: String, CaseIterable {
             case organize, appointment, document, speakers, connections, sharingActivity

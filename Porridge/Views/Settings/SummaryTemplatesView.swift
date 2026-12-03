@@ -162,7 +162,7 @@ private struct TemplateEditor: View {
             }
             .background(Color.appBackground)
             .scrollDismissesKeyboard(.interactively)
-            .brandNavigationTitle(isNew ? String(localized: "New Template") : String(localized: "Edit Template"))
+            .sheetTitle(Text(isNew ? "New Template" : "Edit Template"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

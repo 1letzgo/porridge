@@ -86,7 +86,8 @@ private struct TimelineSlot: ViewModifier {
                     .font(.subheadline.weight(.semibold).monospacedDigit())
                     .foregroundStyle(timeColor)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                    // "All Day" is a longer word elsewhere ("Ganztägig").
+                    .minimumScaleFactor(0.5)
                     .frame(width: TodayTimeline.timeWidth, alignment: .leading)
                     .padding(.top, Space.xxs)
                     .opacity(column ? 1 : 0)

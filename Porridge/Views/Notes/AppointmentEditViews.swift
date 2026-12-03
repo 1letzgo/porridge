@@ -155,8 +155,7 @@ struct AppointmentEditSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.appBackground)
-            .navigationTitle(appointment == nil ? "New Appointment" : "Edit Appointment")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(Text(appointment == nil ? "New Appointment" : "Edit Appointment"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

@@ -9645,7 +9645,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zusammenführen mit"
+            "value" : "Zusammenführen"
           }
         }
       }
@@ -13826,7 +13826,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Auswählen“ macht aus der Tableiste „Bewegen“ · „Erledigt“ · „Mehr“."
+            "value" : "„Auswählen“ macht aus der Tableiste „Bewegen“, „Erledigt“ und „Mehr“."
           }
         }
       }
@@ -13916,7 +13916,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serveradresse, z. B. http://192.168.1.5:11434/v1"
+            "value" : "Server, z. B. http://192.168.1.5:11434/v1"
           }
         }
       }
@@ -14966,7 +14966,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fasse zusammen, was diese Woche eingegangen ist"
+            "value" : "Fasse zusammen, was diese Woche neu ist"
           }
         }
       }
@@ -15026,7 +15026,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sprache der Zusammenfassung"
+            "value" : "Sprache"
           }
         }
       }
@@ -18422,6 +18422,24 @@
         }
       }
     },
+    "value.noneListed" : {
+      "comment" : "Value of a row that lists entries, tags or calendars when there are none of them",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "None"
+          }
+        }
+      }
+    },
     "{{date}}, {{time}}, {{weekday}}, {{title}}, {{cursor}}; a format as in {{date:yyyy-MM-dd}}" : {
       "comment" : "The placeholders in double braces stay as they are",
       "localizations" : {
@@ -18575,6 +18593,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "–"
+          }
+        }
+      }
+    },
+    "“%@”" : {
+      "comment" : "A name or text in quotation marks",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“"
           }
         }
       }

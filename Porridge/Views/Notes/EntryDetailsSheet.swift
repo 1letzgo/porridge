@@ -356,7 +356,7 @@ struct EntryDetailsSheet: View {
             let others = AppointmentLinks.shared.others(linkedWith: note, among: allNotes)
             DetailsRow(label: label, width: labelWidth) {
                 if others.isEmpty {
-                    Text("None").foregroundStyle(Color.secondary)
+                    Text(EntryDetails.noneListed).foregroundStyle(Color.secondary)
                 } else {
                     NavigationLink(value: Page.sameAppointment) {
                         Text(String(localized: "\(others.count) more entries"))
@@ -434,7 +434,7 @@ struct EntryDetailsSheet: View {
         case .linkedFrom:
             DetailsRow(label: label, width: labelWidth) {
                 if linkedFrom.isEmpty, mentions.isEmpty {
-                    Text("None").foregroundStyle(Color.secondary)
+                    Text(EntryDetails.noneListed).foregroundStyle(Color.secondary)
                 } else {
                     NavigationLink(value: Page.linkedFrom) {
                         Text(linkedText)
@@ -444,7 +444,7 @@ struct EntryDetailsSheet: View {
         case .similar:
             DetailsRow(label: label, width: labelWidth) {
                 if similar.stillStored.isEmpty {
-                    Text("None").foregroundStyle(Color.secondary)
+                    Text(EntryDetails.noneListed).foregroundStyle(Color.secondary)
                 } else {
                     NavigationLink(value: Page.similar) {
                         Text(String(localized: "\(similar.stillStored.count) entries"))
@@ -556,7 +556,7 @@ struct EntryDetailsSheet: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Add Tag")
             } else if note.tags.isEmpty {
-                Text("None").foregroundStyle(Color.secondary)
+                Text(EntryDetails.noneListed).foregroundStyle(Color.secondary)
             }
         }
         .padding(.vertical, Space.xxs)

@@ -148,6 +148,7 @@ struct MenuRow<Value: Hashable>: View {
                 HStack(spacing: Space.s) {
                     Text(options.first { $0.value == selection }?.title ?? "")
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.caption.weight(.bold))
                 }

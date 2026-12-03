@@ -962,6 +962,22 @@ extension View {
         navigationTitle(title)
             .inlineNavigationTitle()
     }
+
+    /// The title of a sheet between two buttons with words ("Cancel", "Add"): where the words of a language leave it too
+    /// little room, it gets smaller instead of being cut.
+    func sheetTitle(_ title: Text) -> some View {
+        navigationTitle(title)
+            .inlineNavigationTitle()
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    title
+                        .font(.headline)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+    }
 }
 
 extension View {

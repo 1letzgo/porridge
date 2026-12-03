@@ -70,6 +70,6 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 | Download, Loading (a model) | laden, vorbereiten |
 | Sync (noun / verb) | Sync, iCloud-Sync / synchronisieren |
 | Callout, Divider, Code Block | Hinweisblock, Trennlinie, Codeblock |
-| None (a value) | Ohne |
+| None (a value; a row that lists several) | Ohne; Keine |
 | Shortcut (keys) | Kurzbefehl |
 | Server, Account, API Key, App Password | Server, Account, API-Schlüssel, App-Passwort |

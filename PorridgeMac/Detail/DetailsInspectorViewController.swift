@@ -365,7 +365,7 @@ final class DetailsInspectorViewController: NSViewController {
                 ClosureTarget.attach(to: add) { [weak self] in self?.addTag(to: note) }
                 pills.append(add)
             } else if pills.isEmpty {
-                pills.append(Self.value(String(localized: "None"), color: .secondaryLabelColor))
+                pills.append(Self.value(EntryDetails.noneListed, color: .secondaryLabelColor))
             }
             flow.setViews(pills)
             return [Self.row(label, flow, alignment: .top)]
@@ -448,7 +448,7 @@ final class DetailsInspectorViewController: NSViewController {
             var words: [String] = []
             if !linkedFrom.isEmpty { words.append("\(linkedFrom.count)") }
             if !mentions.isEmpty { words.append(String(localized: "\(mentions.count) Mentions")) }
-            guard !words.isEmpty else { return [Self.row(label, Self.value(String(localized: "None"), color: .secondaryLabelColor))] }
+            guard !words.isEmpty else { return [Self.row(label, Self.value(EntryDetails.noneListed, color: .secondaryLabelColor))] }
             let button = MenuValueButton(title: words.joined(separator: " · "), symbol: nil, color: .labelColor) { [weak self] in
                 self?.linksMenu(for: note) ?? NSMenu()
             }
@@ -501,7 +501,7 @@ final class DetailsInspectorViewController: NSViewController {
 
     /// Entries as a menu that opens them ("None" when there are none).
     private func entriesValue(_ notes: [Note], word: String) -> NSView {
-        guard !notes.isEmpty else { return Self.value(String(localized: "None"), color: .secondaryLabelColor) }
+        guard !notes.isEmpty else { return Self.value(EntryDetails.noneListed, color: .secondaryLabelColor) }
         return MenuValueButton(title: word, symbol: nil, color: .labelColor) { [weak self] in
             let menu = NSMenu()
             for other in notes { self?.addOpenItem(other, to: menu) }

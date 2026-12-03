@@ -303,8 +303,7 @@ struct SmartFilterEditor: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle(draft.existing == nil ? "New Smart Filter" : "Edit Smart Filter")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(Text(draft.existing == nil ? "New Smart Filter" : "Edit Smart Filter"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

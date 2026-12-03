@@ -235,7 +235,7 @@ enum CommandBarItems {
         // Entries in a bowl shared with me to view only stay where they are.
         let selected = controller.selectedNotes.filter { $0.modelContext != nil && !$0.isDeleted && !BowlSharing.shared.isReadOnly($0) }
         if !selected.isEmpty {
-            let what = selected.count == 1 ? "“\(selected[0].displayTitle)”" : String(localized: "\(selected.count) entries")
+            let what = selected.count == 1 ? String(localized: "“\(selected[0].displayTitle)”", comment: "A name or text in quotation marks") : String(localized: "\(selected.count) entries")
             let context = Library.shared.context
             if !selected.allSatisfy(\.isInInbox) {
                 items.append(CommandItem(kind: .command, title: String(localized: "Move to Inbox"), subtitle: what, symbol: "tray", tint: .brandSky, keywords: SearchAsk.keywords(.init("bowl, file", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) {

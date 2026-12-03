@@ -74,7 +74,7 @@ enum Intake {
 
         private var skippedNames: String? {
             guard !skipped.isEmpty else { return nil }
-            return skipped.prefix(3).map { "“\($0.lastPathComponent)”" }.joined(separator: ", ") + (skipped.count > 3 ? " …" : "")
+            return skipped.prefix(3).map { String(localized: "“\($0.lastPathComponent)”", comment: "A name or text in quotation marks") }.joined(separator: ", ") + (skipped.count > 3 ? " …" : "")
         }
 
         /// Why the skipped ones stay out, for the drop's highlight.
@@ -206,7 +206,7 @@ enum Intake {
             }
         }
         if !failed.isEmpty {
-            let names = failed.prefix(3).map { "“\($0.lastPathComponent)”" }.joined(separator: ", ") + (failed.count > 3 ? " …" : "")
+            let names = failed.prefix(3).map { String(localized: "“\($0.lastPathComponent)”", comment: "A name or text in quotation marks") }.joined(separator: ", ") + (failed.count > 3 ? " …" : "")
             inform(String(localized: "Not Imported"), message: String(localized: "These files couldn't be read: \(names)."), state: state)
         }
         guard let first else { return false }

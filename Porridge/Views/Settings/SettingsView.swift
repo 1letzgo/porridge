@@ -120,12 +120,17 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, Space.pageMargin)
                 } else {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: Space.s) {
-                            ForEach(SettingsArea.allCases, id: \.self) { areaPill($0) }
+                    ScrollViewReader { proxy in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: Space.s) {
+                                ForEach(SettingsArea.allCases, id: \.self) { areaPill($0) }
+                            }
+                            .padding(.horizontal, Space.pageMargin)
+                            .chipRowInside()
                         }
-                        .padding(.horizontal, Space.pageMargin)
-                        .chipRowInside()
+                        // The chosen area is never half past the edge (longer words than the English ones).
+                        .onAppear { proxy.scrollTo(area, anchor: .center) }
+                        .onChange(of: area) { withAnimation(.snappy) { proxy.scrollTo(area, anchor: .center) } }
                     }
                     .padding(.vertical, -Space.chipTapInset)
                 }

@@ -126,7 +126,7 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
             field.setAccessibilityLabel(String(localized: "Title of the To-do"))
 
             var meta: [NSView] = []
-            if let owner = s.owner { meta.append(metaLabel(owner, symbol: "person")) }
+            if let owner = s.owner { meta.append(metaLabel(SpeakerName.display(owner), symbol: "person")) }
             if let due = s.dueDay { meta.append(metaLabel(Todos.dueLabel(due), symbol: "calendar")) }
             // Owner and due day side by side, at the start of the line.
             let metaRow = NSStackView.horizontal(meta + [NSView()], spacing: 10)

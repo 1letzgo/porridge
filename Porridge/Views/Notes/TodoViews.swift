@@ -301,8 +301,7 @@ struct ReminderSheet: View {
             }
             .padding(Space.pageMargin)
             .frame(maxHeight: .infinity, alignment: .top)
-            .navigationTitle("Remind Me")
-            .inlineNavigationTitle()
+            .sheetTitle(Text("Remind Me"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -454,8 +453,7 @@ struct DueDatePickerSheet: View {
             }
             .padding(Space.pageMargin)
             .frame(maxHeight: .infinity, alignment: .top)
-            .navigationTitle("Due Date")
-            .inlineNavigationTitle()
+            .sheetTitle(Text("Due Date"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -681,7 +679,7 @@ struct SuggestedTodosCard: View {
                 if s.owner != nil || s.dueDay != nil {
                     HStack(spacing: Space.s) {
                         if let owner = s.owner {
-                            Label(owner, systemImage: "person").labelStyle(.tight)
+                            Label(SpeakerName.display(owner), systemImage: "person").labelStyle(.tight)
                         }
                         if let due = s.dueDay {
                             Label(Todos.dueLabel(due), systemImage: "calendar").labelStyle(.tight)

@@ -82,8 +82,7 @@ struct SplitNoteSheet: View {
                     }
                 }
             }
-            .navigationTitle("Split into Bowl")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(Text("Split into Bowl"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

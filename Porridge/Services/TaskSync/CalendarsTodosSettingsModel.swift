@@ -254,7 +254,7 @@ final class CalendarsTodosSettingsModel {
         if needsPassword { return String(localized: "Enter Password") }
         guard calendarAccess == .granted else { return String(localized: "No Access") }
         let shown = calendars.filter(\.isVisible).count
-        if calendars.isEmpty { return String(localized: "None") }
+        if calendars.isEmpty { return EntryDetails.noneListed }
         if shown == calendars.count { return String(localized: "All Shown") }
         if shown == 0 { return String(localized: "None Shown") }
         return String(localized: "\(shown) of \(calendars.count) Shown")

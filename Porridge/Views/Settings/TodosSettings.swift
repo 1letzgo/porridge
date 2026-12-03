@@ -171,8 +171,7 @@ struct AddCalDAVAccountSheet: View {
             }
             }
             .background(Color.appBackground)
-            .navigationTitle("CalDAV Account")
-            .navigationBarTitleDisplayMode(.inline)
+            .sheetTitle(Text("CalDAV Account"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { close() } }
                 ToolbarItem(placement: .confirmationAction) {
