@@ -109,10 +109,11 @@ enum ScannedPDF {
         return smaller.jpegData(compressionQuality: 0.7).flatMap(UIImage.init(data:)) ?? smaller
     }
 
-    /// "Scan 21 Nov 2026 at 14.32.pdf"; the camera's own title ("Scanned Document") says nothing.
+    /// "Scan 21 Nov 2026 at 14.32.pdf"; the camera's own title ("Scanned Document") says nothing. The names the app
+    /// gives files ("Scan", "Photo", "Image", "Pasted Image") are data: stored in English in every language.
     static func fileName(title: String, date: Date = Date()) -> String {
         let generic = title.isEmpty || title.hasPrefix("Scanned Document") || title.hasPrefix("Gescanntes Dokument")
-        let name = generic ? String(localized: "Scan \(date.formatted(date: .abbreviated, time: .shortened))") : title
+        let name = generic ? "Scan \(date.formatted(date: .abbreviated, time: .shortened))" : title
         return name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: ".") + ".pdf"
     }
 }

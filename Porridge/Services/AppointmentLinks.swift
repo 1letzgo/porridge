@@ -613,7 +613,9 @@ extension AppointmentEntryChoice {
             "weekly", "daily", "monthly", "wochentlich", "taglich", "jour", "fixe", "untitled", "online", "room", "raum",
             "teams", "zoom", "google", "meet", "webex", "with", "und", "the", "and",
         ]
-        return Set(ChatRetrieval.stopWords.union(SimilarEntries.ignoredWords).union(own).map(canonical))
+        // What an appointment without a title is called in the app's language (`CalendarAccess.appointment`).
+        let untitled = words(String(localized: "Untitled")).map(String.init)
+        return Set(ChatRetrieval.stopWords.union(SimilarEntries.ignoredWords).union(own).union(untitled).map(canonical))
     }()
 
     /// A text as words are compared: case, accents and width aside, "ß" as "ss" and "ae", "oe", "ue" as "a", "o", "u"

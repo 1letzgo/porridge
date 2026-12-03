@@ -297,6 +297,21 @@ final class NoteTemplatesTests: XCTestCase {
         XCTAssertEqual(store.templates.map(\.name), ["Mine"])
     }
 
+    /// Two devices in different languages that both add the examples before iCloud brings the other's: two templates,
+    /// the same on both, and a further merge changes nothing.
+    func testExamplesInTwoLanguagesStayTwo() {
+        let english = NoteTemplateFile(templates: NoteTemplates.examples)
+        var german = english
+        german.templates[0].name = "Besprechungsnotizen"
+        german.templates[1].name = "Packliste"
+        let now = Date()
+        let merged = NoteTemplateFile.merged(english, german, now: now)
+        XCTAssertEqual(merged.templates.count, 2)
+        XCTAssertEqual(NoteTemplateFile.merged(german, english, now: now), merged, "order does not matter")
+        XCTAssertEqual(NoteTemplateFile.merged(merged, german, now: now), merged)
+        XCTAssertEqual(NoteTemplateFile.merged(merged, english, now: now), merged)
+    }
+
     func testExamplesExpand() throws {
         let context = try TestStore.context()
         for example in NoteTemplates.examples {

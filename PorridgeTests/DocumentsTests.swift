@@ -413,6 +413,7 @@ final class DocumentsTests: XCTestCase {
         XCTAssertEqual(PDFDocument(url: url)?.pageCount, 3)
         XCTAssertNil(ScannedPDF.write([], title: ""))
         XCTAssertEqual(ScannedPDF.fileName(title: "Mietvertrag 2026/27"), "Mietvertrag 2026-27.pdf")
+        XCTAssertTrue(ScannedPDF.fileName(title: "Gescanntes Dokument").hasPrefix("Scan "), "the camera's title in German says nothing either")
     }
 
     func testScannedPagesAreMadeSmallAndReadOneAtATime() throws {

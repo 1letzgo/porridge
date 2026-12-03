@@ -97,7 +97,8 @@ final class NoteTaskLocalSide: TaskLocalSide {
     static func makeTodo(id: UUID, fields: TaskFields, bowl: String, createdAt: Date?, link: TaskLinkMark, now: Date) -> Note {
         let note = Note()
         note.id = id
-        note.title = fields.title.isEmpty ? String(localized: "To-do") : fields.title
+        // Goes back to the list as the task's title: English in every language, as `Note.fixedTitle`.
+        note.title = fields.title.isEmpty ? "To-do" : fields.title
         note.titleIsCustom = true
         note.text = fields.notes
         note.source = .note
