@@ -184,6 +184,10 @@ final class ChatActionsTests: XCTestCase {
         XCTAssertEqual(ChatActionResolver.day("2.3.2026", now: now), "2026-03-02")
         XCTAssertEqual(ChatActionResolver.day("morgen", now: now), "2026-11-23")
         XCTAssertNil(ChatActionResolver.day("31.02.2026", now: now))
+        // A model writes the month in words now and then, also when the app runs in German.
+        XCTAssertEqual(ChatActionResolver.day("10 Dec 2026", now: now), "2026-12-10")
+        XCTAssertEqual(ChatActionResolver.day("December 10, 2026", now: now), "2026-12-10")
+        XCTAssertNil(ChatActionResolver.day("Freitag oder so", now: now))
 
         let context = try TestStore.context()
         let paper = document("Scan", in: context)

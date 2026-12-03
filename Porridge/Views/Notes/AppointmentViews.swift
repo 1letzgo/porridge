@@ -584,7 +584,7 @@ struct AppointmentBowlItems: View {
 
     var body: some View {
         Button { onChoose(nil) } label: {
-            if current == nil { Label("None", systemImage: "checkmark") } else { Text("None") }
+            if current == nil { Label(EntryDetails.noneBowl, systemImage: "checkmark") } else { Text(EntryDetails.noneBowl) }
         }
         ForEach(projects.filter { !$0.isArchived && !BowlSharing.shared.isReadOnly($0.id) }) { project in
             Button { onChoose(project) } label: {

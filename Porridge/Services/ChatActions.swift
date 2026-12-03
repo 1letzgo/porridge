@@ -675,6 +675,25 @@ enum ChatActionResolver {
             let (month, day) = numbers[0] > 12 ? (numbers[1], numbers[0]) : (numbers[0], numbers[1])
             return DocumentInfo.dayKey(year: numbers[2] < 100 ? numbers[2] + 2000 : numbers[2], month: month, day: day)
         }
+        return wordedDay(raw.trimmingCharacters(in: .whitespacesAndNewlines), calendar: calendar)
+    }
+
+    /// A day with its month in words, as a model writes it now and then instead of yyyy-MM-dd ("10 Dec 2026",
+    /// "December 10, 2026", "10. Dezember 2026"): in English and in the app's language.
+    private static func wordedDay(_ text: String, calendar: Calendar) -> String? {
+        guard text.contains(where: \.isLetter), text.contains(where: \.isNumber) else { return nil }
+        let languages = ["en_US_POSIX"] + Bundle.main.preferredLocalizations.prefix(1)
+        let formats = ["d MMM yyyy", "d MMMM yyyy", "MMM d, yyyy", "MMMM d, yyyy", "MMM d yyyy", "MMMM d yyyy", "d. MMM yyyy", "d. MMMM yyyy", "d MMM. yyyy", "d. MMM. yyyy"]
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        for language in languages {
+            formatter.locale = Locale(identifier: language)
+            for format in formats {
+                formatter.dateFormat = format
+                if let date = formatter.date(from: text) { return Todos.dueKey(date, calendar: calendar) }
+            }
+        }
         return nil
     }
 

@@ -36,7 +36,7 @@ enum DocumentInfoSheet {
         let amount = NSTextField(string: "")
         amount.placeholderString = "0,00"
         let currency = NSPopUpButton(frame: .zero, pullsDown: false)
-        currency.addItem(withTitle: String(localized: "None"))
+        currency.addItem(withTitle: EntryDetails.noneCurrency)
         var codes = currencies
         let parts = DocumentInfo.parts(ofAmount: info.amount)
         if let code = parts?.currency, !codes.contains(code) { codes.append(code) }

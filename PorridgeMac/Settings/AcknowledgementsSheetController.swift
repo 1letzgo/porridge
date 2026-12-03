@@ -11,7 +11,7 @@ final class AcknowledgementsSheetController: NSViewController {
         let width = SettingsSheet.contentWidth(Self.width)
         for section in list.sections {
             if let last = stack.arrangedSubviews.last { stack.setCustomSpacing(28, after: last) }
-            stack.addArrangedSubview(SettingsSheet.sectionHead(section.title, width: width))
+            stack.addArrangedSubview(SettingsSheet.sectionHead(section.shownTitle, width: width))
             for (index, entry) in section.entries.enumerated() {
                 if index > 0 { stack.addArrangedSubview(SettingsSheet.hairline(width: width)) }
                 stack.addArrangedSubview(EntryView(entry: entry, license: list.licenses[entry.text] ?? "", width: width))

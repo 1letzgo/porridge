@@ -297,7 +297,7 @@ struct DocumentInfoSheet: View {
                         TextField("Amount", text: $amount)
                             .keyboardType(.decimalPad)
                         Picker("Currency", selection: $currency) {
-                            Text("None").tag(String?.none)
+                            Text(EntryDetails.noneCurrency).tag(String?.none)
                             // A currency the model read that is not in the short list stays choosable.
                             ForEach(Self.currencies + (currency.map { Self.currencies.contains($0) ? [] : [$0] } ?? []), id: \.self) {
                                 Text($0).tag(String?.some($0))
