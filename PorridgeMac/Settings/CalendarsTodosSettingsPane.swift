@@ -407,16 +407,17 @@ final class CalendarsTodosSettingsPane: SettingsPane {
 
     // MARK: Sync
 
-    /// The status of Apple's lists under them: how the last run went, another device syncing them, pauses with
-    /// Review; nothing while no list of Reminders is synced.
+    /// What is wrong with the sync of Apple's lists, under them: no access, a failed run, another device syncing them,
+    /// pauses with Review; nothing while no list of Reminders is synced. A run that goes on or went well says nothing
+    /// (owner, 2026-12-03: "settings calenders, hinweis zeile unter Reminder: Synced now entfernen").
     private func renderSync() -> Bool {
         var changed = false
         let synced = !model.sync.syncedLists(account: model.account).isEmpty
-        let line = synced ? (model.statusLine ?? String(localized: "Not synced yet.")) : ""
-        if syncStatus?.label.stringValue != line || syncStatus?.row.isHidden == synced {
+        let line = synced ? (remindersProblem ?? "") : ""
+        if syncStatus?.label.stringValue != line || syncStatus?.row.isHidden != line.isEmpty {
             syncStatus?.label.stringValue = line
-            syncStatus?.label.textColor = Self.isFailing(model) ? .brandDangerText : .secondaryLabelColor
-            syncStatus?.row.isHidden = !synced
+            syncStatus?.label.textColor = .brandDangerText
+            syncStatus?.row.isHidden = line.isEmpty
             changed = true
         }
         let held = synced ? model.heldNote : nil
@@ -433,6 +434,13 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             changed = true
         }
         return changed
+    }
+
+    /// No access to Reminders, or why the last run failed (also while the next one runs).
+    private var remindersProblem: String? {
+        if model.remindersAccess == .denied { return model.statusLine }
+        if case .failed(let error) = model.status?.outcome { return CalendarsTodosSettingsModel.problem(error, name: model.accountName) }
+        return nil
     }
 
     /// The status of each CalDAV account's lists, in its block under them.
