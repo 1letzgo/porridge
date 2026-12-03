@@ -22,7 +22,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
     private let delete = NSButton()
     private let add = NSPopUpButton(frame: .zero, pullsDown: true)
     private let split = NSPopUpButton(frame: .zero, pullsDown: true)
-    private let save = NSButton(title: "Save", target: nil, action: nil)
+    private let save = NSButton(title: String(localized: "Save"), target: nil, action: nil)
     private static let pageType = NSPasteboard.PasteboardType("de.letzgo.porridge.page-row")
 
     private var library: Library { .shared }
@@ -36,7 +36,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
         let controller = PDFPageEditorController(note: note)
         controller.addsFromFileOnLoad = addingFromFile
         let sheet = NSWindow(contentViewController: controller)
-        sheet.title = "Pages"
+        sheet.title = String(localized: "Pages")
         window.beginSheet(sheet)
     }
 
@@ -59,7 +59,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
         table.registerForDraggedTypes([Self.pageType])
         table.setDraggingSourceOperationMask(.move, forLocal: true)
         table.style = .inset
-        table.setAccessibilityLabel("Pages")
+        table.setAccessibilityLabel(String(localized: "Pages"))
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -73,26 +73,26 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
             button.toolTip = label
             button.setAccessibilityLabel(label)
         }
-        symbolButton(rotateLeft, "rotate.left", "Rotate Left", #selector(turnLeft))
-        symbolButton(rotateRight, "rotate.right", "Rotate Right", #selector(turnRight))
-        symbolButton(moveUp, "arrow.up", "Move Up", #selector(up))
-        symbolButton(moveDown, "arrow.down", "Move Down", #selector(down))
-        symbolButton(delete, "trash", "Delete Pages", #selector(deletePages))
+        symbolButton(rotateLeft, "rotate.left", String(localized: "Rotate Left"), #selector(turnLeft))
+        symbolButton(rotateRight, "rotate.right", String(localized: "Rotate Right"), #selector(turnRight))
+        symbolButton(moveUp, "arrow.up", String(localized: "Move Up"), #selector(up))
+        symbolButton(moveDown, "arrow.down", String(localized: "Move Down"), #selector(down))
+        symbolButton(delete, "trash", String(localized: "Delete Pages"), #selector(deletePages))
 
-        add.addItem(withTitle: "Add Pages")
-        add.menu?.addItem(withTitle: "From a File", action: #selector(addFromFile), keyEquivalent: "").target = self
+        add.addItem(withTitle: String(localized: "Add Pages"))
+        add.menu?.addItem(withTitle: String(localized: "From a File"), action: #selector(addFromFile), keyEquivalent: "").target = self
         // Continuity Camera: the system puts "Scan Documents" of the iPhone or iPad nearby here.
-        let device = NSMenuItem(title: "From iPhone or iPad", action: nil, keyEquivalent: "")
+        let device = NSMenuItem(title: String(localized: "From iPhone or iPad"), action: nil, keyEquivalent: "")
         device.identifier = NSMenuItem.importFromDeviceIdentifier
         add.menu?.addItem(device)
         add.bezelStyle = .push
 
-        split.addItem(withTitle: "Split")
-        split.menu?.addItem(withTitle: "Split Off Selected Pages", action: #selector(splitSelected), keyEquivalent: "").target = self
-        split.menu?.addItem(withTitle: "Split Every Page", action: #selector(splitEvery), keyEquivalent: "").target = self
+        split.addItem(withTitle: String(localized: "Split", comment: "Verb: split the PDF into documents"))
+        split.menu?.addItem(withTitle: String(localized: "Split Off Selected Pages"), action: #selector(splitSelected), keyEquivalent: "").target = self
+        split.menu?.addItem(withTitle: String(localized: "Split Every Page"), action: #selector(splitEvery), keyEquivalent: "").target = self
         split.bezelStyle = .push
 
-        let cancel = NSButton(title: "Cancel", target: self, action: #selector(close))
+        let cancel = NSButton(title: String(localized: "Cancel"), target: self, action: #selector(close))
         cancel.keyEquivalent = "\u{1b}"
         save.target = self
         save.action = #selector(saveAndClose)
@@ -118,7 +118,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
     override func viewDidLoad() {
         super.viewDidLoad()
         guard let file = DocumentFiles.pdf(of: note) else { return }
-        status.stringValue = "Loading…"
+        status.stringValue = String(localized: "Loading…")
         Task {
             do {
                 let document = try await DocumentFiles.load(file)
@@ -135,7 +135,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
                 status.stringValue = error.localizedDescription
                 let window = view.window?.sheetParent
                 close()
-                Alerts.inform("Could Not Open the Pages", message: error.localizedDescription, in: window)
+                Alerts.inform(String(localized: "Could Not Open the Pages"), message: error.localizedDescription, in: window)
             }
         }
     }
@@ -154,7 +154,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
         image.layer?.borderWidth = 1
         image.layer?.borderColor = NSColor.separatorColor.cgColor
         image.layer?.backgroundColor = NSColor.white.cgColor
-        let label = NSTextField.label("Page \(row + 1)")
+        let label = NSTextField.label(String(localized: "Page \(String(row + 1))"))
         let stack = NSStackView.horizontal([image, label], spacing: 14)
         cell.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -163,7 +163,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
             stack.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 6),
             stack.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
         ])
-        cell.setAccessibilityLabel("Page \(row + 1)")
+        cell.setAccessibilityLabel(String(localized: "Page \(String(row + 1))"))
         return cell
     }
 
@@ -200,7 +200,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
         split.isEnabled = pages.count > 1 && loadedFrom != nil && !isBusy
         add.isEnabled = loadedFrom != nil && !isBusy
         save.isEnabled = changed && loadedFrom != nil && !isBusy
-        if !pages.isEmpty { status.stringValue = pages.count == 1 ? "1 page" : "\(pages.count) pages" }
+        if !pages.isEmpty { status.stringValue = pages.count == 1 ? String(localized: "1 page") : String(localized: "\(pages.count) pages") }
     }
 
     @objc private func turnLeft() { turn(-90) }
@@ -306,7 +306,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
             changed = false
             return true
         } catch {
-            Alerts.inform("Could Not Save the Pages", message: error.localizedDescription, in: view.window)
+            Alerts.inform(String(localized: "Could Not Save the Pages"), message: error.localizedDescription, in: view.window)
             return false
         }
     }
@@ -317,7 +317,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
 
     @objc private func splitSelected() {
         guard !selected.isEmpty, selected.count < pages.count else {
-            Alerts.inform("Choose Pages to Split Off", message: "Select the pages that become a document of their own. At least one page stays.", in: view.window)
+            Alerts.inform(String(localized: "Choose Pages to Split Off"), message: String(localized: "Select the pages that become a document of their own. At least one page stays."), in: view.window)
             return
         }
         runSplit(.pages(Array(selected)))
@@ -325,9 +325,9 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
 
     @objc private func splitEvery() {
         Alerts.confirm(
-            "Split Every Page?",
-            message: "This document keeps its first page; every other page becomes a document of its own in the same bowl.",
-            action: "Split into \(pages.count) Documents", isDestructive: false, in: view.window
+            String(localized: "Split Every Page?"),
+            message: String(localized: "This document keeps its first page; every other page becomes a document of its own in the same bowl."),
+            action: String(localized: "Split into \(pages.count) Documents"), isDestructive: false, in: view.window
         ) { [weak self] in self?.runSplit(.everyPage) }
     }
 
@@ -342,7 +342,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
                 try await DocumentFiles.split(note, split, context: library.context, processing: library.processing)
                 close()
             } catch {
-                Alerts.inform("Could Not Split the PDF", message: error.localizedDescription, in: view.window)
+                Alerts.inform(String(localized: "Could Not Split the PDF"), message: error.localizedDescription, in: view.window)
             }
         }
     }

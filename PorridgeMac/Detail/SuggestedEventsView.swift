@@ -11,10 +11,10 @@ final class SuggestedEventsView: NSView {
     /// Rows shown before "Show All": a date plan can have dozens.
     private static let collapsedCount = 3
 
-    private let heading = NSTextField.label("Suggested Appointments", font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandNavy)
+    private let heading = NSTextField.label(String(localized: "Suggested Appointments"), font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandNavy)
     private let rows = NSStackView()
-    private lazy var showAllButton = ActionButton(title: "Show All") { [weak self] in self?.toggleShowAll() }
-    private lazy var addAllButton = ActionButton(title: "Add All to Calendar") { [weak self] in self?.open(self?.events ?? []) }
+    private lazy var showAllButton = ActionButton(title: String(localized: "Show All")) { [weak self] in self?.toggleShowAll() }
+    private lazy var addAllButton = ActionButton(title: String(localized: "Add All to Calendar")) { [weak self] in self?.open(self?.events ?? []) }
 
     init() {
         super.init(frame: .zero)
@@ -37,7 +37,7 @@ final class SuggestedEventsView: NSView {
         showAllButton.isBordered = false
         showAllButton.contentTintColor = .brandNavy
         addAllButton.controlSize = .large
-        let dismiss = ActionButton(title: "Dismiss") { [weak self] in self?.dismissAll() }
+        let dismiss = ActionButton(title: String(localized: "Dismiss")) { [weak self] in self?.dismissAll() }
         dismiss.controlSize = .large
         let buttons = NSStackView.horizontal([addAllButton, NSView(), dismiss], spacing: 6)
 
@@ -50,7 +50,7 @@ final class SuggestedEventsView: NSView {
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
-        setAccessibilityLabel("Suggested Appointments")
+        setAccessibilityLabel(String(localized: "Suggested Appointments"))
     }
 
     @available(*, unavailable)
@@ -68,10 +68,10 @@ final class SuggestedEventsView: NSView {
         let changed = events.map(\.key) != self.events.map(\.key) || note.id != self.note?.id
         self.note = note
         self.events = events
-        heading.stringValue = events.count == 1 ? "Suggested Appointment" : "Suggested Appointments"
+        heading.stringValue = events.count == 1 ? String(localized: "Suggested Appointment") : String(localized: "Suggested Appointments")
         addAllButton.isHidden = events.count < 2
         showAllButton.isHidden = events.count <= Self.collapsedCount
-        showAllButton.title = showsAll ? "Show Fewer" : "Show All \(events.count)"
+        showAllButton.title = showsAll ? String(localized: "Show Fewer") : String(localized: "Show All \(events.count)")
         if changed || rows.arrangedSubviews.isEmpty { rebuildRows() }
     }
 
@@ -88,7 +88,7 @@ final class SuggestedEventsView: NSView {
 
     private func toggleShowAll() {
         showsAll.toggle()
-        showAllButton.title = showsAll ? "Show Fewer" : "Show All \(events.count)"
+        showAllButton.title = showsAll ? String(localized: "Show Fewer") : String(localized: "Show All \(events.count)")
         rebuildRows()
     }
 
@@ -117,10 +117,10 @@ final class SuggestedEventsView: NSView {
         // A warning like every alert of the app (`Alerts`); its own buttons, so not `Alerts.confirm`.
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = chosen.count == 1 ? "Did you add the appointment to your calendar?" : "Did you add the \(chosen.count) appointments to your calendar?"
-        alert.informativeText = "Calendar opened them for you to add. Marked as added, they are not suggested again."
-        alert.addButton(withTitle: "Mark as Added")
-        alert.addButton(withTitle: "Keep Suggestions")
+        alert.messageText = chosen.count == 1 ? String(localized: "Did you add the appointment to your calendar?") : String(localized: "Did you add the \(chosen.count) appointments to your calendar?")
+        alert.informativeText = String(localized: "Calendar opened them for you to add. Marked as added, they are not suggested again.")
+        alert.addButton(withTitle: String(localized: "Mark as Added"))
+        alert.addButton(withTitle: String(localized: "Keep Suggestions"))
         alert.beginSheetModal(for: window) { [weak self] response in
             guard response == .alertFirstButtonReturn else { return }
             MainActor.assumeIsolated { self?.mark(chosen, SummaryEvents.added) }
@@ -132,8 +132,8 @@ final class SuggestedEventsView: NSView {
         guard let window, events.count > Self.collapsedCount else { return mark(events, SummaryEvents.dismissed) }
         let all = events
         Alerts.confirm(
-            "Dismiss \(all.count) Appointments?", message: "They are not suggested again. Your calendar is not changed.",
-            action: "Dismiss All", in: window
+            String(localized: "Dismiss \(all.count) Appointments?"), message: String(localized: "They are not suggested again. Your calendar is not changed."),
+            action: String(localized: "Dismiss All"), in: window
         ) { [weak self] in
             self?.mark(all, SummaryEvents.dismissed)
         }
@@ -194,12 +194,12 @@ private final class EventRow: NSButton {
         heightAnchor.constraint(greaterThanOrEqualToConstant: 32).isActive = true
 
         let menu = NSMenu()
-        menu.add("Add to Calendar", symbol: "calendar.badge.plus") { [weak self] in self?.onAdd?() }
-        menu.add("Dismiss", symbol: "xmark") { [weak self] in self?.onDismiss?() }
+        menu.add(String(localized: "Add to Calendar"), symbol: "calendar.badge.plus") { [weak self] in self?.onAdd?() }
+        menu.add(String(localized: "Dismiss"), symbol: "xmark") { [weak self] in self?.onDismiss?() }
         self.menu = menu
-        toolTip = "Add to Calendar"
+        toolTip = String(localized: "Add to Calendar")
         setAccessibilityLabel(SummaryEvents.spoken(event))
-        setAccessibilityHelp("Opens it in Calendar to add")
+        setAccessibilityHelp(String(localized: "Opens it in Calendar to add"))
         setAccessibilityIdentifier("AppointmentSuggestion")
     }
 

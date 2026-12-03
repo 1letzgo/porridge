@@ -53,7 +53,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     // Content
     private let content = NSView()
     private var editor: NoteEditorView!
-    private let addSubtask = ActionButton(title: "Add Subtask", symbol: "plus.circle") {}
+    private let addSubtask = ActionButton(title: String(localized: "Add Subtask"), symbol: "plus.circle") {}
     private let taskBar = TaskDetectionBarView()
     private let dictationPreview = NSTextView()
     private let dictationPreviewScroll = NSScrollView()
@@ -67,7 +67,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private let summaryModelLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
     private let summaryEmpty = NSStackView()
     private let summaryEmptyMessage = NSTextField.label(color: .secondaryLabelColor, lines: 0)
-    private let summarizeButton = PillButton(title: "Summarize", symbol: "sparkles", tint: .brandSky, target: nil, action: nil)
+    private let summarizeButton = PillButton(title: String(localized: "Summarize"), symbol: "sparkles", tint: .brandSky, target: nil, action: nil)
     private let summarizing = NSStackView()
     private let summarizingMessage = NSTextField.label(color: .secondaryLabelColor, lines: 0)
     private let summarizingDetail = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2)
@@ -85,7 +85,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     // Bottom
     private lazy var playerBar = PlayerBarView(player: player)
     private let fetchBar = NSStackView()
-    private let fetchButton = PillButton(title: "Download Recording", symbol: "arrow.down.circle", tint: .brandSky, target: nil, action: nil)
+    private let fetchButton = PillButton(title: String(localized: "Download Recording"), symbol: "arrow.down.circle", tint: .brandSky, target: nil, action: nil)
     private let fetchMessage = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .brandDangerText)
     /// A recording on the device it was made on only (`AudioRetention`): said quietly, nothing to do.
     private let elsewhereHint = NSTextField.label(
@@ -124,7 +124,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         titleField.cell?.isScrollable = false
         titleField.delegate = self
         titleField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        titleField.setAccessibilityLabel("Title")
+        titleField.setAccessibilityLabel(String(localized: "Title"))
         todoBox.target = self
         todoBox.action = #selector(toggleDone)
         todoBox.translatesAutoresizingMaskIntoConstraints = false
@@ -138,14 +138,14 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         linkButton.action = #selector(openLink)
         linkButton.contentTintColor = .brandLinkText
 
-        let recover = ActionButton(title: "Recover") { [weak self] in self?.recover() }
-        let deletedLabel = NSTextField.label("In Recently Deleted", font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .brandDangerText)
+        let recover = ActionButton(title: String(localized: "Recover")) { [weak self] in self?.recover() }
+        let deletedLabel = NSTextField.label(String(localized: "In Recently Deleted"), font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .brandDangerText)
         let deletedIcon = NSImageView(image: .symbol("trash", size: 13, label: nil))
         deletedIcon.contentTintColor = .brandDangerText
         deletedBanner.setViews([deletedIcon, deletedLabel, NSView(), recover], in: .leading)
         deletedBanner.orientation = .horizontal
         deletedBanner.spacing = 8
-        let readOnlyLabel = NSTextField.label("Shared with you to view only", font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .secondaryLabelColor)
+        let readOnlyLabel = NSTextField.label(String(localized: "Shared with you to view only"), font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .secondaryLabelColor)
         let readOnlyIcon = NSImageView(image: .symbol("eye", size: 13, label: nil))
         readOnlyIcon.contentTintColor = .secondaryLabelColor
         readOnlyBanner.setViews([readOnlyIcon, readOnlyLabel, NSView()], in: .leading)
@@ -164,7 +164,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         tabs.trackingMode = .selectOne
         tabs.target = self
         tabs.action = #selector(tabChosen)
-        tabs.setAccessibilityLabel("Show")
+        tabs.setAccessibilityLabel(String(localized: "Show", comment: "Verb: what the tabs do, they show the summary, the note or the transcript"))
 
         let head = NSStackView.vertical(
             [titleRow, sourcePill, linkButton, meta, deletedBanner, readOnlyBanner, attachments, statusPanel, tabs],
@@ -298,15 +298,15 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         }
         summaryMenuButton.isBordered = false
         summaryMenuButton.addItem(withTitle: "")
-        summaryMenuButton.item(at: 0)?.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: "Summary Options")
-        summaryMenuButton.setAccessibilityLabel("Summary Options")
-        summaryMenuButton.toolTip = "Summary Options"
+        summaryMenuButton.item(at: 0)?.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: String(localized: "Summary Options"))
+        summaryMenuButton.setAccessibilityLabel(String(localized: "Summary Options"))
+        summaryMenuButton.toolTip = String(localized: "Summary Options")
         let menu = summaryMenuButton.menu!
-        menu.add("Edit Summary", symbol: "pencil") { [weak self] in self?.perform(.editSummary) }
-        menu.add("Insert into Note", symbol: "text.insert") { [weak self] in self?.perform(.insertSummary) }
-        menu.add("Copy", symbol: "doc.on.doc") { [weak self] in self?.perform(.copySummary) }
+        menu.add(String(localized: "Edit Summary"), symbol: "pencil") { [weak self] in self?.perform(.editSummary) }
+        menu.add(String(localized: "Insert into Note"), symbol: "text.insert") { [weak self] in self?.perform(.insertSummary) }
+        menu.add(String(localized: "Copy"), symbol: "doc.on.doc") { [weak self] in self?.perform(.copySummary) }
         menu.addItem(.separator())
-        menu.add("Delete Summary", symbol: "trash", isDestructive: true) { [weak self] in self?.perform(.deleteSummary) }
+        menu.add(String(localized: "Delete Summary"), symbol: "trash", isDestructive: true) { [weak self] in self?.perform(.deleteSummary) }
         let summaryHead = NSStackView.horizontal([summaryText, summaryMenuButton], spacing: Space.m, alignment: .top)
         summaryText.setContentHuggingPriority(.defaultLow, for: .horizontal)
         summaryText.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -359,16 +359,16 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             guard let self, self.summaryDraft != nil else { return }
             self.summaryDraft = text
         })
-        summaryEditor.placeholderText = "Summary"
+        summaryEditor.placeholderText = String(localized: "Summary")
         summaryEditor.controller.onCancel = { [weak self] in self?.cancelEditingSummary() }
-        let cancelSummary = ActionButton(title: "Cancel") { [weak self] in self?.cancelEditingSummary() }
+        let cancelSummary = ActionButton(title: String(localized: "Cancel")) { [weak self] in self?.cancelEditingSummary() }
         cancelSummary.keyEquivalent = "\u{1b}"
-        cancelSummary.toolTip = "Cancel (Esc)"
+        cancelSummary.toolTip = String(localized: "Cancel (Esc)")
         cancelSummary.setAccessibilityIdentifier("SummaryCancel")
-        let doneSummary = ActionButton(title: "Done") { [weak self] in self?.finishEditingSummary() }
+        let doneSummary = ActionButton(title: String(localized: "Done")) { [weak self] in self?.finishEditingSummary() }
         doneSummary.keyEquivalent = "\r"
         doneSummary.keyEquivalentModifierMask = .command
-        doneSummary.toolTip = "Done (⌘Return)"
+        doneSummary.toolTip = String(localized: "Done (⌘Return)")
         doneSummary.setAccessibilityIdentifier("SummaryDone")
         let summaryButtons = NSStackView.horizontal([cancelSummary, doneSummary], spacing: 10, alignment: .centerY)
         summaryButtons.translatesAutoresizingMaskIntoConstraints = false
@@ -396,7 +396,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         articleText.isVerticallyResizable = true
         articleText.autoresizingMask = [.width]
         articleText.usesFindBar = true
-        articleText.setAccessibilityLabel("Article")
+        articleText.setAccessibilityLabel(String(localized: "Article"))
         articleScroll.documentView = articleText
         articleScroll.hasVerticalScroller = true
         articleScroll.autohidesScrollers = true
@@ -591,16 +591,16 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
 
     private func computeTabs() -> [(NoteTab, String)] {
         var list: [(NoteTab, String)] = []
-        if opensOnSummary { list.append((.summary, "Summary")) }
+        if opensOnSummary { list.append((.summary, String(localized: "Summary"))) }
         // The tab stays while it is open, even when its text was just cleared.
-        if !opensOnSummary || !note.text.isEmpty || tab == .note { list.append((.note, "Note")) }
-        if note.isRecording { list.append((.transcript, "Transcript")) }
+        if !opensOnSummary || !note.text.isEmpty || tab == .note { list.append((.note, String(localized: "Note"))) }
+        if note.isRecording { list.append((.transcript, String(localized: "Transcript"))) }
         if note.isLink {
-            list.append((.article, "Article"))
+            list.append((.article, String(localized: "Article")))
         } else if note.attachmentsData != nil, !(note.pageText ?? "").isEmpty {
-            list.append((.article, "Text"))
+            list.append((.article, String(localized: "Text", comment: "Noun, a tab: the text read out of the note’s images and PDFs")))
         }
-        if !opensOnSummary, note.summary != nil || isSummarizing || tab == .summary { list.append((.summary, "Summary")) }
+        if !opensOnSummary, note.summary != nil || isSummarizing || tab == .summary { list.append((.summary, String(localized: "Summary"))) }
         return list
     }
 
@@ -615,7 +615,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         todoBox.isHidden = !isTodo
         todoBox.isDone = isDone
         todoBox.isEnabled = !isLocked
-        titleField.placeholderString = isTodo ? "To-do" : "Title"
+        titleField.placeholderString = isTodo ? String(localized: "To-do") : String(localized: "Title")
         if titleField.currentEditor() == nil, titleField.stringValue != note.title { titleField.stringValue = note.title }
         titleField.toolTip = note.title.isEmpty ? nil : note.title
         titleField.isEditable = !isLocked
@@ -624,7 +624,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             sourcePill.isHidden = false
             sourcePill.title = source.displayTitle
             sourcePill.image = .symbol(source.kindSymbol, size: 11, weight: .semibold)
-            sourcePill.setAccessibilityLabel("From \(source.displayTitle)")
+            sourcePill.setAccessibilityLabel(String(localized: "From \(source.displayTitle)"))
         } else {
             sourcePill.isHidden = true
         }
@@ -634,7 +634,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             linkButton.attributedTitle = NSAttributedString(string: domain + "  ↗", attributes: [
                 .font: NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .semibold), .foregroundColor: NSColor.brandLinkText,
             ])
-            linkButton.setAccessibilityLabel("Open \(domain)")
+            linkButton.setAccessibilityLabel(String(localized: "Open \(domain)"))
         } else {
             linkButton.isHidden = true
         }
@@ -673,7 +673,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         articleScroll.isHidden = true
         articleMessage.isHidden = true
         editor.isEditable = !isLocked && !isEnhancing
-        editor.placeholderText = isTodo ? "Notes and subtasks" : "Start typing or dictate"
+        editor.placeholderText = isTodo ? String(localized: "Notes and subtasks") : String(localized: "Start typing or dictate")
         addSubtask.isHidden = !(isTodo && !isLocked && !isEnhancing && EditorCommands.available)
         editor.reloadIfChanged()
         if dictating { renderDictationPreview() }
@@ -684,7 +684,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             transcript.canAssign = !isLocked
             transcript.show(
                 note.segments, speakers: note.speakers,
-                emptyMessage: note.status == .ready ? "No speech was detected." : "The transcript appears here once processing is done.",
+                emptyMessage: note.status == .ready ? String(localized: "No speech was detected.") : String(localized: "The transcript appears here once processing is done."),
                 canPlay: note.hasLocalAudio
             )
         case .article: renderArticle()
@@ -695,7 +695,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         playerBar.isHidden = !(note.hasLocalAudio && tab != .note)
         fetchBar.isHidden = !(!note.hasLocalAudio && (isFetchingAudio || fetchAudioError != nil || note.canFetchAudio) && tab != .note)
         fetchButton.isEnabled = !isFetchingAudio
-        fetchButton.title = isFetchingAudio ? "Downloading Recording…" : "Download Recording"
+        fetchButton.title = isFetchingAudio ? String(localized: "Downloading Recording…") : String(localized: "Download Recording")
         fetchMessage.stringValue = fetchAudioError ?? ""
         fetchMessage.isHidden = fetchAudioError == nil
         elsewhereHint.isHidden = !(fetchBar.isHidden && playerBar.isHidden && note.recordingIsElsewhere && tab != .note)
@@ -744,12 +744,12 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         if let stage, !isSummarizing {
             var detail: String?
             if case .downloading(let progress) = ModelManager.shared.asr {
-                detail = "Downloading Parakeet v3 (one time) – \(Int(progress * 100)) %"
+                detail = String(localized: "Downloading Parakeet v3 (one time) – \(Int(progress * 100)) %")
             }
             statusPanel.show(symbol: nil, spinning: true, text: stage, detail: detail, tint: .brandSky, action: nil)
             statusPanel.isHidden = false
         } else if note.status == .ready, note.isRecording, let message = note.errorMessage, note.speakerMode == .none {
-            statusPanel.show(symbol: "person.2.slash", text: message, tint: .systemGray, action: note.hasAudio ? ("Detect Speakers Again", { [weak self] in
+            statusPanel.show(symbol: "person.2.slash", text: message, tint: .systemGray, action: note.hasAudio ? (String(localized: "Detect Speakers Again"), { [weak self] in
                 guard let self else { return }
                 self.processing.enqueue(.transcript(self.note.id))
             }) : nil)
@@ -767,7 +767,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             } else if note.hasAudio {
                 retry = { processing.enqueue(.transcript(note.id)) }
             }
-            statusPanel.show(symbol: "exclamationmark.triangle.fill", text: note.errorMessage ?? "Transcription failed", tint: .systemRed, action: retry.map { ("Try Again", $0) })
+            statusPanel.show(symbol: "exclamationmark.triangle.fill", text: note.errorMessage ?? String(localized: "Transcription failed"), tint: .systemRed, action: retry.map { (String(localized: "Try Again"), $0) })
             statusPanel.isHidden = false
         } else {
             statusPanel.isHidden = true
@@ -776,8 +776,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
 
     private var summarizeMessage: String {
         note.isRecording
-            ? "Let AI summarize this meeting – including decisions and action items."
-            : note.isLink ? "Let AI summarize this page." : note.isImage ? "Let AI summarize this image." : note.isFile ? "Let AI summarize this file." : "Let AI summarize this note."
+            ? String(localized: "Let AI summarize this meeting – including decisions and action items.")
+            : note.isLink ? String(localized: "Let AI summarize this page.") : note.isImage ? String(localized: "Let AI summarize this image.") : note.isFile ? String(localized: "Let AI summarize this file.") : String(localized: "Let AI summarize this note.")
     }
 
     private func renderSummary() {
@@ -820,7 +820,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             // The tasks the card above or the to-dos below show are left out of the summary: each once.
             summaryText.show(note.summaryShown(offered: pending, made: made) ?? summary)
             summaryMenuButton.isHidden = isLocked
-            summaryModelLabel.stringValue = note.summaryModel.map { "Created with \($0)" } ?? ""
+            summaryModelLabel.stringValue = note.summaryModel.map { String(localized: "Created with \($0)") } ?? ""
         } else {
             summaryEmptyMessage.stringValue = summarizeMessage
             summarizeButton.isHidden = isLocked
@@ -835,9 +835,11 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         } else {
             articleMessage.isHidden = false
             if (stage != nil && !isSummarizing) || note.pageText == nil, note.status != .failed {
-                articleMessage.stringValue = "The text of the page appears here once it is loaded."
+                articleMessage.stringValue = String(localized: "The text of the page appears here once it is loaded.")
             } else if note.status != .failed {
-                articleMessage.stringValue = "There is no readable text on this page." + (note.linkURL != nil ? " Open it in the browser with the link above." : "")
+                articleMessage.stringValue = note.linkURL != nil
+                    ? String(localized: "There is no readable text on this page. Open it in the browser with the link above.")
+                    : String(localized: "There is no readable text on this page.")
             } else {
                 articleMessage.stringValue = ""
             }
@@ -867,15 +869,15 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         // What the dictation is doing, above its preview.
         switch dictation.phase {
         case .polishing:
-            dictationStatus.stringValue = "Polishing…"
+            dictationStatus.stringValue = String(localized: "Polishing…")
         case .recording:
             if case .downloading = ModelManager.shared.asr {
-                dictationStatus.stringValue = "Downloading speech model…"
+                dictationStatus.stringValue = String(localized: "Downloading speech model…")
             } else {
                 switch dictation.live.phase {
-                case .idle, .preparing, .downloading: dictationStatus.stringValue = "Starting…"
-                case .running: dictationStatus.stringValue = "Listening…"
-                case .unavailable: dictationStatus.stringValue = "No live preview – the text appears when you stop"
+                case .idle, .preparing, .downloading: dictationStatus.stringValue = String(localized: "Starting…")
+                case .running: dictationStatus.stringValue = String(localized: "Listening…")
+                case .unavailable: dictationStatus.stringValue = String(localized: "No live preview – the text appears when you stop")
                 }
             }
         case .idle:
@@ -904,16 +906,16 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private func showErrors() {
         if let error = processing.summaryErrors[note.id], !shownErrors.contains("summary" + error) {
             shownErrors.insert("summary" + error)
-            Alerts.inform("Summary Failed", message: error, in: view.window)
+            Alerts.inform(String(localized: "Summary Failed"), message: error, in: view.window)
             processing.clearSummaryError(note.id)
         }
         if let error = processing.enhanceErrors[note.id], !shownErrors.contains("enhance" + error) {
             shownErrors.insert("enhance" + error)
-            Alerts.inform("Enhance Failed", message: error, in: view.window)
+            Alerts.inform(String(localized: "Enhance Failed"), message: error, in: view.window)
             processing.clearEnhanceError(note.id)
         }
         if let error = dictation.errorMessage, dictation.phase == .idle {
-            Alerts.inform("Can't Dictate", message: error, in: view.window)
+            Alerts.inform(String(localized: "Can't Dictate"), message: error, in: view.window)
             dictation.dismissError()
         }
     }
@@ -976,7 +978,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     }
 
     private func addTag() {
-        Alerts.ask("New Tag", placeholder: "Tag", action: "Add", in: view.window) { [weak self] text in
+        Alerts.ask(String(localized: "New Tag"), placeholder: String(localized: "Tag"), action: String(localized: "Add"), in: view.window) { [weak self] text in
             guard let self else { return }
             let tag = Note.cleanTag(text)
             guard !tag.isEmpty, !self.note.tags.contains(where: { $0.lowercased() == tag.lowercased() }) else { return }
@@ -1081,9 +1083,9 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
 
     private func confirmDeleteRecording() {
         Alerts.confirm(
-            "Delete Recording?",
+            String(localized: "Delete Recording?"),
             message: AudioStore.deleteRecordingMessage(for: note.audioFileName),
-            action: "Delete Recording", in: view.window
+            action: String(localized: "Delete Recording"), in: view.window
         ) { [weak self] in
             guard let self else { return }
             self.player.stop()
@@ -1146,7 +1148,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             dictationStart = editor.controller.cursorOffset
             liveText = ""
             view.window?.makeFirstResponder(nil)
-            await dictation.start(title: note.title.isEmpty ? "Note" : note.title)
+            await dictation.start(title: note.title.isEmpty ? String(localized: "Note") : note.title)
             render()
         case .recording:
             await finishDictation()
@@ -1204,7 +1206,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(summary, forType: .string)
         case .deleteSummary:
-            Alerts.confirm("Delete Summary?", message: "Your edits and check marks in it are lost. You can write a new one at any time.", action: "Delete Summary", in: view.window) { [weak self] in
+            Alerts.confirm(String(localized: "Delete Summary?"), message: String(localized: "Your edits and check marks in it are lost. You can write a new one at any time."), action: String(localized: "Delete Summary"), in: view.window) { [weak self] in
                 guard let self else { return }
                 SummaryService.removeSummary(self.note)
                 self.library.save()
@@ -1213,7 +1215,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             if note.summary == nil {
                 NoteSheets.continueRecording(note, in: self)
             } else {
-                Alerts.confirm("Continue Recording?", message: "The new part is added to the meeting. The summary is removed and can be written again.", action: "Continue", isDestructive: false, in: view.window) { [weak self] in
+                Alerts.confirm(String(localized: "Continue Recording?"), message: String(localized: "The new part is added to the meeting. The summary is removed and can be written again."), action: String(localized: "Continue"), isDestructive: false, in: view.window) { [weak self] in
                     guard let self else { return }
                     NoteSheets.continueRecording(self.note, in: self)
                 }
@@ -1260,8 +1262,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             AppointmentLinks.shared.link(note, to: nil, in: nil)
         case .setSender:
             Alerts.ask(
-                "Sender", message: "Leave it empty to remove the sender.", placeholder: "Company, office or person",
-                value: note.documentInfo?.correspondent ?? "", action: "Set", validate: { _ in true }, in: view.window
+                String(localized: "Sender"), message: String(localized: "Leave it empty to remove the sender."), placeholder: String(localized: "Company, office or person"),
+                value: note.documentInfo?.correspondent ?? "", action: String(localized: "Set"), validate: { _ in true }, in: view.window
             ) { [weak self] sender in
                 guard let self else { return }
                 Undoable.apply(.sender(sender), to: [self.note], in: self.library.context)
@@ -1298,7 +1300,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         let deleted = isLocked
         switch command {
         case .summarize:
-            item.title = note.summary == nil ? "Summarize with AI" : "Summarize Again with AI"
+            item.title = note.summary == nil ? String(localized: "Summarize with AI") : String(localized: "Summarize Again with AI")
             return !deleted && !isSummarizing && canSummarize
         case .enhance:
             return !deleted && !opensOnSummary && canEnhance
@@ -1325,15 +1327,15 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         case .loadPageAgain:
             return !deleted && note.isLink && stage == nil
         case .dictate:
-            item.title = dictation.phase == .recording ? "Stop Dictation" : "Dictate"
+            item.title = dictation.phase == .recording ? String(localized: "Stop Dictation") : String(localized: "Dictate")
             return !deleted && stage == nil && dictation.phase != .polishing
         case .addTag:
             return !deleted
         case .toggleTodo:
-            item.title = TodoBridge.isDone(note) ? "Mark as Not Done" : "Mark as Done"
+            item.title = TodoBridge.isDone(note) ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done")
             return !deleted && TodoBridge.isTodo(note)
         case .convertTodo:
-            item.title = TodoBridge.isTodo(note) ? "Convert to Note" : "Convert to To-do"
+            item.title = TodoBridge.isTodo(note) ? String(localized: "Convert to Note") : String(localized: "Convert to To-do")
             item.isHidden = !TodoBridge.available
             return !deleted && TodoBridge.canBeTodo(note)
         case .suggestTodos:
@@ -1540,7 +1542,7 @@ final class MicButton: NSButton {
     required init?(coder: NSCoder) { fatalError() }
 
     private func update() {
-        toolTip = phase == .recording ? "Stop Dictation" : "Dictate"
+        toolTip = phase == .recording ? String(localized: "Stop Dictation") : String(localized: "Dictate")
         setAccessibilityLabel(toolTip)
         isEnabled = phase != .polishing
         if phase == .polishing { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }

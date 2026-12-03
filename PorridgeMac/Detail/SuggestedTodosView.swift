@@ -26,7 +26,7 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
 
         let icon = NSImageView(image: .symbol("checklist", size: 13, weight: .bold))
         icon.contentTintColor = .brandTaskText
-        let heading = NSTextField.label("Suggested To-dos", font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandTaskText)
+        let heading = NSTextField.label(String(localized: "Suggested To-dos"), font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandTaskText)
         heading.setAccessibilityRole(.staticText)
         let head = NSStackView.horizontal([icon, heading], spacing: 6)
 
@@ -40,17 +40,17 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
         addButton.keyEquivalent = "\r"
         addButton.target = self
         addButton.action = #selector(addTapped(_:))
-        addButton.toolTip = "Option-click to add them as one to-do with subtasks"
+        addButton.toolTip = String(localized: "Option-click to add them as one to-do with subtasks")
         // The other way to take them on, as the button's menu.
         addMenu.bezelStyle = .push
         addMenu.controlSize = .large
         addMenu.addItem(withTitle: "")
-        addMenu.item(at: 0)?.image = NSImage(systemSymbolName: "ellipsis", accessibilityDescription: "More Ways to Add")
+        addMenu.item(at: 0)?.image = NSImage(systemSymbolName: "ellipsis", accessibilityDescription: String(localized: "More Ways to Add"))
         (addMenu.cell as? NSPopUpButtonCell)?.arrowPosition = .noArrow
-        addMenu.toolTip = "More Ways to Add"
-        addMenu.menu?.add("Add as One To-do with Subtasks", symbol: "checklist") { [weak self] in self?.take(asOne: true) }
-        addMenu.setAccessibilityLabel("More Ways to Add")
-        let dismiss = ActionButton(title: "Dismiss") { [weak self] in self?.dismissAll() }
+        addMenu.toolTip = String(localized: "More Ways to Add")
+        addMenu.menu?.add(String(localized: "Add as One To-do with Subtasks"), symbol: "checklist") { [weak self] in self?.take(asOne: true) }
+        addMenu.setAccessibilityLabel(String(localized: "More Ways to Add"))
+        let dismiss = ActionButton(title: String(localized: "Dismiss")) { [weak self] in self?.dismissAll() }
         dismiss.controlSize = .large
         let buttons = NSStackView.horizontal([addButton, addMenu, NSView(), dismiss], spacing: 6)
 
@@ -63,7 +63,7 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
-        setAccessibilityLabel("Suggested To-dos")
+        setAccessibilityLabel(String(localized: "Suggested To-dos"))
     }
 
     @available(*, unavailable)
@@ -115,7 +115,7 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
             field.drawsBackground = false
             field.focusRingType = .none
             field.font = .preferredFont(forTextStyle: .body)
-            field.placeholderString = "To-do"
+            field.placeholderString = String(localized: "To-do")
             field.lineBreakMode = .byWordWrapping
             field.cell?.wraps = true
             field.cell?.isScrollable = false
@@ -123,7 +123,7 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
             field.delegate = self
             field.textColor = picked.contains(s.key) ? .labelColor : .secondaryLabelColor
             field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-            field.setAccessibilityLabel("Title of the To-do")
+            field.setAccessibilityLabel(String(localized: "Title of the To-do"))
 
             var meta: [NSView] = []
             if let owner = s.owner { meta.append(metaLabel(owner, symbol: "person")) }
@@ -150,11 +150,11 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
         box.image = .symbol(isOn ? "checkmark.circle.fill" : "circle", size: 17, weight: .regular)
         box.contentTintColor = isOn ? .brandTaskText : .secondaryLabelColor
         box.state = isOn ? .on : .off
-        box.setAccessibilityValue(isOn ? "Selected" : "Not Selected")
+        box.setAccessibilityValue(isOn ? String(localized: "Selected") : String(localized: "Not Selected"))
     }
 
     private func updateButton() {
-        addButton.title = picked.count == 1 ? "Add 1 To-do" : "Add \(picked.count) To-dos"
+        addButton.title = picked.count == 1 ? String(localized: "Add 1 To-do") : String(localized: "Add \(picked.count) To-dos")
         addButton.isEnabled = !picked.isEmpty
         addMenu.isEnabled = !picked.isEmpty
     }
@@ -235,7 +235,7 @@ final class MadeTodosView: NSView {
         translatesAutoresizingMaskIntoConstraints = false
         let icon = NSImageView(image: .symbol("checklist", size: 13, weight: .bold))
         icon.contentTintColor = .brandTaskText
-        let heading = NSTextField.label("To-dos", font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandTaskText)
+        let heading = NSTextField.label(String(localized: "To-dos"), font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandTaskText)
         rows.orientation = .vertical
         rows.alignment = .leading
         rows.spacing = 6
@@ -272,7 +272,7 @@ final class MadeTodosView: NSView {
             open.attributedTitle = title
             open.alignment = .left
             open.lineBreakMode = .byTruncatingTail
-            open.setAccessibilityLabel("Open \(todo.displayTitle)")
+            open.setAccessibilityLabel(String(localized: "Open \(todo.displayTitle)"))
             open.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             var parts: [NSView] = [box, open, NSView()]
             if let due = todo.todoDue {

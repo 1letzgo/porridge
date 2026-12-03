@@ -17,7 +17,7 @@ enum SpeakerMenu {
             menu.add(String(localized: "\(me) (Me)")) { rename(speaker.id, to: me, in: note) }
         }
         menu.add(String(localized: "Other Name"), symbol: "pencil") {
-            Alerts.ask("Rename Speaker", placeholder: "Name", value: speaker.displayName, action: "Save", in: window) { text in
+            Alerts.ask(String(localized: "Rename Speaker"), placeholder: String(localized: "Name"), value: speaker.displayName, action: String(localized: "Save"), in: window) { text in
                 rename(speaker.id, to: text, in: note)
             }
         }

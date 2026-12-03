@@ -22,13 +22,13 @@ final class TaskDetectionBarView: NSView {
         button.labelColor = .brandTaskText
         button.target = self
         button.action = #selector(showMenu)
-        button.setAccessibilityHelp("Offers to turn these lines into to-dos")
-        close.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Dismiss")
+        button.setAccessibilityHelp(String(localized: "Offers to turn these lines into to-dos"))
+        close.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: String(localized: "Dismiss"))
         close.isBordered = false
         close.contentTintColor = .secondaryLabelColor
         close.target = self
         close.action = #selector(dismissTasks)
-        close.toolTip = "Not To-dos"
+        close.toolTip = String(localized: "Not To-dos")
         let row = NSStackView.horizontal([button, close], spacing: 6)
         addSubview(row)
         row.pinEdges(to: self, insets: NSEdgeInsets(top: 6, left: 0, bottom: Space.xxs, right: 0))
@@ -77,15 +77,15 @@ final class TaskDetectionBarView: NSView {
         menu.addItem(.separator())
         let count = tasks.count
         if note.isTodo {
-            menu.add(count == 1 ? "Add as Subtask" : "Add as \(count) Subtasks", symbol: "plus.circle") { [weak self] in self?.addAsSubtasks() }
+            menu.add(count == 1 ? String(localized: "Add as Subtask") : String(localized: "Add as \(count) Subtasks"), symbol: "plus.circle") { [weak self] in self?.addAsSubtasks() }
         } else {
             if note.canBeTodo {
-                menu.add(count == 1 ? "Make To-do with 1 Subtask" : "Make To-do with \(count) Subtasks", symbol: "checklist") { [weak self] in self?.makeTodo() }
+                menu.add(count == 1 ? String(localized: "Make To-do with 1 Subtask") : String(localized: "Make To-do with \(count) Subtasks"), symbol: "checklist") { [weak self] in self?.makeTodo() }
             }
-            menu.add("Add as Subtasks", symbol: "checkmark.square") { [weak self] in self?.addAsSubtasks() }
+            menu.add(String(localized: "Add as Subtasks"), symbol: "checkmark.square") { [weak self] in self?.addAsSubtasks() }
         }
         menu.addItem(.separator())
-        menu.add("Not To-dos", symbol: "xmark") { [weak self] in self?.dismissTasks() }
+        menu.add(String(localized: "Not To-dos"), symbol: "xmark") { [weak self] in self?.dismissTasks() }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
     }
 

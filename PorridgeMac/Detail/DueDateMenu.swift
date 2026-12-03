@@ -8,7 +8,7 @@ enum DueDateMenu {
     /// The menu for some to-dos. `anchor` is where Pick Date opens its calendar (a popover); without it a sheet
     /// on `window` holds the calendar.
     static func make(for notes: [Note], window: NSWindow?, anchor: NSView? = nil, includesRepeat: Bool = true) -> NSMenu {
-        let menu = NSMenu(title: "Due Date")
+        let menu = NSMenu(title: String(localized: "Due Date"))
         let todos = notes.filter(\.isTodo)
         for choice in Todos.DueChoice.allCases {
             let item = menu.add(choice.title, symbol: choice.systemImage) { TodoBridge.setDue(Todos.dueKey(for: choice), todos) }
@@ -16,13 +16,13 @@ enum DueDateMenu {
             let key = Todos.dueKey(for: choice)
             item.state = !todos.isEmpty && todos.allSatisfy { $0.todoDue == key } ? .on : .off
         }
-        menu.add("Pick Date", symbol: "calendar") { DueDatePicker.present(for: todos, anchor: anchor, window: window) }
+        menu.add(String(localized: "Pick Date"), symbol: "calendar") { DueDatePicker.present(for: todos, anchor: anchor, window: window) }
         // One to-do: its reminder (several at once get none).
         if todos.count == 1, let todo = todos.first { menu.addItem(reminderItem(for: todo, window: window, anchor: anchor)) }
         if includesRepeat { menu.addItem(repeatItem(for: todos, window: window)) }
         if todos.contains(where: { $0.todoDue != nil }) {
             menu.addItem(.separator())
-            menu.add("Clear Due Date", symbol: "calendar.badge.minus", isDestructive: true) { TodoBridge.setDue(nil, todos) }
+            menu.add(String(localized: "Clear Due Date"), symbol: "calendar.badge.minus", isDestructive: true) { TodoBridge.setDue(nil, todos) }
         }
         return menu
     }
@@ -32,19 +32,19 @@ enum DueDateMenu {
     static func reminderItem(for note: Note, window: NSWindow?, anchor: NSView? = nil) -> NSMenuItem {
         let context = Library.shared.context
         let current = note.todoReminder
-        let submenu = NSMenu(title: "Remind Me")
+        let submenu = NSMenu(title: String(localized: "Remind Me"))
         for reminder in TodoReminders.presets(for: note) {
             let item = submenu.add(reminder.timeText()) { Todos.setReminder(reminder, note, in: context) }
             item.state = reminder == current ? .on : .off
         }
         if !submenu.items.isEmpty { submenu.addItem(.separator()) }
-        submenu.add("Custom", symbol: "clock") { ReminderPicker.present(for: note, anchor: anchor, window: window) }
+        submenu.add(String(localized: "Custom"), symbol: "clock") { ReminderPicker.present(for: note, anchor: anchor, window: window) }
         if current != nil {
-            submenu.add("No Reminder", symbol: "bell.slash", isDestructive: true) { Todos.setReminder(nil, note, in: context) }
+            submenu.add(String(localized: "No Reminder"), symbol: "bell.slash", isDestructive: true) { Todos.setReminder(nil, note, in: context) }
         }
         if TodoReminderScheduler.shared.permission == .denied {
             submenu.addItem(.separator())
-            let off = submenu.add("Notifications Are Off", symbol: "bell.slash") { ReminderPicker.openNotificationSettings() }
+            let off = submenu.add(String(localized: "Notifications Are Off"), symbol: "bell.slash") { ReminderPicker.openNotificationSettings() }
             off.toolTip = String(localized: "Allow notifications for Porridge in System Settings to be reminded.")
         }
         let title = TodoReminders.label(note).map { String(localized: "Remind Me: \($0)") } ?? String(localized: "Remind Me")
@@ -59,13 +59,13 @@ enum DueDateMenu {
     static func priorityItem(for todos: [Note]) -> NSMenuItem {
         let context = Library.shared.context
         let current = Set(todos.map(\.todoPriority))
-        let submenu = NSMenu(title: "Priority")
+        let submenu = NSMenu(title: String(localized: "Priority"))
         for priority in TodoPriority.ordered {
             let item = submenu.add(priority.title, symbol: priority.systemImage) { Undoable.priority(priority, todos, in: context) }
             item.state = current == [priority] ? .on : .off
         }
         submenu.addItem(.separator())
-        let none = submenu.add("None") { Undoable.priority(nil, todos, in: context) }
+        let none = submenu.add(String(localized: "None")) { Undoable.priority(nil, todos, in: context) }
         none.state = !todos.isEmpty && current == [nil] ? .on : .off
         let only = current.count == 1 ? current.first.flatMap { $0 } : nil
         let title = only.map { String(localized: "Priority: \($0.title)") } ?? String(localized: "Priority")
@@ -80,8 +80,8 @@ enum DueDateMenu {
     static func repeatItem(for todos: [Note], window: NSWindow?) -> NSMenuItem {
         let context = Library.shared.context
         let rules = todos.map(\.todoRepeat)
-        let submenu = NSMenu(title: "Repeat")
-        let never = submenu.add("Never") { todos.forEach { Todos.setRepeat(nil, $0, in: context) } }
+        let submenu = NSMenu(title: String(localized: "Repeat"))
+        let never = submenu.add(String(localized: "Never")) { todos.forEach { Todos.setRepeat(nil, $0, in: context) } }
         never.state = !todos.isEmpty && rules.allSatisfy { $0 == nil } ? .on : .off
         for rule in TodoRepeat.presets {
             let item = submenu.add(rule.title) { todos.forEach { Todos.setRepeat(rule, $0, in: context) } }
@@ -89,11 +89,11 @@ enum DueDateMenu {
         }
         submenu.addItem(.separator())
         let custom = rules.first.flatMap { $0 }.flatMap { current in TodoRepeat.presets.contains { $0.sameRule(as: current) } ? nil : current }
-        let customItem = submenu.add(custom.map { "\($0.title)" } ?? "Every N Days") {
+        let customItem = submenu.add(custom.map { "\($0.title)" } ?? String(localized: "Every N Days")) {
             let days = custom.map { $0.interval * ($0.unit == .week ? 7 : 1) } ?? 2
             Alerts.ask(
-                "Repeat Every N Days", message: "The to-do comes back this many days after its due day once it is done.",
-                placeholder: "Days", value: String(days), action: "Repeat",
+                String(localized: "Repeat Every N Days"), message: String(localized: "The to-do comes back this many days after its due day once it is done."),
+                placeholder: String(localized: "Days"), value: String(days), action: String(localized: "Repeat"),
                 validate: { Int($0.trimmingCharacters(in: .whitespaces)).map { (1...999).contains($0) } ?? false }, in: window
             ) { text in
                 guard let n = Int(text.trimmingCharacters(in: .whitespaces)) else { return }
@@ -101,7 +101,7 @@ enum DueDateMenu {
             }
         }
         customItem.state = custom != nil ? .on : .off
-        let item = NSMenuItem(title: "Repeat", action: nil, keyEquivalent: "")
+        let item = NSMenuItem(title: String(localized: "Repeat"), action: nil, keyEquivalent: "")
         item.image = NSImage(systemSymbolName: "repeat", accessibilityDescription: nil)
         item.submenu = submenu
         item.isEnabled = !todos.isEmpty
@@ -144,7 +144,7 @@ final class DueDatePickerController: NSViewController {
     init(notes: [Note]) {
         self.notes = notes
         super.init(nibName: nil, bundle: nil)
-        title = "Due Date"
+        title = String(localized: "Due Date")
     }
 
     @available(*, unavailable)
@@ -157,11 +157,11 @@ final class DueDatePickerController: NSViewController {
         picker.isBezeled = false
         picker.drawsBackground = false
         picker.dateValue = notes.first?.todoDue.flatMap { Todos.dueDate($0) } ?? Date()
-        picker.setAccessibilityLabel("Due Date")
-        let title = NSTextField.label("Due Date", font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold))
-        let cancel = ActionButton(title: "Cancel") { [weak self] in self?.close() }
+        picker.setAccessibilityLabel(String(localized: "Due Date"))
+        let title = NSTextField.label(String(localized: "Due Date"), font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold))
+        let cancel = ActionButton(title: String(localized: "Cancel")) { [weak self] in self?.close() }
         cancel.keyEquivalent = "\u{1b}"
-        let done = ActionButton(title: "Done") { [weak self] in self?.commit() }
+        let done = ActionButton(title: String(localized: "Done")) { [weak self] in self?.commit() }
         done.keyEquivalent = "\r"
         let buttons = NSStackView.horizontal([cancel, NSView(), done], spacing: Space.s)
         let stack = NSStackView.vertical([title, picker, buttons], spacing: Space.m, alignment: .leading)

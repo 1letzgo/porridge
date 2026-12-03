@@ -9,7 +9,7 @@ enum NoteSheets {
         let sheet = SummaryOptionsViewController(
             mode: note.summary != nil ? .summarizeAgain : .summarize,
             showsTemplates: !note.segments.isEmpty,
-            material: !note.segments.isEmpty ? "transcript" : note.isLink ? "page" : "note"
+            material: !note.segments.isEmpty ? .transcript : note.isLink ? .page : .note
         ) { template, model in
             guard !processing.summarizing.contains(note.id) else { return }
             let job = ProcessingService.Job.summary(note.id, template, model)
@@ -24,7 +24,7 @@ enum NoteSheets {
 
     static func enhanceOptions(for note: Note, in controller: NSViewController) {
         let processing = Library.shared.processing
-        let sheet = SummaryOptionsViewController(mode: .enhance, showsTemplates: false, material: "note") { _, model in
+        let sheet = SummaryOptionsViewController(mode: .enhance, showsTemplates: false, material: .note) { _, model in
             guard !processing.enhancing.contains(note.id) else { return }
             let job = ProcessingService.Job.enhance(note.id, model)
             Task { @MainActor in
@@ -81,7 +81,7 @@ class SheetViewController: NSViewController {
     func build() {}
 
     @discardableResult
-    func addCancel(_ title: String = "Cancel") -> ActionButton {
+    func addCancel(_ title: String = String(localized: "Cancel")) -> ActionButton {
         let button = ActionButton(title: title) { [weak self] in self?.dismiss(nil) }
         button.keyEquivalent = "\u{1b}"
         buttons.addArrangedSubview(button)
@@ -112,22 +112,24 @@ class SheetViewController: NSViewController {
 /// The model of this summary (or enhance) and, for a meeting, its template: a click on a template starts.
 final class SummaryOptionsViewController: SheetViewController {
     enum Mode { case summarize, summarizeAgain, enhance }
+    /// What goes to a cloud model, for the hint.
+    enum Material { case transcript, note, page }
 
     private let mode: Mode
     private let showsTemplates: Bool
-    private let material: String
+    private let material: Material
     private let onStart: (SummaryTemplate, SummaryModel) -> Void
     private let popup = NSPopUpButton()
     private let hint = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 0)
     private var models: [SummaryModel] = []
 
-    init(mode: Mode, showsTemplates: Bool, material: String, onStart: @escaping (SummaryTemplate, SummaryModel) -> Void) {
+    init(mode: Mode, showsTemplates: Bool, material: Material, onStart: @escaping (SummaryTemplate, SummaryModel) -> Void) {
         self.mode = mode
         self.showsTemplates = showsTemplates
         self.material = material
         self.onStart = onStart
         super.init(nibName: nil, bundle: nil)
-        title = mode == .enhance ? "Enhance" : mode == .summarizeAgain ? "Summarize Again" : "Summarize"
+        title = mode == .enhance ? String(localized: "Enhance") : mode == .summarizeAgain ? String(localized: "Summarize Again") : String(localized: "Summarize")
     }
 
     @available(*, unavailable)
@@ -145,15 +147,15 @@ final class SummaryOptionsViewController: SheetViewController {
         if let index = models.firstIndex(of: SummaryModel.current) { popup.selectItem(at: index) }
         popup.target = self
         popup.action = #selector(modelChanged)
-        popup.setAccessibilityLabel("Model")
-        let label = NSTextField.label("Model", font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold))
+        popup.setAccessibilityLabel(String(localized: "Model"))
+        let label = NSTextField.label(String(localized: "Model"), font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold))
         stack.addArrangedSubview(NSStackView.horizontal([label, popup], spacing: 10))
         hint.preferredMaxLayoutWidth = width - 40
         stack.addArrangedSubview(hint)
         modelChanged()
 
         if showsTemplates {
-            let heading = NSTextField.label("Template", font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandSkyText)
+            let heading = NSTextField.label(String(localized: "Template"), font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandSkyText)
             stack.addArrangedSubview(heading)
             let list = NSStackView()
             list.orientation = .vertical
@@ -186,15 +188,15 @@ final class SummaryOptionsViewController: SheetViewController {
             ])
         }
         if mode == .enhance {
-            stack.addArrangedSubview(footnote("AI fixes mistakes, gives the note structure and marks tasks as checkboxes. Your text is replaced; Undo brings it back."))
+            stack.addArrangedSubview(footnote(String(localized: "AI fixes mistakes, gives the note structure and marks tasks as checkboxes. Your text is replaced; Undo brings it back.")))
         }
         if mode == .summarizeAgain {
-            stack.addArrangedSubview(footnote("This replaces the current summary; your edits to it are lost."))
+            stack.addArrangedSubview(footnote(String(localized: "This replaces the current summary; your edits to it are lost.")))
         }
         addCancel()
         addSpacer()
         if !showsTemplates {
-            addDefault(mode == .enhance ? "Enhance" : mode == .summarizeAgain ? "Summarize Again" : "Summarize") { [weak self] in
+            addDefault(mode == .enhance ? String(localized: "Enhance") : mode == .summarizeAgain ? String(localized: "Summarize Again") : String(localized: "Summarize")) { [weak self] in
                 self?.start(.general)
             }
         }
@@ -203,11 +205,19 @@ final class SummaryOptionsViewController: SheetViewController {
     @objc private func modelChanged() {
         switch model {
         case .cloud(let provider, _):
-            hint.stringValue = "The \(material) goes to \(provider == .custom ? "your server" : provider.label)."
+            hint.stringValue = sendsHint(to: provider == .custom ? String(localized: "your server", comment: "Where a text goes: “The note goes to your server.”") : provider.label)
         case .local(let local):
-            hint.stringValue = model.isOnHand ? "" : "The model downloads first (\(local.sizeText))."
+            hint.stringValue = model.isOnHand ? "" : String(localized: "The model downloads first (\(local.sizeText)).")
         }
         hint.isHidden = hint.stringValue.isEmpty
+    }
+
+    private func sendsHint(to receiver: String) -> String {
+        switch material {
+        case .transcript: String(localized: "The transcript goes to \(receiver).")
+        case .note: String(localized: "The note goes to \(receiver).")
+        case .page: String(localized: "The page goes to \(receiver).")
+        }
     }
 
     private func start(_ template: SummaryTemplate) {
@@ -233,7 +243,7 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
     init(base: Note) {
         self.base = base
         super.init(nibName: nil, bundle: nil)
-        title = "Merge Recordings"
+        title = String(localized: "Merge Recordings")
         width = 480
     }
 
@@ -247,7 +257,7 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
             .sorted { $0.createdAt > $1.createdAt }
         if candidates.isEmpty {
             let empty = EmptyMessageView()
-            empty.show(title: "Nothing to Merge", message: "There are no other finished recordings.", symbol: "person.2.wave.2")
+            empty.show(title: String(localized: "Nothing to Merge"), message: String(localized: "There are no other finished recordings."), symbol: "person.2.wave.2")
             stack.addArrangedSubview(empty)
             empty.heightAnchor.constraint(equalToConstant: 200).isActive = true
             empty.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
@@ -260,7 +270,7 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
             table.selectionHighlightStyle = .none
             table.dataSource = self
             table.delegate = self
-            table.setAccessibilityLabel("Recordings")
+            table.setAccessibilityLabel(String(localized: "Recordings"))
             let scroll = NSScrollView()
             scroll.documentView = table
             scroll.hasVerticalScroller = true
@@ -281,7 +291,7 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
         cancelButton = addCancel()
         addSpacer()
         buttons.addArrangedSubview(spinner)
-        mergeButton = addDefault("Merge") { [weak self] in self?.merge() }
+        mergeButton = addDefault(String(localized: "Merge")) { [weak self] in self?.merge() }
         update()
     }
 
@@ -290,14 +300,14 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
     private func update() {
         let chosen = chosen
         mergeButton.isEnabled = !chosen.isEmpty && !isMerging
-        mergeButton.title = chosen.isEmpty ? "Merge" : "Merge \(chosen.count + 1) Recordings"
+        mergeButton.title = chosen.isEmpty ? String(localized: "Merge") : String(localized: "Merge \(chosen.count + 1) Recordings")
         cancelButton.isEnabled = !isMerging
         // What becomes of the audio (`AudioRetention.mergeWarning`): deleted without Keep Audio; with it, dropped when
         // not every recording is here or in iCloud (those are downloaded first, `NoteMerger`).
         let audioWarning = chosen.isEmpty ? nil : AudioRetention.mergeWarning([base] + chosen)
         warning.stringValue = audioWarning ?? ""
         warning.isHidden = audioWarning == nil
-        note.stringValue = chosen.isEmpty ? "" : "Combined in time order into “\(base.displayTitle)”. The other meetings are removed."
+        note.stringValue = chosen.isEmpty ? "" : String(localized: "Combined in time order into “\(base.displayTitle)”. The other meetings are removed.")
         note.isHidden = chosen.isEmpty
     }
 
@@ -346,7 +356,7 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
                 spinner.stopAnimation(nil)
                 update()
                 table.reloadData()
-                Alerts.inform("Merge Failed", message: error.localizedDescription, in: view.window)
+                Alerts.inform(String(localized: "Merge Failed"), message: error.localizedDescription, in: view.window)
             }
         }
     }
@@ -356,8 +366,8 @@ final class MergeViewController: SheetViewController, NSTableViewDataSource, NST
 /// saved with the save panel or handed to a sharing service.
 final class ExportViewController: SheetViewController {
     private let note: Note
-    private let summary = NSButton(checkboxWithTitle: "Summary", target: nil, action: nil)
-    private let transcript = NSButton(checkboxWithTitle: "Transcript", target: nil, action: nil)
+    private let summary = NSButton(checkboxWithTitle: String(localized: "Summary"), target: nil, action: nil)
+    private let transcript = NSButton(checkboxWithTitle: String(localized: "Transcript"), target: nil, action: nil)
     private let format = NSSegmentedControl(labels: MeetingExport.Format.allCases.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
     private let message = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 0)
     private var saveButton: ActionButton!
@@ -368,7 +378,7 @@ final class ExportViewController: SheetViewController {
     init(note: Note) {
         self.note = note
         super.init(nibName: nil, bundle: nil)
-        title = "Export"
+        title = String(localized: "Export")
         width = 400
     }
 
@@ -388,17 +398,17 @@ final class ExportViewController: SheetViewController {
             control.target = self
             control.action = #selector(prepareFile)
         }
-        format.setAccessibilityLabel("Format")
+        format.setAccessibilityLabel(String(localized: "Format"))
         message.preferredMaxLayoutWidth = width - 40
         stack.addArrangedSubview(summary)
         stack.addArrangedSubview(transcript)
         stack.addArrangedSubview(format)
         stack.addArrangedSubview(message)
-        addCancel("Done")
+        addCancel(String(localized: "Done"))
         addSpacer()
-        shareButton = ActionButton(title: "Share", symbol: "square.and.arrow.up") { [weak self] in self?.share() }
+        shareButton = ActionButton(title: String(localized: "Share"), symbol: "square.and.arrow.up") { [weak self] in self?.share() }
         buttons.addArrangedSubview(shareButton)
-        saveButton = addDefault("Save") { [weak self] in self?.save() }
+        saveButton = addDefault(String(localized: "Save")) { [weak self] in self?.save() }
         prepareFile()
     }
 
@@ -410,7 +420,7 @@ final class ExportViewController: SheetViewController {
         shareButton.isEnabled = false
         let export = MeetingExport(note: note, includeSummary: summary.state == .on, includeTranscript: transcript.state == .on)
         guard !export.isEmpty else {
-            message.stringValue = "This meeting has no summary or transcript yet."
+            message.stringValue = String(localized: "This meeting has no summary or transcript yet.")
             return
         }
         message.stringValue = ""
@@ -419,7 +429,7 @@ final class ExportViewController: SheetViewController {
             let result = await Task.detached { try? export.write(chosen) }.value
             guard !Task.isCancelled else { return }
             file = result
-            message.stringValue = result == nil ? "The file could not be written." : ""
+            message.stringValue = result == nil ? String(localized: "The file could not be written.") : ""
             message.textColor = result == nil ? .brandDangerText : .secondaryLabelColor
             saveButton.isEnabled = result != nil
             shareButton.isEnabled = result != nil
@@ -437,7 +447,7 @@ final class ExportViewController: SheetViewController {
                 try FileManager.default.copyItem(at: file, to: target)
                 self?.dismiss(nil)
             } catch {
-                Alerts.inform("Export Failed", message: error.localizedDescription, in: self?.view.window)
+                Alerts.inform(String(localized: "Export Failed"), message: error.localizedDescription, in: self?.view.window)
             }
         }
     }

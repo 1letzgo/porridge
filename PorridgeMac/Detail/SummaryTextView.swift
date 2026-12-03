@@ -110,12 +110,12 @@ final class SummaryTextView: NSTextView {
                 paragraph.append(mutable)
                 if let isTaken, isTaken(task.text) {
                     let mark = NSTextAttachment()
-                    let image = NSImage.symbol("checklist", size: body.pointSize - 1, weight: .medium, label: "Taken over as a to-do").tinted(.brandTaskText)
+                    let image = NSImage.symbol("checklist", size: body.pointSize - 1, weight: .medium, label: String(localized: "Taken over as a to-do")).tinted(.brandTaskText)
                     mark.image = image
                     mark.bounds = NSRect(x: 0, y: -2, width: image.size.width, height: image.size.height)
                     paragraph.append(NSAttributedString(string: "  ", attributes: [.font: body]))
                     let markString = NSMutableAttributedString(attachment: mark)
-                    markString.addAttribute(.toolTip, value: "Taken over as a to-do", range: NSRange(location: 0, length: markString.length))
+                    markString.addAttribute(.toolTip, value: String(localized: "Taken over as a to-do"), range: NSRange(location: 0, length: markString.length))
                     paragraph.append(markString)
                 }
                 style.headIndent = symbol.size.width + 8

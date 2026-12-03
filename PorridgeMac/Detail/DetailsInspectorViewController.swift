@@ -12,7 +12,7 @@ final class DetailsInspectorViewController: NSViewController {
     private let library = Library.shared
     private let scroll = NSScrollView()
     private let stack = NSStackView()
-    private let empty = NSTextField.label("No Entry Selected", font: MacType.font(.body, weight: .semibold), color: .secondaryLabelColor)
+    private let empty = NSTextField.label(String(localized: "No Entry Selected"), font: MacType.font(.body, weight: .semibold), color: .secondaryLabelColor)
     private var observers: [Observing] = []
     private var libraryToken: UUID?
     private var signature = ""
@@ -300,13 +300,13 @@ final class DetailsInspectorViewController: NSViewController {
         case .suggestedBowl:
             guard let bowl = EntryDetails.suggestion(for: note, context: context) else { return [] }
             let name = Self.value(bowl.name, symbol: "sparkles", color: .brandProjectText)
-            let file = ActionButton(title: String(localized: "File")) {
+            let file = ActionButton(title: String(localized: "action.file", defaultValue: "File", comment: "Verb: put the entry into a bowl; not a file")) {
                 Undoable.move([note], toBowl: Projects.key(bowl), named: bowl.name, in: Library.shared.context)
             }
             file.controlSize = .small
             file.bezelStyle = .push
             file.setAccessibilityLabel(String(localized: "File into \(bowl.name)"))
-            let drop = NSButton(image: .symbol("xmark", size: 9, weight: .bold, label: "Drop Suggestion"), target: nil, action: nil)
+            let drop = NSButton(image: .symbol("xmark", size: 9, weight: .bold, label: String(localized: "Drop Suggestion")), target: nil, action: nil)
             drop.isBordered = false
             drop.contentTintColor = .secondaryLabelColor
             drop.toolTip = String(localized: "Drop Suggestion")
@@ -432,7 +432,7 @@ final class DetailsInspectorViewController: NSViewController {
             flow.spacing = 5
             flow.setViews(note.speakers.map { speaker in
                 var title = AppSettings.isMe(speaker) ? String(localized: "\(speaker.displayName) (Me)") : speaker.displayName
-                if VoiceProfiles.isUnnamed(speaker) { title += " · " + String(localized: "Name") }
+                if VoiceProfiles.isUnnamed(speaker) { title += " · " + String(localized: "Name", comment: "Beside a speaker without a name: asks for one") }
                 let pill = PillButton(title: title, symbol: nil, tint: .speaker(speaker.colorIndex), target: nil, action: nil)
                 pill.isEnabled = !locked
                 pill.setAccessibilityLabel(String(localized: "Rename \(speaker.displayName)"))
@@ -525,7 +525,7 @@ final class DetailsInspectorViewController: NSViewController {
             menu.addItem(.sectionHeader(title: String(localized: "Mentions")))
             for other in mentions {
                 let sub = NSMenu()
-                sub.add(String(localized: "Open"), symbol: other.kindSymbol) { [weak self] in self?.open(other) }
+                sub.add(String(localized: "Open", comment: "Verb: open the entry; not the state of a to-do"), symbol: other.kindSymbol) { [weak self] in self?.open(other) }
                 if !BowlSharing.shared.isReadOnly(other) {
                     sub.add(String(localized: "Make the Name a Link"), symbol: "link") { [weak self] in
                         if EntryLinks.linkMention(in: other, to: note) {
@@ -553,7 +553,7 @@ final class DetailsInspectorViewController: NSViewController {
     }
 
     private func addTag(to note: Note) {
-        Alerts.ask("New Tag", placeholder: "Tag", action: "Add", in: window) { text in
+        Alerts.ask(String(localized: "New Tag"), placeholder: String(localized: "Tag"), action: String(localized: "Add"), in: window) { text in
             let tag = Note.cleanTag(text)
             guard !tag.isEmpty, !note.tags.contains(where: { $0.lowercased() == tag.lowercased() }) else { return }
             note.labels.append(tag)
@@ -610,7 +610,7 @@ final class DetailsInspectorViewController: NSViewController {
                 let button = MenuValueButton(title: title, symbol: nil, color: .brandTaskText) { [weak self] in
                     DueDateMenu.make(for: changeable, window: self?.window)
                 }
-                views.append(Self.row(String(localized: "Due"), button))
+                views.append(Self.row(String(localized: "Due", comment: "The day a to-do is due"), button))
             case .documentKind:
                 let kinds = Set(changeable.map { $0.documentInfo?.kind })
                 let title = kinds.count == 1 ? (kinds.first.flatMap { $0 }?.title ?? String(localized: "None")) : String(localized: "Several")
@@ -621,8 +621,8 @@ final class DetailsInspectorViewController: NSViewController {
                 views.append(Self.row("", LinkButton(title: String(localized: "Set Sender of \(count)")) { [weak self] _ in
                     let current = Set(changeable.map { $0.documentInfo?.correspondent ?? "" })
                     Alerts.ask(
-                        "Sender", message: "Leave it empty to remove the sender.", placeholder: "Company, office or person",
-                        value: current.count == 1 ? current.first ?? "" : "", action: "Set", validate: { _ in true }, in: self?.window
+                        String(localized: "Sender"), message: String(localized: "Leave it empty to remove the sender."), placeholder: String(localized: "Company, office or person"),
+                        value: current.count == 1 ? current.first ?? "" : "", action: String(localized: "Set"), validate: { _ in true }, in: self?.window
                     ) { sender in
                         Undoable.apply(.sender(sender), to: changeable, in: context)
                     }

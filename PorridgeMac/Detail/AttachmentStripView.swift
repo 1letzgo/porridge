@@ -95,16 +95,16 @@ final class AttachmentStripView: NSView, QLPreviewPanelDataSource, QLPreviewPane
             tile.target = self
             tile.action = #selector(preview(_:))
             let menu = NSMenu()
-            menu.add("Quick Look", symbol: "eye") { [weak self] in self?.showPreview(at: index) }
-            menu.add("Open", symbol: "arrow.up.forward.app") { [weak self] in
+            menu.add(String(localized: "Quick Look"), symbol: "eye") { [weak self] in self?.showPreview(at: index) }
+            menu.add(String(localized: "Open", comment: "Verb: open the file; not the state of a to-do"), symbol: "arrow.up.forward.app") { [weak self] in
                 self?.withFile(at: index) { NSWorkspace.shared.open($0) }
             }
-            menu.add("Show in Finder", symbol: "folder") { [weak self] in
+            menu.add(String(localized: "Show in Finder"), symbol: "folder") { [weak self] in
                 self?.withFile(at: index) { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
             }
             if canRemove {
                 menu.addItem(.separator())
-                menu.add("Remove", symbol: "trash", isDestructive: true) { [weak self] in self?.onRemove?(attachment) }
+                menu.add(String(localized: "Remove"), symbol: "trash", isDestructive: true) { [weak self] in self?.onRemove?(attachment) }
             }
             tile.menu = menu
             stack.addArrangedSubview(tile)
@@ -132,7 +132,7 @@ final class AttachmentStripView: NSView, QLPreviewPanelDataSource, QLPreviewPane
                 action(url)
             } catch {
                 tile?.alphaValue = 1
-                Alerts.inform("Could Not Open", message: error.localizedDescription, in: self?.window)
+                Alerts.inform(String(localized: "Could Not Open"), message: error.localizedDescription, in: self?.window)
             }
         }
     }

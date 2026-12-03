@@ -67,8 +67,8 @@ final class DetailViewController: NSViewController {
         guard let id = state.openNoteID, let note = note(id) else {
             show(key: nil, nil)
             empty.show(
-                title: state.selection.count > 1 ? "\(state.selection.count) Entries Selected" : "No Entry Selected",
-                message: state.selection.count > 1 ? "Drag them onto a bowl, or use the context menu." : "Pick an entry from the list.",
+                title: state.selection.count > 1 ? String(localized: "\(state.selection.count) Entries Selected") : String(localized: "No Entry Selected"),
+                message: state.selection.count > 1 ? String(localized: "Drag them onto a bowl, or use the context menu.") : String(localized: "Pick an entry from the list."),
                 symbol: "note.text"
             )
             return
@@ -159,7 +159,7 @@ final class AppointmentDetailViewController: NSViewController {
             self.fill()
             if let failure = self.briefingRun.failure {
                 self.briefingRun.dismissFailure()
-                Alerts.inform("Briefing Failed", message: failure, in: self.view.window)
+                Alerts.inform(String(localized: "Briefing Failed"), message: failure, in: self.view.window)
             }
         }
     }

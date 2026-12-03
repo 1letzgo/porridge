@@ -10,7 +10,7 @@ final class SplitNoteViewController: SheetViewController {
     private let nameField = NSTextField()
     private let list = NSStackView()
     private let scroll = NSScrollView()
-    private let moveSource = NSButton(checkboxWithTitle: "Move this note into the bowl", target: nil, action: nil)
+    private let moveSource = NSButton(checkboxWithTitle: String(localized: "Move this note into the bowl"), target: nil, action: nil)
     private let status = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 0)
     private let spinner = NSProgressIndicator()
     private var createButton: ActionButton!
@@ -23,7 +23,7 @@ final class SplitNoteViewController: SheetViewController {
         self.onCreate = onCreate
         proposal = NoteSplitter.structural(title: note.title, text: NoteSplitter.material(of: note))
         super.init(nibName: nil, bundle: nil)
-        title = "Split into Bowl"
+        title = String(localized: "Split into Bowl")
         width = 520
     }
 
@@ -31,13 +31,13 @@ final class SplitNoteViewController: SheetViewController {
     required init?(coder: NSCoder) { fatalError() }
 
     override func build() {
-        nameField.placeholderString = "Bowl Name"
+        nameField.placeholderString = String(localized: "Bowl Name")
         nameField.font = .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .semibold)
         nameField.target = self
         nameField.action = #selector(nameChanged)
         nameField.cell?.sendsActionOnEndEditing = true
-        nameField.setAccessibilityLabel("Bowl Name")
-        let nameLabel = NSTextField.label("Bowl", font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
+        nameField.setAccessibilityLabel(String(localized: "Bowl Name"))
+        let nameLabel = NSTextField.label(String(localized: "Bowl"), font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold), color: .secondaryLabelColor)
         stack.addArrangedSubview(NSStackView.vertical([nameLabel, nameField], spacing: Space.xs))
         nameField.widthAnchor.constraint(equalToConstant: width - 40).isActive = true
 
@@ -80,7 +80,7 @@ final class SplitNoteViewController: SheetViewController {
         addCancel()
         addSpacer()
         buttons.addArrangedSubview(spinner)
-        createButton = addDefault("Create") { [weak self] in self?.create() }
+        createButton = addDefault(String(localized: "Create")) { [weak self] in self?.create() }
         showProposal()
         askModel()
     }
@@ -95,12 +95,12 @@ final class SplitNoteViewController: SheetViewController {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let notes = proposal.entries.indices.filter { !proposal.entries[$0].isTodo }
         let todos = proposal.entries.indices.filter { proposal.entries[$0].isTodo }
-        if !notes.isEmpty { list.addArrangedSubview(sectionLabel("Notes")) }
+        if !notes.isEmpty { list.addArrangedSubview(sectionLabel(String(localized: "Notes"))) }
         for index in notes { list.addArrangedSubview(row(index)) }
-        if !todos.isEmpty { list.addArrangedSubview(sectionLabel("To-dos")) }
+        if !todos.isEmpty { list.addArrangedSubview(sectionLabel(String(localized: "To-dos"))) }
         for index in todos { list.addArrangedSubview(row(index)) }
         if proposal.entries.isEmpty {
-            list.addArrangedSubview(NSTextField.label("Nothing to split off. The note can still go into the new bowl.", color: .secondaryLabelColor, lines: 0))
+            list.addArrangedSubview(NSTextField.label(String(localized: "Nothing to split off. The note can still go into the new bowl."), color: .secondaryLabelColor, lines: 0))
         }
         update()
     }
@@ -121,7 +121,7 @@ final class SplitNoteViewController: SheetViewController {
         field.target = self
         field.action = #selector(titleChanged(_:))
         field.cell?.sendsActionOnEndEditing = true
-        field.placeholderString = entry.isTodo ? "To-do" : "Title"
+        field.placeholderString = entry.isTodo ? String(localized: "To-do") : String(localized: "Title")
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         var views: [NSView] = [field]
         if !entry.text.isEmpty {
@@ -130,7 +130,7 @@ final class SplitNoteViewController: SheetViewController {
             views.append(preview)
         }
         if let due = entry.dueDay {
-            views.append(NSTextField.label("Due " + Todos.dueLabel(due), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor))
+            views.append(NSTextField.label(String(localized: "Due \(Todos.dueLabel(due))"), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor))
         }
         let text = NSStackView.vertical(views, spacing: 3)
         field.widthAnchor.constraint(equalToConstant: width - 100).isActive = true
@@ -157,19 +157,19 @@ final class SplitNoteViewController: SheetViewController {
         let name = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         createButton.isEnabled = !isAsking && !name.isEmpty && (!proposal.included.isEmpty || moveSource.state == .on)
         let count = proposal.included.count
-        createButton.title = count == 0 ? "Create" : "Create \(count) " + (count == 1 ? "Entry" : "Entries")
+        createButton.title = count == 0 ? String(localized: "Create") : count == 1 ? String(localized: "Create \(count) Entry") : String(localized: "Create \(count) Entries")
         let exists = Library.shared.projects.contains { !$0.isArchived && !BowlSharing.shared.isReadOnly($0.id) && $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
         var lines: [String] = []
-        if exists { lines.append("A bowl of this name exists: the entries go into it.") }
-        lines.append("The note itself stays as it is.")
+        if exists { lines.append(String(localized: "A bowl of this name exists: the entries go into it.")) }
+        lines.append(String(localized: "The note itself stays as it is."))
         if isAsking {
-            lines.append("Asking the model for a better split…")
+            lines.append(String(localized: "Asking the model for a better split…"))
         } else if let label = proposal.modelLabel {
-            lines.append("Proposed by \(label).")
+            lines.append(String(localized: "Proposed by \(label)."))
         } else if modelFailed {
-            lines.append("The model could not split the note; this split follows its structure.")
+            lines.append(String(localized: "The model could not split the note; this split follows its structure."))
         } else {
-            lines.append("Split by the note's headings, paragraphs and task lines.")
+            lines.append(String(localized: "Split by the note's headings, paragraphs and task lines."))
         }
         status.stringValue = lines.joined(separator: " ")
     }

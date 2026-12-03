@@ -67,7 +67,7 @@ final class NoteEditorView: NSView {
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.minSize = .zero
         textView.font = NoteMarkdown.baseFont(kind: .paragraph)
-        textView.setAccessibilityLabel("Note")
+        textView.setAccessibilityLabel(String(localized: "Note"))
 
         scroll.documentView = textView
         scroll.hasVerticalScroller = true
@@ -91,52 +91,52 @@ final class NoteEditorView: NSView {
         let format = NSPopUpButton(frame: .zero, pullsDown: true)
         format.isBordered = false
         format.addItem(withTitle: "")
-        format.item(at: 0)?.image = NSImage(systemSymbolName: "textformat", accessibilityDescription: "Format")
+        format.item(at: 0)?.image = NSImage(systemSymbolName: "textformat", accessibilityDescription: String(localized: "Format"))
         let menu = format.menu!
         for (title, symbol, action) in [
-            ("Title", "textformat.size.larger", #selector(makeHeading1(_:))),
-            ("Heading", "textformat.size", #selector(makeHeading2(_:))),
-            ("Subheading", "textformat.size.smaller", #selector(makeHeading3(_:))),
-            ("Body", "text.alignleft", #selector(makeBody(_:))),
+            (String(localized: "Title"), "textformat.size.larger", #selector(makeHeading1(_:))),
+            (String(localized: "Heading"), "textformat.size", #selector(makeHeading2(_:))),
+            (String(localized: "Subheading"), "textformat.size.smaller", #selector(makeHeading3(_:))),
+            (String(localized: "Body"), "text.alignleft", #selector(makeBody(_:))),
         ] as [(String, String, Selector)] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
             if action == #selector(makeHeading3(_:)) {
                 // `####` to `######` in a submenu.
-                let headings = NSMenu(title: "More Headings")
-                for (title, action) in [("Heading 4", #selector(makeHeading4(_:))), ("Heading 5", #selector(makeHeading5(_:))),
-                                        ("Heading 6", #selector(makeHeading6(_:)))] as [(String, Selector)] {
+                let headings = NSMenu(title: String(localized: "More Headings"))
+                for (title, action) in [(String(localized: "Heading 4"), #selector(makeHeading4(_:))), (String(localized: "Heading 5"), #selector(makeHeading5(_:))),
+                                        (String(localized: "Heading 6"), #selector(makeHeading6(_:)))] as [(String, Selector)] {
                     headings.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
                 }
-                let more = menu.addItem(withTitle: "More Headings", action: nil, keyEquivalent: "")
+                let more = menu.addItem(withTitle: String(localized: "More Headings"), action: nil, keyEquivalent: "")
                 more.submenu = headings
             }
         }
         menu.addItem(.separator())
         for (title, symbol, action) in [
-            ("Bold", "bold", #selector(toggleBold(_:))),
-            ("Italic", "italic", #selector(toggleItalic(_:))),
-            ("Underline", "underline", #selector(toggleUnderline(_:))),
-            ("Strikethrough", "strikethrough", #selector(toggleStrikethrough(_:))),
-            ("Highlight", "highlighter", #selector(toggleHighlight(_:))),
-            ("Code", "chevron.left.forwardslash.chevron.right", #selector(toggleCode(_:))),
-            ("Add Link", "link.badge.plus", #selector(editLink(_:))),
+            (String(localized: "Bold"), "bold", #selector(toggleBold(_:))),
+            (String(localized: "Italic"), "italic", #selector(toggleItalic(_:))),
+            (String(localized: "Underline"), "underline", #selector(toggleUnderline(_:))),
+            (String(localized: "Strikethrough"), "strikethrough", #selector(toggleStrikethrough(_:))),
+            (String(localized: "Highlight"), "highlighter", #selector(toggleHighlight(_:))),
+            (String(localized: "Code"), "chevron.left.forwardslash.chevron.right", #selector(toggleCode(_:))),
+            (String(localized: "Add Link"), "link.badge.plus", #selector(editLink(_:))),
         ] as [(String, String, Selector)] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         }
         menu.addItem(.separator())
         for (title, symbol, action) in [
-            ("Bulleted List", "list.bullet", #selector(makeBulleted(_:))),
-            ("Numbered List", "list.number", #selector(makeNumbered(_:))),
-            ("Quote", "text.quote", #selector(makeQuote(_:))),
+            (String(localized: "Bulleted List"), "list.bullet", #selector(makeBulleted(_:))),
+            (String(localized: "Numbered List"), "list.number", #selector(makeNumbered(_:))),
+            (String(localized: "Quote"), "text.quote", #selector(makeQuote(_:))),
         ] as [(String, String, Selector)] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Move Line Up", action: #selector(moveLineUp(_:)), keyEquivalent: "").image = NSImage(systemSymbolName: "arrow.up", accessibilityDescription: nil)
-        menu.addItem(withTitle: "Move Line Down", action: #selector(moveLineDown(_:)), keyEquivalent: "").image = NSImage(systemSymbolName: "arrow.down", accessibilityDescription: nil)
+        menu.addItem(withTitle: String(localized: "Move Line Up"), action: #selector(moveLineUp(_:)), keyEquivalent: "").image = NSImage(systemSymbolName: "arrow.up", accessibilityDescription: nil)
+        menu.addItem(withTitle: String(localized: "Move Line Down"), action: #selector(moveLineDown(_:)), keyEquivalent: "").image = NSImage(systemSymbolName: "arrow.down", accessibilityDescription: nil)
         for item in menu.items { item.target = self }
-        format.toolTip = "Format"
-        format.setAccessibilityLabel("Format")
+        format.toolTip = String(localized: "Format")
+        format.setAccessibilityLabel(String(localized: "Format"))
         formatBar.addArrangedSubview(format)
         // The places of the iPhone's editor bar: Format · Checklist · Insert · ✦ Rewrite · Outdent · Indent.
         func barButton(_ symbol: String, _ label: String, _ action: Selector, tint: NSColor = .brandNavy) -> NSButton {
@@ -146,14 +146,14 @@ final class NoteEditorView: NSView {
             button.toolTip = label
             return button
         }
-        formatBar.addArrangedSubview(barButton("checklist", "Checklist", #selector(makeChecklist(_:))))
-        formatBar.addArrangedSubview(barButton("plus.circle", "Insert", #selector(showInsertMenu(_:))))
+        formatBar.addArrangedSubview(barButton("checklist", String(localized: "Checklist"), #selector(makeChecklist(_:))))
+        formatBar.addArrangedSubview(barButton("plus.circle", String(localized: "Insert"), #selector(showInsertMenu(_:))))
         let rewrite = barButton("sparkles", String(localized: "Rewrite with AI (⌘J)"), #selector(rewriteFromBar(_:)), tint: .brandProjectText)
         rewrite.setAccessibilityLabel(String(localized: "Rewrite with AI"))
         rewrite.setAccessibilityIdentifier("EditorRewrite")
         formatBar.addArrangedSubview(rewrite)
-        formatBar.addArrangedSubview(barButton("decrease.indent", "Outdent", #selector(outdentItems(_:))))
-        formatBar.addArrangedSubview(barButton("increase.indent", "Indent", #selector(indentItems(_:))))
+        formatBar.addArrangedSubview(barButton("decrease.indent", String(localized: "Outdent"), #selector(outdentItems(_:))))
+        formatBar.addArrangedSubview(barButton("increase.indent", String(localized: "Indent"), #selector(indentItems(_:))))
 
         footerStack.orientation = .vertical
         footerStack.alignment = .leading
@@ -240,7 +240,7 @@ final class NoteEditorView: NSView {
             self.focus()
         }
         let sheet = NSHostingController(rootView: view)
-        sheet.title = request.isEdit ? "Edit Link" : "Add Link"
+        sheet.title = request.isEdit ? String(localized: "Edit Link") : String(localized: "Add Link")
         linkSheet = sheet
         host.presentAsSheet(sheet)
     }
@@ -326,7 +326,7 @@ final class NoteEditorView: NSView {
             self?.controller.finishRewrite(request, text: text, insertBelow: insertBelow) ?? false
         }, close: close)
         let sheet = NSHostingController(rootView: view)
-        sheet.title = "Rewrite with AI"
+        sheet.title = String(localized: "Rewrite with AI")
         rewriteSheet = sheet
         host.presentAsSheet(sheet)
     }
@@ -335,7 +335,7 @@ final class NoteEditorView: NSView {
 
     /// Heading, checklist, table, image, divider, quote, code, at the cursor.
     @objc private func showInsertMenu(_ sender: NSButton) {
-        let menu = NSMenu(title: "Insert")
+        let menu = NSMenu(title: String(localized: "Insert"))
         for item in NoteInsertItem.allCases where item != .photo {
             if item == .callout {
                 // Note, Tip, Important, Warning, Caution (`> [!note]` …).
@@ -351,7 +351,7 @@ final class NoteEditorView: NSView {
                 entry.submenu = callouts
                 entry.isEnabled = isEditable
             } else if item.isImage {
-                menu.add("Image", symbol: "photo", enabled: isEditable && controller.canInsertImages) { [weak self] in self?.chooseImages() }
+                menu.add(String(localized: "Image"), symbol: "photo", enabled: isEditable && controller.canInsertImages) { [weak self] in self?.chooseImages() }
             } else {
                 menu.add(item.title, symbol: item.systemImage, enabled: isEditable) { [weak self] in self?.controller.insert(item) }
             }
@@ -404,7 +404,7 @@ final class NoteEditorView: NSView {
             self.focus()
         }
         let controller = NSHostingController(rootView: view)
-        controller.title = request.isNew ? "New Table" : "Edit Table"
+        controller.title = request.isNew ? String(localized: "New Table") : String(localized: "Edit Table")
         tableSheet = controller
         host.presentAsSheet(controller)
     }

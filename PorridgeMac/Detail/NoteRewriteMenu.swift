@@ -48,7 +48,7 @@ extension NoteTextCoordinator {
         }
         if index > 0 { insert(.separator()) }
         guard view.isEditable, view.selectedRange().length > 0 else { return menu }
-        let item = NSMenuItem(title: "Rewrite with AI", action: #selector(NoteEditorView.rewriteWithAI(_:)), keyEquivalent: "j")
+        let item = NSMenuItem(title: String(localized: "Rewrite with AI"), action: #selector(NoteEditorView.rewriteWithAI(_:)), keyEquivalent: "j")
         item.keyEquivalentModifierMask = .command
         item.image = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: nil)
         menu.insertItem(item, at: index)

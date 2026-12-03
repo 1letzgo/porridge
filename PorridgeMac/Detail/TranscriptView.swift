@@ -48,7 +48,7 @@ final class TranscriptView: NSView, NSTableViewDataSource, NSTableViewDelegate, 
         let menu = NSMenu()
         menu.delegate = self
         table.menu = menu
-        table.setAccessibilityLabel("Transcript")
+        table.setAccessibilityLabel(String(localized: "Transcript"))
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.hasHorizontalScroller = false
@@ -173,16 +173,16 @@ final class TranscriptView: NSView, NSTableViewDataSource, NSTableViewDelegate, 
         let row = table.clickedRow
         guard row >= 0, row < segments.count else { return }
         let segment = segments[row]
-        menu.add("Copy", symbol: "doc.on.doc") {
+        menu.add(String(localized: "Copy"), symbol: "doc.on.doc") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(segment.text, forType: .string)
         }
         if canPlay {
-            menu.add("Play from Here", symbol: "play") { [weak self] in self?.onPlay?(segment) }
+            menu.add(String(localized: "Play from Here"), symbol: "play") { [weak self] in self?.onPlay?(segment) }
         }
         if speakers.count > 1, canAssign {
             menu.addItem(.separator())
-            menu.addItem(NSMenuItem.sectionHeader(title: "Assign Speaker"))
+            menu.addItem(NSMenuItem.sectionHeader(title: String(localized: "Assign Speaker")))
             for speaker in speakers {
                 let item = menu.add(speaker.displayName) { [weak self] in self?.onAssign?(segment, speaker) }
                 item.state = segment.speakerId == speaker.id ? .on : .off
@@ -246,12 +246,12 @@ private final class SegmentCell: NSTableCellView {
         dot.wantsLayer = true
         dot.layer?.cornerRadius = 5
         dot.translatesAutoresizingMaskIntoConstraints = false
-        me.stringValue = "Me"
+        me.stringValue = String(localized: "Me")
         me.wantsLayer = true
         me.layer?.cornerRadius = 6
         me.layer?.backgroundColor = NSColor.brandTask.cgColor
         me.alignment = .center
-        me.setAccessibilityLabel("You")
+        me.setAccessibilityLabel(String(localized: "You"))
         name.isBordered = false
         name.target = self
         name.action = #selector(nameClicked)
@@ -362,7 +362,7 @@ private final class SegmentCell: NSTableCellView {
         ])
         // An unnamed speaker invites a name.
         if let speaker, VoiceProfiles.isUnnamed(speaker) {
-            title.append(NSAttributedString(string: "  " + String(localized: "Name"), attributes: [
+            title.append(NSAttributedString(string: "  " + String(localized: "Name", comment: "Beside a speaker without a name: asks for one"), attributes: [
                 .font: NSFont.systemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.secondaryLabelColor,
                 .paragraphStyle: oneLine,
             ]))
@@ -378,7 +378,7 @@ private final class SegmentCell: NSTableCellView {
         setAccessibilityRole(canPlay ? .button : .group)
         // The name is read for every passage, also where it is not shown.
         setAccessibilityLabel([speaker?.displayName, segment.start.clockString, segment.text].compactMap { $0 }.joined(separator: ", "))
-        setAccessibilityHelp(canPlay ? "Plays the recording from here." : "")
+        setAccessibilityHelp(canPlay ? String(localized: "Plays the recording from here.") : "")
     }
 }
 
@@ -404,21 +404,21 @@ final class PlayerBarView: NSView {
         play.target = self
         play.action = #selector(togglePlay)
         play.contentTintColor = .brandNavy
-        let back = NSButton(image: .symbol("gobackward.15", size: 15, weight: .semibold, label: "Back 15 Seconds"), target: self, action: #selector(backward))
-        let ahead = NSButton(image: .symbol("goforward.15", size: 15, weight: .semibold, label: "Ahead 15 Seconds"), target: self, action: #selector(forward))
-        let delete = NSButton(image: .symbol("trash", size: 13, weight: .regular, label: "Delete Recording"), target: self, action: #selector(deleteRecording))
+        let back = NSButton(image: .symbol("gobackward.15", size: 15, weight: .semibold, label: String(localized: "Back 15 Seconds")), target: self, action: #selector(backward))
+        let ahead = NSButton(image: .symbol("goforward.15", size: 15, weight: .semibold, label: String(localized: "Ahead 15 Seconds")), target: self, action: #selector(forward))
+        let delete = NSButton(image: .symbol("trash", size: 13, weight: .regular, label: String(localized: "Delete Recording")), target: self, action: #selector(deleteRecording))
         for button in [back, ahead, delete] {
             button.isBordered = false
             button.contentTintColor = .brandNavy
         }
         delete.contentTintColor = .brandDangerText
-        delete.toolTip = "Delete Recording"
-        back.toolTip = "Back 15 Seconds"
-        ahead.toolTip = "Ahead 15 Seconds"
+        delete.toolTip = String(localized: "Delete Recording")
+        back.toolTip = String(localized: "Back 15 Seconds")
+        ahead.toolTip = String(localized: "Ahead 15 Seconds")
         slider.target = self
         slider.action = #selector(seek)
         slider.isContinuous = true
-        slider.setAccessibilityLabel("Position")
+        slider.setAccessibilityLabel(String(localized: "Position"))
         let row = NSStackView.horizontal([play, back, ahead, slider, time, delete], spacing: Space.m)
         addSubview(row)
         row.pinEdges(to: self, insets: NSEdgeInsets(top: Space.s, left: Space.m, bottom: Space.s, right: 14))
@@ -440,8 +440,8 @@ final class PlayerBarView: NSView {
     }
 
     private func render() {
-        play.image = .symbol(player.isPlaying ? "pause.fill" : "play.fill", size: 15, weight: .semibold, label: player.isPlaying ? "Pause" : "Play")
-        play.toolTip = player.isPlaying ? "Pause" : "Play"
+        play.image = .symbol(player.isPlaying ? "pause.fill" : "play.fill", size: 15, weight: .semibold, label: player.isPlaying ? String(localized: "Pause") : String(localized: "Play"))
+        play.toolTip = player.isPlaying ? String(localized: "Pause") : String(localized: "Play")
         slider.maxValue = max(player.duration, 1)
         if slider.currentEditor() == nil { slider.doubleValue = player.currentTime }
         time.stringValue = player.currentTime.clockString

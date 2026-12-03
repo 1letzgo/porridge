@@ -134,7 +134,7 @@ final class AppointmentBriefingSectionView: NSStackView {
         let menuButton = NSPopUpButton(frame: .zero, pullsDown: true)
         menuButton.isBordered = false
         menuButton.addItem(withTitle: "")
-        menuButton.item(at: 0)?.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: "Briefing Options")
+        menuButton.item(at: 0)?.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: String(localized: "Briefing Options"))
         menuButton.setAccessibilityLabel(String(localized: "Briefing Options"))
         menuButton.toolTip = String(localized: "Briefing Options")
         menuButton.setAccessibilityIdentifier("BriefingOptions")
