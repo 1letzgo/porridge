@@ -10,7 +10,7 @@ struct VocabularyView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Space.xxxl) {
-                    SettingsCard(title: "Names and Terms") {
+                    SettingsCard(title: String(localized: "Names and Terms")) {
                         TextEditor(text: $text)
                             .font(.body)
                             .autocorrectionDisabled()
@@ -31,7 +31,7 @@ struct VocabularyView: View {
                             .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .accessibilityIdentifier("VocabularyText")
                         if Vocabulary.isOverLimit(text) {
-                            SettingsFootnote("Only the first \(Vocabulary.maxTerms) terms are kept.", isError: true)
+                            SettingsFootnote(String(localized: "Only the first \(Vocabulary.maxTerms) terms are kept."), isError: true)
                         }
                     }
                 }
@@ -42,7 +42,7 @@ struct VocabularyView: View {
             }
             .background(Color.appBackground)
             .scrollDismissesKeyboard(.interactively)
-            .brandNavigationTitle("Vocabulary")
+            .brandNavigationTitle(String(localized: "Vocabulary"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

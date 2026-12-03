@@ -26,7 +26,7 @@ struct CalendarsTodosCards: View {
     }
 
     var body: some View {
-        SettingsCard(title: "Calendars") {
+        SettingsCard(title: String(localized: "Calendars")) {
             SettingsLinkRow(title: String(localized: "Calendar"), value: apple.calendarSummary) { openListPage(.calendars(apple.account)) }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("SettingsCalendarsAccount")
@@ -37,8 +37,8 @@ struct CalendarsTodosCards: View {
                     .accessibilityIdentifier("SettingsCalendars-\(model.accountName)")
             }
         }
-        SettingsCard(title: "To-do Lists") {
-            SettingsLinkRow(title: "Reminders", value: apple.accountSummary) { openListPage(.calendarAccount) }
+        SettingsCard(title: String(localized: "To-do Lists")) {
+            SettingsLinkRow(title: String(localized: "Reminders"), value: apple.accountSummary) { openListPage(.calendarAccount) }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("SettingsRemindersAccount")
             syncStatus(apple)
@@ -50,7 +50,7 @@ struct CalendarsTodosCards: View {
                 syncStatus(model)
             }
             CardDivider()
-            SettingsLinkRow(title: "Add CalDAV Account") { adding = true }
+            SettingsLinkRow(title: String(localized: "Add CalDAV Account")) { adding = true }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("AddCalDAVAccount")
         }
@@ -127,18 +127,18 @@ struct AddCalDAVAccountSheet: View {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xxxl) {
-                    SettingsCard(title: "Server") {
-                        LabeledField(title: "Server", text: $server, placeholder: "cloud.example.com", identifier: "CalDAVServer")
+                    SettingsCard(title: String(localized: "Server")) {
+                        LabeledField(title: String(localized: "Server"), text: $server, placeholder: "cloud.example.com", identifier: "CalDAVServer")
                             .textContentType(.URL)
                             .keyboardType(.URL)
                         CardDivider()
-                        LabeledField(title: "User Name", text: $username, placeholder: "Required", identifier: "CalDAVUser")
+                        LabeledField(title: String(localized: "User Name"), text: $username, placeholder: String(localized: "Required"), identifier: "CalDAVUser")
                             .textContentType(.username)
                         CardDivider()
-                        LabeledField(title: "App Password", text: $password, placeholder: "Required", identifier: "CalDAVPassword", secure: true)
+                        LabeledField(title: String(localized: "App Password"), text: $password, placeholder: String(localized: "Required"), identifier: "CalDAVPassword", secure: true)
                     }
-                    SettingsCard(title: "Name") {
-                        LabeledField(title: "Name", text: $name, placeholder: "Optional", identifier: "CalDAVName")
+                    SettingsCard(title: String(localized: "Name", comment: "Noun: the name of an account")) {
+                        LabeledField(title: String(localized: "Name", comment: "Noun: the name of an account"), text: $name, placeholder: String(localized: "Optional"), identifier: "CalDAVName")
                     }
                     VStack(alignment: .leading, spacing: Space.s) {
                         Button {
@@ -292,10 +292,10 @@ struct TaskSyncReviewSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xxxl) {
-                    SettingsFootnote("Several items of “\(row.listTitle)” were deleted at once, so the sync stopped before deleting their counterparts. Keep brings them back; Delete deletes them on the other side too.")
+                    SettingsFootnote(String(localized: "Several items of “\(row.listTitle)” were deleted at once, so the sync stopped before deleting their counterparts. Keep brings them back; Delete deletes them on the other side too."))
                     if !row.toTrash.isEmpty {
-                        SettingsCard(title: "Deleted in Reminders") {
-                            SettingsFootnote("These to-dos would go to Recently Deleted.")
+                        SettingsCard(title: String(localized: "Deleted in Reminders")) {
+                            SettingsFootnote(String(localized: "These to-dos would go to Recently Deleted."))
                             ForEach(Array(row.toTrash.enumerated()), id: \.offset) { _, item in
                                 CardDivider()
                                 Text(item.title.isEmpty ? String(localized: "Untitled") : item.title)
@@ -304,8 +304,8 @@ struct TaskSyncReviewSheet: View {
                         }
                     }
                     if !row.toDelete.isEmpty {
-                        SettingsCard(title: "Deleted in Porridge") {
-                            SettingsFootnote("These reminders would be deleted.")
+                        SettingsCard(title: String(localized: "Deleted in Porridge")) {
+                            SettingsFootnote(String(localized: "These reminders would be deleted."))
                             ForEach(Array(row.toDelete.enumerated()), id: \.offset) { _, item in
                                 CardDivider()
                                 Text(item.title.isEmpty ? String(localized: "Untitled") : item.title)
@@ -422,11 +422,11 @@ struct TodoAccountView: View {
 
     @ViewBuilder
     private var caldavCard: some View {
-        SettingsCard(title: "Account") {
-            if let line = model.serverLine { ValueRow(title: "Server", value: line) }
+        SettingsCard(title: String(localized: "Account")) {
+            if let line = model.serverLine { ValueRow(title: String(localized: "Server"), value: line) }
             if model.needsPassword {
                 CardDivider()
-                SettingsFootnote("This device has no password for \(model.accountName). Enter the app password to sync it here.")
+                SettingsFootnote(String(localized: "This device has no password for \(model.accountName). Enter the app password to sync it here."))
                 SecureField("App Password", text: $password)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("CalDAVEnterPassword")
@@ -447,7 +447,7 @@ struct TodoAccountView: View {
                 .disabled(password.isEmpty)
             } else {
                 CardDivider()
-                SettingsActionRow(title: "Connection", subtitle: connection) {
+                SettingsActionRow(title: String(localized: "Connection"), subtitle: connection) {
                     Button {
                         Task {
                             checking = true
@@ -464,7 +464,7 @@ struct TodoAccountView: View {
     }
 
     private var removeCard: some View {
-        SettingsCard(title: "Remove") {
+        SettingsCard(title: String(localized: "Remove")) {
             Button(role: .destructive) { removing = true } label: {
                 Label("Remove Account", systemImage: "trash")
                     .foregroundStyle(Color.brandDangerText)
@@ -478,17 +478,17 @@ struct TodoAccountView: View {
 
     @ViewBuilder
     private var remindersCard: some View {
-        SettingsCard(title: "Reminders") {
+        SettingsCard(title: String(localized: "Reminders")) {
             switch model.remindersAccess {
             case .granted:
                 EmptyView()
             case .notDetermined:
-                SettingsActionRow(title: "Access to Reminders") {
+                SettingsActionRow(title: String(localized: "Access to Reminders")) {
                     Button("Allow Access") { Task { await model.allowReminders() } }
                         .accessibilityIdentifier("AllowRemindersAccess")
                 }
             case .denied:
-                SettingsFootnote("Porridge has no access to Reminders. Allow it in the Settings app to sync to-dos.", isError: true)
+                SettingsFootnote(String(localized: "Porridge has no access to Reminders. Allow it in the Settings app to sync to-dos."), isError: true)
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
@@ -499,9 +499,9 @@ struct TodoAccountView: View {
 
     @ViewBuilder
     private var listsCard: some View {
-        SettingsCard(title: "To-do Lists") {
+        SettingsCard(title: String(localized: "To-do Lists")) {
             if model.listRows.isEmpty {
-                SettingsFootnote(model.isApple ? "No lists found in Reminders." : (model.statusLine ?? "No to-do lists found on the server."))
+                SettingsFootnote(model.isApple ? String(localized: "No lists found in Reminders.") : (model.statusLine ?? String(localized: "No to-do lists found on the server.")))
             }
             ForEach(Array(model.listRows.enumerated()), id: \.element.list.id) { index, row in
                 if index > 0 { CardDivider() }

@@ -135,8 +135,8 @@ struct ExportCard: View {
     @Environment(\.modelContext) private var context
 
     var body: some View {
-        SettingsCard(title: "Export") {
-            SettingsActionRow(title: "Export Everything") {
+        SettingsCard(title: String(localized: "Export")) {
+            SettingsActionRow(title: String(localized: "Export Everything")) {
                 Button("Export") {
                     ExportPresenter.shared.export(.everything, title: String(localized: "Export Everything"), context: context)
                 }

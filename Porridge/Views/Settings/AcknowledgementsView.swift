@@ -6,7 +6,7 @@ struct AcknowledgementsRow: View {
     @Environment(\.openListPage) private var openListPage
 
     var body: some View {
-        SettingsLinkRow(title: "Acknowledgements") { openListPage(.acknowledgements) }
+        SettingsLinkRow(title: String(localized: "Acknowledgements")) { openListPage(.acknowledgements) }
             .accessibilityIdentifier("SettingsAcknowledgements")
     }
 }
@@ -34,7 +34,7 @@ struct AcknowledgementsView: View {
             }
         }
         .background(Color.appBackground)
-        .brandNavigationTitle("Acknowledgements")
+        .brandNavigationTitle(String(localized: "Acknowledgements"))
         // Our own bar (ChromeBar) replaces the system one, as in Settings (the iPad's Settings sheet keeps the system's).
         .toolbar(usesSystemBars ? .automatic : .hidden, for: .navigationBar)
     }

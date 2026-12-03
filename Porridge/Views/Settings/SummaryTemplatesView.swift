@@ -26,8 +26,8 @@ struct SummaryTemplatesView: View {
             .overlay {
                 if templates.isEmpty {
                     EmptyStateView(
-                        title: "No Templates",
-                        message: "Your own templates tell the summary what to look at, for example “Note every price that is mentioned”. Tap + to make one."
+                        title: String(localized: "No Templates"),
+                        message: String(localized: "Your own templates tell the summary what to look at, for example “Note every price that is mentioned”. Tap + to make one.")
                     )
                 }
             }
@@ -44,7 +44,7 @@ struct SummaryTemplatesView: View {
             } message: { _ in
                 Text("This cannot be undone.")
             }
-            .brandNavigationTitle("Summary Templates")
+            .brandNavigationTitle(String(localized: "Summary Templates"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.fontWeight(.semibold)
@@ -132,11 +132,11 @@ private struct TemplateEditor: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Space.xxxl) {
-                    SettingsCard(title: "Template") {
+                    SettingsCard(title: String(localized: "Template")) {
                         TextField("Name", text: $template.name)
                             .brandField()
                     }
-                    SettingsCard(title: "Focus") {
+                    SettingsCard(title: String(localized: "Focus")) {
                         TextEditor(text: $template.focus)
                             .font(.body)
                             .scrollContentBackground(.hidden)
@@ -162,7 +162,7 @@ private struct TemplateEditor: View {
             }
             .background(Color.appBackground)
             .scrollDismissesKeyboard(.interactively)
-            .brandNavigationTitle(isNew ? "New Template" : "Edit Template")
+            .brandNavigationTitle(isNew ? String(localized: "New Template") : String(localized: "Edit Template"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

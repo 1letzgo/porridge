@@ -80,7 +80,7 @@ struct SettingsView: View {
         var name: String {
             switch self {
             case .speech: "Parakeet TDT v3"
-            case .speakers: "Speaker Detection"
+            case .speakers: String(localized: "Speaker Detection")
             case .summary(let model): model.displayName
             }
         }
@@ -144,7 +144,7 @@ struct SettingsView: View {
             }
         }
         .background(Color.appBackground)
-        .brandNavigationTitle("Settings")
+        .brandNavigationTitle(String(localized: "Settings"))
         // Pushed (phone): our own bar (ChromeBar) replaces the system one; the iPad's Settings sheet keeps the system's.
         .toolbar(isEmbedded && !usesSystemBars ? .hidden : .automatic, for: .navigationBar)
         .onAppear {
@@ -159,7 +159,7 @@ struct SettingsView: View {
             if reason == .newDeviceAvailable || reason == .oldDeviceUnavailable { refreshInput() }
         }
         .alert(
-            "Delete \(pendingDeletion?.name ?? "model")?",
+            "Delete \(pendingDeletion?.name ?? String(localized: "model"))?",
             isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } })
         ) {
             Button("Cancel", role: .cancel) { pendingDeletion = nil }
@@ -253,7 +253,7 @@ struct SettingsView: View {
 
     /// Who the user is: the summaries name them.
     private var youCard: some View {
-        SettingsCard(title: "You") {
+        SettingsCard(title: String(localized: "You")) {
             TextField("Your Name", text: $myName)
                 .textContentType(.name)
                 .autocorrectionDisabled()
@@ -262,30 +262,30 @@ struct SettingsView: View {
     }
 
     private var transcriptionCard: some View {
-        SettingsCard(title: "Transcription") {
+        SettingsCard(title: String(localized: "Transcription")) {
             // Built like the Models card: the default on top, then the models on this device.
             if SpeechEngine.available.count > 1 {
                 MenuRow(
-                    title: "Default Model",
+                    title: String(localized: "Default Model"),
                     selection: $engine,
                     options: SpeechEngine.available.map { (value: $0, title: $0.shortLabel) }
                 )
             } else {
-                ValueRow(title: "Default Model", value: engine.shortLabel)
+                ValueRow(title: String(localized: "Default Model"), value: engine.shortLabel)
             }
             CardDivider()
 
             if SpeechEngine.available.contains(.apple) {
                 // Not the default: the system has it, its language pack loads once it is chosen.
                 ModelRow(
-                    title: "Apple Speech", subtitle: "On this device · built into the system",
+                    title: String(localized: "Apple Speech"), subtitle: String(localized: "On this device · built into the system"),
                     state: engine == .apple ? models.asr : .installed
                 ) {
                     Task { try? await models.ensureLocalASR() }
                 }
             }
             ModelRow(
-                title: "Parakeet TDT v3", subtitle: "On this device · 25 languages · approx. 480 MB",
+                title: "Parakeet TDT v3", subtitle: String(localized: "On this device · 25 languages · approx. 480 MB"),
                 state: engine == .parakeet ? models.asr : models.spareParakeet,
                 onDelete: { pendingDeletion = .speech },
                 onCancel: { Task { await models.deleteASR() } }
@@ -296,17 +296,17 @@ struct SettingsView: View {
             }
             CardDivider()
             MenuRow(
-                title: "Language",
+                title: String(localized: "Language"),
                 selection: $language,
                 options: AppSettings.languages.map { (value: $0.code, title: $0.name) }
             )
             CardDivider()
-            ValueRow(title: "Microphone", value: inputDescription)
+            ValueRow(title: String(localized: "Microphone"), value: inputDescription)
             CardDivider()
-            SettingsToggle("Record New Notes Automatically", isOn: $recordsNewNotes)
+            SettingsToggle(String(localized: "Record New Notes Automatically"), isOn: $recordsNewNotes)
             CardDivider()
             // Names and terms Porridge should spell the user's way (`Vocabulary`).
-            SettingsActionRow(title: "Vocabulary", subtitle: Vocabulary.countText(vocabularyCount)) {
+            SettingsActionRow(title: String(localized: "Vocabulary"), subtitle: Vocabulary.countText(vocabularyCount)) {
                 Button("Edit") { showVocabulary = true }
                     .accessibilityIdentifier("EditVocabulary")
             }
@@ -315,15 +315,15 @@ struct SettingsView: View {
 
     /// What becomes of a recording after its transcript (`AudioRetention`): deleted, or kept on this device only.
     private var audioCard: some View {
-        SettingsCard(title: "Audio") {
+        SettingsCard(title: String(localized: "Audio")) {
             SettingsToggle(AudioRetention.settingTitle, isOn: $keepAudio)
                 .accessibilityIdentifier("KeepAudio")
             // While there are recordings from before to delete and Keep Audio is off: the same question as at launch.
             if !keepAudio, oldRecordings > 0 || cleanup.isRunning {
                 CardDivider()
                 SettingsActionRow(
-                    title: "Old Recordings",
-                    subtitle: cleanup.isRunning ? "Deleting…" : "\(oldRecordings) transcribed"
+                    title: String(localized: "Old Recordings"),
+                    subtitle: cleanup.isRunning ? String(localized: "Deleting…") : String(localized: "\(oldRecordings) transcribed")
                 ) {
                     // "Delete Old Recordings" takes two lines in the pill; the row's title says what it deletes.
                     Button("Delete") { askOldRecordings = true }
@@ -348,18 +348,18 @@ struct SettingsView: View {
 
     /// Who said what: speaker detection with its model, then known voices.
     private var speakersCard: some View {
-        SettingsCard(title: "Speakers") {
+        SettingsCard(title: String(localized: "Speakers")) {
             ModelRow(
-                title: "Speaker Model", subtitle: "pyannote · on this device · approx. 30 MB", state: models.diarizer,
+                title: String(localized: "Speaker Model"), subtitle: String(localized: "pyannote · on this device · approx. 30 MB"), state: models.diarizer,
                 onDelete: { pendingDeletion = .speakers }
             ) {
                 Task { try? await models.ensureDiarizer() }
             }
             CardDivider()
-            SettingsToggle("Detect Speakers", isOn: $speakerDetection)
+            SettingsToggle(String(localized: "Detect Speakers"), isOn: $speakerDetection)
             if speakerDetection {
                 CardDivider()
-                SettingsToggle("Recognize Known Voices", isOn: $voiceRecognition)
+                SettingsToggle(String(localized: "Recognize Known Voices"), isOn: $voiceRecognition)
                 CardDivider()
                 VoicesRow()
             }
@@ -367,40 +367,40 @@ struct SettingsView: View {
     }
 
     private var summaryCard: some View {
-        SettingsCard(title: "Summary") {
+        SettingsCard(title: String(localized: "Summary")) {
             // Links, images, files, shared text and imported audio are summarized as they come in (`AutoSummary`).
-            SettingsToggle("Summarize Incoming Entries", isOn: $summarizeIncoming)
+            SettingsToggle(String(localized: "Summarize Incoming Entries"), isOn: $summarizeIncoming)
             CardDivider()
             // The language every summary is written in; Automatic writes in the language of what is summarized.
             MenuRow(
-                title: "Summary Language",
+                title: String(localized: "Summary Language"),
                 selection: Binding(get: { SummaryLanguage.choices.contains(summaryLanguage) ? summaryLanguage : "" }, set: { summaryLanguage = $0 }),
                 options: SummaryLanguage.settingOptions.map { (value: $0.code, title: $0.name) }
             )
             .accessibilityIdentifier("SummaryLanguage")
             CardDivider()
-            SettingsActionRow(title: "Summary Templates", subtitle: settingsTemplateCount(summaryTemplateCount)) {
+            SettingsActionRow(title: String(localized: "Summary Templates"), subtitle: settingsTemplateCount(summaryTemplateCount)) {
                 Button("Edit") { showTemplates = true }
             }
         }
     }
 
     private var chatCard: some View {
-        SettingsCard(title: "Chat") {
+        SettingsCard(title: String(localized: "Chat")) {
             if SummaryModel.available.isEmpty {
-                ValueRow(title: "Chat Model", value: "None added")
+                ValueRow(title: String(localized: "Chat Model"), value: String(localized: "None added"))
             } else {
                 // The chat may answer with another model than the summaries ("Same as Default" is the default).
                 MenuRow(
-                    title: "Chat Model",
+                    title: String(localized: "Chat Model"),
                     selection: Binding(get: { chatModel }, set: {
                         chatModel = $0
                         SummaryModel.chatChoice = $0
                     }),
-                    options: [(value: SummaryModel?.none, title: "Same as Default")]
+                    options: [(value: SummaryModel?.none, title: String(localized: "Same as Default"))]
                         + SummaryModel.available.map { (value: Optional($0), title: $0.name) }
                 )
-                if let hint = SummaryModel.chat.sendsHint("question and excerpts of your notes") {
+                if let hint = SummaryModel.chat.sendsHint(String(localized: "question and excerpts of your notes", comment: "What a cloud model is sent: “The … goes to your server.”")) {
                     SettingsFootnote(hint)
                 }
             }
@@ -409,12 +409,12 @@ struct SettingsView: View {
 
     /// The default model on top, then the models on this device and in the cloud.
     private var modelsCard: some View {
-        SettingsCard(title: "Models") {
+        SettingsCard(title: String(localized: "Models")) {
             if SummaryModel.available.isEmpty {
-                ValueRow(title: "Default Model", value: "None added")
+                ValueRow(title: String(localized: "Default Model"), value: String(localized: "None added"))
             } else {
                 MenuRow(
-                    title: "Default Model",
+                    title: String(localized: "Default Model"),
                     selection: Binding(get: { defaultModel }, set: {
                         defaultModel = $0
                         SummaryModel.current = $0
@@ -426,14 +426,14 @@ struct SettingsView: View {
 
             if AppleLLM.availability == .available {
                 ModelRow(
-                    title: LocalModel.apple.displayName, subtitle: "On this device · built into the system",
+                    title: LocalModel.apple.displayName, subtitle: String(localized: "On this device · built into the system"),
                     state: .installed
                 ) {}
             }
             ForEach(addedLocalModels) { model in
                 ModelRow(
                     title: model.displayName,
-                    subtitle: "On this device · " + model.sizeText,
+                    subtitle: String(localized: "On this device · \(model.sizeText)"),
                     state: models.llmState(model),
                     onDelete: { pendingDeletion = .summary(model) },
                     onCancel: { Task { await models.deleteLLM(model) } }
@@ -460,7 +460,7 @@ struct SettingsView: View {
                 }
             }
             CardDivider()
-            SettingsActionRow(title: "Add Model") {
+            SettingsActionRow(title: String(localized: "Add Model")) {
                 Button("Add") { showAddModel = true }
             }
         }
@@ -485,9 +485,9 @@ struct SettingsView: View {
     }
 
     private var aboutCard: some View {
-        SettingsCard(title: "About") {
+        SettingsCard(title: String(localized: "About")) {
             ValueRow(
-                title: "Version",
+                title: String(localized: "Version"),
                 value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
             )
             CardDivider()
@@ -519,9 +519,9 @@ struct SettingsView: View {
         let input = inputs.first { $0.portType != .builtInMic } ?? current ?? inputs.first
         if let input {
             let channels = isRecording && input.uid == current?.uid ? session.inputNumberOfChannels : (input.channels?.count ?? 1)
-            inputDescription = channels > 1 ? "\(input.portName) · \(channels) channels" : input.portName
+            inputDescription = channels > 1 ? String(localized: "\(input.portName) · \(channels) channels") : input.portName
         } else {
-            inputDescription = "Default Microphone"
+            inputDescription = String(localized: "Default Microphone")
         }
     }
 }
@@ -536,8 +536,8 @@ private struct SyncCard: View {
     @State private var asking: SyncMode?
 
     var body: some View {
-        SettingsCard(title: "Sync") {
-            SettingsToggle("iCloud Sync", isOn: Binding(get: { mode == .iCloud }, set: { asking = $0 ? .iCloud : .off }))
+        SettingsCard(title: String(localized: "Sync")) {
+            SettingsToggle(String(localized: "iCloud Sync"), isOn: Binding(get: { mode == .iCloud }, set: { asking = $0 ? .iCloud : .off }))
             // On, but the store could not be set up with iCloud in this run (`AppContainer.syncProblem`).
             if let problem = AppContainer.syncProblem {
                 SettingsFootnote(problem, isError: true)
@@ -567,10 +567,10 @@ struct TodoRemindersCard: View {
     private let scheduler = TodoReminderScheduler.shared
 
     var body: some View {
-        SettingsCard(title: "To-dos") {
-            SettingsToggle("To-do Reminders", isOn: Binding(get: { enabled }, set: { scheduler.setEnabled($0) }))
+        SettingsCard(title: String(localized: "To-dos")) {
+            SettingsToggle(String(localized: "To-do Reminders"), isOn: Binding(get: { enabled }, set: { scheduler.setEnabled($0) }))
             if enabled, scheduler.permission == .denied {
-                SettingsFootnote("Notifications are off for Porridge. Allow them in the Settings app to be reminded.", isError: true)
+                SettingsFootnote(String(localized: "Notifications are off for Porridge. Allow them in the Settings app to be reminded."), isError: true)
                 Button("Open Settings") {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
                 }
@@ -578,12 +578,12 @@ struct TodoRemindersCard: View {
             }
             CardDivider()
             MenuRow(
-                title: "Day Ends At",
+                title: String(localized: "Day Ends At"),
                 selection: Binding(get: { TodaySettings.clamped(dayEndsAt) }, set: { TodaySettings.setDayEndsAt($0) }),
                 options: TodaySettings.dayEndChoices.map { (value: $0, title: TodaySettings.timeTitle($0)) }
             )
             CardDivider()
-            SettingsToggle("Evening Review", isOn: Binding(get: { eveningReview }, set: { TodaySettings.setEveningReview($0) }))
+            SettingsToggle(String(localized: "Evening Review"), isOn: Binding(get: { eveningReview }, set: { TodaySettings.setEveningReview($0) }))
         }
         .task { await scheduler.refresh() }
     }
@@ -594,9 +594,9 @@ private struct BowlsCard: View {
     @AppStorage(HomeList.bowlOrderKey) private var order = HomeList.BowlOrder.lastChange
 
     var body: some View {
-        SettingsCard(title: "Bowls") {
+        SettingsCard(title: String(localized: "Bowls")) {
             MenuRow(
-                title: "Sort Bowls By",
+                title: String(localized: "Sort Bowls By"),
                 selection: $order,
                 options: HomeList.BowlOrder.allCases.map { (value: $0, title: $0.title) }
             )
@@ -609,8 +609,8 @@ private struct HintCard: View {
     @AppStorage(DailyHint.enabledKey) private var enabled = true
 
     var body: some View {
-        SettingsCard(title: "Hints") {
-            SettingsToggle("Daily Hint in Today", isOn: $enabled)
+        SettingsCard(title: String(localized: "Hints")) {
+            SettingsToggle(String(localized: "Daily Hint in Today"), isOn: $enabled)
         }
     }
 }

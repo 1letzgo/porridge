@@ -8,8 +8,8 @@ struct MeetingAlertsCard: View {
     @State private var access = CalendarAccess.status
 
     var body: some View {
-        SettingsCard(title: "Meeting Alerts") {
-            SettingsToggle("Alert Before Meetings", isOn: Binding(get: { enabled }, set: { switchTo($0) }))
+        SettingsCard(title: String(localized: "Meeting Alerts")) {
+            SettingsToggle(String(localized: "Alert Before Meetings"), isOn: Binding(get: { enabled }, set: { switchTo($0) }))
             if enabled {
                 switch access {
                 case .granted:
@@ -26,7 +26,7 @@ struct MeetingAlertsCard: View {
                     }
                 case .denied:
                     CardDivider()
-                    SettingsFootnote("Calendar access is off. Allow it in the Settings app to get meeting alerts.")
+                    SettingsFootnote(String(localized: "Calendar access is off. Allow it in the Settings app to get meeting alerts."))
                     Button("Open Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                     }

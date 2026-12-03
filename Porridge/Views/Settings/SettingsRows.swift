@@ -257,7 +257,7 @@ struct ModelRow: View {
         SettingsRowLayout(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(title).font(.body)
-                Text(canCancel ? "Press and hold to cancel" : subtitle)
+                Text(canCancel ? String(localized: "Press and hold to cancel") : subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if case .failed(let message) = state {

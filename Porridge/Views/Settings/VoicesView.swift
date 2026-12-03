@@ -8,7 +8,7 @@ struct VoicesRow: View {
     @Environment(\.openListPage) private var openListPage
 
     var body: some View {
-        SettingsLinkRow(title: "Known Voices", value: "\(voices.count)") { openListPage(.voices) }
+        SettingsLinkRow(title: String(localized: "Known Voices"), value: "\(voices.count)") { openListPage(.voices) }
             .accessibilityIdentifier("SettingsKnownVoices")
     }
 }
@@ -39,7 +39,7 @@ struct VoicesView: View {
             if voices.isEmpty {
                 // Without voices the page would otherwise be empty, with nothing to say how one gets there: the line
                 // in its middle.
-                EmptyStateView(title: "No Voices", message: "Naming a speaker in a meeting teaches Porridge the voice.", systemImage: "person.wave.2")
+                EmptyStateView(title: String(localized: "No Voices"), message: String(localized: "Naming a speaker in a meeting teaches Porridge the voice."), systemImage: "person.wave.2")
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: Space.l) {
@@ -61,7 +61,7 @@ struct VoicesView: View {
             }
         }
         .background(Color.appBackground)
-        .brandNavigationTitle("Known Voices")
+        .brandNavigationTitle(String(localized: "Known Voices"))
         // Phone: the page's own bar (ChromeBar); the iPad's Settings sheet keeps the system's.
         .toolbar(usesSystemBars ? .automatic : .hidden, for: .navigationBar)
         .alert("Rename Voice", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -126,7 +126,7 @@ struct VoicesView: View {
         return HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 // The name alone: the line below tells voices of one name apart by their speech.
-                Text(isMe ? "\(name) (me)" : name).font(.body)
+                Text(isMe ? String(localized: "\(name) (me)") : name).font(.body)
                 Text("\(voice.seconds.clockString) of speech")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -175,7 +175,7 @@ struct VoicesView: View {
     /// "2 voices are named Anna · Merge": a quiet line above the list while two or more voices share a name.
     private func sameNameHint(_ group: [VoiceProfile]) -> some View {
         SettingsRowLayout {
-            SettingsFootnote("\(group.count) voices are named \(SpeakerName.display(group.first?.name ?? ""))")
+            SettingsFootnote(String(localized: "\(group.count) voices are named \(SpeakerName.display(group.first?.name ?? ""))"))
         } trailing: {
             Button("Merge") { mergingGroup = group }
                 .buttonStyle(PillButtonStyle())

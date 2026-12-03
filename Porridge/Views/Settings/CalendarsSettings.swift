@@ -28,11 +28,11 @@ struct CalendarListView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Space.xxxl) {
-                SettingsCard(title: "Calendars") {
+                SettingsCard(title: String(localized: "Calendars")) {
                     if model.needsPassword {
-                        SettingsFootnote("This device has no password for \(model.accountName). Enter it on the account’s page to show its calendars here.")
+                        SettingsFootnote(String(localized: "This device has no password for \(model.accountName). Enter it on the account’s page to show its calendars here."))
                         CardDivider()
-                        SettingsLinkRow(title: "Enter Password") { openListPage(.taskAccount(model.account)) }
+                        SettingsLinkRow(title: String(localized: "Enter Password")) { openListPage(.taskAccount(model.account)) }
                             .frame(minHeight: 44)
                             .accessibilityIdentifier("CalendarsEnterPassword")
                     } else {
@@ -60,7 +60,7 @@ private struct CalendarSwitches: View {
     var body: some View {
         switch model.calendarAccess {
         case .granted:
-            if model.calendars.isEmpty { SettingsFootnote("No calendars found.") }
+            if model.calendars.isEmpty { SettingsFootnote(String(localized: "No calendars found.")) }
             ForEach(Array(model.calendars.enumerated()), id: \.element.id) { index, calendar in
                 if index > 0 { CardDivider() }
                 SettingsToggle(calendar.title, subtitle: calendar.account.isEmpty ? nil : calendar.account, isOn: Binding(
@@ -71,11 +71,11 @@ private struct CalendarSwitches: View {
                 .accessibilityLabel(Text("Show \(calendar.title)"))
             }
         case .notDetermined:
-            SettingsActionRow(title: "Access to Calendars") {
+            SettingsActionRow(title: String(localized: "Access to Calendars")) {
                 Button("Allow Access") { Task { await model.allowCalendars() } }
             }
         case .denied:
-            SettingsFootnote("Porridge has no access to your calendars. Allow it in the Settings app.", isError: true)
+            SettingsFootnote(String(localized: "Porridge has no access to your calendars. Allow it in the Settings app."), isError: true)
             Button("Open Settings") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }

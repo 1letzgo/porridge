@@ -20,22 +20,22 @@ struct AddModelSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.xxxl) {
-                    SettingsCard(title: "On This Device") {
+                    SettingsCard(title: String(localized: "On This Device")) {
                         if notDownloaded.isEmpty, AppleLLM.availability == .available {
-                            SettingsFootnote("All on-device models are added.")
+                            SettingsFootnote(String(localized: "All on-device models are added."))
                         }
                         switch AppleLLM.availability {
                         case .available, .unsupported:
                             EmptyView()
                         case .notEnabled:
-                            ValueRow(title: LocalModel.apple.displayName, value: "Turned off in system settings")
+                            ValueRow(title: LocalModel.apple.displayName, value: String(localized: "Turned off in system settings"))
                         case .notReady:
-                            ValueRow(title: LocalModel.apple.displayName, value: "System is preparing it")
+                            ValueRow(title: LocalModel.apple.displayName, value: String(localized: "System is preparing it"))
                         }
                         ForEach(notDownloaded) { model in
                             ModelRow(
                                 title: model.displayName,
-                                subtitle: (model == .recommended ? "Recommended for this device · " : "") + model.sizeText,
+                                subtitle: model == .recommended ? String(localized: "Recommended for this device · \(model.sizeText)") : model.sizeText,
                                 state: models.llmState(model),
                                 onCancel: { Task { await models.deleteLLM(model) } }
                             ) {
@@ -43,7 +43,7 @@ struct AddModelSheet: View {
                             }
                         }
                     }
-                    SettingsCard(title: "Cloud Service") {
+                    SettingsCard(title: String(localized: "Cloud Service")) {
                         ForEach(Array(AIProvider.allCases.enumerated()), id: \.element) { index, provider in
                             if index > 0 { CardDivider() }
                             NavigationLink(value: provider) {
@@ -59,7 +59,7 @@ struct AddModelSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Color.appBackground)
-            .brandNavigationTitle("Add Model")
+            .brandNavigationTitle(String(localized: "Add Model"))
             .navigationDestination(for: AIProvider.self) { provider in
                 AddCloudModelView(provider: provider) {
                     onChange()
@@ -119,7 +119,7 @@ private struct AddCloudModelView: View {
                         .brandField()
                     // A server of your own has no list: there the field below is all there is.
                     if !fetched.isEmpty || !provider.suggestedModels.isEmpty {
-                        MenuRow(title: "Model", selection: $modelID, options: options)
+                        MenuRow(title: String(localized: "Model"), selection: $modelID, options: options)
                     }
                     TextField("Model ID", text: $modelID)
                         .font(.footnote.monospaced())
@@ -139,7 +139,7 @@ private struct AddCloudModelView: View {
             .frame(maxWidth: .infinity)
         }
         .background(Color.appBackground)
-        .brandNavigationTitle("Add Model")
+        .brandNavigationTitle(String(localized: "Add Model"))
         .onAppear {
             apiKey = provider.apiKey
             if modelID.isEmpty { modelID = provider.suggestedModels.first?.id ?? "" }

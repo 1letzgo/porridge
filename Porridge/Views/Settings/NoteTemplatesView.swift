@@ -10,9 +10,9 @@ struct NoteTemplatesCard: View {
     private var store: NoteTemplateStore { .shared }
 
     var body: some View {
-        SettingsCard(title: "Note Templates") {
+        SettingsCard(title: String(localized: "Note Templates")) {
             // The row says how many.
-            SettingsActionRow(title: "Your Templates", subtitle: settingsTemplateCount(store.templates.count)) {
+            SettingsActionRow(title: String(localized: "Your Templates"), subtitle: settingsTemplateCount(store.templates.count)) {
                 Button("Edit") { showList = true }
                     .accessibilityIdentifier("EditNoteTemplates")
             }
@@ -49,8 +49,8 @@ struct NoteTemplatesView: View {
             .overlay {
                 if store.templates.isEmpty {
                     EmptyStateView(
-                        title: "No Templates",
-                        message: "A template starts a note or a to-do with your headings, checklists and tables. Tap + to make one."
+                        title: String(localized: "No Templates"),
+                        message: String(localized: "A template starts a note or a to-do with your headings, checklists and tables. Tap + to make one.")
                     )
                 }
             }
@@ -58,7 +58,7 @@ struct NoteTemplatesView: View {
                 // The sheet covers the app's toast: deleting here shows it here.
                 UndoToastView().padding(.bottom, Space.l)
             }
-            .brandNavigationTitle("Note Templates")
+            .brandNavigationTitle(String(localized: "Note Templates"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.fontWeight(.semibold)
@@ -173,7 +173,7 @@ struct NoteTemplateEditor: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: Space.xxxl) {
-                    SettingsCard(title: "Template") {
+                    SettingsCard(title: String(localized: "Template")) {
                         TextField("Name", text: $template.name)
                             .brandField()
                             .accessibilityIdentifier("NoteTemplateName")
@@ -182,36 +182,36 @@ struct NoteTemplateEditor: View {
                             options: NoteTemplate.Kind.allCases.map { (value: $0, title: $0.title) }
                         )
                     }
-                    SettingsCard(title: "New Entry") {
+                    SettingsCard(title: String(localized: "New Entry")) {
                         TextField("Title", text: $template.title, prompt: Text("Title, e.g. {{title}} · {{date}}"))
                             .autocorrectionDisabled()
                             .brandField()
                             .accessibilityIdentifier("NoteTemplateTitle")
-                        textArea($template.body, placeholder: "Text in Markdown: # Heading, - [ ] Checklist, tables")
+                        textArea($template.body, placeholder: String(localized: "Text in Markdown: # Heading, - [ ] Checklist, tables"))
                             .accessibilityIdentifier("NoteTemplateBody")
-                        SettingsFootnote("Placeholders: \(NoteTemplates.placeholderHelp).")
+                        SettingsFootnote(String(localized: "Placeholders: \(NoteTemplates.placeholderHelp)."))
                     }
                     if template.isTodo {
-                        SettingsCard(title: "To-do") {
-                            textArea($subtasks, placeholder: "Subtasks, one per line", minHeight: 90)
+                        SettingsCard(title: String(localized: "To-do")) {
+                            textArea($subtasks, placeholder: String(localized: "Subtasks, one per line"), minHeight: 90)
                                 .accessibilityIdentifier("NoteTemplateSubtasks")
                             CardDivider()
                             MenuRow(
-                                title: "Due",
+                                title: String(localized: "Due", comment: "The day a to-do is due"),
                                 selection: $template.dueOffset,
                                 options: NoteTemplates.dueOffsets.map { (value: $0, title: NoteTemplates.dueTitle($0)) }
                             )
                             CardDivider()
                             MenuRow(
-                                title: "Repeat",
+                                title: String(localized: "Repeat"),
                                 selection: $template.repeatRule,
                                 options: NoteTemplates.repeatChoices.map { (value: $0, title: NoteTemplates.repeatTitle($0)) }
                             )
                         }
                         .transition(.opacity)
                     }
-                    SettingsCard(title: "Bowl") {
-                        MenuRow(title: "Goes Into", selection: $template.bowl, options: bowlChoices)
+                    SettingsCard(title: String(localized: "Bowl")) {
+                        MenuRow(title: String(localized: "Goes Into"), selection: $template.bowl, options: bowlChoices)
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)
@@ -222,7 +222,7 @@ struct NoteTemplateEditor: View {
             }
             .background(Color.appBackground)
             .scrollDismissesKeyboard(.interactively)
-            .brandNavigationTitle(draft.isNew ? "New Template" : "Edit Template")
+            .brandNavigationTitle(draft.isNew ? String(localized: "New Template") : String(localized: "Edit Template"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
