@@ -398,6 +398,7 @@
 		82BF57A47791588151E3E46D /* EntryHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3A310ADCB18131B565DEBD5 /* EntryHeader.swift */; };
 		837559DD06FF95DC5B55E02F /* NoteTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A86CDD2F6B34BBFD752D1A2 /* NoteTextView.swift */; };
 		8391833A2A988FD88E024370 /* RecordSyncProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCAD092062808FC8ABCE13EE /* RecordSyncProvider.swift */; };
+		83BD0561AD910BFC4959EABC /* ConfirmationAlertFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A1848CD451696C97C358E5 /* ConfirmationAlertFlowTests.swift */; };
 		83F0571CA39F7435A5074397 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 7EA54B61F54496C3702CB4ED /* HuggingFace */; };
 		8588151DD6B102FBC9A6951C /* SplitNoteSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31CDE32503880C8843DE642D /* SplitNoteSheet.swift */; };
 		858A93E9D572D6271C6D0DB6 /* NoteEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1D933043570944407707C9 /* NoteEditing.swift */; };
@@ -838,6 +839,7 @@
 		028A50E6D145806F859298E0 /* EntryDetails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryDetails.swift; sourceTree = "<group>"; };
 		02A1CF980A17EF44536B5562 /* TaskSyncPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskSyncPlanner.swift; sourceTree = "<group>"; };
 		02AE4C8E6250AEF8C389CED0 /* RecordMeetingViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordMeetingViewController.swift; sourceTree = "<group>"; };
+		03A1848CD451696C97C358E5 /* ConfirmationAlertFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmationAlertFlowTests.swift; sourceTree = "<group>"; };
 		03F0655D379B26F4C8568BD9 /* RailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RailViewController.swift; sourceTree = "<group>"; };
 		05F68F49429875E63DC4CCB6 /* CloudLLM.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudLLM.swift; sourceTree = "<group>"; };
 		06028589EDB796CC385D9E4E /* EntryRowModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryRowModel.swift; sourceTree = "<group>"; };
@@ -2161,6 +2163,7 @@
 				FE64BF8CDE2C80AFE4D1C509 /* AppointmentBriefingFlowTests.swift */,
 				5312A85147158B76F7D8C1ED /* BowlTodosTests.swift */,
 				C0B123E76727B15DD91E560D /* CalDAVSettingsFlowTests.swift */,
+				03A1848CD451696C97C358E5 /* ConfirmationAlertFlowTests.swift */,
 				5EFA3D813FB2B49041B87A57 /* IntakeFlowTests.swift */,
 				4C9AA7BE3FF0CEDF2C2BDF86 /* NotesFeaturesTests.swift */,
 				7F270B076B4D33FDC2045E8A /* NotesFlowTests.swift */,
@@ -2819,6 +2822,7 @@
 				C351C4ECD8DFE5B82D0E728D /* AppointmentBriefingFlowTests.swift in Sources */,
 				C65CD7113713663295E10909 /* BowlTodosTests.swift in Sources */,
 				186ECD640DEB19866D50FBE9 /* CalDAVSettingsFlowTests.swift in Sources */,
+				83BD0561AD910BFC4959EABC /* ConfirmationAlertFlowTests.swift in Sources */,
 				C9F95F733DE237C7E08369AE /* IntakeFlowTests.swift in Sources */,
 				9F30118C94310D8B5444C267 /* NotesFeaturesTests.swift in Sources */,
 				084EEEE3B32A2166229D7904 /* NotesFlowTests.swift in Sources */,

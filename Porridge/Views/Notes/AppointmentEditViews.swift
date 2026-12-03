@@ -173,7 +173,7 @@ struct AppointmentEditSheet: View {
             .onChange(of: draft.start) { old, new in
                 draft.end = draft.end.addingTimeInterval(new.timeIntervalSince(old))
             }
-            .confirmationDialog("This Is a Repeating Appointment", isPresented: $askingSpan, titleVisibility: .visible) {
+            .alert("This Is a Repeating Appointment", isPresented: $askingSpan) {
                 if let appointment {
                     ForEach(EditSpan.forSaving(appointment, original: original, draft: draft), id: \.title) { span in
                         Button(span.title) { commit(span) }
@@ -297,8 +297,7 @@ struct AppointmentDeleteConfirmation: ViewModifier {
     func body(content: Content) -> some View {
         let spans = appointment.map(EditSpan.forDeleting) ?? []
         return content
-            .confirmationDialog(spans.isEmpty ? "Delete This Appointment?" : "Delete This Repeating Appointment?",
-                                isPresented: $isPresented, titleVisibility: .visible) {
+            .alert(spans.isEmpty ? "Delete This Appointment?" : "Delete This Repeating Appointment?", isPresented: $isPresented) {
                 if spans.isEmpty {
                     Button("Delete Appointment", role: .destructive) { delete(.thisEvent) }
                 } else {

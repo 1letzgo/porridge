@@ -178,7 +178,7 @@ struct NoteSelectionBar: View {
         } message: {
             Text("For the \(chosenNotes.count) selected documents. Leave it empty to remove the sender.")
         }
-        .confirmationDialog("Merge into Which Document?", isPresented: $choosingMergeTarget, titleVisibility: .visible) {
+        .alert("Merge into Which Document?", isPresented: $choosingMergeTarget) {
             let documents = DocumentFiles.mergeable(chosenNotes)
             ForEach(documents) { target in
                 Button(target.displayTitle) { Task { await merge(into: target, from: documents) } }

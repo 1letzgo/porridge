@@ -14,7 +14,8 @@ struct TaskDetectionBar: View {
     @State private var asking = false
 
     var body: some View {
-        Group {
+        // A stack, not a Group: an empty Group has no member to run the `.task` below, and the bar never came.
+        VStack(spacing: 0) {
             if !tasks.isEmpty {
                 HStack(spacing: Space.s) {
                     Button { asking = true } label: {
@@ -43,7 +44,7 @@ struct TaskDetectionBar: View {
                 .padding(.vertical, Space.s)
                 .background(Color.brandTask.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .transition(.opacity)
-                .confirmationDialog(TaskDetection.label(count: tasks.count), isPresented: $asking, titleVisibility: .visible) {
+                .alert(TaskDetection.label(count: tasks.count), isPresented: $asking) {
                     if note.isTodo {
                         Button(tasks.count == 1 ? "Add as Subtask" : "Add as \(tasks.count) Subtasks") { addAsSubtasks() }
                     } else {

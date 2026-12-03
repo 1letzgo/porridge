@@ -374,7 +374,7 @@ struct AppointmentPage: View {
             AppointmentEditSheet(mode: .edit(appointment), onSaved: { edited = $0; readBriefing() }, onDeleted: { closesAfterSheet = true })
         }
         .modifier(AppointmentDeleteConfirmation(appointment: appointment, isPresented: $confirmingDelete) { onDeleted?() })
-        .confirmationDialog(AppointmentBriefing.askTitle, isPresented: $askingShared, titleVisibility: .visible) {
+        .alert(AppointmentBriefing.askTitle, isPresented: $askingShared) {
             Button(AppointmentBriefing.saveTitle) { startBriefing() }
             Button("Cancel", role: .cancel) {}
         } message: {
