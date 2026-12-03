@@ -10,7 +10,7 @@ enum NoteMerger {
 
         var errorDescription: String? {
             switch self {
-            case .audio: "The recordings could not be combined."
+            case .audio: String(localized: "The recordings could not be combined.")
             }
         }
     }

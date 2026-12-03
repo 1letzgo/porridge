@@ -70,7 +70,7 @@ enum MeetingAlerts {
     static func countdownText(until start: Date, now: Date) -> String? {
         let seconds = start.timeIntervalSince(now)
         guard seconds > 0, seconds <= countdownWindow else { return nil }
-        return "\(max(1, Int((seconds / 60).rounded(.up))))m"
+        return String(localized: "\(max(1, Int((seconds / 60).rounded(.up))))m", comment: "Minutes until a meeting, very short, in the menu bar")
     }
 
     // MARK: Reading an appointment

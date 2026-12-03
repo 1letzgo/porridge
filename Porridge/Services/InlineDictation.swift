@@ -33,11 +33,11 @@ final class InlineDictation {
 
     @ObservationIgnored private var forwarder: Task<Void, Never>?
 
-    func start(title: String = "Note") async {
+    func start(title: String = String(localized: "Note", comment: "Kind of entry")) async {
         guard phase == .idle else { return }
         errorMessage = nil
         guard await AudioRecorder.requestPermission() else {
-            errorMessage = "Please allow microphone access in Settings."
+            errorMessage = String(localized: "Please allow microphone access in Settings.")
             return
         }
         live = LiveTranscriber()

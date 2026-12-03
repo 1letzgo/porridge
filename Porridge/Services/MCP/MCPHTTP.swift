@@ -224,7 +224,7 @@ final class MCPHTTPServer: @unchecked Sendable {
 
     func start(port: Int) {
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else {
-            report(.failed("Invalid port \(port)"))
+            report(.failed(String(localized: "Invalid port \(String(port))")))
             return
         }
         let parameters = NWParameters.tcp
@@ -260,7 +260,7 @@ final class MCPHTTPServer: @unchecked Sendable {
 
     private static func describe(_ error: Error, port: Int) -> String {
         if case NWError.posix(let code) = error, code == .EADDRINUSE {
-            return "Port \(port) is used by another program."
+            return String(localized: "Port \(String(port)) is used by another program.")
         }
         return error.localizedDescription
     }

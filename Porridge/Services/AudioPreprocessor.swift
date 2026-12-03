@@ -183,8 +183,8 @@ enum ASRPipelineError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .audioFormat: "This audio format is not supported."
-        case .missingAudio: "The recording is not available on this device."
+        case .audioFormat: String(localized: "This audio format is not supported.")
+        case .missingAudio: String(localized: "The recording is not available on this device.")
         }
     }
 }

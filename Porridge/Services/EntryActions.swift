@@ -19,14 +19,14 @@ enum EntryActions {
 
         var errorDescription: String? {
             switch self {
-            case .entryGone: "The entry is no longer there."
-            case .bowlGone: "The bowl is no longer there."
-            case .emptyName: "A name is missing."
-            case .bowlExists(let name): "A bowl named “\(name)” already exists."
-            case .cannotBeTodo: "Links, saved files and meetings cannot be to-dos."
-            case .notADocument: "This entry is not a document."
-            case .nothingToChange: "Nothing to change: it already is that way."
-            case .viewOnly: "The bowl is shared with you to view only."
+            case .entryGone: String(localized: "The entry is no longer there.")
+            case .bowlGone: String(localized: "The bowl is no longer there.")
+            case .emptyName: String(localized: "A name is missing.")
+            case .bowlExists(let name): String(localized: "A bowl named “\(name)” already exists.")
+            case .cannotBeTodo: String(localized: "Links, saved files and meetings cannot be to-dos.")
+            case .notADocument: String(localized: "This entry is not a document.")
+            case .nothingToChange: String(localized: "Nothing to change: it already is that way.")
+            case .viewOnly: String(localized: "The bowl is shared with you to view only.")
             }
         }
     }

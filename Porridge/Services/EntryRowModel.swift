@@ -224,16 +224,16 @@ struct EntryRowModel: Equatable {
         if let stage {
             badge = Badge(kind: .processing, text: stage)
         } else if note.status == .failed {
-            badge = Badge(kind: .failed, text: "Failed", symbol: Badge.Symbol.failed)
+            badge = Badge(kind: .failed, text: String(localized: "Failed", comment: "State of an entry: its transcription or page failed"), symbol: Badge.Symbol.failed)
         } else if [.recorded, .transcribing].contains(note.status), note.isRecording {
             badge = audioIsLocal
-                ? Badge(kind: .waiting, text: "Waiting for transcription", symbol: Badge.Symbol.waitingHere)
-                : Badge(kind: .waiting, text: "Processing on another device", symbol: Badge.Symbol.waitingElsewhere)
+                ? Badge(kind: .waiting, text: String(localized: "Waiting for transcription"), symbol: Badge.Symbol.waitingHere)
+                : Badge(kind: .waiting, text: String(localized: "Processing on another device"), symbol: Badge.Symbol.waitingElsewhere)
         } else if suggestedTodos > 0 {
-            badge = Badge(kind: .suggestedTodos, text: suggestedTodos == 1 ? "1 suggested to-do" : "\(suggestedTodos) suggested to-dos",
+            badge = Badge(kind: .suggestedTodos, text: suggestedTodos == 1 ? String(localized: "1 suggested to-do") : String(localized: "\(suggestedTodos) suggested to-dos"),
                           symbol: Badge.Symbol.suggestedTodos, count: suggestedTodos)
         } else if note.summary != nil {
-            badge = Badge(kind: .summarized, text: "Summarized", symbol: Badge.Symbol.summarized)
+            badge = Badge(kind: .summarized, text: String(localized: "Summarized"), symbol: Badge.Symbol.summarized)
         }
     }
 
@@ -328,8 +328,8 @@ struct EntryRowModel: Equatable {
     static func dueAccessibility(_ note: Note) -> String {
         guard let due = note.todoDue else { return "" }
         let label = Todos.dueLabel(due)
-        let repeats = note.todoRepeat.map { ", repeats \($0.title)" } ?? ""
-        let reminder = note.todoReminder.map { ", reminder at \($0.timeText())" } ?? ""
-        return (note.isOverdue ? "Overdue, due \(label)" : "Due \(label)") + repeats + reminder
+        let repeats = note.todoRepeat.map { String(localized: ", repeats \($0.title)") } ?? ""
+        let reminder = note.todoReminder.map { String(localized: ", reminder at \($0.timeText())") } ?? ""
+        return (note.isOverdue ? String(localized: "Overdue, due \(label)") : String(localized: "Due \(label)")) + repeats + reminder
     }
 }

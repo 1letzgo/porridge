@@ -228,8 +228,8 @@ enum AppleSpeechError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "Apple speech recognition needs iOS 26 or newer."
-        case .unsupportedLanguage: "Apple speech recognition does not support this language."
+        case .unavailable: String(localized: "Apple speech recognition needs iOS 26 or newer.")
+        case .unsupportedLanguage: String(localized: "Apple speech recognition does not support this language.")
         }
     }
 }

@@ -12,10 +12,10 @@ enum StoredFileError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .notOnThisDevice: "This file is on another device."
-        case .notInICloudYet: "This file is not in iCloud yet. Open Porridge on the device it was added on, so it can upload it."
-        case .timedOut: "The file could not be downloaded from iCloud in time. Check the connection and try again."
-        case .downloadFailed(let reason): "The file could not be downloaded from iCloud. \(reason)"
+        case .notOnThisDevice: String(localized: "This file is on another device.")
+        case .notInICloudYet: String(localized: "This file is not in iCloud yet. Open Porridge on the device it was added on, so it can upload it.")
+        case .timedOut: String(localized: "The file could not be downloaded from iCloud in time. Check the connection and try again.")
+        case .downloadFailed(let reason): String(localized: "The file could not be downloaded from iCloud. \(reason)")
         }
     }
 }
@@ -152,8 +152,8 @@ enum AudioStore {
         case .local, .missing: false
         }
         return inCloud && syncing
-            ? "The recording is removed from iCloud and all your devices. Transcript, speakers and summary stay."
-            : "The recording is removed from this device. Transcript, speakers and summary stay."
+            ? String(localized: "The recording is removed from iCloud and all your devices. Transcript, speakers and summary stay.")
+            : String(localized: "The recording is removed from this device. Transcript, speakers and summary stay.")
     }
 
     /// Copies an external audio/video file into the store and returns its new file name.

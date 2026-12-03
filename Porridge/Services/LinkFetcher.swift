@@ -13,7 +13,7 @@ enum LinkFetcher {
 
         var errorDescription: String? {
             switch self {
-            case .badAddress: "This is not a web address."
+            case .badAddress: String(localized: "This is not a web address.")
             case .failed(let message): message
             }
         }
@@ -29,8 +29,8 @@ enum LinkFetcher {
         // The answer is looked at before its body is loaded: a link to a video or a download would otherwise
         // be read into memory whole.
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
-        guard let http = response as? HTTPURLResponse else { throw FetchError.failed("No answer from the server.") }
-        guard (200..<300).contains(http.statusCode) else { throw FetchError.failed("The server answered \(http.statusCode).") }
+        guard let http = response as? HTTPURLResponse else { throw FetchError.failed(String(localized: "No answer from the server.")) }
+        guard (200..<300).contains(http.statusCode) else { throw FetchError.failed(String(localized: "The server answered \(http.statusCode).")) }
         let type = http.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
         guard type.isEmpty || type.contains("html") || type.contains("text/plain") else {
             // PDFs, images and the like: nothing to read.

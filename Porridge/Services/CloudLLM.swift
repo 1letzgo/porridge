@@ -210,11 +210,11 @@ enum CloudLLM {
 
     /// A failed request as a message that says what to do: a key that is not accepted, a limit, or what the service said.
     static func error(status: Int, message: String, provider: AIProvider) -> SummaryError {
-        let name = provider == .custom ? "Your server" : provider.label
+        let name = provider == .custom ? String(localized: "Your server", comment: "Starts a sentence: Your server has a problem") : provider.label
         switch status {
-        case 401, 403: return .provider("\(name) did not accept the API key. Check it in Settings, under AI.")
-        case 429: return .provider("\(name) is busy or your usage limit is reached. Try again later.")
-        case 500...599: return .provider("\(name) has a problem right now (\(status)). Try again later.")
+        case 401, 403: return .provider(String(localized: "\(name) did not accept the API key. Check it in Settings, under AI."))
+        case 429: return .provider(String(localized: "\(name) is busy or your usage limit is reached. Try again later."))
+        case 500...599: return .provider(String(localized: "\(name) has a problem right now (\(status)). Try again later."))
         default: return .provider("\(name): \(message)")
         }
     }

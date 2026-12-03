@@ -60,9 +60,9 @@ enum CalendarAdding {
 
         /// "3 added", "3 added, 2 already in your calendar".
         var message: String {
-            let addedText = added.count == 1 ? "1 appointment added" : "\(added.count) appointments added"
+            let addedText = added.count == 1 ? String(localized: "1 appointment added") : String(localized: "\(added.count) appointments added")
             guard !alreadyThere.isEmpty else { return addedText }
-            return "\(addedText), \(alreadyThere.count) already in your calendar"
+            return String(localized: "\(addedText), \(alreadyThere.count) already in your calendar")
         }
     }
 
@@ -73,8 +73,8 @@ enum CalendarAdding {
 
         var errorDescription: String? {
             switch self {
-            case .denied: "Porridge may not add events to your calendar. You can allow it in Settings."
-            case .writing(let message): "The appointments could not be added. Nothing was changed. (\(message))"
+            case .denied: String(localized: "Porridge may not add events to your calendar. You can allow it in Settings.")
+            case .writing(let message): String(localized: "The appointments could not be added. Nothing was changed. (\(message))")
             }
         }
     }

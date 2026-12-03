@@ -89,7 +89,7 @@ final class ProcessingService {
         queue.append(job)
         // A transcription is this device's work from now on: never released at launch by another device's rule.
         if job.kind == 0 || job.kind == 1 { StuckWork.markStarted(job.id) }
-        if stages[job.id] == nil { stages[job.id] = "Waiting…" }
+        if stages[job.id] == nil { stages[job.id] = String(localized: "Waiting…") }
         if case .summary(_, let template, let model) = job {
             summarizing.insert(job.id)
             summaryModels[job.id] = model
@@ -245,7 +245,7 @@ final class ProcessingService {
         // Checked again: it may have been summarized, edited or deleted while it waited.
         guard let note = fetchNote(id), SummaryService.canRunWithoutAsking,
               AutoSummary.isDue(note, isOrigin: AutoSummary.isOrigin(id)) else { return }
-        stages[id] = "Summarizing…"
+        stages[id] = String(localized: "Summarizing…")
         do {
             try await SummaryService.summarize(note, onlyIfEmpty: true) { [weak self] status in self?.stages[id] = status }
             autoAttempts.succeeded(id)
@@ -281,7 +281,7 @@ final class ProcessingService {
                 running = nil
                 // Another job for this note may still wait: its marks stay.
                 let waiting = queue.filter { $0.id == job.id }
-                stages[job.id] = waiting.isEmpty ? nil : "Waiting…"
+                stages[job.id] = waiting.isEmpty ? nil : String(localized: "Waiting…")
                 if !waiting.contains(where: { $0.kind == 3 }) {
                     summarizing.remove(job.id)
                     summaryModels[job.id] = nil
@@ -304,7 +304,7 @@ final class ProcessingService {
         }
         if !AudioStore.exists(fileName) {
             // In iCloud only ("Detect Speakers Again" on another device than the one it was recorded on).
-            stages[id] = "Downloading recording…"
+            stages[id] = String(localized: "Downloading recording…")
             do {
                 try await AudioStore.download(fileName)
             } catch {
@@ -354,7 +354,7 @@ final class ProcessingService {
         #if DEBUG
         // `-transcriptStub YES`, on test data only: a fixed transcript instead of the speech model (UI checks).
         if UserDefaults.standard.bool(forKey: "transcriptStub"), CloudKeyValue.isTestData {
-            stages[id] = "Transcribing…"
+            stages[id] = String(localized: "Transcribing…")
             try await Task.sleep(for: .milliseconds(800))
             try stillThere(meeting, id)
             meeting.segments = [TranscriptSegment(speakerId: nil, start: 0, end: 4, text: "This is the stand-in transcript of a test recording.")]
@@ -366,7 +366,7 @@ final class ProcessingService {
             return
         }
         #endif
-        stages[id] = "Preparing audio…"
+        stages[id] = String(localized: "Preparing audio…")
         let splitChannels = meeting.speakerMode == .channels
         // The Mac's sound of a call: the user's microphone and the others are recognized each on its own, and the
         // others' voices are told apart on their channel alone.
@@ -378,9 +378,9 @@ final class ProcessingService {
         }.value
         defer { prepared.removeFiles() }
 
-        stages[id] = "Loading speech model…"
+        stages[id] = String(localized: "Loading speech model…")
         try await ModelManager.shared.ensureASR()
-        stages[id] = "Transcribing…"
+        stages[id] = String(localized: "Transcribing…")
         // The names and terms this recording may hold: the user's list, the people invited, the known voices. A part
         // recorded later is a scratch note: its meeting knows the appointment.
         let terms = Vocabulary.terms(for: fetchNote(id) ?? meeting, in: context)
@@ -425,7 +425,7 @@ final class ProcessingService {
             if SystemAudioMix.isSystemAudio(inputName: meeting.inputName), AppSettings.speakerDetectionEnabled,
                SystemAudioMix.splitsOthers(speakers.first(where: { $0.id == SpeakerAssigner.rightChannelID })) {
                 // The Mac's sound may carry several people: told apart by speaker detection, the user stays on the left.
-                stages[id] = "Detecting speakers…"
+                stages[id] = String(localized: "Detecting speakers…")
                 do {
                     try await ModelManager.shared.ensureDiarizer()
                     let diarization = try await TranscriptionEngine.shared.diarize(
@@ -445,7 +445,7 @@ final class ProcessingService {
                         }
                     }
                 } catch {
-                    diagnostics = "Speaker detection failed: \(error.localizedDescription)"
+                    diagnostics = String(localized: "Speaker detection failed: \(error.localizedDescription)")
                 }
             }
             // Live heard more voices on the Mac's sound ("Speaker 2", `LiveTranscript.store`), this pass one: the
@@ -457,7 +457,7 @@ final class ProcessingService {
                 speakers[index].name = SpeakerName.others
             }
         } else if AppSettings.speakerDetectionEnabled, !output.words.isEmpty {
-            stages[id] = "Detecting speakers…"
+            stages[id] = String(localized: "Detecting speakers…")
             do {
                 try await ModelManager.shared.ensureDiarizer()
                 let segments = try await TranscriptionEngine.shared.diarize(
@@ -465,7 +465,7 @@ final class ProcessingService {
                 let assignment = SpeakerAssigner.byDiarization(output.words, segments: segments)
                 // A single voice is kept too, so it can be recognized or named like any other.
                 diagnostics = assignment.speakers.isEmpty
-                    ? "Speaker detection found no speech (\(segments.count) segments)." : nil
+                    ? String(localized: "Speaker detection found no speech (\(segments.count) segments).") : nil
                 if !assignment.speakers.isEmpty {
                     speakerIds = assignment.ids
                     speakers = assignment.speakers.enumerated().map { index, sid in
@@ -479,7 +479,7 @@ final class ProcessingService {
                 }
             } catch {
                 // Speaker detection is optional; keep the plain transcript.
-                diagnostics = "Speaker detection failed: \(error.localizedDescription)"
+                diagnostics = String(localized: "Speaker detection failed: \(error.localizedDescription)")
                 speakers = []
                 mode = .none
             }
@@ -502,7 +502,7 @@ final class ProcessingService {
                 [TranscriptSegment(speakerId: nil, start: 0, end: prepared.duration, text: output.text)], terms: terms, firstNames: firstNames)
         }
         if AppSettings.voiceRecognitionEnabled, !meeting.speakers.isEmpty {
-            stages[id] = "Recognizing voices…"
+            stages[id] = String(localized: "Recognizing voices…")
             let handed = meeting.speakers
             let identified = await VoiceProfiles.identify(
                 handed, segments: meeting.segments, audio: prepared.monoURL, rightChannelAudio: prepared.rightURL,
@@ -563,7 +563,7 @@ final class ProcessingService {
             if part.speakerMode == .channels { part.inputName = meeting.inputName }
             try await transcribe(part, fileName: fileName, stageID: id)
             guard exists(id) else { return }
-            stages[id] = "Adding to the meeting…"
+            stages[id] = String(localized: "Adding to the meeting…")
             meeting.errorMessage = baseError
             try await Self.finishContinuation(part, of: meeting, baseReleasable: baseReleasable, save: { try context.save() })
         } catch {
@@ -613,16 +613,16 @@ final class ProcessingService {
 
         var dropped: String?
         do {
-            stages[id] = "Preparing audio…"
+            stages[id] = String(localized: "Preparing audio…")
             let source = AudioStore.url(for: fileName)
             let prepared = try await Task.detached(priority: .userInitiated) {
                 try AudioPreprocessor.prepare(source: source, measureChannels: false)
             }.value
             defer { try? FileManager.default.removeItem(at: prepared.monoURL) }
 
-            stages[id] = "Loading speech model…"
+            stages[id] = String(localized: "Loading speech model…")
             try await ModelManager.shared.ensureASR()
-            stages[id] = "Transcribing…"
+            stages[id] = String(localized: "Transcribing…")
             let terms = Vocabulary.terms(for: nil, in: context)
             let output = try await TranscriptionEngine.shared.transcribe(prepared.monoURL, language: AppSettings.language, terms: terms)
             guard exists(id) else { return }
@@ -666,7 +666,7 @@ final class ProcessingService {
 
         // The page is loaded once; "Load Page Again" and a new link (status .recorded) load it.
         if note.pageText == nil || note.status == .recorded {
-            stages[id] = "Loading page…"
+            stages[id] = String(localized: "Loading page…")
             do {
                 let page = try await LinkFetcher.fetch(address)
                 guard exists(id) else { return }
@@ -694,7 +694,7 @@ final class ProcessingService {
     /// Reads the text of the note's images, PDFs and text files into `pageText` and summarizes it, like a saved page.
     private func processAttachments(_ id: UUID) async {
         guard let note = fetchNote(id) else { return }
-        stages[id] = "Reading text…"
+        stages[id] = String(localized: "Reading text…")
         // A scanned PDF gets its text as an invisible layer first, so the file is searchable anywhere; the text is then
         // read from the layer, without reading the pages twice.
         if await DocumentFiles.makeSearchable(note) {
@@ -748,7 +748,7 @@ final class ProcessingService {
         #if os(iOS)
         var continued: AnyObject?
         if #available(iOS 26, *), case .local(let local) = model ?? .current, local != .apple {
-            continued = ContinuedSummaryTask.begin(title: "Summarizing", subtitle: note.title)
+            continued = ContinuedSummaryTask.begin(title: String(localized: "Summarizing"), subtitle: note.title)
         }
         #endif
         var succeeded = false
@@ -756,7 +756,7 @@ final class ProcessingService {
             // An image or a file is summarized from what was read out of it: read now when that has not happened yet
             // (the file came from another device, or reading was cut short).
             if note.attachmentsData != nil, !note.isRecording, (note.pageText ?? "").isEmpty {
-                stages[id] = "Reading text…"
+                stages[id] = String(localized: "Reading text…")
                 await readAttachments(of: note)
                 save()
             }

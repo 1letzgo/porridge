@@ -17,17 +17,17 @@ enum SummaryError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingAPIKey(let provider): "Please add your \(provider) API key in Settings."
-        case .missingBaseURL: "Please enter the address of your server in Settings."
-        case .missingModel: "Please choose a model in Settings."
-        case .emptyTranscript: "The transcript is empty."
-        case .emptyNote: "The note is empty."
-        case .emptyFile(let isImage): isImage ? "No text could be read from this image." : "No text could be read from this file."
-        case .emptyResponse: "The model returned no response."
+        case .missingAPIKey(let provider): String(localized: "Please add your \(provider) API key in Settings.")
+        case .missingBaseURL: String(localized: "Please enter the address of your server in Settings.")
+        case .missingModel: String(localized: "Please choose a model in Settings.")
+        case .emptyTranscript: String(localized: "The transcript is empty.")
+        case .emptyNote: String(localized: "The note is empty.")
+        case .emptyFile(let isImage): isImage ? String(localized: "No text could be read from this image.") : String(localized: "No text could be read from this file.")
+        case .emptyResponse: String(localized: "The model returned no response.")
         case .provider(let message): message
-        case .tooLongToEnhance: "The note is too long for this model. Choose a larger model or a cloud model."
-        case .noteChanged: "The note was changed while it was being enhanced, so your text was kept."
-        case .truncated: "The model stopped before the note was finished, so your text was kept. Try a model with a longer output."
+        case .tooLongToEnhance: String(localized: "The note is too long for this model. Choose a larger model or a cloud model.")
+        case .noteChanged: String(localized: "The note was changed while it was being enhanced, so your text was kept.")
+        case .truncated: String(localized: "The model stopped before the note was finished, so your text was kept. Try a model with a longer output.")
         }
     }
 }
@@ -46,12 +46,14 @@ struct SummaryLanguage {
     /// language of what is summarized) or one language. Stored on this device only, as the other settings of the
     /// summaries.
     static let settingKey = "summaryLanguage"
-    /// The languages the setting offers, after Automatic; extended here. Named in English by `Locale`.
+    /// The languages the setting offers, after Automatic; extended here. Shown with the names of `AppSettings.languages`.
     static let choices = ["de", "en", "fr", "es", "it", "nl", "pt", "pl"]
 
     /// The setting's rows: Automatic (empty code), then the languages.
     static var settingOptions: [(code: String, name: String)] {
-        [("", "Automatic")] + choices.map { ($0, displayName($0)) }
+        [("", String(localized: "Automatic", comment: "Language setting: the language is detected"))] + choices.map { code in
+            (code, AppSettings.languages.first { $0.code == code }?.name ?? displayName(code))
+        }
     }
 
     /// The language the setting chose; nil for Automatic (or a value this app does not offer).
@@ -86,7 +88,7 @@ struct SummaryLanguage {
         headings = (h.0, h.1, h.2, h.3)
     }
 
-    /// A language's name in English ("German"); "English" for an unknown code.
+    /// A language's name in English ("German") whatever the app's language, for the prompts; "English" for an unknown code.
     static func displayName(_ code: String) -> String {
         Locale(identifier: "en").localizedString(forLanguageCode: code)?.capitalized ?? "English"
     }
@@ -230,7 +232,7 @@ enum SummaryService {
         case .cloud(let provider, let id):
             let key = provider.apiKey
             if provider.requiresKey, key.isEmpty { throw SummaryError.missingAPIKey(provider.label) }
-            progress("Writing summary…")
+            progress(String(localized: "Writing summary…"))
             let intro = noun == "meeting" ? "Transcript:" : "Note:"
             // iOS suspends the app in the background after a while, which cuts the connection.
             return try await ForegroundWork.retrying(waitsFirst: false) {
@@ -260,10 +262,10 @@ enum SummaryService {
         models.beginLLMUse()
         defer { models.endLLMUse() }
         let installed = local.isInstalled
-        progress(installed ? "Loading model…" : "Downloading model…")
+        progress(installed ? String(localized: "Loading model…") : String(localized: "Downloading model…"))
         try await models.ensureLLM(local) { fraction in
             // Loading an installed model reports progress too: only a missing one is downloaded.
-            progress(!installed && fraction < 1 ? "Downloading model … \(Int(fraction * 100)) %" : "Loading model…")
+            progress(!installed && fraction < 1 ? String(localized: "Downloading model … \(Int(fraction * 100)) %") : String(localized: "Loading model…"))
         }
         return try await condenseAndWrite(local, header: header, transcript: material, language: language, system: system, noun: noun, focus: focus, progress: progress)
     }
@@ -277,7 +279,7 @@ enum SummaryService {
             let parts = partPrompts(of: material, header: header, size: partSize(local))
             var notes: [String] = []
             for (index, part) in parts.enumerated() {
-                progress("Reading part \(index + 1) of \(parts.count)…")
+                progress(String(localized: "Reading part \(index + 1) of \(parts.count)…"))
                 notes.append(try await LocalLLM.shared.generate(
                     model: local,
                     system: notesPrompt(language, noun: noun, focus: focus),
@@ -290,7 +292,7 @@ enum SummaryService {
             if parts.count == 1 { break }
         }
 
-        progress("Writing summary…")
+        progress(String(localized: "Writing summary…"))
         let intro = isNotes ? "Notes on the \(noun), in order:" : (noun == "meeting" ? "Transcript:" : "Note:")
         let user = "\(header)\n\n\(intro)\n\(material)\n\n\(languageReminder(language))"
         // Room for a long list of appointments (a date plan); the Apple model has about 4,000 tokens in all.
@@ -425,7 +427,7 @@ enum SummaryService {
     }
 
     private static func header(for meeting: Note) -> String {
-        var header = "Date: \(meeting.createdAt.formatted(date: .long, time: .shortened))\nDuration: \(meeting.duration.durationText)"
+        var header = "Date: \(meeting.createdAt.formatted(date: .long, time: .shortened))\nDuration: \(meeting.duration.fixedDurationText)"
         let names = meeting.speakers.map(\.name)
         if !names.isEmpty {
             header += "\nParticipants: \(names.joined(separator: ", "))"
@@ -499,16 +501,16 @@ enum SummaryService {
             models.beginLLMUse()
             defer { models.endLLMUse() }
             let installed = local.isInstalled
-            progress(installed ? "Loading model…" : "Downloading model…")
+            progress(installed ? String(localized: "Loading model…") : String(localized: "Downloading model…"))
             try await models.ensureLLM(local) { fraction in
-                progress(!installed && fraction < 1 ? "Downloading model … \(Int(fraction * 100)) %" : "Loading model…")
+                progress(!installed && fraction < 1 ? String(localized: "Downloading model … \(Int(fraction * 100)) %") : String(localized: "Loading model…"))
             }
-            progress("Enhancing note…")
+            progress(String(localized: "Enhancing note…"))
             raw = try await LocalLLM.shared.generate(model: local, system: system, user: user, maxTokens: enhanceTokenLimit(text))
         case .cloud(let provider, let id):
             let key = provider.apiKey
             if provider.requiresKey, key.isEmpty { throw SummaryError.missingAPIKey(provider.label) }
-            progress("Enhancing note…")
+            progress(String(localized: "Enhancing note…"))
             let answer = try await ForegroundWork.retrying(waitsFirst: false) {
                 try await CloudLLM.completion(provider: provider, apiKey: key, model: id, system: system, user: user)
             }

@@ -22,10 +22,10 @@ enum DocumentFiles {
 
         var errorDescription: String? {
             switch self {
-            case .notAPDF: "This document is no PDF."
-            case .unreadable: "The PDF could not be opened."
-            case .notWritten: "The PDF could not be saved."
-            case .notLoaded: "The PDF changed or was not opened completely, so nothing was saved. Please open it again."
+            case .notAPDF: String(localized: "This document is no PDF.")
+            case .unreadable: String(localized: "The PDF could not be opened.")
+            case .notWritten: String(localized: "The PDF could not be saved.")
+            case .notLoaded: String(localized: "The PDF changed or was not opened completely, so nothing was saved. Please open it again.")
             }
         }
     }

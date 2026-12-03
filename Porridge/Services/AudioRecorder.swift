@@ -21,7 +21,7 @@ enum RecorderError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noInput: "No microphone available."
+        case .noInput: String(localized: "No microphone available.")
         }
     }
 }

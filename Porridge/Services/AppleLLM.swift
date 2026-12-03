@@ -9,10 +9,10 @@ enum AppleLLMError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "Apple Intelligence is not available on this device right now."
-        case .tooLong: "This is too long for the Apple model. Try one of the downloaded models."
-        case .refused: "The Apple model declined this text. Try one of the downloaded models."
-        case .unsupportedLanguage: "The Apple model does not support this language. Try one of the downloaded models."
+        case .unavailable: String(localized: "Apple Intelligence is not available on this device right now.")
+        case .tooLong: String(localized: "This is too long for the Apple model. Try one of the downloaded models.")
+        case .refused: String(localized: "The Apple model declined this text. Try one of the downloaded models.")
+        case .unsupportedLanguage: String(localized: "The Apple model does not support this language. Try one of the downloaded models.")
         }
     }
 }
