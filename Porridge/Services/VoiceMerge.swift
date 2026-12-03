@@ -63,7 +63,7 @@ extension VoiceProfiles {
             .values
             .filter { $0.count > 1 }
             .map { $0.sorted(by: survives) }
-            .sorted { ($0.first?.name ?? "") < ($1.first?.name ?? "") }
+            .sorted { ($0.first?.name ?? "").localizedStandardCompare($1.first?.name ?? "") == .orderedAscending }
     }
 
     // MARK: - Folding twins

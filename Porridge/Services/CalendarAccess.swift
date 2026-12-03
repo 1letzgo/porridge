@@ -141,12 +141,18 @@ enum CalendarAccess {
         return eventKitCalendars() + CalendarHub.cachedCalendars
     }
 
+    /// Calendars in the order people expect: by account, then by name ("Ärzte" beside "Arbeit", not after "Zoo").
+    static func isOrdered(_ a: (account: String, title: String), _ b: (account: String, title: String)) -> Bool {
+        let accounts = a.account.localizedStandardCompare(b.account)
+        return (accounts == .orderedSame ? a.title.localizedStandardCompare(b.title) : accounts) == .orderedAscending
+    }
+
     /// EventKit's calendars with events.
     static func eventKitCalendars() -> [(id: String, title: String, account: String)] {
         guard status == .granted else { return [] }
         return store.calendars(for: .event)
             .map { (id: $0.calendarIdentifier, title: $0.title, account: $0.source?.title ?? "") }
-            .sorted { ($0.account, $0.title) < ($1.account, $1.title) }
+            .sorted { isOrdered(($0.account, $0.title), ($1.account, $1.title)) }
     }
 
     /// A calendar's color as "#1BADF8" in sRGB (only read; nil when it has none).

@@ -426,6 +426,14 @@ final class DocumentsTests: XCTestCase {
         XCTAssertFalse(AppleSpeech.deviceLanguages.isEmpty)
     }
 
+    /// Calendars stand by account and name as people sort them: umlauts beside their letter, "2" before "10".
+    func testCalendarsAreSortedAsPeopleDo() {
+        let all = [("iCloud", "Zoo"), ("iCloud", "Ärzte"), ("iCloud", "Arbeit"), ("iCloud", "Team 10"), ("iCloud", "Team 2"), ("Arbeit", "Zoo")]
+        let sorted = all.sorted { CalendarAccess.isOrdered($0, $1) }
+        XCTAssertEqual(sorted.map(\.1), ["Zoo", "Arbeit", "Ärzte", "Team 2", "Team 10", "Zoo"])
+        XCTAssertEqual(sorted.first?.0, "Arbeit")
+    }
+
     // MARK: Scans
 
     func testScannedPagesBecomeOnePDF() throws {

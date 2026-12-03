@@ -374,7 +374,7 @@ final class EventStoreEditor: CalendarEventEditor {
     func writableCalendars() -> [CalendarChoice] {
         guard granted else { return [] }
         return store.calendars(for: .event).filter(\.allowsContentModifications)
-            .sorted { ($0.source?.title ?? "", $0.title) < ($1.source?.title ?? "", $1.title) }
+            .sorted { CalendarAccess.isOrdered(($0.source?.title ?? "", $0.title), ($1.source?.title ?? "", $1.title)) }
             .map { CalendarChoice(id: $0.calendarIdentifier, title: $0.title, color: CalendarAccess.colorHex($0.cgColor)) }
     }
 

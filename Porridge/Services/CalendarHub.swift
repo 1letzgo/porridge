@@ -126,7 +126,7 @@ final class CalendarHub {
 
     private func publish(changed: Bool) {
         let all = caches.values.flatMap { $0.calendars.flatMap(\.appointments) }
-        let list = caches.values.sorted { $0.accountName < $1.accountName }.flatMap { cache in
+        let list = caches.values.sorted { $0.accountName.localizedStandardCompare($1.accountName) == .orderedAscending }.flatMap { cache in
             cache.calendars.map { (id: $0.id, title: $0.title, account: cache.accountName) }
         }
         Self.lock.lock()
@@ -255,7 +255,7 @@ final class CalendarHub {
 
     /// The CalDAV calendars Porridge may write to ("Add All to Calendar").
     var writableCalendars: [CalendarChoice] {
-        caches.values.sorted { $0.accountName < $1.accountName }.flatMap { cache in
+        caches.values.sorted { $0.accountName.localizedStandardCompare($1.accountName) == .orderedAscending }.flatMap { cache in
             cache.calendars.filter(\.isWritable).map { CalendarChoice(id: $0.id, title: "\($0.title) (\(cache.accountName))", color: $0.colorHex) }
         }
     }
