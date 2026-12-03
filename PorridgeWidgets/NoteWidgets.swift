@@ -631,7 +631,7 @@ private struct TodoCountView: View {
                 Label("To-dos", systemImage: "checklist")
                     .font(.headline)
                     .widgetAccentable()
-                Text(overdue > 0 ? "\(open) open · \(overdue) overdue" : open == 0 ? "Nothing open" : "\(open) open")
+                (overdue > 0 ? Text("\(Text("\(open) open")) · \(Text("\(overdue) overdue"))") : open == 0 ? Text("Nothing open") : Text("\(open) open"))
                     .font(.subheadline)
                 if let first = entry.snapshot.dueToday(now: entry.date).first {
                     Text(first.title)

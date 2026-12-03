@@ -210,12 +210,19 @@ enum CloudLLM {
 
     /// A failed request as a message that says what to do: a key that is not accepted, a limit, or what the service said.
     static func error(status: Int, message: String, provider: AIProvider) -> SummaryError {
-        let name = provider == .custom ? String(localized: "Your server", comment: "Starts a sentence: Your server has a problem") : provider.label
+        let name = provider.label, isOwnServer = provider == .custom
         switch status {
-        case 401, 403: return .provider(String(localized: "\(name) did not accept the API key. Check it in Settings, under AI."))
-        case 429: return .provider(String(localized: "\(name) is busy or your usage limit is reached. Try again later."))
-        case 500...599: return .provider(String(localized: "\(name) has a problem right now (\(status)). Try again later."))
-        default: return .provider("\(name): \(message)")
+        case 401, 403:
+            return .provider(isOwnServer ? String(localized: "Your server did not accept the API key. Check it in Settings, under AI.")
+                : String(localized: "\(name) did not accept the API key. Check it in Settings, under AI."))
+        case 429:
+            return .provider(isOwnServer ? String(localized: "Your server is busy or your usage limit is reached. Try again later.")
+                : String(localized: "\(name) is busy or your usage limit is reached. Try again later."))
+        case 500...599:
+            return .provider(isOwnServer ? String(localized: "Your server has a problem right now (\(status)). Try again later.")
+                : String(localized: "\(name) has a problem right now (\(status)). Try again later."))
+        default:
+            return .provider(isOwnServer ? String(localized: "Your server: \(message)") : "\(name): \(message)")
         }
     }
 

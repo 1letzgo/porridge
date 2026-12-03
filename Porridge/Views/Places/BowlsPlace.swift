@@ -72,7 +72,7 @@ struct BowlsPlace: View {
                 } header: {
                     ListHeader(
                         title: String(localized: "All Bowls"), tint: .brandProject, isFirst: pinned.isEmpty && !showsInbox,
-                        detail: String(localized: "by \(order.title)")
+                        detail: order.sortedBy
                     )
                 }
             }

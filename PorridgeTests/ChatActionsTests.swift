@@ -205,6 +205,25 @@ final class ChatActionsTests: XCTestCase {
         XCTAssertEqual(result.actions[0].subject, "Rosen schneiden")
     }
 
+    /// One whole text per case, so that each can be translated; the day in the app's language.
+    func testTheCardsSayTheBowlAndTheDueDay() throws {
+        let context = try TestStore.context()
+        let entry = note("Plan", in: context)
+        let day = Todos.dueDisplayText("2026-11-30")
+        XCTAssertEqual(Todos.dueDisplayText("2026-11-30", locale: Locale(identifier: "en_GB")), "30 November 2026")
+        XCTAssertEqual(Todos.dueDisplayText("2026-11-30", locale: Locale(identifier: "de_DE")), "30. November 2026")
+        XCTAssertEqual(Todos.dueText("2026-11-30"), "30 November 2026", "for models and files always English")
+        let result = ChatActionResolver.resolve([
+            ChatActionCall(name: "set_todo", arguments: ["entry": "1", "due": "2026-11-30"]),
+            ChatActionCall(name: "create_note", arguments: ["title": "Call Anna", "due": "2026-11-30", "bowl": "Garten"]),
+            ChatActionCall(name: "create_note", arguments: ["title": "Ideas", "bowl": "Garten"]),
+            ChatActionCall(name: "create_note", arguments: ["title": "Buy milk", "todo": "true"]),
+        ], in: scope([entry], bowls: []))
+        XCTAssertEqual(result.actions.map(\.title), [
+            "Make To-do, due \(day)", "Create To-do, due \(day) in new Bowl “Garten”", "Create Note in new Bowl “Garten”", "Create To-do",
+        ])
+    }
+
     // MARK: Making and taking back
 
     func testMoveIntoANewBowlAndUndo() throws {

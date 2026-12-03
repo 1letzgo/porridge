@@ -205,18 +205,19 @@ final class SummaryOptionsViewController: SheetViewController {
     @objc private func modelChanged() {
         switch model {
         case .cloud(let provider, _):
-            hint.stringValue = sendsHint(to: provider == .custom ? String(localized: "your server", comment: "Where a text goes: “The note goes to your server.”") : provider.label)
+            hint.stringValue = sendsHint(to: provider)
         case .local(let local):
             hint.stringValue = model.isOnHand ? "" : String(localized: "The model downloads first (\(local.sizeText)).")
         }
         hint.isHidden = hint.stringValue.isEmpty
     }
 
-    private func sendsHint(to receiver: String) -> String {
-        switch material {
-        case .transcript: String(localized: "The transcript goes to \(receiver).")
-        case .note: String(localized: "The note goes to \(receiver).")
-        case .page: String(localized: "The page goes to \(receiver).")
+    private func sendsHint(to provider: AIProvider) -> String {
+        let isOwnServer = provider == .custom
+        return switch material {
+        case .transcript: isOwnServer ? String(localized: "The transcript goes to your server.") : String(localized: "The transcript goes to \(provider.label).")
+        case .note: isOwnServer ? String(localized: "The note goes to your server.") : String(localized: "The note goes to \(provider.label).")
+        case .page: isOwnServer ? String(localized: "The page goes to your server.") : String(localized: "The page goes to \(provider.label).")
         }
     }
 

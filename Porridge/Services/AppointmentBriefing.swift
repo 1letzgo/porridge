@@ -270,8 +270,8 @@ enum AppointmentBriefing {
             .replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         var footer: [String] = []
-        if !sources.isEmpty { footer.append(String(localized: "Sources: ") + sources.map(\.title).joined(separator: "; ")) }
-        if !unreadable.isEmpty { footer.append(String(localized: "Not readable: ") + unreadable.map(\.title).joined(separator: "; ")) }
+        if !sources.isEmpty { footer.append(String(localized: "Sources: \(sources.map(\.title).joined(separator: "; "))")) }
+        if !unreadable.isEmpty { footer.append(String(localized: "Not readable: \(unreadable.map(\.title).joined(separator: "; "))")) }
         // A title that is a web address (a link saved before its page was read) is no video link of the appointment's.
         let tail = footer.isEmpty ? "" : "\n\n" + footer.map { cut(plainLine($0), to: 300) }.joined(separator: "\n")
         body = cutAtLine(body, to: maxLength - tail.count)

@@ -224,6 +224,14 @@ enum Todos {
         return formatter.string(from: due)
     }
 
+    /// The same day as it is shown, in the app's language ("12 December 2026"); `dueText` is for models and files.
+    static func dueDisplayText(_ key: String, locale: Locale = .current) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        guard let due = dueDate(key, calendar: calendar) else { return "" }
+        return due.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).day().month(.wide).year())
+    }
+
     /// The quick choices: today, tomorrow, this weekend (the coming Saturday) and the first day of next week (as the
     /// calendar counts weeks). In this order in every due date menu.
     enum DueChoice: CaseIterable {

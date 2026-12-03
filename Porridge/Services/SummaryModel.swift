@@ -122,8 +122,8 @@ enum SummaryModel: Hashable, Identifiable {
         let isOwnServer = provider == .custom
         switch material {
         case .question:
-            return isOwnServer ? String(localized: "The question and excerpts of your notes goes to your server.")
-                : String(localized: "The question and excerpts of your notes goes to \(provider.label).")
+            return isOwnServer ? String(localized: "The question and excerpts of your notes go to your server.")
+                : String(localized: "The question and excerpts of your notes go to \(provider.label).")
         case .selection:
             return isOwnServer ? String(localized: "The selected text goes to your server.")
                 : String(localized: "The selected text goes to \(provider.label).")

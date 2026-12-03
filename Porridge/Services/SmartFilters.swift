@@ -348,12 +348,22 @@ enum SmartFilters {
         return name.isEmpty ? String(localized: "Smart Filter") : name
     }
 
+    private static func sourceText(_ source: NoteSource) -> String {
+        switch source {
+        case .unknown, .note: String(localized: "from Note")
+        case .meeting: String(localized: "from Meeting")
+        case .link: String(localized: "from Link")
+        case .share: String(localized: "from Shared")
+        case .audioImport: String(localized: "from Import")
+        }
+    }
+
     /// A line that says what the filter asks for: "Invoice · 2026 · Inbox".
     static func summary(of criteria: SmartFilterCriteria, bowlName: (String) -> String?) -> String {
         var parts: [String] = []
         if let kind = criteria.entryKind { parts.append(kind.title) }
         if let kind = criteria.document { parts.append(kind.title) }
-        if let source = criteria.noteSource { parts.append(String(localized: "from \(source.label)")) }
+        if let source = criteria.noteSource { parts.append(sourceText(source)) }
         if let sender = criteria.trimmedSender { parts.append(sender) }
         if !criteria.trimmedText.isEmpty { parts.append("“\(criteria.trimmedText)”") }
         parts += criteria.tags.map { "#" + $0 }

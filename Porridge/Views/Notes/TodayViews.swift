@@ -585,7 +585,7 @@ struct DoneRoundRow: View {
     /// "Water the plants, done at 9:41 AM, repeats, Garden".
     private var roundLabel: String {
         let time = date.formatted(date: .omitted, time: .shortened)
-        let bowl = buckets.first.map { ", \($0)" } ?? ""
-        return String(localized: "\(note.displayTitle), done at \(time), repeats\(bowl)")
+        let state = String(localized: "\(note.displayTitle), done at \(time), repeats")
+        return ([state] + buckets.prefix(1)).joined(separator: ", ")
     }
 }

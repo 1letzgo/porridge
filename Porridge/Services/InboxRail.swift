@@ -92,13 +92,26 @@ enum InboxRail {
 
     /// What the rail says when a scope has nothing (with a kind chosen: "No Links Here").
     static func emptyTitle(_ scope: RailScope, kind: SmartFilterKind?) -> String {
-        if let kind { return String(localized: "No \(kind.title) Here") }
+        if let kind { return emptyTitle(kind) }
         return switch scope {
         case .inbox: String(localized: "Inbox Empty")
         case .todos: String(localized: "Nothing to Do")
         case .noDueDate: String(localized: "Every To-do Has a Day")
         case .capturedToday: String(localized: "Nothing Captured Today")
         case .bowl, .smartFilter: String(localized: "Nothing Here Yet")
+        }
+    }
+
+    private static func emptyTitle(_ kind: SmartFilterKind) -> String {
+        switch kind {
+        case .openTodos: String(localized: "No Open To-dos Here")
+        case .todos: String(localized: "No To-dos Here")
+        case .meetings: String(localized: "No Meetings Here")
+        case .notes: String(localized: "No Notes Here")
+        case .links: String(localized: "No Links Here")
+        case .images: String(localized: "No Images Here")
+        case .files: String(localized: "No Files Here")
+        case .documents: String(localized: "No Documents Here")
         }
     }
 

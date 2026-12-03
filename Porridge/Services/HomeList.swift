@@ -16,6 +16,15 @@ enum HomeList {
             case .name: String(localized: "Name")
             }
         }
+
+        /// Beside the heading All Bowls.
+        var sortedBy: String {
+            switch self {
+            case .lastChange: String(localized: "by Last Change")
+            case .created: String(localized: "by Created")
+            case .name: String(localized: "by Name")
+            }
+        }
     }
 
     static let bowlOrderKey = "homeBowlOrder"

@@ -236,7 +236,7 @@ enum PDFPages {
         if numbers.count > 4 {
             return String(localized: "Pages \(numbers.prefix(3).map(String.init).joined(separator: ", ")), … (\(numbers.count) pages)")
         }
-        return String(localized: "Pages \(numbers.map(String.init).joined(separator: ", "))")
+        return String(localized: "Pages \(numbers.map(String.init).formatted(.list(type: .and, width: .narrow)))")
     }
 
     /// One document of all pages, in order.

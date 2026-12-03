@@ -467,13 +467,7 @@ enum ChatActionResolver {
                 throw Problem(text: done ? String(localized: "«\(note.displayTitle)» already is done.")
                     : String(localized: "«\(note.displayTitle)» already is an open to-do."))
             }
-            var title = done
-                ? (note.isTodo ? String(localized: "Mark Done") : String(localized: "Make To-do, Done"))
-                : (note.isTodo ? String(localized: "Mark Open") : String(localized: "Make To-do"))
-            if let due {
-                title = due == Todos.clearedDue ? String(localized: "\(title), no due day") : String(localized: "\(title), due \(Todos.dueText(due))")
-            }
-            return ChatAction(operation: .todo(note: note.id, done: done, due: due), title: title, subject: note.displayTitle, symbol: done ? "checkmark.circle" : "checklist")
+            return ChatAction(operation: .todo(note: note.id, done: done, due: due), title: todoTitle(isTodo: note.isTodo, done: done, due: due), subject: note.displayTitle, symbol: done ? "checkmark.circle" : "checklist")
         case "set_tags":
             let note = try entry(call, scope: scope, byID: byID)
             let existing = Set(note.tags.map { $0.lowercased() })
@@ -524,7 +518,7 @@ enum ChatActionResolver {
             if let amount { parts.append(DocumentInfo(amount: amount).amountText ?? amount) }
             return ChatAction(
                 operation: .document(note: note.id, kind: kind?.rawValue, day: documentDay, sender: sender, amount: amount),
-                title: String(localized: "Set Document: \(parts.joined(separator: ", "))"), subject: note.displayTitle, symbol: "doc.text.magnifyingglass"
+                title: String(localized: "Set Document: \(parts.formatted(.list(type: .and, width: .narrow)))"), subject: note.displayTitle, symbol: "doc.text.magnifyingglass"
             )
         case "create_note":
             let title = call.value("title", "name") ?? ""
@@ -537,15 +531,10 @@ enum ChatActionResolver {
                 guard let key = day(raw, now: scope.now) else { throw Problem(text: String(localized: "I could not read the due day “\(raw)”.")) }
                 due = key
             }
-            var heading = todo ? String(localized: "Create To-do") : String(localized: "Create Note")
-            if let due { heading = String(localized: "\(heading), due \(Todos.dueText(due))") }
-            if let target, target != .inbox {
-                heading = String(localized: "\(heading) in \(bowlLabel(target, scope: scope))", comment: "Create Note in Bowl “Taxes”")
-            }
             let shown = title.isEmpty ? String(text.prefix(60)) : title
             return ChatAction(
                 operation: .createNote(title: title, text: text, bowl: target == .inbox ? nil : target, todo: todo, due: due),
-                title: heading, subject: shown, symbol: todo ? "checklist" : "square.and.pencil"
+                title: createTitle(todo: todo, due: due, target: target ?? .inbox, scope: scope), subject: shown, symbol: todo ? "checklist" : "square.and.pencil"
             )
         case "delete", "delete_entry", "delete_note", "archive", "archive_note", "trash", "delete_bowl":
             throw Problem(text: String(localized: "The chat cannot delete or archive anything."))
@@ -615,16 +604,49 @@ enum ChatActionResolver {
         scope.bowls.first { Projects.key($0) == key }?.name ?? "?"
     }
 
-    static func bowlLabel(_ target: ChatAction.BowlTarget, scope: ChatActionScope) -> String {
+    // MARK: Titles (one whole text per case, so that each can be translated)
+
+    private static func moveTitle(_ target: ChatAction.BowlTarget, scope: ChatActionScope) -> String {
         switch target {
-        case .inbox: String(localized: "Inbox")
-        case .existing(let key): String(localized: "Bowl “\(bowlName(key, scope: scope))”")
-        case .new(let name): String(localized: "new Bowl “\(name)”", comment: "Inside a sentence: Move to new Bowl “Taxes”")
+        case .inbox: String(localized: "Move to Inbox")
+        case .existing(let key): String(localized: "Move to Bowl “\(bowlName(key, scope: scope))”")
+        case .new(let name): String(localized: "Move to new Bowl “\(name)”")
         }
     }
 
-    private static func moveTitle(_ target: ChatAction.BowlTarget, scope: ChatActionScope) -> String {
-        target == .inbox ? String(localized: "Move to Inbox") : String(localized: "Move to \(bowlLabel(target, scope: scope))")
+    /// `due`: a day key, `Todos.clearedDue`, or nil when the due day stays.
+    private static func todoTitle(isTodo: Bool, done: Bool, due: String?) -> String {
+        guard let due else {
+            return done
+                ? (isTodo ? String(localized: "Mark Done") : String(localized: "Make To-do, Done"))
+                : (isTodo ? String(localized: "Mark Open") : String(localized: "Make To-do"))
+        }
+        if due == Todos.clearedDue {
+            return done
+                ? (isTodo ? String(localized: "Mark Done, no due day") : String(localized: "Make To-do, Done, no due day"))
+                : (isTodo ? String(localized: "Mark Open, no due day") : String(localized: "Make To-do, no due day"))
+        }
+        let day = Todos.dueDisplayText(due)
+        return done
+            ? (isTodo ? String(localized: "Mark Done, due \(day)") : String(localized: "Make To-do, Done, due \(day)"))
+            : (isTodo ? String(localized: "Mark Open, due \(day)") : String(localized: "Make To-do, due \(day)"))
+    }
+
+    /// Only a to-do has a due day.
+    private static func createTitle(todo: Bool, due: String?, target: ChatAction.BowlTarget, scope: ChatActionScope) -> String {
+        let day = due.map { Todos.dueDisplayText($0) }
+        switch target {
+        case .inbox:
+            if let day { return String(localized: "Create To-do, due \(day)") }
+            return todo ? String(localized: "Create To-do") : String(localized: "Create Note")
+        case .existing(let key):
+            let name = bowlName(key, scope: scope)
+            if let day { return String(localized: "Create To-do, due \(day) in Bowl “\(name)”") }
+            return todo ? String(localized: "Create To-do in Bowl “\(name)”") : String(localized: "Create Note in Bowl “\(name)”")
+        case .new(let name):
+            if let day { return String(localized: "Create To-do, due \(day) in new Bowl “\(name)”") }
+            return todo ? String(localized: "Create To-do in new Bowl “\(name)”") : String(localized: "Create Note in new Bowl “\(name)”")
+        }
     }
 
     // MARK: Values

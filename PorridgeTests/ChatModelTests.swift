@@ -45,11 +45,11 @@ final class ChatModelTests: XCTestCase {
 
     func testOnlyCloudModelsSayWhatLeavesTheDevice() {
         XCTAssertNil(qwen.sendsHint(.question))
-        XCTAssertEqual(claude.sendsHint(.question), "The question and excerpts of your notes goes to Anthropic.")
+        XCTAssertEqual(claude.sendsHint(.question), "The question and excerpts of your notes go to Anthropic.")
         XCTAssertEqual(claude.sendsHint(.selection), "The selected text goes to Anthropic.")
         XCTAssertEqual(claude.sendsHint(.linkedEntries), "The text of the linked entries goes to Anthropic.")
         let server = SummaryModel.cloud(.custom, "llama")
-        XCTAssertEqual(server.sendsHint(.question), "The question and excerpts of your notes goes to your server.")
+        XCTAssertEqual(server.sendsHint(.question), "The question and excerpts of your notes go to your server.")
         XCTAssertEqual(server.sendsHint(.selection), "The selected text goes to your server.")
         XCTAssertEqual(server.sendsHint(.linkedEntries), "The text of the linked entries goes to your server.")
     }
@@ -101,6 +101,10 @@ final class ChatModelTests: XCTestCase {
         XCTAssertEqual(ChatService.message(for: URLError(.notConnectedToInternet), model: claude),
                        "Could not reach Anthropic. Check the internet connection and try again.")
         XCTAssertEqual(ChatService.message(for: URLError(.timedOut), model: claude), "Anthropic took too long to answer. Try again in a moment.")
+        let server = SummaryModel.cloud(.custom, "llama3")
+        XCTAssertEqual(ChatService.message(for: URLError(.notConnectedToInternet), model: server),
+                       "Could not reach your server. Check the internet connection and try again.")
+        XCTAssertEqual(ChatService.message(for: URLError(.timedOut), model: server), "Your server took too long to answer. Try again in a moment.")
         XCTAssertEqual(ChatService.message(for: SummaryError.missingAPIKey("Anthropic"), model: claude), "Please add your Anthropic API key in Settings.")
     }
 }

@@ -328,8 +328,9 @@ struct EntryRowModel: Equatable {
     static func dueAccessibility(_ note: Note) -> String {
         guard let due = note.todoDue else { return "" }
         let label = Todos.dueLabel(due)
-        let repeats = note.todoRepeat.map { String(localized: ", repeats \($0.title)") } ?? ""
-        let reminder = note.todoReminder.map { String(localized: ", reminder at \($0.timeText())") } ?? ""
-        return (note.isOverdue ? String(localized: "Overdue, due \(label)") : String(localized: "Due \(label)")) + repeats + reminder
+        var parts = [note.isOverdue ? String(localized: "Overdue, due \(label)") : String(localized: "Due \(label)")]
+        if let rule = note.todoRepeat { parts.append(String(localized: "repeats \(rule.title)", comment: "After a comma, spoken: Due Today, repeats Daily")) }
+        if let reminder = note.todoReminder { parts.append(String(localized: "reminder at \(reminder.timeText())", comment: "After a comma, spoken: Due Today, reminder at 9:00 AM")) }
+        return parts.joined(separator: ", ")
     }
 }

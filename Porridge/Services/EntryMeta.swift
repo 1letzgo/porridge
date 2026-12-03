@@ -78,7 +78,15 @@ enum EntryMeta {
     /// What VoiceOver says for a row that opens the entry (the entries of an appointment, "Same Appointment", "Similar"):
     /// its kind as its head names it, then its title: "Open PDF: Invoice", "Open Link: The Case for Slow Software".
     static func openLabel(for note: Note) -> String {
-        String(localized: "Open \(kindWord(for: note)): \(note.displayTitle)")
+        let title = note.displayTitle
+        return switch EntryKind(note) {
+        case .note: String(localized: "Open Note: \(title)")
+        case .todo: String(localized: "Open To-do: \(title)")
+        case .meeting: String(localized: "Open Meeting: \(title)")
+        case .link: String(localized: "Open Link: \(title)")
+        case .image: String(localized: "Open Image: \(title)")
+        case .document: note.attachments.first?.kind == .pdf ? String(localized: "Open PDF: \(title)") : String(localized: "Open File: \(title)")
+        }
     }
 
     /// "Today 10:00", "Yesterday 18:30", "23 Nov", "23 Nov 2025".
@@ -128,7 +136,7 @@ enum EntryMeta {
         // The priority in navy, as the marks in the rows: "High Priority".
         if let priority = note.todoPriority {
             values.append(Value(
-                kind: .priority, text: String(localized: "\(priority.title) Priority"), symbol: priority.systemImage, tone: .navy, section: .organize
+                kind: .priority, text: priorityText(priority), symbol: priority.systemImage, tone: .navy, section: .organize
             ))
         }
         if let appointment = context.appointment {
@@ -157,6 +165,14 @@ enum EntryMeta {
             values.append(Value(kind: .activity, text: activity, symbol: "person.crop.circle.badge.clock", tone: .bowl, section: .sharingActivity))
         }
         return values
+    }
+
+    static func priorityText(_ priority: TodoPriority) -> String {
+        switch priority {
+        case .high: String(localized: "High Priority")
+        case .medium: String(localized: "Medium Priority")
+        case .low: String(localized: "Low Priority")
+        }
     }
 
     /// "4 Speakers · 1 unnamed", "1 Speaker".

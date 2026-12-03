@@ -324,12 +324,17 @@ final class ChatService {
     /// An error as the chat says it: what went wrong with which service, and what to do.
     static func message(for error: Error, model: SummaryModel) -> String {
         if let error = error as? URLError {
-            var place = model.place
-            if case .cloud(.custom, _) = model { place = String(localized: "your server", comment: "Inside a sentence: Could not reach your server") }
+            let place = model.place
+            var isOwnServer = false
+            if case .cloud(.custom, _) = model { isOwnServer = true }
             switch error.code {
-            case .timedOut: return String(localized: "\(place.prefix(1).uppercased() + place.dropFirst()) took too long to answer. Try again in a moment.")
+            case .timedOut:
+                return isOwnServer ? String(localized: "Your server took too long to answer. Try again in a moment.")
+                    : String(localized: "\(place) took too long to answer. Try again in a moment.")
             case .cancelled: return String(localized: "The question was cancelled.")
-            default: return String(localized: "Could not reach \(place). Check the internet connection and try again.")
+            default:
+                return isOwnServer ? String(localized: "Could not reach your server. Check the internet connection and try again.")
+                    : String(localized: "Could not reach \(place). Check the internet connection and try again.")
             }
         }
         return error.localizedDescription

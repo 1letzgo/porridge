@@ -99,8 +99,9 @@ struct PendingListChoice: Hashable, Sendable {
         if preview.export > 0 {
             parts.append(String(localized: "\(preview.export) open to-dos go to the list"))
         }
-        let what = parts.isEmpty ? String(localized: "Nothing to bring over yet.") : parts.joined(separator: ", ") + "."
-        return what + " " + String(localized: "From then on, changes go both ways.")
+        guard !parts.isEmpty else { return String(localized: "Nothing to bring over yet. From then on, changes go both ways.") }
+        let what = parts.formatted(.list(type: .and, width: .narrow))
+        return String(localized: "\(what). From then on, changes go both ways.", comment: "Before it what the sync brings: “2 to-dos are linked to their reminders, 1 open to-do goes to the list”")
     }
 }
 

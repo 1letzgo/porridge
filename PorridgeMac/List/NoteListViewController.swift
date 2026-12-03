@@ -1013,7 +1013,7 @@ final class LinkCellView: NSTableCellView {
         case .trash:
             number = notes.lazy.filter(\.isDeleted).count
             detail = number == 0 ? String(localized: "Empty")
-                : String(localized: "\(number) entries · deleted after \(NoteStore.trashDays) days")
+                : [String(localized: "\(number) entries"), String(localized: "deleted after \(NoteStore.trashDays) days", comment: "Recently Deleted, after the number of entries")].joined(separator: " · ")
             set(String(localized: "Recently Deleted"), symbol: "trash.fill", tint: .systemRed)
         case .smartFilter(let id):
             let filter = SmartFilterStore.shared.filter(id)

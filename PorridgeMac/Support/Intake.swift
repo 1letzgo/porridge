@@ -72,11 +72,19 @@ enum Intake {
             return count == 1 ? String(localized: "Add a file to \(target)") : String(localized: "Add \(count) files to \(target)")
         }
 
-        /// Why the skipped ones stay out, for the drop's highlight and the notice after it.
-        var skippedNote: String? {
+        private var skippedNames: String? {
             guard !skipped.isEmpty else { return nil }
-            let names = skipped.prefix(3).map { "“\($0.lastPathComponent)”" }.joined(separator: ", ") + (skipped.count > 3 ? " …" : "")
-            return String(localized: "Folders and packages can't be imported: \(names)")
+            return skipped.prefix(3).map { "“\($0.lastPathComponent)”" }.joined(separator: ", ") + (skipped.count > 3 ? " …" : "")
+        }
+
+        /// Why the skipped ones stay out, for the drop's highlight.
+        var skippedNote: String? {
+            skippedNames.map { String(localized: "Folders and packages can't be imported: \($0)") }
+        }
+
+        /// The same as a sentence, for the notice after the drop.
+        var skippedSentence: String? {
+            skippedNames.map { String(localized: "Folders and packages can't be imported: \($0).") }
         }
     }
 
@@ -150,8 +158,8 @@ enum Intake {
                 // Copied right away: in the sandbox a dropped file can only be read during the drop.
                 imported = addFiles(plan.files, project: project, state: state)
             }
-            if let note = plan.skippedNote {
-                inform(String(localized: "Not Imported"), message: note + ".", state: state)
+            if let note = plan.skippedSentence {
+                inform(String(localized: "Not Imported"), message: note, state: state)
             }
             return imported
         }

@@ -366,7 +366,7 @@ enum NoteListContent {
         }
         if !others.isEmpty || pinned.isEmpty {
             sections.append((
-                ListSection(id: "bowls-all", title: String(localized: "All Bowls"), tint: .project, footnote: String(localized: "by \(HomeList.bowlOrder.title)")),
+                ListSection(id: "bowls-all", title: String(localized: "All Bowls"), tint: .project, footnote: HomeList.bowlOrder.sortedBy),
                 others.isEmpty ? [.link(.newBowl)] : others.map { .project($0.id) }
             ))
         }
