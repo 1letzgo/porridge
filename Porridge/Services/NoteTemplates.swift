@@ -160,7 +160,7 @@ enum NoteTemplates {
     }
 
     /// The placeholders a template may use, for the help text of the editors.
-    static let placeholderHelp = "{{date}}, {{time}}, {{weekday}}, {{title}}, {{cursor}}; a format as in {{date:yyyy-MM-dd}}"
+    static let placeholderHelp = String(localized: "{{date}}, {{time}}, {{weekday}}, {{title}}, {{cursor}}; a format as in {{date:yyyy-MM-dd}}", comment: "The placeholders in double braces stay as they are")
 
     /// `{{ name }}` or `{{ name:format }}`, any case.
     private static let pattern = try! NSRegularExpression(pattern: #"\{\{\s*([A-Za-z]+)\s*(?::([^}]*))?\}\}"#)
@@ -367,7 +367,7 @@ enum NoteTemplates {
                 name: String(localized: "Meeting Notes"),
                 kind: .note,
                 title: "{{title}} · {{date}}",
-                body: """
+                body: String(localized: """
                 ## Attendees
                 - {{cursor}}
 
@@ -379,15 +379,15 @@ enum NoteTemplates {
 
                 ## Next Steps
                 - [ ]
-                """,
+                """, comment: "The Markdown marks and {{cursor}} stay as they are"),
                 createdAt: date
             ),
             NoteTemplate(
                 id: UUID(uuidString: "5E0B7C1A-7A43-4E0B-9B5B-2B1D6C0A0002")!,
                 name: String(localized: "Packing List"),
                 kind: .todo,
-                title: "Pack for {{title}}",
-                subtasks: ["Passport and tickets", "Phone charger", "Toothbrush", "Clothes", "Medication"],
+                title: String(localized: "Pack for {{title}}", comment: "{{title}} stays as it is"),
+                subtasks: [String(localized: "Passport and tickets"), String(localized: "Phone charger"), String(localized: "Toothbrush"), String(localized: "Clothes"), String(localized: "Medication")],
                 dueOffset: 1,
                 createdAt: date
             ),

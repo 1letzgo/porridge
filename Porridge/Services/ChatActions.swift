@@ -429,25 +429,27 @@ enum ChatActionResolver {
         switch call.name {
         case "move_to_bowl":
             let note = try entry(call, scope: scope, byID: byID)
-            guard let name = call.value("bowl", "bowl_name", "to", "name", "target") else { throw Problem(text: "Which bowl should «\(note.displayTitle)» go into?") }
+            guard let name = call.value("bowl", "bowl_name", "to", "name", "target") else { throw Problem(text: String(localized: "Which bowl should «\(note.displayTitle)» go into?")) }
             let target = try bowl(name, scope: scope)
             let current = note.projectIDs
             switch target {
-            case .inbox: if current.isEmpty { throw Problem(text: "«\(note.displayTitle)» is already in the Inbox.") }
-            case .existing(let key): if current == [key] { throw Problem(text: "«\(note.displayTitle)» is already in Bowl “\(bowlName(key, scope: scope))”.") }
+            case .inbox: if current.isEmpty { throw Problem(text: String(localized: "«\(note.displayTitle)» is already in the Inbox.")) }
+            case .existing(let key): if current == [key] { throw Problem(text: String(localized: "«\(note.displayTitle)» is already in Bowl “\(bowlName(key, scope: scope))”.")) }
             case .new: break
             }
             return ChatAction(operation: .move(note: note.id, bowl: target), title: moveTitle(target, scope: scope), subject: note.displayTitle, symbol: "tray.and.arrow.down")
         case "create_bowl":
-            guard let name = call.value("name", "bowl", "title") else { throw Problem(text: "What should the new bowl be called?") }
+            guard let name = call.value("name", "bowl", "title") else { throw Problem(text: String(localized: "What should the new bowl be called?")) }
             if let existing = scope.bowls.first(where: { EntryActions.nameKey($0.name) == EntryActions.nameKey(name) }) {
-                throw Problem(text: "Bowl “\(existing.name)” already exists.")
+                throw Problem(text: String(localized: "Bowl “\(existing.name)” already exists."))
             }
-            return ChatAction(operation: .createBowl(name: name.trimmingCharacters(in: .whitespacesAndNewlines)), title: "Create Bowl “\(name)”", symbol: "folder.badge.plus")
+            return ChatAction(operation: .createBowl(name: name.trimmingCharacters(in: .whitespacesAndNewlines)), title: String(localized: "Create Bowl “\(name)”"), symbol: "folder.badge.plus")
         case "set_todo":
             let note = try entry(call, scope: scope, byID: byID)
             guard note.isTodo || note.canBeTodo else {
-                throw Problem(text: "«\(note.displayTitle)» is \(note.isLink ? "a link" : note.isRecording ? "a meeting" : "a saved file"): it cannot be a to-do.")
+                throw Problem(text: note.isLink ? String(localized: "«\(note.displayTitle)» is a link: it cannot be a to-do.")
+                    : note.isRecording ? String(localized: "«\(note.displayTitle)» is a meeting: it cannot be a to-do.")
+                    : String(localized: "«\(note.displayTitle)» is a saved file: it cannot be a to-do."))
             }
             let state = (call.value("state", "status") ?? (call.value("done") == "true" ? "done" : "open")).lowercased()
             let done = ["done", "erledigt", "completed", "complete", "closed", "true", "checked"].contains(state)
@@ -458,14 +460,19 @@ enum ChatActionResolver {
                 } else if let key = day(raw, now: scope.now) {
                     due = key == note.todoDue ? nil : key
                 } else {
-                    throw Problem(text: "I could not read the due day “\(raw)”.")
+                    throw Problem(text: String(localized: "I could not read the due day “\(raw)”."))
                 }
             }
             if note.isTodo, note.isDone == done, due == nil {
-                throw Problem(text: "«\(note.displayTitle)» already is \(done ? "done" : "an open to-do").")
+                throw Problem(text: done ? String(localized: "«\(note.displayTitle)» already is done.")
+                    : String(localized: "«\(note.displayTitle)» already is an open to-do."))
             }
-            var title = done ? (note.isTodo ? "Mark Done" : "Make To-do, Done") : (note.isTodo ? "Mark Open" : "Make To-do")
-            if let due { title += due == Todos.clearedDue ? ", no due day" : ", due " + Todos.dueText(due) }
+            var title = done
+                ? (note.isTodo ? String(localized: "Mark Done") : String(localized: "Make To-do, Done"))
+                : (note.isTodo ? String(localized: "Mark Open") : String(localized: "Make To-do"))
+            if let due {
+                title = due == Todos.clearedDue ? String(localized: "\(title), no due day") : String(localized: "\(title), due \(Todos.dueText(due))")
+            }
             return ChatAction(operation: .todo(note: note.id, done: done, due: due), title: title, subject: note.displayTitle, symbol: done ? "checkmark.circle" : "checklist")
         case "set_tags":
             let note = try entry(call, scope: scope, byID: byID)
@@ -476,72 +483,74 @@ enum ChatActionResolver {
             let remove = wanted.filter { labels.contains($0.lowercased()) }
             if add.isEmpty, remove.isEmpty {
                 if let inline = wanted.first(where: { existing.contains($0.lowercased()) }) {
-                    throw Problem(text: "#\(inline) is written in the text of «\(note.displayTitle)»: remove it there.")
+                    throw Problem(text: String(localized: "#\(inline) is written in the text of «\(note.displayTitle)»: remove it there."))
                 }
-                throw Problem(text: "«\(note.displayTitle)» already has these tags.")
+                throw Problem(text: String(localized: "«\(note.displayTitle)» already has these tags."))
             }
             var parts: [String] = []
-            if !add.isEmpty { parts.append("Add " + add.map { "#" + $0 }.joined(separator: " ")) }
-            if !remove.isEmpty { parts.append("Remove " + remove.map { "#" + $0 }.joined(separator: " ")) }
+            if !add.isEmpty { parts.append(String(localized: "Add \(add.map { "#" + $0 }.joined(separator: " "))", comment: "Add tags to an entry")) }
+            if !remove.isEmpty { parts.append(String(localized: "Remove \(remove.map { "#" + $0 }.joined(separator: " "))", comment: "Remove tags from an entry")) }
             return ChatAction(operation: .tags(note: note.id, add: add, remove: remove), title: parts.joined(separator: ", "), subject: note.displayTitle, symbol: "tag")
         case "set_document_info":
             let note = try entry(call, scope: scope, byID: byID)
-            guard note.isStored, !note.attachments.isEmpty else { throw Problem(text: "«\(note.displayTitle)» is not a document.") }
+            guard note.isStored, !note.attachments.isEmpty else { throw Problem(text: String(localized: "«\(note.displayTitle)» is not a document.")) }
             let current = note.documentInfo ?? DocumentInfo()
             var kind: DocumentKind?
             if let raw = call.value("kind", "type", "document_kind") {
-                guard let found = DocumentKind.named(raw) ?? DocumentKind.allCases.first(where: { $0.title.lowercased() == raw.lowercased() }) else {
-                    throw Problem(text: "“\(raw)” is not a document kind I know.")
+                guard let found = DocumentKind.named(raw) ?? DocumentKind.allCases.first(where: { $0.fixedTitle.lowercased() == raw.lowercased() }) else {
+                    throw Problem(text: String(localized: "“\(raw)” is not a document kind I know."))
                 }
                 kind = found == current.kind ? nil : found
             }
             var documentDay: String?
             if let raw = call.value("date", "day", "document_date") {
-                guard let key = day(raw, now: scope.now) else { throw Problem(text: "I could not read the date “\(raw)”.") }
+                guard let key = day(raw, now: scope.now) else { throw Problem(text: String(localized: "I could not read the date “\(raw)”.")) }
                 documentDay = key == current.day ? nil : key
             }
             var sender = call.value("sender", "correspondent", "from")
             if sender == current.correspondent { sender = nil }
             var amount: String?
             if let raw = call.value("amount", "total", "sum") {
-                guard let value = self.amount(raw) else { throw Problem(text: "I could not read the amount “\(raw)”.") }
+                guard let value = self.amount(raw) else { throw Problem(text: String(localized: "I could not read the amount “\(raw)”.")) }
                 amount = value == current.amount ? nil : value
             }
             guard kind != nil || documentDay != nil || sender != nil || amount != nil else {
-                throw Problem(text: "«\(note.displayTitle)» already says so.")
+                throw Problem(text: String(localized: "«\(note.displayTitle)» already says so."))
             }
             var parts: [String] = []
             if let kind { parts.append(kind.title) }
-            if let sender { parts.append("from " + sender) }
-            if let documentDay, let date = DocumentInfo.date(fromDay: documentDay) { parts.append("dated " + date.formatted(date: .abbreviated, time: .omitted)) }
+            if let sender { parts.append(String(localized: "from \(sender)", comment: "The sender of a document")) }
+            if let documentDay, let date = DocumentInfo.date(fromDay: documentDay) { parts.append(String(localized: "dated \(date.formatted(date: .abbreviated, time: .omitted))")) }
             if let amount { parts.append(DocumentInfo(amount: amount).amountText ?? amount) }
             return ChatAction(
                 operation: .document(note: note.id, kind: kind?.rawValue, day: documentDay, sender: sender, amount: amount),
-                title: "Set Document: " + parts.joined(separator: ", "), subject: note.displayTitle, symbol: "doc.text.magnifyingglass"
+                title: String(localized: "Set Document: \(parts.joined(separator: ", "))"), subject: note.displayTitle, symbol: "doc.text.magnifyingglass"
             )
         case "create_note":
             let title = call.value("title", "name") ?? ""
             let text = call.value("text", "body", "content") ?? ""
-            guard !title.isEmpty || !text.isEmpty else { throw Problem(text: "What should the new note say?") }
+            guard !title.isEmpty || !text.isEmpty else { throw Problem(text: String(localized: "What should the new note say?")) }
             let target = try call.value("bowl").map { try bowl($0, scope: scope) }
             let todo = ["true", "yes", "1", "open"].contains((call.value("todo", "is_todo", "state") ?? "").lowercased()) || call.value("due") != nil
             var due: String?
             if let raw = call.value("due", "due_day", "due_date") {
-                guard let key = day(raw, now: scope.now) else { throw Problem(text: "I could not read the due day “\(raw)”.") }
+                guard let key = day(raw, now: scope.now) else { throw Problem(text: String(localized: "I could not read the due day “\(raw)”.")) }
                 due = key
             }
-            var heading = todo ? "Create To-do" : "Create Note"
-            if let due { heading += ", due " + Todos.dueText(due) }
-            if let target, target != .inbox { heading += " in " + bowlLabel(target, scope: scope) }
+            var heading = todo ? String(localized: "Create To-do") : String(localized: "Create Note")
+            if let due { heading = String(localized: "\(heading), due \(Todos.dueText(due))") }
+            if let target, target != .inbox {
+                heading = String(localized: "\(heading) in \(bowlLabel(target, scope: scope))", comment: "Create Note in Bowl “Taxes”")
+            }
             let shown = title.isEmpty ? String(text.prefix(60)) : title
             return ChatAction(
                 operation: .createNote(title: title, text: text, bowl: target == .inbox ? nil : target, todo: todo, due: due),
                 title: heading, subject: shown, symbol: todo ? "checklist" : "square.and.pencil"
             )
         case "delete", "delete_entry", "delete_note", "archive", "archive_note", "trash", "delete_bowl":
-            throw Problem(text: "The chat cannot delete or archive anything.")
+            throw Problem(text: String(localized: "The chat cannot delete or archive anything."))
         default:
-            throw Problem(text: "I cannot do “\(call.name)” from the chat.")
+            throw Problem(text: String(localized: "I cannot do “\(call.name)” from the chat."))
         }
     }
 
@@ -551,7 +560,7 @@ enum ChatActionResolver {
     /// all entries when the question names that title. Several that fit make a question back.
     static func entry(_ call: ChatActionCall, scope: ChatActionScope, byID: [UUID: Note]) throws -> Note {
         guard let raw = call.value("entry", "item", "number", "note", "id", "entry_id", "title") else {
-            throw Problem(text: "Which entry do you mean?")
+            throw Problem(text: String(localized: "Which entry do you mean?"))
         }
         let cleaned = raw.trimmingCharacters(in: CharacterSet(charactersIn: "[]#() «»\"'"))
         // "3", "[3]", "#3", or "[3] «Title»".
@@ -559,26 +568,26 @@ enum ChatActionResolver {
         let leading = start.hasPrefix("[") ? Int(String(start.dropFirst().prefix { $0.isNumber })) : nil
         if let number = Int(cleaned) ?? leading {
             guard number >= 1, number <= scope.numbered.count, let note = byID[scope.numbered[number - 1]] else {
-                throw Problem(text: "Which entry do you mean? I have no entry [\(number)].")
+                throw Problem(text: String(localized: "Which entry do you mean? I have no entry [\(String(number))]."))
             }
             return note
         }
         if let id = UUID(uuidString: cleaned) {
-            guard scope.referenced.contains(id), let note = byID[id] else { throw Problem(text: "Which entry do you mean?") }
+            guard scope.referenced.contains(id), let note = byID[id] else { throw Problem(text: String(localized: "Which entry do you mean?")) }
             return note
         }
         let key = EntryActions.nameKey(cleaned)
         let shown = scope.referenced.compactMap { byID[$0] }
-        var fits = shown.filter { EntryActions.nameKey($0.displayTitle) == key }
-        if fits.isEmpty { fits = shown.filter { EntryActions.nameKey($0.displayTitle).contains(key) } }
+        var fits = shown.filter { EntryActions.nameKey($0.fixedTitle) == key }
+        if fits.isEmpty { fits = shown.filter { EntryActions.nameKey($0.fixedTitle).contains(key) } }
         // Named by the user: its title is in the question.
         if fits.isEmpty, EntryActions.nameKey(scope.question).contains(key) {
-            fits = scope.notes.filter { EntryActions.nameKey($0.displayTitle) == key }
+            fits = scope.notes.filter { EntryActions.nameKey($0.fixedTitle) == key }
         }
-        guard !fits.isEmpty else { throw Problem(text: "I could not find the entry “\(cleaned)”. Which one do you mean?") }
+        guard !fits.isEmpty else { throw Problem(text: String(localized: "I could not find the entry “\(cleaned)”. Which one do you mean?")) }
         guard fits.count == 1 else {
             let names = fits.prefix(4).map { "«\($0.displayTitle)» (\($0.createdAt.formatted(date: .abbreviated, time: .omitted)))" }
-            throw Problem(text: "Which “\(cleaned)” do you mean: " + names.joined(separator: ", ") + "?")
+            throw Problem(text: String(localized: "Which “\(cleaned)” do you mean: \(names.joined(separator: ", "))?"))
         }
         return fits[0]
     }
@@ -588,17 +597,17 @@ enum ChatActionResolver {
     static func bowl(_ raw: String, scope: ChatActionScope) throws -> ChatAction.BowlTarget {
         let name = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "“”\"'«»")))
         let key = EntryActions.nameKey(name)
-        guard !key.isEmpty else { throw Problem(text: "Which bowl do you mean?") }
+        guard !key.isEmpty else { throw Problem(text: String(localized: "Which bowl do you mean?")) }
         if ["inbox", "eingang", "posteingang", "none", "no bowl", "kein bowl", "keine bowl"].contains(key) { return .inbox }
         if let id = UUID(uuidString: name), let bowl = scope.bowls.first(where: { $0.id == id }) {
-            guard !bowl.isArchived else { throw Problem(text: "Bowl “\(bowl.name)” is archived.") }
+            guard !bowl.isArchived else { throw Problem(text: String(localized: "Bowl “\(bowl.name)” is archived.")) }
             return .existing(Projects.key(bowl))
         }
         let named = scope.bowls.filter { EntryActions.nameKey($0.name) == key }
         let active = named.filter { !$0.isArchived }
-        if active.count > 1 { throw Problem(text: "There are \(active.count) bowls named “\(active[0].name)”. Which one do you mean?") }
+        if active.count > 1 { throw Problem(text: String(localized: "There are \(active.count) bowls named “\(active[0].name)”. Which one do you mean?")) }
         if let bowl = active.first { return .existing(Projects.key(bowl)) }
-        if let archived = named.first { throw Problem(text: "Bowl “\(archived.name)” is archived.") }
+        if let archived = named.first { throw Problem(text: String(localized: "Bowl “\(archived.name)” is archived.")) }
         return .new(name)
     }
 
@@ -608,14 +617,14 @@ enum ChatActionResolver {
 
     static func bowlLabel(_ target: ChatAction.BowlTarget, scope: ChatActionScope) -> String {
         switch target {
-        case .inbox: "Inbox"
-        case .existing(let key): "Bowl “\(bowlName(key, scope: scope))”"
-        case .new(let name): "new Bowl “\(name)”"
+        case .inbox: String(localized: "Inbox")
+        case .existing(let key): String(localized: "Bowl “\(bowlName(key, scope: scope))”")
+        case .new(let name): String(localized: "new Bowl “\(name)”", comment: "Inside a sentence: Move to new Bowl “Taxes”")
         }
     }
 
     private static func moveTitle(_ target: ChatAction.BowlTarget, scope: ChatActionScope) -> String {
-        target == .inbox ? "Move to Inbox" : "Move to " + bowlLabel(target, scope: scope)
+        target == .inbox ? String(localized: "Move to Inbox") : String(localized: "Move to \(bowlLabel(target, scope: scope))")
     }
 
     // MARK: Values
@@ -769,7 +778,7 @@ extension ChatAction.Operation {
 enum ChatUndoMessage {
     /// "«Invoice»: Move to Bowl “Taxes”" for one change, "3 changes made" for several.
     static func text(for done: [ChatAction]) -> String {
-        guard done.count == 1, let action = done.first else { return "\(done.count) changes made" }
+        guard done.count == 1, let action = done.first else { return String(localized: "\(done.count) changes made") }
         let subject = action.subject.map { "«\($0)»: " } ?? ""
         return subject + action.title
     }

@@ -40,18 +40,24 @@ enum RecordingCleanup {
 
     // MARK: Words
 
-    static let title = "Delete Old Recordings?"
-    static let deleteAction = "Delete Recordings"
-    static let keepAction = "Keep Audio on This Device"
-    static let laterAction = "Not Now"
-    static let settingsAction = "Delete Old Recordings"
+    static let title = String(localized: "Delete Old Recordings?")
+    static let deleteAction = String(localized: "Delete Recordings")
+    static let keepAction = String(localized: "Keep Audio on This Device")
+    static let laterAction = String(localized: "Not Now")
+    static let settingsAction = String(localized: "Delete Old Recordings")
 
     static func message(count: Int) -> String {
-        let recordings = count == 1 ? "the transcribed recording" : "the \(count) transcribed recordings"
-        let they = count == 1 ? "It is" : "They are"
-        return "Porridge no longer keeps recordings once they are transcribed. Delete \(recordings) from this device "
-            + "and from iCloud? \(they) removed from all your devices and cannot be restored. Transcripts, speakers "
-            + "and summaries stay."
+        count == 1
+            ? String(localized: """
+                Porridge no longer keeps recordings once they are transcribed. Delete the transcribed recording \
+                from this device and from iCloud? It is removed from all your devices and cannot be restored. \
+                Transcripts, speakers and summaries stay.
+                """)
+            : String(localized: """
+                Porridge no longer keeps recordings once they are transcribed. Delete the \(count) transcribed recordings \
+                from this device and from iCloud? They are removed from all your devices and cannot be restored. \
+                Transcripts, speakers and summaries stay.
+                """)
     }
 
     // MARK: Where it may run

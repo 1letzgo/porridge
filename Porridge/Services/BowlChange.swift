@@ -21,9 +21,24 @@ extension BowlChange {
     var summary: String {
         let made = createdNoteIDs.count
         let movedCount = moved.count
-        let verb = createdBowl ? "Bowl “\(bowlName)” made" : "Into bowl “\(bowlName)”"
-        if made > 0 { return verb + " with \(made) " + (made == 1 ? "entry" : "entries") }
-        return verb + ": \(movedCount) " + (movedCount == 1 ? "entry" : "entries")
+        if createdBowl {
+            if made > 0 {
+                return made == 1
+                    ? String(localized: "Bowl “\(bowlName)” made with \(made) entry")
+                    : String(localized: "Bowl “\(bowlName)” made with \(made) entries")
+            }
+            return movedCount == 1
+                ? String(localized: "Bowl “\(bowlName)” made: \(movedCount) entry")
+                : String(localized: "Bowl “\(bowlName)” made: \(movedCount) entries")
+        }
+        if made > 0 {
+            return made == 1
+                ? String(localized: "Into bowl “\(bowlName)” with \(made) entry")
+                : String(localized: "Into bowl “\(bowlName)” with \(made) entries")
+        }
+        return movedCount == 1
+            ? String(localized: "Into bowl “\(bowlName)”: \(movedCount) entry")
+            : String(localized: "Into bowl “\(bowlName)”: \(movedCount) entries")
     }
 }
 

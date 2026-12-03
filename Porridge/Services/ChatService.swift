@@ -4,7 +4,7 @@ import SwiftData
 
 extension ChatRetrieval {
     private static func chunk(_ note: Note, text: String, part: ChatChunk.Part, date: Date? = nil) -> ChatChunk {
-        let words = tokens(note.displayTitle + " " + note.tags.joined(separator: " ") + " " + text)
+        let words = tokens(note.fixedTitle + " " + note.tags.joined(separator: " ") + " " + text)
         var frequencies: [String: Int] = [:]
         var prefixes: [String: Int] = [:]
         for word in words {
@@ -12,7 +12,7 @@ extension ChatRetrieval {
             if let key = prefix(word) { prefixes[key, default: 0] += 1 }
         }
         return ChatChunk(
-            noteID: note.id, title: note.displayTitle, date: date ?? note.createdAt, text: text,
+            noteID: note.id, title: note.fixedTitle, date: date ?? note.createdAt, text: text,
             frequencies: frequencies, prefixFrequencies: prefixes, length: max(words.count, 1), part: part
         )
     }
@@ -47,7 +47,7 @@ extension ChatRetrieval {
         if let priority = note.todoPriority { head += ", " + priority.plainText }
         let progress = note.todoProgress
         if progress.total > 0 { head += ", \(progress.done) of \(progress.total) subtasks done" }
-        return head + ": " + note.displayTitle
+        return head + ": " + note.fixedTitle
     }
 
     /// Everything a note holds, cut into passages: its own text, its summary, the page of a link, the text read out
@@ -168,7 +168,7 @@ final class ChatService {
         context.saveOrLog()
 
         thinking = threadID
-        status = "Searching your notes…"
+        status = String(localized: "Searching your notes…")
         defer {
             thinking = nil
             status = ""
@@ -198,9 +198,9 @@ final class ChatService {
         // "Create a note …" needs no entry to answer from.
         guard !found.isEmpty || found.matched != nil || ChatActionTools.asksForChange(question) else {
             let empty: String = switch SearchAsk.Scope(chatKey: thread.projectID) {
-            case .everywhere: "There is nothing in your notes yet."
-            case .inbox: "There is nothing in the Inbox."
-            case .bowl: "There is nothing in this bowl yet."
+            case .everywhere: String(localized: "There is nothing in your notes yet.")
+            case .inbox: String(localized: "There is nothing in the Inbox.")
+            case .bowl: String(localized: "There is nothing in this bowl yet.")
             }
             answer(empty)
             return
@@ -254,7 +254,7 @@ final class ChatService {
             let resolved = ChatActionResolver.resolve(calls, in: actionScope)
             var text = parsed.text
             if !resolved.remarks.isEmpty { text += (text.isEmpty ? "" : "\n\n") + resolved.remarks.joined(separator: "\n") }
-            if text.isEmpty { text = resolved.actions.count == 1 ? "Confirm this change:" : "Confirm these changes:" }
+            if text.isEmpty { text = resolved.actions.count == 1 ? String(localized: "Confirm this change:") : String(localized: "Confirm these changes:") }
             // The entries the actions are about are its sources; the answer's own numbers first.
             var sources = Self.sources(in: parsed.text, items: found.items, wordsNotFound: true)
             for action in resolved.actions {
@@ -325,11 +325,11 @@ final class ChatService {
     static func message(for error: Error, model: SummaryModel) -> String {
         if let error = error as? URLError {
             var place = model.place
-            if case .cloud(.custom, _) = model { place = "your server" }
+            if case .cloud(.custom, _) = model { place = String(localized: "your server", comment: "Inside a sentence: Could not reach your server") }
             switch error.code {
-            case .timedOut: return "\(place.prefix(1).uppercased() + place.dropFirst()) took too long to answer. Try again in a moment."
-            case .cancelled: return "The question was cancelled."
-            default: return "Could not reach \(place). Check the internet connection and try again."
+            case .timedOut: return String(localized: "\(place.prefix(1).uppercased() + place.dropFirst()) took too long to answer. Try again in a moment.")
+            case .cancelled: return String(localized: "The question was cancelled.")
+            default: return String(localized: "Could not reach \(place). Check the internet connection and try again.")
             }
         }
         return error.localizedDescription
@@ -362,7 +362,7 @@ final class ChatService {
         }
     }
 
-    static let noModel = "No model is ready for the chat. Download or add one in Settings, under AI."
+    static let noModel = String(localized: "No model is ready for the chat. Download or add one in Settings, under AI.")
 
     /// What the model is told and asked. `limit` cuts the context for a model with little room: the list of
     /// matches first (the model is told how many were left out), then the passages, the best first.
@@ -452,16 +452,16 @@ final class ChatService {
             guard local.isInstalled else { throw SummaryError.provider(Self.noModel) }
             ModelManager.shared.beginLLMUse()
             defer { ModelManager.shared.endLLMUse() }
-            progress("Loading model…")
+            progress(String(localized: "Loading model…"))
             try await ModelManager.shared.ensureLLM(local) { _ in }
-            progress("Thinking…")
+            progress(String(localized: "Thinking…"))
             // ACTION lines take a few tokens more.
             let text = try await LocalLLM.shared.generate(model: local, system: prompt.system, user: prompt.user, maxTokens: actions == .inline ? 900 : 700)
             return (text, [])
         case .cloud(let provider, let id):
             let key = provider.apiKey
             if provider.requiresKey, key.isEmpty { throw SummaryError.missingAPIKey(provider.label) }
-            progress("Thinking…")
+            progress(String(localized: "Thinking…"))
             if actions == .tools {
                 let prompt = prompt(question: question, history: history, context: context, earlier: earlier, bucket: bucket, limit: limit, actions: .tools)
                 do {

@@ -21,16 +21,18 @@ enum AudioRetention {
 
     // MARK: Words
 
-    static let settingTitle = "Keep Audio"
-    static let settingFootnote = "Recordings are deleted once they are transcribed and are never synced with iCloud. "
-        + "With Keep Audio on, they stay on this device only. Without the recording there is no playback, "
-        + "no Transcribe Again and no Detect Speakers Again."
+    static let settingTitle = String(localized: "Keep Audio")
+    static let settingFootnote = String(localized: """
+        Recordings are deleted once they are transcribed and are never synced with iCloud. \
+        With Keep Audio on, they stay on this device only. Without the recording there is no playback, \
+        no Transcribe Again and no Detect Speakers Again.
+        """)
     /// On the page of a meeting whose recording is on another device only (recorded there, kept there).
-    static let elsewhereHint = "The recording is only on the device it was made on."
+    static let elsewhereHint = String(localized: "The recording is only on the device it was made on.")
     /// The mark of a meeting that has only its live transcript: its transcription never finished and another device
     /// let it go after a long while (`ProcessingService.resumePending`, `StuckWork`). As an error message it keeps
     /// the recording (`decide`, `RecordingCleanup`) on every device; a transcript made later takes it away.
-    static let liveTranscriptOnly = "Only the live transcript is here: the recording was not transcribed."
+    static let liveTranscriptOnly = String(localized: "Only the live transcript is here: the recording was not transcribed.")
 
     // MARK: Deciding
 
@@ -193,10 +195,10 @@ enum AudioRetention {
     static func mergeWarning(_ notes: [Note], keepAudio: Bool = keepsAudio()) -> String? {
         guard notes.count > 1, notes.contains(where: { $0.audioFileName != nil }) else { return nil }
         if !keepAudio, notes.allSatisfy({ $0.audioFileName == nil || isReleasable($0) }) {
-            return "Keep Audio is off: the recordings are deleted and the merged meeting has no audio."
+            return String(localized: "Keep Audio is off: the recordings are deleted and the merged meeting has no audio.")
         }
         if !notes.allSatisfy(\.hasAudio) {
-            return "Some recordings are not on this device or in iCloud. The merged meeting will have no audio."
+            return String(localized: "Some recordings are not on this device or in iCloud. The merged meeting will have no audio.")
         }
         return nil
     }

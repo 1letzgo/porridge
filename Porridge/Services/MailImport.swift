@@ -36,8 +36,8 @@ enum MailNote {
     /// The title of the entry: the subject, or who it is from.
     static func title(for message: MailMessage) -> String {
         if !message.subject.isEmpty { return String(message.subject.prefix(300)) }
-        if let from = message.from { return "Mail from \(from.senderName)" }
-        return "Mail"
+        if let from = message.from { return String(localized: "Mail from \(from.senderName)") }
+        return String(localized: "Mail", comment: "Title of an entry made from a mail without subject and sender")
     }
 
     /// The header line of an entry made from a mail; nil for any other text.
