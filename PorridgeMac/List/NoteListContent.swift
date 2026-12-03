@@ -375,7 +375,7 @@ enum NoteListContent {
     }
 
     /// The Smart place (⌘3, owner, 2026-12-02: where To-dos was): the smart filters, each with how many entries fit,
-    /// and "New Smart Filter…" (the rows the Bowls place had). Without a filter "New Smart Filter…" alone, with a line
+    /// and "New Smart Filter" (the rows the Bowls place had). Without a filter "New Smart Filter" alone, with a line
     /// about what one is, as the Bowls place's "New Bowl…". Never empty.
     static func smart() -> Built {
         let filters = SmartFilterStore.shared.filters

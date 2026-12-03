@@ -14,7 +14,7 @@ enum SidebarPage: Hashable, Codable {
     /// Smart, a sidebar row of its own after the Inbox where To-dos was (owner, 2026-12-02: "Statt To-dos eigenen Tab
     /// zu geben, entferne diese. Stattdessen sollen die Smart Filters aus Buckets in eine eigene View 'Smart' wandern
     /// und den Platz einnehmen."): the smart filters, each a row under it in the sidebar as the bowls under Bowls, and
-    /// "New Smart Filter…". View › Smart (⌘3) and the command bar lead here.
+    /// "New Smart Filter". View › Smart (⌘3) and the command bar lead here.
     case smart
     /// The chats, the fifth place (⌘5; owner, 2026-12-01: the history, asking is Search or Ask's ⌘↩): the chats in the
     /// list column, the open one in the detail with Follow-up. Also Open Chat on Search or Ask's answer and Ask About

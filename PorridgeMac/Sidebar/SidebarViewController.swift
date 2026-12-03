@@ -5,7 +5,7 @@ import SwiftData
 private final class SidebarNode: NSObject {
     enum Kind: Equatable {
         case page(SidebarPage)
-        /// A row that does something instead of showing a page ("New Smart Filter…").
+        /// A row that does something instead of showing a page ("New Smart Filter").
         case action(String)
     }
 
@@ -34,7 +34,7 @@ private final class SidebarNode: NSObject {
 }
 
 /// The sidebar as a source list: the places Today, Inbox, Smart, Bowls and Chat (⌘1–5; Smart unfolds into the smart
-/// filters and "New Smart Filter…", Bowls into every bowl in the order of Sort Bowls By, no limit), then Archive and
+/// filters and "New Smart Filter", Bowls into every bowl in the order of Sort Bowls By, no limit), then Archive and
 /// Recently Deleted (⌘6, ⌘7), always there. Notes dropped on a bowl go into it; files dropped on it are brought in there.
 final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NSOutlineViewDelegate, NSMenuDelegate, NSTextFieldDelegate {
     private let state: WindowState
@@ -146,7 +146,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             SidebarNode(.page(.today)),
             SidebarNode(.page(.inbox)),
             // The smart filters, where To-dos was (owner, 2026-12-02): each a row under Smart, as the bowls under Bowls,
-            // and "New Smart Filter…" last (before, a group "Smart Filters" after Chat).
+            // and "New Smart Filter" last (before, a group "Smart Filters" after Chat).
             SidebarNode(.page(.smart), children: filters.map { SidebarNode(.page(.smartFilter($0.id))) } + [SidebarNode(.action("newSmartFilter"))]),
             SidebarNode(.page(.bowls), children: bowls.map { SidebarNode(.page(.project($0.id))) }),
             // The chat is the fifth place (⌘5): its chats in the list column, the open one in the detail.
@@ -242,14 +242,14 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
         guard let node = item as? SidebarNode else { return false }
         if case .action = node.kind {
-            // "New Smart Filter…": the editor, the page stays.
+            // "New Smart Filter": the editor, the page stays.
             if !isSyncingSelection { newSmartFilter() }
             return false
         }
         return node.page != nil
     }
 
-    /// "New Smart Filter…": the editor with nothing asked yet; the new filter opens.
+    /// "New Smart Filter": the editor with nothing asked yet; the new filter opens.
     @objc func newSmartFilter() {
         let state = state
         SmartFilterSheet.create(SmartFilterCriteria(), in: view.window) { state.page = .smartFilter($0.id) }
@@ -264,7 +264,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             return cell
         case .action:
             let cell = outlineView.makeView(withIdentifier: SidebarCell.identifier, owner: self) as? SidebarCell ?? SidebarCell()
-            cell.configure(title: String(localized: "New Smart Filter…"), symbol: "plus", tint: .secondaryLabelColor, badge: 0)
+            cell.configure(title: String(localized: "New Smart Filter"), symbol: "plus", tint: .secondaryLabelColor, badge: 0)
             cell.textField?.isEditable = false
             cell.textField?.textColor = .secondaryLabelColor
             return cell
@@ -419,7 +419,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         case .trash:
             menu.addItem(withTitle: "Delete All…", action: #selector(MainWindowController.emptyTrash(_:)), keyEquivalent: "")
         case .smart:
-            menu.add("New Smart Filter…", symbol: "line.3.horizontal.decrease") { [weak self] in self?.newSmartFilter() }
+            menu.add("New Smart Filter", symbol: "line.3.horizontal.decrease") { [weak self] in self?.newSmartFilter() }
         default:
             menu.addItem(withTitle: "New Bowl…", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
         }

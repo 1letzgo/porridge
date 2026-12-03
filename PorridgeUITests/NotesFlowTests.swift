@@ -219,7 +219,7 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["BowlsInbox"].exists, "Bowls has no Inbox row")
         XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Bowls still has the Settings gear")
         XCTAssertTrue(app.buttons["BowlsTrash"].exists, "Bowls has no trash pill")
-        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Smart Filter…")
+        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Smart Filter")
         // Archive is the last section's row, Recently Deleted the trash pill; both open pages (also when empty).
         app.openArchive()
         XCTAssertTrue(app.staticTexts["Nothing Archived"].exists || app.staticTexts["Bowls"].exists, "Archive did not open")

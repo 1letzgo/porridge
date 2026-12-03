@@ -794,7 +794,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         step(1)
     }
 
-    /// A click on a fixed row (Open To-dos, a smart filter, Archive, Recently Deleted, New Smart Filter…).
+    /// A click on a fixed row (Open To-dos, a smart filter, Archive, Recently Deleted, New Smart Filter).
     @objc private func rowClicked(_ sender: Any?) {
         let row = table.clickedRow
         guard row >= 0 else { return }
@@ -1030,7 +1030,7 @@ final class LinkCellView: NSTableCellView {
             if SmartFilterStore.shared.filters.isEmpty {
                 detail = String(localized: "No smart filters yet.")
             }
-            set(String(localized: "New Smart Filter…"), symbol: "plus", tint: .brandNavy)
+            set(String(localized: "New Smart Filter"), symbol: "plus", tint: .brandNavy)
         case .logbookRound(let id, let date):
             // The round done: the to-do's title, `repeat` with the time and its bowl (as a done to-do's row names it).
             let note = library.note(id)

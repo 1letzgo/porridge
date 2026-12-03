@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Smart, a place where To-dos was (owner, 2026-12-02: "Statt To-dos eigenen Tab zu geben, entferne diese. Stattdessen
 /// sollen die Smart Filters aus Buckets in eine eigene View 'Smart' wandern und den Platz einnehmen."): the smart
-/// filters, each with what it asks for and how many entries fit, then "New Smart Filter…". A filter opens on Smart's
+/// filters, each with what it asks for and how many entries fit, then "New Smart Filter". A filter opens on Smart's
 /// stack (`SmartFilterPage`). Only views: nothing is moved into them. Without a filter the page invites to make one.
 struct SmartPlace: View {
     let notes: [Note]
@@ -37,7 +37,7 @@ struct SmartPlace: View {
                             onRename: { onRename(filter) }, onDelete: { onDelete(filter) }
                         )
                     }
-                    PlaceLinkRow(title: String(localized: "New Smart Filter…"), systemImage: "plus", tint: .brandNavy, showsChevron: false, action: onNew)
+                    PlaceLinkRow(title: String(localized: "New Smart Filter"), systemImage: "plus", tint: .brandNavy, showsChevron: false, action: onNew)
                         .lastInSection(true)
                         .accessibilityIdentifier("NewSmartFilter")
                 } header: {

@@ -61,6 +61,11 @@ final class SmartPlaceFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].firstMatch.waitForExistence(timeout: 10), "the filter does not open from its row")
         app.goBack()
         XCTAssertTrue(row.waitForExistence(timeout: 5), "back did not return to Smart")
+        // The list's last row is named without dots (owner, 2026-12-03).
+        let newRow = app.buttons["NewSmartFilter"]
+        XCTAssertTrue(app.reveal(newRow), "Smart has no row New Smart Filter")
+        XCTAssertTrue(newRow.label.hasPrefix("New Smart Filter"), "the row is not named New Smart Filter: \(newRow.label)")
+        XCTAssertFalse(newRow.label.contains("…") || newRow.label.contains("..."), "the row still ends in dots: \(newRow.label)")
 
         // Bowls has no smart filters any more.
         app.openTab("Bowls")
@@ -69,7 +74,7 @@ final class SmartPlaceFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["BowlSort"].waitForExistence(timeout: 5), "Bowls did not open")
         XCTAssertTrue(app.reveal(app.buttons["BowlsArchive"]), "Bowls has no Archive row")
         XCTAssertFalse(app.descendants(matching: .any)["SmartFilter-\(prefix)"].exists, "Bowls still lists the smart filter")
-        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Smart Filter…")
+        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Smart Filter")
 
         // Deleted again from Smart (the filters stay on the device between runs).
         app.openSmart()
