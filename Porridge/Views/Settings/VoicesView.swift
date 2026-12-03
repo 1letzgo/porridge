@@ -75,15 +75,15 @@ struct VoicesView: View {
                 renaming = nil
             }
         }
-        .confirmationDialog(
+        // A centered alert as every question of the app, one button per other voice (owner, 2026-12-03: "Ja, beide
+        // umstellen"; DESIGN.md › Controls). The voice goes into the buttons with it (`presenting`), as below.
+        .alert(
             mergingFrom.map { "Merge “\($0.name)” with…" } ?? "",
             isPresented: Binding(get: { mergingFrom != nil }, set: { if !$0 { mergingFrom = nil } }),
-            titleVisibility: .visible
-        ) {
-            if let source = mergingFrom {
-                ForEach(sorted.filter { $0.persistentModelID != source.persistentModelID }, id: \.persistentModelID) { target in
-                    Button(label(target)) { merge = (source, target) }
-                }
+            presenting: mergingFrom
+        ) { source in
+            ForEach(sorted.filter { $0.persistentModelID != source.persistentModelID }, id: \.persistentModelID) { target in
+                Button(label(target)) { merge = (source, target) }
             }
             Button("Cancel", role: .cancel) { mergingFrom = nil }
         }

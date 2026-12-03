@@ -132,4 +132,64 @@ final class ConfirmationAlertFlowTests: XCTestCase {
         alert.buttons["Cancel"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
     }
+
+    /// A choice list too (owner, 2026-12-03: "Ja, beide umstellen"): the swipe's "Due…" on a to-do of a bowl asks
+    /// "Due Date" in an alert with the to-do's title, the four days, Pick Date…, Clear Due Date and Cancel; Cancel
+    /// keeps the day, Tomorrow moves the row under "Tomorrow".
+    func testDueDateOfTheSwipeIsAnAlert() throws {
+        let prefix = unique("DueAlert")
+        let app = XCUIApplication()
+        app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO",
+                                "-emptyStore", "YES", "-quietNotifications", "YES", "-seedTodos", prefix, "-seedTodoCount", "0"]
+        app.launch()
+        app.openTab("Bowls")
+        let bowl = app.cells.containing(.staticText, identifier: prefix).firstMatch
+        XCTAssertTrue(app.reveal(bowl), "the bowl \(prefix) is not in Bowls")
+        bowl.tap()
+        let chip = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'To-dos'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "the bowl has no To-dos chip")
+        chip.tap()
+        let title = "\(prefix) long overdue"
+        let cell = app.cells.containing(.staticText, identifier: title).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 10), "\(title) is not in its bowl's To-dos")
+
+        let alert = app.alerts["Due Date"]
+        func openDue() {
+            let start = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+            let end = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+            let due = app.buttons["Due…"].firstMatch
+            XCTAssertTrue(due.waitForExistence(timeout: 5), "the swipe has no Due…")
+            due.tap()
+            XCTAssertTrue(alert.waitForExistence(timeout: 5), "Due Date is no alert")
+        }
+        openDue()
+        XCTAssertTrue(alert.staticTexts[title].exists, "the alert does not name the to-do")
+        for button in ["Today", "Tomorrow", "This Weekend", "Next Week", "Pick Date…", "Clear Due Date", "Cancel"] {
+            XCTAssertTrue(alert.buttons[button].exists, "the alert has no \(button)")
+        }
+        XCTAssertEqual(app.popovers.count, 0, "a popover is up beside the alert")
+        XCTAssertEqual(app.sheets.count, 0, "an action sheet is up beside the alert")
+        shot(app, "alert2-due-date")
+
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Cancel did not close the alert")
+        XCTAssertTrue(app.staticTexts["AgendaBlock-Overdue"].firstMatch.exists, "Cancel changed the due day")
+
+        openDue()
+        alert.buttons["Tomorrow"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Tomorrow did not close the alert")
+        let moved = expectation(for: NSPredicate { _, _ in
+            let cell = app.cells.containing(.staticText, identifier: title).firstMatch
+            let head = app.staticTexts["AgendaBlock-Tomorrow"].firstMatch
+            return cell.exists && head.exists && cell.frame.minY > head.frame.minY
+        }, evaluatedWith: nil)
+        wait(for: [moved], timeout: 5)
+
+        // Pick Date… still opens the calendar sheet after the alert.
+        openDue()
+        alert.buttons["Pick Date…"].tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Pick Date… did not close the alert")
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "Pick Date… opened no calendar")
+    }
 }

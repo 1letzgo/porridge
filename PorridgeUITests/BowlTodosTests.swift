@@ -69,7 +69,8 @@ final class BowlTodosTests: XCTestCase {
         let due = app.buttons["Due…"].firstMatch
         XCTAssertTrue(due.waitForExistence(timeout: 5), "the swipe has no Due…")
         due.tap()
-        let tomorrow = app.buttons["Tomorrow"].firstMatch
+        // The alert "Due Date" (owner, 2026-12-03: "Ja, beide umstellen").
+        let tomorrow = app.alerts["Due Date"].buttons["Tomorrow"]
         XCTAssertTrue(tomorrow.waitForExistence(timeout: 5), "Due… offers no Tomorrow")
         tomorrow.tap()
         let moved = expectation(for: NSPredicate { _, _ in

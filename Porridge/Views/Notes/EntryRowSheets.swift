@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// A sheet or dialog an entry's row in a list asks for: the due day's picker, the reminder's time, the bowl list, the
+/// A sheet or alert an entry's row in a list asks for: the due day's picker, the reminder's time, the bowl list, the
 /// appointment, and the swipe's quick due days. The page shows it (`entryRowSheets`), not the row: a row leaves its list or moves to
 /// another section when its entry is filed or gets another day, and a sheet hosted by the row went with it.
 enum EntryRowRequest {
@@ -33,14 +33,14 @@ private enum EntryRowSheet: Identifiable {
 }
 
 extension EnvironmentValues {
-    /// Asks the page for a row's sheet or dialog; nil where no page hosts them (the row then hosts them itself).
+    /// Asks the page for a row's sheet or alert; nil where no page hosts them (the row then hosts them itself).
     @Entry var requestEntryRowSheet: ((EntryRowRequest) -> Void)?
     /// The bowls for a row's Bowl menu, from the app's stock (`NoteStock`, sorted by name); nil where no page hands them.
     @Entry var entryRowBowls: [NoteFolder]?
 }
 
 extension View {
-    /// Hosts the sheets and the due day's dialog of the entries' rows below (`EntryRowRequest`) and hands them the
+    /// Hosts the sheets and the due day's alert of the entries' rows below (`EntryRowRequest`) and hands them the
     /// bowls for their Bowl menu.
     func entryRowSheets(bowls: [NoteFolder]) -> some View {
         modifier(EntryRowSheets(bowls: bowls))
@@ -59,10 +59,11 @@ private struct EntryRowSheets: ViewModifier {
         content
             .environment(\.requestEntryRowSheet, request)
             .environment(\.entryRowBowls, bowls)
-            .confirmationDialog(
+            // A centered alert as every question of the app, not a dialog anchored to the swipe (owner, 2026-12-03:
+            // "Ja, beide umstellen"; DESIGN.md › Controls).
+            .alert(
                 "Due Date",
                 isPresented: Binding(get: { choosingDue != nil }, set: { if !$0 { choosingDue = nil } }),
-                titleVisibility: .visible,
                 presenting: choosingDue
             ) { chosen in
                 ForEach(Todos.DueChoice.allCases, id: \.self) { choice in
