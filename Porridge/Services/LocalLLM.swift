@@ -11,8 +11,8 @@ enum LocalLLMError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidModelID(let id): "Invalid model id: \(id)"
-        case .emptyResponse: "The on-device model returned no text."
+        case .invalidModelID(let id): String(localized: "Invalid model id: \(id)")
+        case .emptyResponse: String(localized: "The on-device model returned no text.")
         }
     }
 }
@@ -53,11 +53,11 @@ enum LocalModel: String, CaseIterable, Identifiable {
 
     var sizeText: String {
         switch self {
-        case .apple: "built into the system"
-        case .qwen3: "approx. 2.3 GB"
-        case .qwen3Small: "approx. 1 GB"
-        case .qwen35: "approx. 3.1 GB"
-        case .nemotronBolt: "approx. 4.2 GB"
+        case .apple: String(localized: "built into the system")
+        case .qwen3: String(localized: "approx. 2.3 GB")
+        case .qwen3Small: String(localized: "approx. 1 GB")
+        case .qwen35: String(localized: "approx. 3.1 GB")
+        case .nemotronBolt: String(localized: "approx. 4.2 GB")
         }
     }
 

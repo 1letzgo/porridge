@@ -52,15 +52,15 @@ enum AppSettings {
     static let myVoiceNameKey = "myVoiceName"
 
     static let languages: [(code: String, name: String)] = [
-        ("auto", "Automatic"),
-        ("de", "German"),
-        ("en", "English"),
-        ("fr", "French"),
-        ("es", "Spanish"),
-        ("it", "Italian"),
-        ("nl", "Dutch"),
-        ("pt", "Portuguese"),
-        ("pl", "Polish"),
+        ("auto", String(localized: "Automatic", comment: "Language setting: the language is detected")),
+        ("de", String(localized: "German")),
+        ("en", String(localized: "English")),
+        ("fr", String(localized: "French")),
+        ("es", String(localized: "Spanish")),
+        ("it", String(localized: "Italian")),
+        ("nl", String(localized: "Dutch")),
+        ("pt", String(localized: "Portuguese")),
+        ("pl", String(localized: "Polish")),
     ]
 
     static func registerDefaults() {

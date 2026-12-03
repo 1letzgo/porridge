@@ -55,12 +55,12 @@ enum KindFilter: String, CaseIterable, Codable {
 
     var title: String {
         switch self {
-        case .todos: "To-dos"
-        case .meetings: "Meetings"
-        case .notes: "Notes"
-        case .links: "Links"
-        case .images: "Images"
-        case .files: "Files"
+        case .todos: String(localized: "To-dos")
+        case .meetings: String(localized: "Meetings")
+        case .notes: String(localized: "Notes")
+        case .links: String(localized: "Links")
+        case .images: String(localized: "Images")
+        case .files: String(localized: "Files")
         }
     }
 

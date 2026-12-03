@@ -28,7 +28,7 @@ enum AIProvider: String, CaseIterable, Identifiable {
         case .google: "Google Gemini"
         case .mistral: "Mistral"
         case .groq: "Groq"
-        case .custom: "Custom (OpenAI-compatible)"
+        case .custom: String(localized: "Custom (OpenAI-compatible)")
         }
     }
 

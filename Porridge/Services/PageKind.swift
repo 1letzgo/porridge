@@ -59,22 +59,22 @@ enum PageKind: Equatable, CaseIterable {
     /// chat) falls back to it when that is missing.
     var title: String {
         switch self {
-        case .today: "Today"
-        case .inbox: "Inbox"
-        case .smart: "Smart"
-        case .bowls: "Bowls"
-        case .project: "Bowl"
-        case .smartFilter: "Smart Filter"
-        case .search: "Search"
-        case .chat: "Chat"
-        case .archive: "Archive"
-        case .trash: "Recently Deleted"
-        case .settings: "Settings"
-        case .voices: "Known Voices"
-        case .acknowledgements: "Acknowledgements"
-        case .calendarAccount: "Reminders"
+        case .today: String(localized: "Today")
+        case .inbox: String(localized: "Inbox")
+        case .smart: String(localized: "Smart", comment: "Page of the smart filters")
+        case .bowls: String(localized: "Bowls")
+        case .project: String(localized: "Bowl")
+        case .smartFilter: String(localized: "Smart Filter")
+        case .search: String(localized: "Search", comment: "Page title")
+        case .chat: String(localized: "Chat")
+        case .archive: String(localized: "Archive", comment: "Page title")
+        case .trash: String(localized: "Recently Deleted")
+        case .settings: String(localized: "Settings")
+        case .voices: String(localized: "Known Voices")
+        case .acknowledgements: String(localized: "Acknowledgements")
+        case .calendarAccount: String(localized: "Reminders", comment: "Apple's Reminders app")
         // Apple's calendars, by the name of its app as "Reminders" is; a CalDAV account's page takes its name.
-        case .calendars: "Calendar"
+        case .calendars: String(localized: "Calendar")
         }
     }
 

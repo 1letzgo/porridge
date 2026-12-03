@@ -14,11 +14,11 @@ enum NoteSource: String {
 
     var label: String {
         switch self {
-        case .unknown, .note: "Note"
-        case .meeting: "Meeting"
-        case .link: "Link"
-        case .share: "Shared"
-        case .audioImport: "Import"
+        case .unknown, .note: String(localized: "Note", comment: "Kind of entry")
+        case .meeting: String(localized: "Meeting", comment: "Kind of entry")
+        case .link: String(localized: "Link", comment: "Kind of entry")
+        case .share: String(localized: "Shared", comment: "How an entry came in: shared from another app")
+        case .audioImport: String(localized: "Import", comment: "How an entry came in: an imported audio file")
         }
     }
 }

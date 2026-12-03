@@ -12,16 +12,16 @@ struct RewritePreset: Codable, Identifiable, Equatable, Hashable {
 
     /// The quick choices of the rewrite sheet, in this order.
     static let builtIn: [RewritePreset] = [
-        RewritePreset(id: "improve", title: "Improve Writing", instruction: "Improve the writing: clearer, smoother sentences and better word choice. Keep the meaning, the facts and the tone.", systemImage: "wand.and.stars"),
-        RewritePreset(id: "fix", title: "Fix Spelling & Grammar", instruction: "Fix spelling, grammar and punctuation only. Change nothing else.", systemImage: "textformat.abc"),
-        RewritePreset(id: "shorter", title: "Shorter", instruction: "Make it shorter and more concise. Keep every important fact.", systemImage: "arrow.down.right.and.arrow.up.left"),
-        RewritePreset(id: "longer", title: "Longer", instruction: "Make it longer: expand it with more detail and explanation, but do not invent facts.", systemImage: "arrow.up.left.and.arrow.down.right"),
-        RewritePreset(id: "formal", title: "More Formal", instruction: "Make the tone more formal and professional.", systemImage: "briefcase"),
-        RewritePreset(id: "casual", title: "More Casual", instruction: "Make the tone more casual and friendly.", systemImage: "face.smiling"),
-        RewritePreset(id: "english", title: "Translate to English", instruction: "Translate it into English.", systemImage: "globe"),
-        RewritePreset(id: "german", title: "Translate to German", instruction: "Translate it into German.", systemImage: "globe.europe.africa"),
-        RewritePreset(id: "list", title: "Make a List", instruction: "Turn it into a Markdown bullet list (\"- \"), one point per item.", systemImage: "list.bullet"),
-        RewritePreset(id: "summarize", title: "Summarize", instruction: "Summarize it in a few sentences.", systemImage: "text.append"),
+        RewritePreset(id: "improve", title: String(localized: "Improve Writing"), instruction: "Improve the writing: clearer, smoother sentences and better word choice. Keep the meaning, the facts and the tone.", systemImage: "wand.and.stars"),
+        RewritePreset(id: "fix", title: String(localized: "Fix Spelling & Grammar"), instruction: "Fix spelling, grammar and punctuation only. Change nothing else.", systemImage: "textformat.abc"),
+        RewritePreset(id: "shorter", title: String(localized: "Shorter", comment: "AI command: make the text shorter"), instruction: "Make it shorter and more concise. Keep every important fact.", systemImage: "arrow.down.right.and.arrow.up.left"),
+        RewritePreset(id: "longer", title: String(localized: "Longer", comment: "AI command: make the text longer"), instruction: "Make it longer: expand it with more detail and explanation, but do not invent facts.", systemImage: "arrow.up.left.and.arrow.down.right"),
+        RewritePreset(id: "formal", title: String(localized: "More Formal"), instruction: "Make the tone more formal and professional.", systemImage: "briefcase"),
+        RewritePreset(id: "casual", title: String(localized: "More Casual"), instruction: "Make the tone more casual and friendly.", systemImage: "face.smiling"),
+        RewritePreset(id: "english", title: String(localized: "Translate to English"), instruction: "Translate it into English.", systemImage: "globe"),
+        RewritePreset(id: "german", title: String(localized: "Translate to German"), instruction: "Translate it into German.", systemImage: "globe.europe.africa"),
+        RewritePreset(id: "list", title: String(localized: "Make a List"), instruction: "Turn it into a Markdown bullet list (\"- \"), one point per item.", systemImage: "list.bullet"),
+        RewritePreset(id: "summarize", title: String(localized: "Summarize"), instruction: "Summarize it in a few sentences.", systemImage: "text.append"),
     ]
 
     /// A preset of the user's own: named after its instruction.
@@ -263,8 +263,8 @@ enum AIRewriteError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .tooLong(let limit): "The selection is too long for this model (up to \(limit.formatted()) characters). Select less or choose a cloud model."
-        case .noModel: "No model is ready. Download or add one in Settings, under AI."
+        case .tooLong(let limit): String(localized: "The selection is too long for this model (up to \(limit.formatted()) characters). Select less or choose a cloud model.")
+        case .noModel: String(localized: "No model is ready. Download or add one in Settings, under AI.")
         }
     }
 }
@@ -349,18 +349,18 @@ enum AIRewrite {
             let models = ModelManager.shared
             models.beginLLMUse()
             defer { models.endLLMUse() }
-            progress("Loading model…")
+            progress(String(localized: "Loading model…"))
             try await models.ensureLLM(local) { _ in }
-            progress("Writing…")
+            progress(String(localized: "Writing…"))
             raw = try await LocalLLM.shared.generate(model: local, system: prompt.system, user: prompt.user, maxTokens: tokenLimit(for: selection))
         case .cloud(let provider, let id):
             let key = provider.apiKey
             if provider.requiresKey, key.isEmpty { throw SummaryError.missingAPIKey(provider.label) }
-            progress("Writing…")
+            progress(String(localized: "Writing…"))
             let answer = try await ForegroundWork.retrying(waitsFirst: false) {
                 try await CloudLLM.completion(provider: provider, apiKey: key, model: id, system: prompt.system, user: prompt.user)
             }
-            if answer.truncated { throw SummaryError.provider("The model stopped before it was finished. Try a shorter selection or another model.") }
+            if answer.truncated { throw SummaryError.provider(String(localized: "The model stopped before it was finished. Try a shorter selection or another model.")) }
             raw = answer.text
         }
         let text = RewriteLinks.restore(clean(raw, original: selection), links: links)

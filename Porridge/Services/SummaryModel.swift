@@ -25,7 +25,7 @@ enum SummaryModel: Hashable, Identifiable {
     /// Where it runs.
     var place: String {
         switch self {
-        case .local: "On this device"
+        case .local: String(localized: "On this device")
         case .cloud(let provider, _): provider.label
         }
     }
@@ -36,7 +36,7 @@ enum SummaryModel: Hashable, Identifiable {
     /// As it is named next to a finished summary.
     var label: String {
         switch self {
-        case .local(let model): "\(model.displayName) (on-device)"
+        case .local(let model): String(localized: "\(model.displayName) (on-device)")
         case .cloud(let provider, let model): "\(provider.label) · \(model)"
         }
     }
@@ -114,7 +114,9 @@ enum SummaryModel: Hashable, Identifiable {
     /// What leaves the device with this model, said the way the summary sheets say it; nil on the device.
     func sendsHint(_ material: String) -> String? {
         guard case .cloud(let provider, _) = self else { return nil }
-        return "The \(material) goes to \(provider == .custom ? "your server" : provider.label)."
+        return provider == .custom
+            ? String(localized: "The \(material) goes to your server.")
+            : String(localized: "The \(material) goes to \(provider.label).")
     }
 
     // MARK: - The list

@@ -56,6 +56,8 @@ final class SummaryLanguageSettingTests: XCTestCase {
         let options = SummaryLanguage.settingOptions
         XCTAssertEqual(options.first?.code, "")
         XCTAssertEqual(options.first?.name, "Automatic")
+        XCTAssertEqual(SummaryLanguage.choices.map(SummaryLanguage.displayName), ["German", "English", "French", "Spanish", "Italian", "Dutch", "Portuguese", "Polish"],
+                       "the prompts name the languages in English")
         XCTAssertEqual(options.dropFirst().map(\.name), ["German", "English", "French", "Spanish", "Italian", "Dutch", "Portuguese", "Polish"])
 
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "SummaryLanguageSettingTests"))
