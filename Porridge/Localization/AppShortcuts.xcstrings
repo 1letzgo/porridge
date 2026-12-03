@@ -23,6 +23,67 @@
               "New to-do in ${applicationName}"
             ]
           }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Añadir un to-do en ${applicationName}",
+              "Añadir un to-do a ${applicationName}",
+              "Nuevo to-do en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ajouter un to-do dans ${applicationName}",
+              "Ajouter un to-do à ${applicationName}",
+              "Nouveau to-do dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Aggiungi un to-do in ${applicationName}",
+              "Aggiungi un to-do a ${applicationName}",
+              "Nuovo to-do in ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Voeg een to-do toe in ${applicationName}",
+              "Nieuwe to-do in ${applicationName}",
+              "Maak een to-do in ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dodaj to-do w ${applicationName}",
+              "Dodaj to-do do ${applicationName}",
+              "Nowe to-do w ${applicationName}",
+              "Utwórz to-do w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Adicionar um to-do no ${applicationName}",
+              "Adicionar um to-do ao ${applicationName}",
+              "Novo to-do no ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -46,6 +107,66 @@
               "Add to ${applicationName} inbox",
               "Add to my ${applicationName} inbox",
               "Capture in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Añadir a la Inbox de ${applicationName}",
+              "Añadir a mi Inbox de ${applicationName}",
+              "Capturar en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ajouter à l’Inbox de ${applicationName}",
+              "Ajouter à mon Inbox ${applicationName}",
+              "Capturer dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Aggiungi all'Inbox di ${applicationName}",
+              "Aggiungi alla mia Inbox di ${applicationName}",
+              "Acquisisci in ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Voeg toe aan de inbox van ${applicationName}",
+              "Zet iets in mijn ${applicationName}-inbox",
+              "Leg vast in ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dodaj do Inboxu ${applicationName}",
+              "Dodaj do mojego Inboxu w ${applicationName}",
+              "Zapisz coś w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Adicionar à Inbox do ${applicationName}",
+              "Adicionar à minha inbox do ${applicationName}",
+              "Capturar no ${applicationName}"
             ]
           }
         }
@@ -73,6 +194,66 @@
               "Show my ${applicationName} to-dos"
             ]
           }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Obtener los to-dos abiertos de ${applicationName}",
+              "Qué to-dos tengo en ${applicationName}",
+              "Mostrar mis to-dos de ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Obtenir les to-dos ouverts de ${applicationName}",
+              "Quels sont mes to-dos dans ${applicationName}",
+              "Afficher mes to-dos de ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Leggi i to-do aperti da ${applicationName}",
+              "Quali sono i miei to-do in ${applicationName}",
+              "Mostra i miei to-do di ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Haal open to-do's op uit ${applicationName}",
+              "Wat zijn mijn to-do's in ${applicationName}",
+              "Toon mijn ${applicationName}-to-do's"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Pobierz otwarte to-do z ${applicationName}",
+              "Jakie mam to-do w ${applicationName}",
+              "Pokaż moje to-do w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ver to-dos abertos do ${applicationName}",
+              "Quais são meus to-dos no ${applicationName}",
+              "Mostrar meus to-dos do ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -94,6 +275,61 @@
             "values" : [
               "New note in ${applicationName}",
               "Write a note in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nueva nota en ${applicationName}",
+              "Escribir una nota en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nouvelle note dans ${applicationName}",
+              "Écrire une note dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nuova nota in ${applicationName}",
+              "Scrivi una nota in ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nieuwe notitie in ${applicationName}",
+              "Schrijf een notitie in ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nowa notatka w ${applicationName}",
+              "Napisz notatkę w ${applicationName}",
+              "Utwórz notatkę w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nova nota no ${applicationName}",
+              "Escrever uma nota no ${applicationName}"
             ]
           }
         }
@@ -119,6 +355,60 @@
               "Open my bowls in ${applicationName}"
             ]
           }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir los bowls de ${applicationName}",
+              "Abrir mis bowls en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ouvrir les bowls de ${applicationName}",
+              "Ouvrir mes bowls dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Apri le bowl di ${applicationName}",
+              "Apri le mie bowl in ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open de bowls van ${applicationName}",
+              "Open mijn bowls in ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Otwórz bowle w ${applicationName}",
+              "Otwórz moje bowle w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir bowls do ${applicationName}",
+              "Abrir minhas bowls no ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -140,6 +430,60 @@
             "values" : [
               "Open ${applicationName} chat",
               "Ask ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir el chat de ${applicationName}",
+              "Preguntar a ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ouvrir le chat de ${applicationName}",
+              "Demander à ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Apri la chat di ${applicationName}",
+              "Chiedi a ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open de ${applicationName}-chat",
+              "Vraag het aan ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Otwórz czat w ${applicationName}",
+              "Zapytaj ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir chat do ${applicationName}",
+              "Perguntar ao ${applicationName}"
             ]
           }
         }
@@ -165,6 +509,60 @@
               "Open my inbox in ${applicationName}"
             ]
           }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir la Inbox de ${applicationName}",
+              "Abrir mi Inbox en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ouvrir l’Inbox de ${applicationName}",
+              "Ouvrir mon Inbox dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Apri l'Inbox di ${applicationName}",
+              "Apri la mia Inbox in ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open de ${applicationName}-inbox",
+              "Open mijn inbox in ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Otwórz Inbox w ${applicationName}",
+              "Otwórz mój Inbox w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir inbox do ${applicationName}",
+              "Abrir minha inbox no ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -186,6 +584,60 @@
             "values" : [
               "Open ${applicationName} today",
               "Open Today in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir el día de hoy en ${applicationName}",
+              "Abrir Hoy en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ouvrir Aujourd’hui dans ${applicationName}",
+              "Afficher Aujourd’hui dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Apri la pagina Oggi di ${applicationName}",
+              "Apri Oggi in ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open Vandaag van ${applicationName}",
+              "Open Vandaag in ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Otwórz Dziś w ${applicationName}",
+              "Pokaż mój dzień w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Abrir hoje do ${applicationName}",
+              "Abrir Hoje no ${applicationName}"
             ]
           }
         }
@@ -211,6 +663,60 @@
               "Search in ${applicationName}"
             ]
           }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Buscar en ${applicationName}",
+              "Buscar con ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Rechercher dans ${applicationName}",
+              "Chercher dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Cerca in ${applicationName}",
+              "Cerca su ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Zoek in ${applicationName}",
+              "Zoek met ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Przeszukaj ${applicationName}",
+              "Szukaj w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Buscar no ${applicationName}",
+              "Pesquisar no ${applicationName}"
+            ]
+          }
         }
       }
     },
@@ -232,6 +738,60 @@
             "values" : [
               "Start a meeting in ${applicationName}",
               "Record a meeting with ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Iniciar una reunión en ${applicationName}",
+              "Grabar una reunión con ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Démarrer une réunion dans ${applicationName}",
+              "Enregistrer une réunion avec ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Avvia un meeting in ${applicationName}",
+              "Registra un meeting con ${applicationName}"
+            ]
+          }
+        },
+        "nl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Start een meeting in ${applicationName}",
+              "Neem een meeting op met ${applicationName}"
+            ]
+          }
+        },
+        "pl" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Rozpocznij spotkanie w ${applicationName}",
+              "Nagraj spotkanie w ${applicationName}"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Iniciar uma reunião no ${applicationName}",
+              "Gravar uma reunião com o ${applicationName}"
             ]
           }
         }

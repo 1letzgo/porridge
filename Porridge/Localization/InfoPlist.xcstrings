@@ -15,6 +15,42 @@
             "state" : "translated",
             "value" : "Porridge reads your calendars to name recorded meetings after their appointment, offer the people invited as speaker names, and alert you shortly before a meeting so you can record it. It changes an appointment only when you edit, create or delete it in Porridge and save, or add appointments from a summary and confirm."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge lee tus calendarios para poner a las reuniones grabadas el nombre de su cita, ofrecer a los invitados como nombres de hablantes y avisarte poco antes de una reunión para que puedas grabarla. Solo modifica una cita cuando la editas, la creas o la eliminas en Porridge y guardas, o cuando añades citas desde un resumen y lo confirmas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge lit vos calendriers pour nommer les réunions enregistrées d’après leur rendez-vous, proposer les personnes invitées comme noms d’intervenants et vous alerter peu avant une réunion afin que vous puissiez l’enregistrer. Il ne modifie un rendez-vous que lorsque vous le modifiez, le créez ou le supprimez dans Porridge puis enregistrez, ou lorsque vous ajoutez des rendez-vous depuis un résumé et confirmez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge legge i tuoi calendari per dare ai meeting registrati il nome del relativo appuntamento, proporre le persone invitate come nomi degli interlocutori e avvisarti poco prima di un meeting così da poterlo registrare. Modifica un appuntamento solo quando lo modifichi, crei o elimini in Porridge e salvi, oppure quando aggiungi appuntamenti da un riassunto e confermi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge leest je agenda's om opgenomen meetings naar hun afspraak te vernoemen, de uitgenodigde personen als sprekernamen voor te stellen en je kort voor een meeting te waarschuwen zodat je kunt opnemen. Een afspraak wordt alleen gewijzigd als je die in Porridge wijzigt, aanmaakt of verwijdert en bewaart, of als je afspraken uit een samenvatting toevoegt en bevestigt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge odczytuje Twoje kalendarze, aby nazywać nagrane spotkania według ich wydarzeń, proponować zaproszone osoby jako nazwy mówców i powiadamiać Cię krótko przed spotkaniem, aby można było je nagrać. Zmienia wydarzenie tylko wtedy, gdy edytujesz je, tworzysz lub usuwasz w Porridge i zachowujesz zmiany albo dodajesz wydarzenia z podsumowania i to potwierdzasz."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge lê seus calendários para dar às reuniões gravadas o nome do compromisso, sugerir as pessoas convidadas como nomes de falantes e alertar você pouco antes de uma reunião para que possa gravá-la. Ele só altera um compromisso quando você o edita, cria ou apaga no Porridge e salva, ou quando você adiciona compromissos de um resumo e confirma."
+          }
         }
       }
     },
@@ -31,6 +67,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porridge adds the appointments found in a summary to your calendar only when you confirm them in Add All to Calendar. It never adds anything by itself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge añade a tu calendario las citas que encuentra en un resumen solo cuando las confirmas con “Añadir todo al calendario”. Nunca añade nada por sí mismo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge ajoute à votre calendrier les rendez-vous trouvés dans un résumé uniquement lorsque vous les confirmez avec Tout ajouter au calendrier. Il n’ajoute jamais rien de lui-même."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge aggiunge al tuo calendario gli appuntamenti trovati in un riassunto solo quando li confermi con “Aggiungi tutto al calendario”. Non aggiunge mai nulla da solo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge voegt de afspraken uit een samenvatting alleen aan je agenda toe als je ze bevestigt met Voeg alles toe aan agenda. Het voegt nooit zelf iets toe."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge dodaje wydarzenia znalezione w podsumowaniu do Twojego kalendarza tylko po potwierdzeniu w „Dodaj wszystkie do kalendarza”. Nigdy nie dodaje niczego samodzielnie."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge só adiciona ao seu calendário os compromissos encontrados em um resumo quando você os confirma em Adicionar Todos ao Calendário. Ele nunca adiciona nada por conta própria."
           }
         }
       }
@@ -49,6 +121,42 @@
             "state" : "translated",
             "value" : "Porridge scans letters, receipts and other documents with the camera and reads their text on your device."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge escanea cartas, recibos y otros documentos con la cámara y lee su texto en tu dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge numérise avec l’appareil photo les courriers, les reçus et d’autres documents, et lit leur texte sur votre appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge acquisisce con la fotocamera lettere, ricevute e altri documenti e ne legge il testo sul tuo dispositivo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge scant brieven, bonnetjes en andere documenten met de camera en leest de tekst op je apparaat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge skanuje aparatem listy, paragony i inne dokumenty oraz odczytuje ich tekst na Twoim urządzeniu."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge digitaliza cartas, recibos e outros documentos com a câmera e lê o texto deles no seu dispositivo."
+          }
         }
       }
     },
@@ -65,6 +173,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porridge connects to servers in your network that you entered yourself, such as your own AI model."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge se conecta a servidores de tu red que has introducido tú, como tu propio modelo de IA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge se connecte à des serveurs de votre réseau que vous avez saisis vous-même, comme votre propre modèle d’IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge si collega ai server della tua rete che hai inserito tu, come il tuo modello IA."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge maakt verbinding met servers in je netwerk die je zelf hebt ingevoerd, zoals je eigen AI-model."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge łączy się z serwerami w Twojej sieci, które zostały wprowadzone przez Ciebie, na przykład z Twoim własnym modelem AI."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge se conecta a servidores da sua rede que você mesmo informou, como seu próprio modelo de IA."
           }
         }
       }
@@ -83,6 +227,42 @@
             "state" : "translated",
             "value" : "Porridge records meetings and notes with the microphone and transcribes them on your device."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge graba reuniones y notas con el micrófono y las transcribe en tu dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge enregistre des réunions et des notes avec le microphone et les transcrit sur votre appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge registra meeting e note con il microfono e li trascrive sul tuo dispositivo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge neemt meetings en notities op met de microfoon en transcribeert ze op je apparaat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge nagrywa spotkania i notatki za pomocą mikrofonu i transkrybuje je na Twoim urządzeniu."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge grava reuniões e notas com o microfone e as transcreve no seu dispositivo."
+          }
         }
       }
     },
@@ -100,6 +280,42 @@
             "state" : "translated",
             "value" : "Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings › Calendars & To-dos, both ways, and changes reminders only in the lists you chose."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge mantiene sincronizados los to-dos de un bowl o de la Inbox con la lista de Recordatorios que eliges para ellos en Ajustes › Calendarios y to-dos, en ambos sentidos, y solo modifica recordatorios de las listas elegidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge synchronise les to-dos d’un bowl ou de l’Inbox avec la liste de Rappels que vous choisissez pour eux dans Réglages › Calendriers et to-dos, dans les deux sens, et ne modifie les rappels que dans les listes choisies."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge mantiene allineati i to-do di una bowl o dell'Inbox con la lista di Promemoria che scegli per essa in Impostazioni › Calendari e to-do, in entrambe le direzioni, e modifica i promemoria solo nelle liste che hai scelto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge houdt de to-do's van een bowl of de inbox gelijk met de lijst in Herinneringen die je daarvoor kiest in Instellingen › Agenda's en to-do's, in beide richtingen, en wijzigt alleen herinneringen in de lijsten die je hebt gekozen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge synchronizuje to-do z bowla lub Inboxu w obie strony z listą w Przypomnieniach wybraną dla nich w „Ustawienia” › „Kalendarze i to-do” i zmienia przypomnienia tylko na wybranych listach."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge mantém os to-dos de uma bowl ou da Inbox em sincronia com a lista do app Lembretes que você escolher para ela em Ajustes › Calendários e To-dos, nos dois sentidos, e só altera lembretes nas listas escolhidas."
+          }
         }
       }
     },
@@ -116,6 +332,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porridge Entries"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entradas de Porridge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Éléments Porridge"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi di Porridge"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge-items"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wpisy Porridge"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itens do Porridge"
           }
         }
       }

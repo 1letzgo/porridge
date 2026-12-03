@@ -73,3 +73,239 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 | None (a value; a row that lists several) | Ohne; Keine |
 | Shortcut (keys) | Kurzbefehl |
 | Server, Account, API Key, App Password | Server, Account, API-Schlüssel, App-Passwort |
+
+## French
+
+- **Address:** "vous", as little as possible. Buttons and menus in the infinitive ("Ajouter une note", "Supprimer"); sentences that tell what to do use the imperative ("Vérifiez la connexion").
+- **Typography:** « … » with a no-break space inside, and a no-break space before : ; ! ? and before %. Apostrophe ’. Case as Apple: only the first letter of a label is a capital.
+- **Plural:** `one` (0 and 1), `many` (millions: "%lld de fichiers") and `other`.
+- **Not translated:** Bowl (masculine: un bowl), Inbox (feminine: la Inbox, l’Inbox), Smart (un filtre Smart), Triage, To-do (un to-do, des to-dos), Briefing, Tag (un tag).
+- **Chat:** the feature is "Chat"; a single chat is a "conversation".
+
+| English | French |
+|---|---|
+| Entry, Note, Meeting, Appointment | élément, note, réunion, rendez-vous |
+| Transcript, Transcribe, Summary, Summarize, Template | transcription, transcrire, résumé, résumer, modèle |
+| Archive (noun / verb), Unarchive | Archives / archiver, désarchiver |
+| Me, Others, Speaker %lld | Moi, Autres, Intervenant %lld |
+| Subtask, Due, Due Date | sous-tâche, échéance, Échéance |
+| Done (closes / state) | Terminé / Terminé |
+| File (menu / verb / noun) | Fichier / classer / fichier |
+| Edit (menu / button), View, Window, Help | Édition / Modifier, Présentation, Fenêtre, Aide |
+| Settings, System Settings, Accessibility | Réglages, Réglages Système, Accessibilité |
+| Undo, Redo, Retry | Annuler, Rétablir, Réessayer |
+| Cut, Copy, Paste, Paste and Match Style | Couper, Copier, Coller, Coller et adapter le style |
+| Insert, Save, Cancel, Discard, Dismiss | Insérer, Enregistrer, Annuler, Abandonner, Ignorer |
+| Move, Merge, Split, Split Off, Share | Déplacer, Fusionner, Diviser, Séparer, Partager |
+| Link (noun / verb), Linked From | lien / lier, Lié depuis |
+| Show, Hide, Pin, Unpin | Afficher, Masquer, Épingler, Détacher |
+| Reminders (app), Reminder, Alert, Hint | Rappels, rappel, Alerte, Astuce |
+| Notifications, Recently Deleted, Sidebar, Quick Look | Notifications, Suppressions récentes, Barre latérale, Coup d’œil |
+| Inspector, Rail | Inspecteur, Barre |
+| Recording, Record, Recover | Enregistrement, enregistrer, récupérer |
+| AI, Enhance, Rewrite, Polish | IA, améliorer, reformuler, peaufiner |
+| Follow-up (question) | Question complémentaire |
+| Speech Model | Reconnaissance vocale |
+| Sync (noun / verb) | Synchronisation / synchroniser |
+| Callout, Divider, Code Block | Encadré, Séparateur, Bloc de code |
+| None (a value) | Aucun |
+| Shortcut (keys) | Raccourci |
+| Server, Account, API Key, App Password | Serveur, Compte, Clé d’API, Mot de passe d’app |
+| Title, Heading, Subheading, Heading 4 (text styles) | Titre, Sous-titre, Titre secondaire, Sous-section 4 |
+| Keys: Delete (backspace), Return, Tab, Space, Esc | Supprimer, Retour, Tabulation, Espace, Esc |
+
+## Spanish
+
+- **Address:** "tú", as little as possible, no "por favor". Buttons and menus in the infinitive with the object first ("Añadir nota", "Eliminar"); sentences that tell what to do use the imperative ("Comprueba la conexión"). Sentence case, not English Title Case.
+- **Quotation marks** “…” as Apple writes them in Spanish, also for the English «…»; questions with ¿ ?.
+- **Plural:** `one`, `many`, `other`. `many` (millions) takes "de": "%lld de entradas".
+- **Gender:** el bowl (los bowls), la Inbox, el to-do (los to-dos), el briefing, el filtro Smart, la entrada, la cita, la reunión.
+- **Dates after a colon:** "Vence: %@" because a day may be "Today" or "12 Dec" and an article would not fit both.
+
+| English | Spanish |
+|---|---|
+| Entry, Note, Meeting, Appointment | Entrada, Nota, Reunión, Cita |
+| Transcript, Transcription, Transcribe | Transcripción, Transcripción, transcribir |
+| Summary, Summarize, Template | Resumen, resumir, Plantilla |
+| Archive (noun / verb), Unarchive | Archivados / archivar, Desarchivar |
+| Me, Others, Speaker %lld | Yo, Otros, Hablante %lld |
+| Subtask, Due, Due Date | Subtarea, Vence, Fecha de vencimiento |
+| Done (closes / state) | Listo / Completado |
+| File (menu / verb / noun) | Archivo / Clasificar / archivo |
+| Edit, View (menu), Window, Help | Edición, Visualización, Ventana, Ayuda |
+| Settings, System Settings, Accessibility | Ajustes, Ajustes del Sistema, Accesibilidad |
+| Undo, Redo, Retry and Try Again | Deshacer, Rehacer, Reintentar y Volver a intentar |
+| Cut, Copy, Paste, Paste and Match Style | Cortar, Copiar, Pegar, Pegar con el mismo estilo |
+| Insert (into a text) | Insertar |
+| Save, Cancel, Discard and Dismiss | Guardar, Cancelar, Descartar |
+| Move, Merge, Split, Split Off, Share | Mover, Combinar, Dividir, Separar, Compartir |
+| Link (noun / verb), Linked From | Enlace / Vincular, Vinculado desde |
+| Pin, Unpin | Fijar, Desfijar |
+| Reminders (app), Reminder, Alert, Hint | Recordatorios, Recordatorio, Aviso, Consejo |
+| Notifications, Recently Deleted, Sidebar, Quick Look | Notificaciones, Recién eliminado, Barra lateral, Vista rápida |
+| Rail | Barra |
+| Recording, Record, Recover | Grabación, grabar, Recuperar |
+| AI, Enhance, Rewrite, Polishing | IA, Mejorar, Reescribir, Pulido |
+| Speech Model | Modelo de voz |
+| None (a value) | Ninguno |
+| Shortcut (keys) | Atajo |
+| Quote (text style / offer) | Cita textual / Presupuesto |
+| Callout, Divider, Code Block | Bloque destacado, Separador, Bloque de código |
+| Server, Account, API Key, App Password | Servidor, Cuenta, Clave de API, Contraseña de aplicación |
+| Title, Heading, Subheading, Heading 4 (text styles) | Título, Encabezamiento, Subtítulo, Encabezamiento 4 |
+| Keys: Delete (backspace), Return, Tab, Space, Esc | Suprimir, Retorno, Tabulador, Espacio, Esc |
+
+## Italian
+
+- **Address:** "tu", as little as possible, as Apple does. Buttons and menus in the imperative ("Elimina", "Annulla", "Salva", "Aggiungi nota"); states and progress as in Apple's apps ("Download in corso…", "Completato", "Non riuscito").
+- **Quotation marks** “…” (also for the English «…»), around names of buttons and settings inside a sentence: “Chiedi”, “Conserva audio”. Paths and app names stay plain: Impostazioni › Generali, in Promemoria.
+- **Elisions** before Inbox: l'Inbox, nell'Inbox, all'Inbox. Bowl, Inbox, Smart, Triage, To-do and Briefing are not translated; "bowl" and "to-do" do not change in the plural; "meeting" and "link" likewise. Gender: la bowl, la inbox, il to-do, il meeting.
+- **Plural:** one, many (as "%lld di elementi", the form for millions) and other.
+- **Apple's words:** Impostazioni, Impostazioni di Sistema, Promemoria, Calendario, File, Eliminati di recente, Barra laterale, Notifiche, Accessibilità, Elenco applicazioni, Visualizzazione rapida (Quick Look), Contrai, Ridimensiona (Zoom), Annulla, Ripristina (Redo), Taglia, Copia, Incolla, Incolla e adegua lo stile, Vista (menu), Finestra, Aiuto, Trattini e Virgolette smart.
+
+| English | Italian |
+|---|---|
+| Entry, Note, Meeting, Appointment | elemento, nota, meeting, appuntamento |
+| Transcript, Transcription, Transcribe | trascrizione (both), trascrivere |
+| Summary, Summarize, Template | riassunto, riassumere, modello |
+| Archive (noun / verb), Unarchive | Archivio / archivia, rimuovi dall'archivio |
+| Me, Others, Speaker %lld | Io, Altri, Interlocutore %lld |
+| Subtask, Due, Due Date | sottoattività, scadenza (also the date) |
+| Done (closes / state) | Fine / Completato |
+| File (menu / verb / noun) | File / classifica, classificato / file |
+| Move (entry / to a day) | sposta |
+| Merge, Split, Split Off | unisci, dividi, separa |
+| Link (noun / verb), Linked From | link / collega, Collegato da |
+| Pin, Unpin | Fissa, Non fissare |
+| Reminder, Alert, Hint, Tip | promemoria, avviso, suggerimento, consiglio |
+| Recording, Record, Recover | registrazione, registra, recupera |
+| AI, Enhance, Rewrite, Polish | IA, migliora, riscrivi, rifinisci |
+| Follow-up (question) | approfondisci |
+| Speech Model | Riconoscimento vocale |
+| Sync | sincronizzazione / sincronizza |
+| Callout, Divider, Code Block | riquadro, separatore, blocco di codice |
+| None (a value) | nessuno |
+| Shortcut (keys) | scorciatoia |
+| API Key, App Password | chiave API, password per app |
+| Title, Heading, Subheading, Heading 4 (text styles) | Titolo, Intestazione, Sottointestazione, Intestazione 4 |
+| Keys: Delete (backspace), Return, Tab, Space, Esc | Elimina, Invio, Tabulatore, Spazio, Esc |
+
+## Dutch
+
+- **Address:** "je" as Apple writes it, as little as possible; no "u". Buttons and menus are imperatives without "je", as Apple does: "Verwijder", "Annuleer", "Bewaar", "Voeg toe". Questions in alerts use the infinitive: "Opname verwijderen?".
+- **Quotation marks** “…” (also for the English «…»), around names of settings, apps and pages in a sentence.
+- **Case:** sentence case; page and app names capitalised (Vandaag, Herinneringen, Instellingen).
+- **Not translated:** Bowl (de bowl, bowls), Inbox (de inbox), Smart (Smart-filter, hyphen), Triage, To-do (to-do's, to-dolijst), Meeting (meetings), Briefing, Tag.
+- **System terms as Apple writes them:** Instellingen, Systeeminstellingen, Herinneringen, Agenda (agenda's), Bestanden, Recent verwijderd, Meldingen, Toegankelijkheid, Navigatiekolom, Infovenster, Archief (File menu), Wijzig (Edit menu), Weergave, Venster, Help, Voorzieningen, Herstel and Opnieuw (Undo, Redo), Knip, Kopieer, Plak, Plak en pas stijl aan, Geef snel weer (Quick Look), Opmaak (Format), Vergroot/verklein (Zoom), Menubalk.
+
+| English | Dutch |
+|---|---|
+| Entry, Note, Meeting, Appointment | Item, Notitie, Meeting, Afspraak |
+| Transcript, Transcribe | Transcriptie, transcriberen |
+| Summary, Summarize, Template | Samenvatting, samenvatten, Sjabloon |
+| Archive (noun / verb), Unarchive | Archief / Archiveer, Haal uit archief |
+| Me, Others, Speaker %lld | Ik, Anderen, Spreker %lld |
+| Subtask, Due, Overdue | Subtaak, Deadline, Te laat |
+| Done (closes / state) | Gereed / Voltooid |
+| File (verb / noun) | Rangschik / Bestand |
+| Recover (Recently Deleted) | Zet terug |
+| Rename, Turn On, Turn Off | Wijzig naam, Schakel in, Schakel uit |
+| Delete, Remove | Verwijder (both) |
+| Enhance, Rewrite, Polish | Verbeter, Herschrijf, Verfijn |
+| Merge, Split, Split Off | Voeg samen, Splits, Splits af |
+| Link (noun / verb), Linked From | Link / Koppel, Gekoppeld vanuit |
+| Show, Hide | Toon, Verberg |
+| Pin, Unpin | Maak vast, Maak los |
+| Alert, Hint, Reminder | Melding, Tip, Herinnering |
+| Recording, Record | Opname, Neem op |
+| Follow-up | Vervolgvraag |
+| Speech Model, Sync | Spraakmodel, Synchronisatie / Synchroniseer |
+| Callout, Divider, Code Block | Aandachtsblok, Scheidingslijn, Codeblok |
+| None, Shortcut | Geen, Toetscombinatie |
+| Title, Heading, Subheading, Heading 4 (text styles) | Titel, Koptekst, Subkop, Koptekst 4 |
+| Keys: Delete (backspace), Return, Tab, Space, Esc | Verwijder, Return, Tab, Spatie, Esc |
+
+## Portuguese
+
+- **Code `pt`:** Brazilian Portuguese; devices set to pt-PT fall back on it, so where it makes no difference the words are ones that are also understood in Portugal.
+- **Address:** "você", as little as possible; no "por favor". Buttons and menus in the infinitive ("Apagar", "Cancelar", "Salvar"), sentences that tell what to do in the imperative ("Verifique a conexão").
+- **Case:** Title Case with the small words (de, para, a, da, do, em, e, com) in lower case where English has Title Case; sentences in sentence case. Quotation marks “…” (also for the English «…»).
+- **Plural:** `one` also covers 0; `many` (millions) is the `other` text with "de" after the number ("1 milhão de itens"); the import tool's text for it is made from `other`.
+- **Kept English:** Bowl (a bowl, as bowls), Inbox (a Inbox), To-do (o to-do, os to-dos), Smart, Triage, Briefing, Tag, Link, chat, app.
+
+| English | Portuguese |
+|---|---|
+| Entry, Note, Meeting, Appointment | item, nota, reunião, compromisso |
+| Transcript, Transcription, Transcribe | transcrição, transcrição, transcrever |
+| Summary, Summarize, Template | resumo, resumir, modelo (an AI model is "modelo" too, with "de IA", "de chat" or "de fala") |
+| Archive (noun / verb), Unarchive | Arquivadas / arquivar, desarquivar |
+| Me, Others, Speaker %lld | Eu, Outros, Falante %lld |
+| Subtask, Due, Due Date | subtarefa, vence, vencimento |
+| Done (closes / state) | Concluído / concluído |
+| File (menu / verb / noun) | Arquivo / guardar / arquivo |
+| Edit, View, Window, Help | Editar, Visualizar, Janela, Ajuda |
+| Settings, System Settings, Accessibility | Ajustes, Ajustes do Sistema, Acessibilidade |
+| Undo, Redo, Retry and Try Again | Desfazer, Refazer, Tentar Novamente |
+| Cut, Copy, Paste, Paste and Match Style | Cortar, Copiar, Colar, Colar com o Mesmo Estilo |
+| Insert (into a text) | Inserir |
+| Save, Cancel, Discard and Dismiss | Salvar, Cancelar, Descartar, Dispensar |
+| Move (entry / to-do to a day) | mover / mover para |
+| Merge, Split, Split Off, Share | unir, dividir, separar, compartilhar |
+| Link (noun / verb), Linked From | link / vincular, Vinculado em |
+| Show, Hide | mostrar, ocultar |
+| Pin, Unpin | Fixar, Desafixar |
+| Reminders (app), Reminder, Alert, Hint | Lembretes, lembrete, alerta, dica |
+| Notifications, Recently Deleted, Sidebar, Quick Look | Notificações, Apagados, Barra Lateral, Visualização Rápida |
+| Inspector, Rail | Inspetor, Barra |
+| Recording, Record, Recover | gravação, gravar, recuperar |
+| AI, Enhance, Rewrite, Polishing | IA, melhorar, reescrever, refinar |
+| Follow-up (question) | Aprofundar |
+| Speech Model | Modelo de Fala |
+| Download, Loading (a model) | baixar, carregar |
+| Sync (noun / verb) | sincronização / sincronizar |
+| Heading, Subheading, Title, Header | Cabeçalho, Subtítulo, Título, Título da Coluna |
+| Search (tab, verb), Ask | Buscar, Perguntar |
+| None (a value) | Nenhum |
+| Shortcut (keys) | Atalho |
+| Server, Account, API Key, App Password | servidor, conta, chave de API, senha de app |
+| Keys: Delete (backspace), Return, Tab, Space, Esc | Delete, Return, Tab, Espaço, Esc |
+
+## Polish
+
+- **Address:** impersonal, else the second person singular, as Apple. "Twój", "Ci", "Ciebie" with a capital. No past forms that name the user's gender: "Dodano", "Masz", "Czy wydarzenie zostało dodane", never "dodałeś/aś".
+- **Buttons and menus** in the imperative: "Usuń", "Dodaj notatkę". Questions in titles in the infinitive: "Usunąć nagranie?"
+- **States and progress:** "Wczytuję…", "Pobieram…" as Apple; "Podsumowane", "Błąd importu"; "Nie można …", "Nie można było …".
+- **Quotation marks** „…”, also around settings and pages in a sentence: „Ustawienia” › „Ogólne”, w „Dziś”. Names of apps without them, inflected: w Przypomnieniach, w Ustawieniach systemowych.
+- **Bowl and Inbox** are inflected: bowl, bowla, w bowlu, bowle, bowli; Inbox, Inboxu, w Inboxie. Not inflected: to-do (neuter, the same in the plural: 5 otwartych to-do), Smart, Triage, Porridge.
+- **Names put in** stand after a colon, in „…” or after a noun that carries the case: "Termin: %@", "hasło konta %@", "w bowlu „%@”".
+- **Plural:** one, few (2–4, 22–24), many (5–21), other (fractions: genitive singular); the verb and the adjective follow. A pure count may stand after a colon: "Zaznaczone: %lld".
+
+| English | Polish |
+|---|---|
+| Entry, Note, Meeting, Appointment | wpis, notatka, spotkanie, wydarzenie |
+| Transcript and Transcription, Transcribe | transkrypcja, transkrybować |
+| Summary, Summarize, Template | podsumowanie, podsumuj, szablon |
+| Archive (noun / verb), Unarchive | Archiwum / Archiwizuj, Przywróć z archiwum |
+| Me, Others, Speaker %lld | Ja, Inni, Mówca %lld |
+| Subtask, Due and Due Date, Overdue | podzadanie, termin, zaległe |
+| Done (closes / state) | Gotowe / Wykonane (as in Reminders) |
+| File (menu / verb / noun) | Plik / Umieść / plik |
+| Edit, View (menu), Window, Help | Edycja (button: Edytuj), Widok, Okno, Pomoc |
+| Settings, System Settings, Accessibility | Ustawienia, Ustawienia systemowe, Dostępność |
+| Undo, Redo, Retry / Try Again | Cofnij, Przywróć, Ponów / Spróbuj ponownie |
+| Save, Keep, Cancel, Discard and Dismiss | Zachowaj, Pozostaw, Anuluj, Odrzuć |
+| Keep Audio | Zachowuj audio |
+| Merge, Split, Split Off, Share | Złącz, Podziel, Wydziel, Udostępnij |
+| Link (noun / verb), Linked From | łącze / powiąż, Łącza z wpisów |
+| Show, Hide, Pin, Unpin | Pokaż, Ukryj, Przypnij, Odepnij |
+| Reminder, Alert, Hint | przypomnienie, alert, wskazówka |
+| Inspector, Rail, Sidebar, Quick Look | Inspektor, Panel, Pasek boczny, Szybki przegląd |
+| Recording (noun / activity, settings), Recover | nagranie / nagrywanie, Odzyskaj |
+| AI, Enhance, Rewrite, Polishing | AI, Ulepsz, Przeredaguj, Wygładzanie |
+| Preset (of Rewrite), Follow-up (question) | własne polecenie, Dopytaj |
+| Term (of the vocabulary) | pojęcie ("termin" is the due date) |
+| Smart Filter, iCloud Sync | filtr Smart, Synchronizacja iCloud |
+| Callout, Divider, Code Block | ramka, linia podziału, blok kodu |
+| Came In, None (a value) | Wpłynęło, Brak |
+| Account, API Key, App Password, Shortcut | konto, klucz API, hasło aplikacji, skrót |
+| Keys: Delete (backspace), Return, Tab, Space, Esc | Usuń, Return, Tab, Spacja, Esc |

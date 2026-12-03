@@ -15,6 +15,42 @@
             "state" : "translated",
             "value" : "Email Message"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensaje de correo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message e-mail"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Messaggio e-mail"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-mailbericht"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiadomość e-mail"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mensagem de E-mail"
+          }
         }
       }
     },
@@ -31,6 +67,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porridge pastes the dictated text into the app you are using."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge pega el texto dictado en la app que estás usando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge colle le texte dicté dans l’app que vous utilisez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge incolla il testo dettato nell'app che stai usando."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge plakt de gedicteerde tekst in de app die je gebruikt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge wkleja podyktowany tekst do aplikacji, której używasz."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge cola o texto ditado no app que você está usando."
           }
         }
       }
@@ -49,6 +121,42 @@
             "state" : "translated",
             "value" : "Porridge records the sound of your Mac during a meeting, such as the other side of a Zoom, Meet or Teams call, and transcribes it on your Mac, so the transcript has everyone."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge graba el sonido de tu Mac durante una reunión, como el otro lado de una llamada de Zoom, Meet o Teams, y lo transcribe en tu Mac, de modo que la transcripción incluye a todos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge enregistre le son de votre Mac pendant une réunion, par exemple l’autre côté d’un appel Zoom, Meet ou Teams, et le transcrit sur votre Mac, de sorte que la transcription contienne tout le monde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge registra l'audio del tuo Mac durante un meeting, come l'altra parte di una chiamata Zoom, Meet o Teams, e lo trascrive sul tuo Mac, così la trascrizione include tutti."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge neemt tijdens een meeting het geluid van je Mac op, zoals de andere kant van een Zoom-, Meet- of Teams-gesprek, en transcribeert het op je Mac, zodat de transcriptie iedereen bevat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge nagrywa dźwięk Twojego Maca podczas spotkania, na przykład drugą stronę rozmowy w Zoom, Meet lub Teams, i transkrybuje go na Twoim Macu, aby transkrypcja obejmowała wszystkich."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge grava o som do seu Mac durante uma reunião, como o outro lado de uma chamada do Zoom, Meet ou Teams, e o transcreve no seu Mac, para que a transcrição inclua todos."
+          }
         }
       }
     },
@@ -65,6 +173,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porridge reads your calendars to name recorded meetings after their appointment, offer the people invited as speaker names, and alert you shortly before a meeting so you can record it. It changes an appointment only when you edit, create or delete it in Porridge and save."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge lee tus calendarios para poner a las reuniones grabadas el nombre de su cita, ofrecer a los invitados como nombres de hablantes y avisarte poco antes de una reunión para que puedas grabarla. Solo modifica una cita cuando la editas, la creas o la eliminas en Porridge y guardas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge lit vos calendriers pour nommer les réunions enregistrées d’après leur rendez-vous, proposer les personnes invitées comme noms d’intervenants et vous alerter peu avant une réunion afin que vous puissiez l’enregistrer. Il ne modifie un rendez-vous que lorsque vous le modifiez, le créez ou le supprimez dans Porridge puis enregistrez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge legge i tuoi calendari per dare ai meeting registrati il nome del relativo appuntamento, proporre le persone invitate come nomi degli interlocutori e avvisarti poco prima di un meeting così da poterlo registrare. Modifica un appuntamento solo quando lo modifichi, crei o elimini in Porridge e salvi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge leest je agenda's om opgenomen meetings naar hun afspraak te vernoemen, de uitgenodigde personen als sprekernamen voor te stellen en je kort voor een meeting te waarschuwen zodat je kunt opnemen. Een afspraak wordt alleen gewijzigd als je die in Porridge wijzigt, aanmaakt of verwijdert en bewaart."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge odczytuje Twoje kalendarze, aby nazywać nagrane spotkania według ich wydarzeń, proponować zaproszone osoby jako nazwy mówców i powiadamiać Cię krótko przed spotkaniem, aby można było je nagrać. Zmienia wydarzenie tylko wtedy, gdy edytujesz je, tworzysz lub usuwasz w Porridge i zachowujesz zmiany."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge lê seus calendários para dar às reuniões gravadas o nome do compromisso, sugerir as pessoas convidadas como nomes de falantes e alertar você pouco antes de uma reunião para que possa gravá-la. Ele só altera um compromisso quando você o edita, cria ou apaga no Porridge e salva."
           }
         }
       }
@@ -83,6 +227,42 @@
             "state" : "translated",
             "value" : "Porridge connects to servers in your network that you entered yourself, such as your own AI model."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge se conecta a servidores de tu red que has introducido tú, como tu propio modelo de IA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge se connecte à des serveurs de votre réseau que vous avez saisis vous-même, comme votre propre modèle d’IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge si collega ai server della tua rete che hai inserito tu, come il tuo modello IA."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge maakt verbinding met servers in je netwerk die je zelf hebt ingevoerd, zoals je eigen AI-model."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge łączy się z serwerami w Twojej sieci, które zostały wprowadzone przez Ciebie, na przykład z Twoim własnym modelem AI."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge se conecta a servidores da sua rede que você mesmo informou, como seu próprio modelo de IA."
+          }
         }
       }
     },
@@ -100,6 +280,42 @@
             "state" : "translated",
             "value" : "Porridge records meetings and notes with the microphone and transcribes them on your Mac. For dictation it listens while you hold the shortcut."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge graba reuniones y notas con el micrófono y las transcribe en tu Mac. Para dictar, escucha mientras mantienes pulsado el atajo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge enregistre des réunions et des notes avec le microphone et les transcrit sur votre Mac. Pour la dictée, il écoute tant que vous maintenez le raccourci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge registra meeting e note con il microfono e li trascrive sul tuo Mac. Per la dettatura ascolta mentre tieni premuta la scorciatoia."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge neemt meetings en notities op met de microfoon en transcribeert ze op je Mac. Voor dicteren luistert het zolang je de toetscombinatie ingedrukt houdt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge nagrywa spotkania i notatki za pomocą mikrofonu i transkrybuje je na Twoim Macu. Podczas dyktowania słucha, gdy przytrzymujesz skrót."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge grava reuniões e notas com o microfone e as transcreve no seu Mac. Para ditado, ele escuta enquanto você mantém o atalho pressionado."
+          }
         }
       }
     },
@@ -116,6 +332,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings › Calendars & To-dos, both ways, and changes reminders only in the lists you chose."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge mantiene sincronizados los to-dos de un bowl o de la Inbox con la lista de Recordatorios que eliges para ellos en Ajustes › Calendarios y to-dos, en ambos sentidos, y solo modifica recordatorios de las listas elegidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge synchronise les to-dos d’un bowl ou de l’Inbox avec la liste de Rappels que vous choisissez pour eux dans Réglages › Calendriers et to-dos, dans les deux sens, et ne modifie les rappels que dans les listes choisies."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge mantiene allineati i to-do di una bowl o dell'Inbox con la lista di Promemoria che scegli per essa in Impostazioni › Calendari e to-do, in entrambe le direzioni, e modifica i promemoria solo nelle liste che hai scelto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge houdt de to-do's van een bowl of de inbox gelijk met de lijst in Herinneringen die je daarvoor kiest in Instellingen › Agenda's en to-do's, in beide richtingen, en wijzigt alleen herinneringen in de lijsten die je hebt gekozen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porridge synchronizuje to-do z bowla lub Inboxu w obie strony z listą w Przypomnieniach wybraną dla nich w „Ustawienia” › „Kalendarze i to-do” i zmienia przypomnienia tylko na wybranych listach."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Porridge mantém os to-dos de uma bowl ou da Inbox em sincronia com a lista do app Lembretes que você escolher para ela em Ajustes › Calendários e To-dos, nos dois sentidos, e só altera lembretes nas listas escolhidas."
           }
         }
       }

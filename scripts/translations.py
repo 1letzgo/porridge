@@ -30,7 +30,7 @@ SOURCE = "en"
 # The plural forms a language needs for whole numbers (CLDR). A language not listed here has to be added first.
 PLURALS = {
     **dict.fromkeys(["da", "de", "el", "en", "fi", "hu", "nb", "nl", "sv", "tr"], ["one", "other"]),
-    **dict.fromkeys(["ca", "es", "fr", "it", "pt-BR", "pt-PT"], ["one", "many", "other"]),
+    **dict.fromkeys(["ca", "es", "fr", "it", "pt", "pt-BR", "pt-PT"], ["one", "many", "other"]),
     **dict.fromkeys(["cs", "pl", "ru", "sk", "uk"], ["one", "few", "many", "other"]),
     **dict.fromkeys(["id", "ja", "ko", "th", "vi", "zh-Hans", "zh-Hant"], ["other"]),
     "ar": ["zero", "one", "two", "few", "many", "other"],
