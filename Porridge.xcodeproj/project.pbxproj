@@ -2528,6 +2528,12 @@
 				Base,
 				de,
 				en,
+				es,
+				fr,
+				it,
+				nl,
+				pl,
+				pt,
 			);
 			mainGroup = 742D19B54D9F4242E9E66938;
 			minimizedProjectReferenceProxies = 1;
@@ -3457,7 +3463,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de fr es it nl pt pl";
 			};
 			name = Debug;
 		};
@@ -3483,7 +3489,7 @@
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de fr es it nl pt pl";
 			};
 			name = Release;
 		};
@@ -3505,7 +3511,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de fr es it nl pt pl";
 			};
 			name = Release;
 		};
@@ -3544,7 +3550,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de fr es it nl pt pl";
 			};
 			name = Debug;
 		};
@@ -3583,7 +3589,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de fr es it nl pt pl";
 			};
 			name = Release;
 		};
@@ -3668,7 +3674,7 @@
 				PRODUCT_NAME = Porridge;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de fr es it nl pt pl";
 			};
 			name = Debug;
 		};
@@ -3692,7 +3698,7 @@
 				PRODUCT_NAME = Porridge;
 				SDKROOT = macosx;
 				SWIFT_EMIT_LOC_STRINGS = YES;
-				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de fr es it nl pt pl";
 			};
 			name = Release;
 		};
@@ -3816,7 +3822,7 @@
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de";
+				XCSTRINGS_LANGUAGES_TO_COMPILE = "en de fr es it nl pt pl";
 			};
 			name = Debug;
 		};

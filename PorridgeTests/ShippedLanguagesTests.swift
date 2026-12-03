@@ -1,7 +1,7 @@
 import XCTest
 @testable import Porridge
 
-/// Translation, stage 6: every language that ships (`XCSTRINGS_LANGUAGES_TO_COMPILE`) is complete in the built app and its
+/// Translation, stages 6 and 7: every language that ships (`XCSTRINGS_LANGUAGES_TO_COMPILE`) is complete in the built app and its
 /// extensions. The catalogs themselves, the Mac's too, are checked by `scripts/translations.py check`.
 final class ShippedLanguagesTests: XCTestCase {
     private static let catalogs = [
@@ -10,9 +10,12 @@ final class ShippedLanguagesTests: XCTestCase {
         ("PorridgeShare", "PorridgeShare/Localizable.xcstrings"),
     ]
 
-    func testGermanShips() throws {
+    /// The app's languages, as in `XCSTRINGS_LANGUAGES_TO_COMPILE` (project.yml).
+    private static let languages: Set<String> = ["en", "de", "fr", "es", "it", "nl", "pt", "pl"]
+
+    func testLanguagesShip() throws {
         for (target, _) in Self.catalogs {
-            XCTAssertEqual(Set(try bundle(target).localizations), ["en", "de"], target)
+            XCTAssertEqual(Set(try bundle(target).localizations), Self.languages, target)
         }
     }
 
@@ -33,7 +36,7 @@ final class ShippedLanguagesTests: XCTestCase {
         }
     }
 
-    /// A key that is no English text ("action.file") never shows: English comes from the code, German from the catalog.
+    /// A key that is no English text ("action.file") never shows: English comes from the code, the others from the catalog.
     func testKeysOfTheirOwnShowWords() throws {
         func texts(_ language: String) throws -> [String] {
             let bundle = try lproj(language)
@@ -45,19 +48,46 @@ final class ShippedLanguagesTests: XCTestCase {
         }
         XCTAssertEqual(try texts("en"), ["File", "Delete", "Done"])
         XCTAssertEqual(try texts("de"), ["Ablegen", "Löschtaste", "Erledigt"])
-        let german = try table("de", of: "Porridge")
-        for key in german.keys where key.wholeMatch(of: /[a-z]+\.[a-z]+/) != nil && key != "example.com" {
-            XCTAssertNotEqual(german[key], [key])
+        for language in Self.languages.subtracting(["en"]) {
+            let table = try table(language, of: "Porridge")
+            for key in table.keys where key.wholeMatch(of: /[a-z]+\.[a-zA-Z]+/) != nil && key != "example.com" {
+                XCTAssertNotEqual(table[key], [key], language)
+            }
         }
     }
 
-    func testPluralsInBothLanguages() throws {
+    /// One English word, several in other languages: "None" of a priority, the pinned bowls, the one suggested bowl.
+    func testOneEnglishWordSplitByKey() throws {
+        func texts(_ language: String) throws -> [String] {
+            let bundle = try lproj(language)
+            return [
+                String(localized: "None", bundle: bundle),
+                String(localized: "value.noneFeminine", defaultValue: "None", bundle: bundle),
+                String(localized: "Pinned", bundle: bundle),
+                String(localized: "pinned.bowls", defaultValue: "Pinned", bundle: bundle),
+            ]
+        }
+        XCTAssertEqual(try texts("en"), ["None", "None", "Pinned", "Pinned"])
+        let german = try texts("de")
+        XCTAssertEqual(german[0], german[1])
+        XCTAssertEqual(german[2], german[3])
+        let french = try texts("fr")
+        XCTAssertEqual(french[1], "Aucune")
+        XCTAssertEqual(french[3], "Épinglés")
+    }
+
+    func testPlurals() throws {
         func texts(_ language: String) throws -> [String] {
             let bundle = try lproj(language)
             return [1, 2].map { String(localized: "\($0) entries", bundle: bundle, locale: Locale(identifier: language)) }
         }
         XCTAssertEqual(try texts("en"), ["1 entry", "2 entries"])
         XCTAssertEqual(try texts("de"), ["1 Eintrag", "2 Einträge"])
+        for language in Self.languages { XCTAssertEqual(Set(try texts(language)).count, 2, language) }
+        // Polish has a form of its own for 5 and more.
+        let polish = try lproj("pl")
+        let forms = [1, 2, 5].map { String(localized: "\($0) entries", bundle: polish, locale: Locale(identifier: "pl")).drop { $0.isNumber } }
+        XCTAssertEqual(Set(forms).count, 3)
     }
 
     // MARK: Helpers

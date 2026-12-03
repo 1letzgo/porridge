@@ -38,7 +38,7 @@ settingGroups:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     # The languages that ship. Others can grow in the catalogs without reaching the app; xcodegen lists them in
     # knownRegions by itself. To switch a finished language on (scripts/translations.py check), add it here.
-    XCSTRINGS_LANGUAGES_TO_COMPILE: en de
+    XCSTRINGS_LANGUAGES_TO_COMPILE: en de fr es it nl pt pl
 targets:
   Porridge:
     type: application
