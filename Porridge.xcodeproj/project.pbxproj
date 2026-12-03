@@ -212,6 +212,7 @@
 		4226AB5D284B277A207D7316 /* RightChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4357252C001C44C71B1EC7E /* RightChannelTests.swift */; };
 		4231FEBEAC3FA8C45ABCB989 /* EntryMetaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E182874C1D986C3770337E86 /* EntryMetaTests.swift */; };
 		42572ADF40DC2CE03400BA23 /* RollingRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE0B07929BC2A88C738323E9 /* RollingRecognizer.swift */; };
+		428B313468C2D1BD471AEF0C /* CalendarsTodosSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37FFE73F5C948CDAB6D9317 /* CalendarsTodosSettingsPane.swift */; };
 		429C60F26CFE526AB8DE2305 /* Spacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC9562E911CCB0E59C4BA45C /* Spacing.swift */; };
 		42EC7C7C39B39319941AB516 /* MeetingExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5582F9A53CD62754BE769F6 /* MeetingExport.swift */; };
 		43A31E8EDAA99B1248E0275F /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = FD620C050B477DF07C977B9D /* FluidAudio */; };
@@ -261,7 +262,6 @@
 		51BACD2E7CF486783AE86E11 /* NoteEditorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED30CBF3DB820F0340769C1A /* NoteEditorController.swift */; };
 		52268855BAF3164CCD6E2C46 /* EditorMarkdownCompletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12185505991B9291E275137 /* EditorMarkdownCompletionTests.swift */; };
 		526EB1091C0A54941A396CB7 /* EntryLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732021E208DD2E806C19A57B /* EntryLinkRouter.swift */; };
-		53248CABCF46D9E12A120D0B /* TodosSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3832E9F68EC408EDC57EF2BA /* TodosSettingsPane.swift */; };
 		533051A52DC685E109BC4977 /* EditorLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68AF6F2AE095B189A5BF9780 /* EditorLinkTests.swift */; };
 		5392F513E3F2EB6F4A27B314 /* EmptyState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCE549BF0C76E0653AD4877C /* EmptyState.swift */; };
 		53D0B8DFE2A1C3541DA950F3 /* SystemAudioMix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8938AD30A62950BFB2E15048 /* SystemAudioMix.swift */; };
@@ -406,7 +406,6 @@
 		85E6B23E43152A25B309EAA0 /* BrandContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B2A18F9D126F4EDB31CE827 /* BrandContrastTests.swift */; };
 		861B45A7070D11F6513926F4 /* Projects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E639258A983029655F3B803 /* Projects.swift */; };
 		86F8247B936433DC0D4ABF19 /* AppointmentDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0671E64AF152B88AA0472EE4 /* AppointmentDisplay.swift */; };
-		8781CA6C851285C73CE290BA /* CalendarsSettingsPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7598381929E10D69587FFE53 /* CalendarsSettingsPane.swift */; };
 		87ABB03E38539BA7007D9E69 /* SharedNoteMerge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB37F916C746DD07EE3F427B /* SharedNoteMerge.swift */; };
 		8841CC30D96B478ABE813C11 /* Acknowledgements.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD72827A43DFA3EBA4B8546F /* Acknowledgements.swift */; };
 		88E2444443E4E0243170D065 /* ICalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE0605738E207DF9CF57830 /* ICalendar.swift */; };
@@ -959,7 +958,6 @@
 		358506EA71C01A91EB123C70 /* MeetingAlertsCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingAlertsCard.swift; sourceTree = "<group>"; };
 		37E468200B5F620F604ABD17 /* NoteLineTodo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteLineTodo.swift; sourceTree = "<group>"; };
 		37FEDBAF2D44A2CAB2E0CEE6 /* EntryLinkEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryLinkEditing.swift; sourceTree = "<group>"; };
-		3832E9F68EC408EDC57EF2BA /* TodosSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodosSettingsPane.swift; sourceTree = "<group>"; };
 		384C6BBDE385E2310196CF53 /* CloudFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudFiles.swift; sourceTree = "<group>"; };
 		38F4FC08068C61EE42DEF03D /* LiveSpeakers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSpeakers.swift; sourceTree = "<group>"; };
 		3B2A18F9D126F4EDB31CE827 /* BrandContrastTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandContrastTests.swift; sourceTree = "<group>"; };
@@ -1082,7 +1080,6 @@
 		75170DE0541F4D89DBDEA1C5 /* CalDAVEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalDAVEvents.swift; sourceTree = "<group>"; };
 		752C9E3CC059EA6D924CAB16 /* NoteTextStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTextStats.swift; sourceTree = "<group>"; };
 		75704F7FD804C59ED4192D68 /* SummaryLanguageSettingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryLanguageSettingTests.swift; sourceTree = "<group>"; };
-		7598381929E10D69587FFE53 /* CalendarsSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarsSettingsPane.swift; sourceTree = "<group>"; };
 		759B9B2162AD27AE1121752E /* BowlGuessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlGuessTests.swift; sourceTree = "<group>"; };
 		7676ABC6D6C4AFD360F43919 /* SuggestedTodosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestedTodosView.swift; sourceTree = "<group>"; };
 		7683C2056F19987C5F325CE9 /* RecordingCleanupFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingCleanupFlowTests.swift; sourceTree = "<group>"; };
@@ -1244,6 +1241,7 @@
 		C0DCF18AABDDE83AC18E1E34 /* SummaryEventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryEventsTests.swift; sourceTree = "<group>"; };
 		C3197A9B7198182A33C9D730 /* SmartFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartFilters.swift; sourceTree = "<group>"; };
 		C36232F7C84C19CEFA4A602F /* AddPopoverHeightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddPopoverHeightTests.swift; sourceTree = "<group>"; };
+		C37FFE73F5C948CDAB6D9317 /* CalendarsTodosSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarsTodosSettingsPane.swift; sourceTree = "<group>"; };
 		C433787064093CB91B3D4661 /* SmartFilterViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartFilterViews.swift; sourceTree = "<group>"; };
 		C49630076F37A652EB0C122F /* TodayStripViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayStripViews.swift; sourceTree = "<group>"; };
 		C4C28AE706845A32FC5A06B4 /* EntryLinkViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryLinkViews.swift; sourceTree = "<group>"; };
@@ -1443,7 +1441,7 @@
 				B9A4BFB5C36277C6DBC11295 /* AddCalDAVAccountSheetController.swift */,
 				27814E8416095568B1D5AFCC /* AddModelSheetController.swift */,
 				D2859C602EE177C280F20034 /* AISettingsPane.swift */,
-				7598381929E10D69587FFE53 /* CalendarsSettingsPane.swift */,
+				C37FFE73F5C948CDAB6D9317 /* CalendarsTodosSettingsPane.swift */,
 				255DE065E8D69FCAA601B70B /* ExportSheetController.swift */,
 				009D026DE2F01FB10EE68519 /* GeneralSettingsPane.swift */,
 				6B247FB69D1F33A4625C5E77 /* KeyboardSettingsPane.swift */,
@@ -1452,7 +1450,6 @@
 				50396E878D361D57D9F258E3 /* SettingsForm.swift */,
 				3F735F14B0C0668CAD2411D9 /* SettingsWindowController.swift */,
 				803F8FA2ADF97C745A2BCDC1 /* TemplatesSheetController.swift */,
-				3832E9F68EC408EDC57EF2BA /* TodosSettingsPane.swift */,
 				E5B1216E00EE13E56E572E84 /* VocabularySheetController.swift */,
 				094EB23DBD700297500BB823 /* VoicesSheetController.swift */,
 			);
@@ -2894,8 +2891,8 @@
 				93D47C1389E3D13750785B7F /* CalendarAdding.swift in Sources */,
 				68489B41290AD902DDFA7B98 /* CalendarHub.swift in Sources */,
 				6D84A070B4B3B55F92218A5A /* CalendarVisibility.swift in Sources */,
-				8781CA6C851285C73CE290BA /* CalendarsSettingsPane.swift in Sources */,
 				7D2E7D55DC78F336A0AF7701 /* CalendarsTodosSettingsModel.swift in Sources */,
+				428B313468C2D1BD471AEF0C /* CalendarsTodosSettingsPane.swift in Sources */,
 				A12423F7CC564E44F32B209C /* CallDetection.swift in Sources */,
 				1539E0895B97CE86D40721A2 /* CallMicMonitor.swift in Sources */,
 				A0E07A9E56CB360C40411B41 /* CallOfferController.swift in Sources */,
@@ -3139,7 +3136,6 @@
 				D51D769A48C70CA174BBF015 /* TodoShortcut.swift in Sources */,
 				1CEF7C3D6F0596A6CE0E5ADD /* TodoSuggestions.swift in Sources */,
 				7FDD8D3BAFB7764EAC618645 /* Todos.swift in Sources */,
-				53248CABCF46D9E12A120D0B /* TodosSettingsPane.swift in Sources */,
 				8FF358692F372B899D81D1C6 /* Transcript.swift in Sources */,
 				69B9311A838E776130F8F516 /* TranscriptBubbles.swift in Sources */,
 				6ADE5A6CB9EFB69C725CF710 /* TranscriptView.swift in Sources */,

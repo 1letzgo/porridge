@@ -1,17 +1,18 @@
 import SwiftData
 import SwiftUI
 
-// Settings › To-dos (owner, 2026-12-01: "Aber in Settings festgelegen welche todo Liste in welche bowl geht, inkl
-// inbox."): the accounts (Apple's Reminders and each CalDAV account, each with its page of lists and where each goes),
-// each with its sync's status and Review of paused deletions under its row, the CalDAV accounts added and removed
-// here, and the to-dos' own settings. The calendars are an area of their own since 2026-12-02 (owner: "Settings:
-// reminders & calendars. Trenne sie in zwei eigene Settings zur Auswahl", `CalendarsCards`); a CalDAV account's
-// calendars show there, the account itself is managed only here. The sync runs by itself once a list goes into a bowl
-// or the Inbox (owner, 2026-12-02: no "Sync" card and no Sync Now any more). What it shows and does is
-// `CalendarsTodosSettingsModel`, shared with the Mac and with the Calendars area.
+// Settings › Calendars & To-dos (owner, 2026-12-01: "Aber in Settings festgelegen welche todo Liste in welche bowl
+// geht, inkl inbox."; split into Calendars and To-dos on 2026-12-02, one page again since 2026-12-03: "Die Settings für
+// Calender und todo sollten auf einer seite zusammengefügt sein, aber aufgebaut wie bei todos mit untermenü"). One page
+// of rows that lead on: Calendars, a row per account (Apple's "Calendar" and each CalDAV account) with how many of its
+// calendars show, each leading to its calendars (`CalendarListView`); To-do Lists, a row per account (Apple's
+// "Reminders" and each CalDAV account) with its sync's status and Review of paused deletions under it, each leading to
+// its lists and where each goes (`TodoAccountView`), and "Add CalDAV Account…"; then the to-dos' own settings. The sync
+// runs by itself once a list goes into a bowl or the Inbox (owner, 2026-12-02: no "Sync" card and no Sync Now any
+// more). What it shows and does is `CalendarsTodosSettingsModel`, shared with the Mac.
 
 /// The cards of the area.
-struct TodosCards: View {
+struct CalendarsTodosCards: View {
     @State private var apple = CalendarsTodosSettingsModel()
     /// The CalDAV accounts' models, by account.
     @State private var others: [String: CalendarsTodosSettingsModel] = [:]
@@ -25,7 +26,19 @@ struct TodosCards: View {
     }
 
     var body: some View {
-        SettingsCard(title: "Accounts") {
+        SettingsCard(title: "Calendars") {
+            SettingsLinkRow(title: String(localized: "Calendar"), value: apple.calendarSummary) { openListPage(.calendars(apple.account)) }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("SettingsCalendarsAccount")
+            ForEach(caldavModels, id: \.account) { model in
+                CardDivider()
+                SettingsLinkRow(title: model.accountName, value: model.calendarSummary) { openListPage(.calendars(model.account)) }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("SettingsCalendars-\(model.accountName)")
+            }
+            SettingsFootnote("Choose which calendars show in Today, bowls, widgets and meeting alerts.")
+        }
+        SettingsCard(title: "To-do Lists") {
             SettingsLinkRow(title: "Reminders", value: apple.accountSummary) { openListPage(.calendarAccount) }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("SettingsRemindersAccount")
@@ -41,10 +54,11 @@ struct TodosCards: View {
             SettingsLinkRow(title: "Add CalDAV Account…") { adding = true }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("AddCalDAVAccount")
-            SettingsFootnote("Choose which list goes into which bowl. CalDAV accounts are servers such as Nextcloud or Fastmail; their calendars show in Calendars.")
+            SettingsFootnote("Choose which list goes into which bowl. CalDAV accounts are servers such as Nextcloud or Fastmail; their calendars show under Calendars.")
         }
         TodoRemindersCard()
-            .task { await reload() }
+            // Again on coming back from an account's page: what was switched there shows in the rows' values.
+            .onAppear { Task { await reload() } }
             .onChange(of: sync.caldavAccounts.map(\.id)) { Task { await reload() } }
             .sheet(item: $reviewing) { item in
                 TaskSyncReviewSheet(row: item.row) { delete in
@@ -338,9 +352,9 @@ struct TaskSyncReviewSheet: View {
     }
 }
 
-/// The page of an account in Settings › To-dos: Apple's Reminders (access) or a CalDAV account (server, password,
-/// Check, Remove), then the lists with where each goes and the bowls' list for new to-dos. The calendars that show are
-/// in Settings › Calendars (`CalendarsCards`).
+/// The page of an account under Settings › Calendars & To-dos › To-do Lists: Apple's Reminders (access) or a CalDAV
+/// account (server, password, Check, Remove), then the lists with where each goes and the bowls' list for new to-dos.
+/// The calendars that show are on the account's page under Calendars (`CalendarListView`).
 struct TodoAccountView: View {
     @State private var model: CalendarsTodosSettingsModel
     @Environment(\.usesSystemBars) private var usesSystemBars

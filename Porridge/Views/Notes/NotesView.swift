@@ -1111,6 +1111,10 @@ struct NotesView: View {
             TodoAccountView()
         case .taskAccount(let id):
             TodoAccountView(account: id)
+        case .calendars(let id):
+            // Without a password on this device its row leads on to the account's page.
+            CalendarListView(account: id)
+                .environment(\.openListPage, { go($0) })
         }
     }
 
@@ -1691,7 +1695,7 @@ struct NotesView: View {
             .help("New Smart Filter")
             .accessibilityLabel("New Smart Filter")
             .accessibilityIdentifier("NewSmartFilter")
-        case .archive, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount:
+        case .archive, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount, .calendars:
             EmptyView()
         }
     }
@@ -2011,6 +2015,7 @@ struct NotesView: View {
         case .project: shown.kind.head(name: project(on: shown)?.name, missingBowlTint: .sky)
         case .smartFilter(let id): shown.kind.head(name: SmartFilterStore.shared.filter(id)?.name)
         case .taskAccount(let id): shown.kind.head(name: TaskSyncCoordinator.shared.account(id)?.name)
+        case .calendars(let id): shown.kind.head(name: TaskSyncCoordinator.shared.account(id)?.name)
         case .search where chatNavigation.showsList: shown.kind.head(name: String(localized: "All Chats"))
         case .search where chatNavigation.showsConversation: shown.kind.head(name: String(localized: "Chat"))
         default: shown.kind.head()

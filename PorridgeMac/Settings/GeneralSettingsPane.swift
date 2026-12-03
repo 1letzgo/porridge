@@ -1,8 +1,8 @@
 import AppKit
 
 /// General, in the sections of the iPhone's: You (the summaries name the user), Sync (iCloud), Bowls (their order),
-/// Note Templates, Hints, Export and About (the version, the acknowledgements). Reminders and the to-dos' settings are
-/// in To-dos (`TodosSettingsPane`), the calendars in Calendars (`CalendarsSettingsPane`). Switching sync takes effect
+/// Note Templates, Hints, Export and About (the version, the acknowledgements). The calendars, Reminders and the
+/// to-dos' settings are in Calendars & To-dos (`CalendarsTodosSettingsPane`). Switching sync takes effect
 /// at the next launch; updates come through TestFlight.
 final class GeneralSettingsPane: SettingsPane {
     private lazy var nameField = SettingsTextField(placeholder: "Your Name") { name in

@@ -101,15 +101,18 @@ enum ListPage: Hashable {
     case settings
     case voices
     case acknowledgements
-    /// Settings › To-dos › Reminders (`TodoAccountView`).
+    /// Settings › Calendars & To-dos › To-do Lists › Reminders (`TodoAccountView`).
     case calendarAccount
     /// A CalDAV account's page (`TodoAccountView(account:)`), by the account's id.
     case taskAccount(String)
+    /// Settings › Calendars & To-dos › Calendars › an account's calendars (`CalendarListView(account:)`): Apple's
+    /// (`SyncAccount.appleID`) or a CalDAV account's, by its id.
+    case calendars(String)
 
     /// The stack a page is pushed onto when it is opened from elsewhere.
     var place: Place {
         switch self {
-        case .today, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount: .today
+        case .today, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount, .calendars: .today
         case .inbox: .inbox
         case .smart, .smartFilter: .smart
         case .search: .search
@@ -133,6 +136,7 @@ enum ListPage: Hashable {
         case .voices: .voices
         case .acknowledgements: .acknowledgements
         case .calendarAccount, .taskAccount: .calendarAccount
+        case .calendars: .calendars
         }
     }
 
@@ -142,7 +146,7 @@ enum ListPage: Hashable {
 
     var isSettings: Bool {
         switch self {
-        case .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount: true
+        case .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount, .calendars: true
         default: false
         }
     }

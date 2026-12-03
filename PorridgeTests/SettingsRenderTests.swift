@@ -3,7 +3,7 @@ import SwiftUI
 import XCTest
 @testable import Porridge
 
-/// The areas Settings › Calendars and Settings › To-dos and the accounts' pages are drawn and laid out several times without hanging (a view that
+/// The area Settings › Calendars & To-dos and the accounts' pages are drawn and laid out several times without hanging (a view that
 /// changes what it reads while it is drawn would loop here and time out).
 @MainActor
 final class SettingsRenderTests: XCTestCase {
@@ -27,8 +27,9 @@ final class SettingsRenderTests: XCTestCase {
         let context = try TestStore.context()
         context.insert(NoteFolder(name: "Work"))
         try context.save()
-        render(CalendarsCards {}, context: context)
-        render(TodosCards(), context: context)
+        render(CalendarsTodosCards(), context: context)
+        render(CalendarListView(), context: context)
+        render(CalendarListView(account: "missing-account"), context: context)
         render(TodoAccountView(), context: context)
         render(TodoAccountView(account: "missing-account"), context: context)
     }

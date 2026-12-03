@@ -69,6 +69,6 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Porridge records meetings and notes with the microphone and transcribes them on your Mac. For dictation it listens while you hold the shortcut.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings › To-dos, both ways, and changes reminders only in the lists you chose.</string>
+	<string>Porridge keeps the to-dos of a bowl or the Inbox in step with the Reminders list you choose for it in Settings › Calendars &amp; To-dos, both ways, and changes reminders only in the lists you chose.</string>
 </dict>
 </plist>

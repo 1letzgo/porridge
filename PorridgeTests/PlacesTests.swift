@@ -87,6 +87,7 @@ final class PlacesTests: XCTestCase {
         XCTAssertEqual(ListPage.voices.place, .today)
         XCTAssertEqual(ListPage.acknowledgements.place, .today)
         XCTAssertEqual(ListPage.calendarAccount.place, .today)
+        XCTAssertEqual(ListPage.calendars(SyncAccount.appleID).place, .today)
         XCTAssertEqual(ListPage.smart.place, .smart)
         XCTAssertEqual(Place(root: .inbox), .inbox)
         XCTAssertEqual(Place(root: .smart), .smart)

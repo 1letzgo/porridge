@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// What Settings › Calendars and Settings › To-dos show and do, the same on iPhone, iPad and Mac (the views only draw
+// What Settings › Calendars & To-dos shows and does, the same on iPhone, iPad and Mac (the views only draw
 // it), for one account (Apple's or a CalDAV account): for To-dos the access to Reminders, which list goes into which
 // bowl (with the preview before a list's first run), the bowl's list for new to-dos and the sync's status with its
 // pauses; for Calendars the access to the calendars and which of them show. The sync runs by itself
@@ -253,6 +253,17 @@ final class CalendarsTodosSettingsModel {
         case 1: return String(localized: "1 List")
         default: return String(localized: "\(count) Lists")
         }
+    }
+
+    /// The calendars row's value: "All Shown", "2 of 3 Shown", "None Shown", "None", "No Access", "Enter Password".
+    var calendarSummary: String {
+        if needsPassword { return String(localized: "Enter Password") }
+        guard calendarAccess == .granted else { return String(localized: "No Access") }
+        let shown = calendars.filter(\.isVisible).count
+        if calendars.isEmpty { return String(localized: "None") }
+        if shown == calendars.count { return String(localized: "All Shown") }
+        if shown == 0 { return String(localized: "None Shown") }
+        return String(localized: "\(shown) of \(calendars.count) Shown")
     }
 
     // MARK: Lists

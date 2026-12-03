@@ -1,63 +1,55 @@
 import SwiftUI
 
-// Settings › Calendars (owner, 2026-12-02: "Settings: reminders & calendars. Trenne sie in zwei eigene Settings zur
-// Auswahl"; until then a part of "Calendars & To-dos"): which calendars show in Today, bowls, widgets and meeting
-// alerts (`CalendarVisibility`), Apple's with the access to them, then each CalDAV account's. A CalDAV account is
-// added, checked and removed only in Settings › To-dos (it brings to-do lists and calendars alike); here a row leads
-// there. What it shows and does is `CalendarsTodosSettingsModel`, as in To-dos.
+// Settings › Calendars & To-dos › Calendars (owner, 2026-12-03: "Die Settings für Calender und todo sollten auf einer
+// seite zusammengefügt sein, aber aufgebaut wie bei todos mit untermenü"; from 2026-12-02 to then an area of its own):
+// which calendars show in Today, bowls, widgets and meeting alerts (`CalendarVisibility`). The page's section Calendars
+// (`CalendarsTodosCards`) has a row per account, Apple's "Calendar" and each CalDAV account by its name, and each row
+// leads to the account's calendars (`CalendarListView`), as the section To-do Lists leads to the account's lists. A
+// CalDAV account is added, checked and removed under To-do Lists (it brings to-do lists and calendars alike). What it
+// shows and does is `CalendarsTodosSettingsModel`.
 
-/// The cards of the area. `showTodos` switches Settings to the To-dos area.
-struct CalendarsCards: View {
-    let showTodos: () -> Void
-    @State private var apple = CalendarsTodosSettingsModel()
-    /// The CalDAV accounts' models, by account.
-    @State private var others: [String: CalendarsTodosSettingsModel] = [:]
-    private let sync = TaskSyncCoordinator.shared
+/// The page of an account's calendars: Apple's with the access to them, or a CalDAV account's as last read; each with
+/// its switch. Without a password on this device a CalDAV account's page leads on to the account's page.
+struct CalendarListView: View {
+    @State private var model: CalendarsTodosSettingsModel
+    @Environment(\.usesSystemBars) private var usesSystemBars
+    @Environment(\.openListPage) private var openListPage
 
-    private var caldavModels: [CalendarsTodosSettingsModel] {
-        sync.caldavAccounts.compactMap { others[$0.id] }
+    /// Apple's calendars (`SyncAccount.appleID`) or a CalDAV account's, by its id.
+    init(account: String = SyncAccount.appleID) {
+        _model = State(initialValue: CalendarsTodosSettingsModel(account: account))
+    }
+
+    /// "Calendar" for Apple's, the CalDAV account's name.
+    private var title: String {
+        model.isApple ? String(localized: "Calendar") : model.accountName
     }
 
     var body: some View {
-        SettingsCard(title: "Calendars") {
-            CalendarSwitches(model: apple)
-        }
-        .task { await reload() }
-        .onChange(of: sync.caldavAccounts.map(\.id)) { Task { await reload() } }
-        // Each CalDAV account's calendars as last read, once this device has its password.
-        ForEach(caldavModels, id: \.account) { model in
-            SettingsCard(title: model.accountName) {
-                if model.needsPassword {
-                    SettingsFootnote("Enter its password in To-dos to show its calendars on this device.")
-                } else {
-                    CalendarSwitches(model: model)
+        ScrollView {
+            VStack(spacing: Space.xxxl) {
+                SettingsCard(title: "Calendars") {
+                    if model.needsPassword {
+                        SettingsFootnote("This device has no password for \(model.accountName). Enter it on the account’s page to show its calendars here.")
+                        CardDivider()
+                        SettingsLinkRow(title: "Enter Password") { openListPage(.taskAccount(model.account)) }
+                            .frame(minHeight: 44)
+                            .accessibilityIdentifier("CalendarsEnterPassword")
+                    } else {
+                        CalendarSwitches(model: model)
+                    }
                 }
             }
+            .padding(.horizontal, Space.pageMargin)
+            .padding(.top, Space.xs)
+            .padding(.bottom, Space.xxxl)
+            .frame(maxWidth: 700)
+            .frame(maxWidth: .infinity)
         }
-        SettingsCard(title: "CalDAV Accounts") {
-            SettingsLinkRow(title: "Manage in To-dos", value: accountsValue, action: showTodos)
-                .frame(minHeight: 44)
-                .accessibilityIdentifier("CalendarsManageAccounts")
-            SettingsFootnote("Servers such as Nextcloud or Fastmail are added and removed in To-dos; their calendars show here.")
-        }
-    }
-
-    /// "None", "Test Cloud", "2 Accounts".
-    private var accountsValue: String {
-        let accounts = sync.caldavAccounts
-        switch accounts.count {
-        case 0: return String(localized: "None")
-        case 1: return accounts[0].name
-        default: return String(localized: "\(accounts.count) Accounts")
-        }
-    }
-
-    private func reload() async {
-        for account in sync.caldavAccounts where others[account.id] == nil {
-            others[account.id] = CalendarsTodosSettingsModel(account: account.id)
-        }
-        await apple.reload()
-        for model in caldavModels { await model.reload() }
+        .background(Color.appBackground)
+        .brandNavigationTitle(title)
+        .toolbar(usesSystemBars ? .automatic : .hidden, for: .navigationBar)
+        .onAppear { Task { await model.reload() } }
     }
 }
 
@@ -78,7 +70,7 @@ private struct CalendarSwitches: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel(Text("Show \(calendar.title)"))
             }
-            if model.isApple {
+            if !model.calendars.isEmpty {
                 SettingsFootnote("Appointments of calendars turned off are not shown in Today, bowls, widgets and meeting alerts.")
             }
         case .notDetermined:

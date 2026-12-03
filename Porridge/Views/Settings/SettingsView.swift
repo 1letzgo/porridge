@@ -4,19 +4,25 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// The areas the settings are split into; one shows at a time, chosen with the pills on top. Calendars and To-dos
-/// are two areas (owner, 2026-12-02: "Settings: reminders & calendars. Trenne sie in zwei eigene Settings zur
-/// Auswahl"; until then one area "Calendars & To-dos").
+/// are one area again, of rows leading to each account's calendars and lists (owner, 2026-12-03: "Die Settings für
+/// Calender und todo sollten auf einer seite zusammengefügt sein, aber aufgebaut wie bei todos mit untermenü"; two
+/// areas from 2026-12-02).
 enum SettingsArea: String, CaseIterable {
-    case general, calendars, todos, recording, ai
+    case general, calendarsTodos, recording, ai
 
     var title: LocalizedStringKey {
         switch self {
         case .general: "General"
-        case .calendars: "Calendars"
-        case .todos: "To-dos"
+        case .calendarsTodos: "Calendars & To-dos"
         case .recording: "Recording"
         case .ai: "AI"
         }
+    }
+
+    /// The title at the accessibility text sizes: in two lines where one would be wider than an iPhone SE (test run on
+    /// afc0fe8: "Calendars & To-" was cut).
+    var compactTitle: LocalizedStringKey {
+        self == .calendarsTodos ? "Calendars &\nTo-dos" : title
     }
 }
 
@@ -210,12 +216,10 @@ struct SettingsView: View {
             HintCard()
             ExportCard()
             aboutCard
-        case .calendars:
-            // Which calendars show, Apple's and those of the CalDAV accounts (managed in To-dos).
-            CalendarsCards { withAnimation(.snappy) { area = .todos } }
-        case .todos:
-            // The accounts with their lists and where each goes, the to-dos' own settings.
-            TodosCards()
+        case .calendarsTodos:
+            // The accounts, each leading to its calendars and to its lists with where each goes; the to-dos' own
+            // settings.
+            CalendarsTodosCards()
         case .recording:
             transcriptionCard
             audioCard
@@ -231,7 +235,8 @@ struct SettingsView: View {
     private func areaPill(_ option: SettingsArea) -> some View {
         let isOn = area == option
         return Button { withAnimation(.snappy) { area = option } } label: {
-            Text(option.title)
+            Text(typeSize.isAccessibilitySize ? option.compactTitle : option.title)
+                .multilineTextAlignment(.center)
                 .font(.control)
                 .foregroundStyle(isOn ? Color.brandOnNavy : .primary)
                 .padding(.horizontal, Space.chipHorizontal)

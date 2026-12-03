@@ -223,7 +223,7 @@ final class RecordingSettingsPane: SettingsPane {
         callOffer.isOn = CallDetector.isEnabled()
         // Calendars of CalDAV accounts alert without EventKit's access.
         let access = CalendarHub.hasCalendars ? .granted : CalendarAccess.status
-        // Only the calendars that show (Settings › Calendars): a hidden one is not read, so it never alerts.
+        // Only the calendars that show (Settings › Calendars & To-dos): a hidden one is not read, so it never alerts.
         let calendars = access == .granted ? CalendarAccess.eventCalendars().filter { CalendarVisibilityStore.shared.isVisible($0.id) } : []
         if calendars.map(\.id) != calendarIDs {
             calendarIDs = calendars.map(\.id)

@@ -7,7 +7,7 @@ import Foundation
 /// interface's own.
 enum PageKind: Equatable, CaseIterable {
     case today, inbox, smart, bowls, project, smartFilter, search, chat, archive, trash
-    case settings, voices, acknowledgements, calendarAccount
+    case settings, voices, acknowledgements, calendarAccount, calendars
 
     /// The color of the square before a page's title; the interfaces map it to their brand colors.
     enum Tint: Equatable {
@@ -40,6 +40,7 @@ enum PageKind: Equatable, CaseIterable {
         case .voices: "person.2.fill"
         case .acknowledgements: "heart.text.square.fill"
         case .calendarAccount: "checklist"
+        case .calendars: "calendar"
         }
     }
 
@@ -48,7 +49,7 @@ enum PageKind: Equatable, CaseIterable {
     var tint: Tint {
         switch self {
         case .today, .smart, .search, .chat, .smartFilter, .archive: .navy
-        case .inbox, .settings, .voices, .acknowledgements, .calendarAccount: .sky
+        case .inbox, .settings, .voices, .acknowledgements, .calendarAccount, .calendars: .sky
         case .bowls, .project: .bowl
         case .trash: .danger
         }
@@ -72,6 +73,8 @@ enum PageKind: Equatable, CaseIterable {
         case .voices: "Known Voices"
         case .acknowledgements: "Acknowledgements"
         case .calendarAccount: "Reminders"
+        // Apple's calendars, by the name of its app as "Reminders" is; a CalDAV account's page takes its name.
+        case .calendars: "Calendar"
         }
     }
 
