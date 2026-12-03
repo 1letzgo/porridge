@@ -13610,16 +13610,6 @@
         }
       }
     },
-    "Scan %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scan %@"
-          }
-        }
-      }
-    },
     "Scan Document" : {
       "localizations" : {
         "de" : {
@@ -17908,6 +17898,17 @@
         }
       }
     },
+    "all, bowls" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "alle, Bowls"
+          }
+        }
+      }
+    },
     "approx. 1 GB" : {
       "localizations" : {
         "de" : {
@@ -17944,6 +17945,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ca. 4,2 GB"
+          }
+        }
+      }
+    },
+    "archived, bowls" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "archiviert, Bowls"
           }
         }
       }
@@ -18006,12 +18018,34 @@
         }
       }
     },
+    "chat, questions" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat, Fragen, Unterhaltungen"
+          }
+        }
+      }
+    },
     "dated %@" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "vom %@"
+          }
+        }
+      }
+    },
+    "day, due, appointments, to-dos, todos, tasks" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag, fällig, Termine, To-dos, Todos, Aufgaben"
           }
         }
       }
@@ -18058,6 +18092,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "example.com"
+          }
+        }
+      }
+    },
+    "file, sort, one by one" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ablegen, sortieren, einzeln, nacheinander"
           }
         }
       }
@@ -18219,6 +18264,28 @@
         }
       }
     },
+    "new, unfiled" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neu, Eingang, Posteingang, nicht abgelegt"
+          }
+        }
+      }
+    },
+    "preferences, options, models, name, sync" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optionen, Modelle, Name, Sync, synchronisieren, konfigurieren"
+          }
+        }
+      }
+    },
     "pyannote · on this device · approx. 30 MB" : {
       "localizations" : {
         "de" : {
@@ -18247,6 +18314,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "wiederholt sich: %@"
+          }
+        }
+      }
+    },
+    "smart, filters, saved, searches" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smart, Filter, gesichert, gespeichert, Suchen"
           }
         }
       }
@@ -18329,6 +18407,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "heute"
+          }
+        }
+      }
+    },
+    "trash, bin" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papierkorb, Müll, gelöscht"
           }
         }
       }
