@@ -89,7 +89,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         let menu = NSMenu()
         menu.delegate = self
         outline.menu = menu
-        outline.setAccessibilityLabel("Sidebar")
+        outline.setAccessibilityLabel(String(localized: "Sidebar"))
 
         let scroll = NSScrollView()
         scroll.documentView = outline
@@ -398,7 +398,7 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         menu.removeAllItems()
         let row = outline.clickedRow
         guard row >= 0, let page = (outline.item(atRow: row) as? SidebarNode)?.page else {
-            menu.addItem(withTitle: "New Bowl", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
+            menu.addItem(withTitle: String(localized: "New Bowl"), action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
             return
         }
         switch page {
@@ -412,16 +412,16 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             guard let filter = SmartFilterStore.shared.filter(id) else { return }
             let window = view.window
             let state = state
-            menu.add("Edit", symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
-            menu.add("Rename", symbol: "pencil") { [weak self] in self?.beginRenaming(filter) }
+            menu.add(String(localized: "Edit"), symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
+            menu.add(String(localized: "Rename"), symbol: "pencil") { [weak self] in self?.beginRenaming(filter) }
             menu.addItem(.separator())
-            menu.add("Delete Smart Filter", symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
+            menu.add(String(localized: "Delete Smart Filter"), symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
         case .trash:
-            menu.addItem(withTitle: "Delete All", action: #selector(MainWindowController.emptyTrash(_:)), keyEquivalent: "")
+            menu.addItem(withTitle: String(localized: "Delete All"), action: #selector(MainWindowController.emptyTrash(_:)), keyEquivalent: "")
         case .smart:
-            menu.add("New Smart Filter", symbol: "line.3.horizontal.decrease") { [weak self] in self?.newSmartFilter() }
+            menu.add(String(localized: "New Smart Filter"), symbol: "line.3.horizontal.decrease") { [weak self] in self?.newSmartFilter() }
         default:
-            menu.addItem(withTitle: "New Bowl", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
+            menu.addItem(withTitle: String(localized: "New Bowl"), action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
         }
     }
 
@@ -547,12 +547,12 @@ private final class SidebarCell: NSTableCellView {
         badge.textColor = .secondaryLabelColor
         badge.font = .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
         badge.setContentCompressionResistancePriority(.required, for: .horizontal)
-        pin.image = .symbol("pin.fill", size: 9, weight: .semibold, label: "Pinned")
+        pin.image = .symbol("pin.fill", size: 9, weight: .semibold, label: String(localized: "Pinned"))
         pin.contentTintColor = .tertiaryLabelColor
         // A long name is cut, not the pin.
         pin.setContentCompressionResistancePriority(.required, for: .horizontal)
         shared.translatesAutoresizingMaskIntoConstraints = false
-        shared.image = .symbol("person.2.fill", size: 9, weight: .semibold, label: "Shared")
+        shared.image = .symbol("person.2.fill", size: 9, weight: .semibold, label: String(localized: "Shared"))
         shared.contentTintColor = .tertiaryLabelColor
         shared.setContentCompressionResistancePriority(.required, for: .horizontal)
         newDot.translatesAutoresizingMaskIntoConstraints = false
@@ -596,7 +596,7 @@ private final class SidebarCell: NSTableCellView {
         title: String, symbol: String, tint: NSColor, badge count: Int, pinned: Bool = false, alert: Int = 0, shared info: SharedBowlInfo? = nil
     ) {
         shared.isHidden = info == nil
-        shared.image = .symbol(info?.isViewOnly == true ? "eye.fill" : "person.2.fill", size: 9, weight: .semibold, label: "Shared")
+        shared.image = .symbol(info?.isViewOnly == true ? "eye.fill" : "person.2.fill", size: 9, weight: .semibold, label: String(localized: "Shared"))
         let isNew = info.map(SharedBowlActivity.hasNewSinceLastVisit) ?? false
         newDot.isHidden = !isNew
         let sharedText: String? = switch info?.role {
@@ -606,7 +606,7 @@ private final class SidebarCell: NSTableCellView {
         }
         alertBadge.stringValue = alert > 0 ? "\(alert)" : ""
         alertBadge.isHidden = alert == 0
-        alertBadge.setAccessibilityLabel(alert > 0 ? "\(alert) overdue" : nil)
+        alertBadge.setAccessibilityLabel(alert > 0 ? String(localized: "\(alert) overdue") : nil)
         icon.image = .symbol(symbol, size: 14, weight: .medium)
         icon.contentTintColor = tint.readable
         self.title.stringValue = title

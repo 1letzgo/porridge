@@ -25,7 +25,7 @@ enum SmartFilterSheet {
 
     static func confirmDelete(_ filter: SmartFilter, state: WindowState, in window: NSWindow?) {
         Alerts.confirm(
-            "Delete “\(filter.name)”?", message: String(localized: "Only the saved search is deleted. The entries stay where they are."),
+            String(localized: "Delete “\(filter.name)”?"), message: String(localized: "Only the saved search is deleted. The entries stay where they are."),
             action: String(localized: "Delete Smart Filter"), in: window
         ) {
             if state.page == .smartFilter(filter.id) { state.page = .smart }
@@ -44,7 +44,7 @@ enum SmartFilterSheet {
         alert.informativeText = String(localized: "Lists every entry that fits, wherever it is. Nothing is moved: entries stay in their bowl or the Inbox.")
         alert.accessoryView = form.grid
         let ok = alert.addButton(withTitle: action)
-        let cancel = alert.addButton(withTitle: "Cancel")
+        let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
         cancel.keyEquivalent = "\u{1b}"
         form.saveButton = ok
         form.update()
