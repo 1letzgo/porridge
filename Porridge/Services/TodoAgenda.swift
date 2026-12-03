@@ -48,6 +48,24 @@ extension Todos {
             }
         }
 
+        /// The block in an accessibility identifier ("AgendaBlock-Overdue", "AgendaBlock-Wed"): the English title
+        /// whatever the app's language.
+        var fixedTitle: String {
+            switch kind {
+            case .overdue: return "Overdue"
+            case .today: return "Today"
+            case .tomorrow: return "Tomorrow"
+            case .day(let date):
+                let formatter = DateFormatter()
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                formatter.dateFormat = "EEE"
+                return formatter.string(from: date)
+            case .later: return "Later"
+            case .none: return "No Date"
+            case .done: return "Done"
+            }
+        }
+
         /// The column's second line: the day's date, else how many to-dos the block holds.
         var detail: String { date ?? "\(notes.count)" }
 

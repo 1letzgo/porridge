@@ -355,8 +355,8 @@ enum AppointmentActions {
     }
 
     /// The appointments to link an entry to: those of its own day, of today, and of the days around its day; the
-    /// linked one ticked, and a way to remove the link.
-    static func linkMenu(for note: Note) -> NSMenu {
+    /// linked one ticked, and a way to remove the link (without `offersRemoving` where it has a row beside the menu).
+    static func linkMenu(for note: Note, offersRemoving: Bool = true) -> NSMenu {
         let menu = NSMenu()
         let links = AppointmentLinks.shared
         let current = links.appointment(for: note.id)
@@ -424,7 +424,7 @@ enum AppointmentActions {
             item.submenu = other
             menu.addItem(item)
         }
-        if current != nil {
+        if current != nil, offersRemoving {
             menu.addItem(.separator())
             menu.addItem(ActionMenuItem(String(localized: "Remove Appointment"), symbol: "calendar.badge.minus") {
                 links.link(note, to: nil, in: nil)

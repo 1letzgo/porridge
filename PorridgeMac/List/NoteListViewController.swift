@@ -489,9 +489,9 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         for section in dataSource.snapshot().sectionIdentifiers {
             guard let target = dayTargets[section.id] else { continue }
             let matches = switch target {
-            case .day(let key): key == name || section.title == name
-            case .later: name == "later" || section.title == name
-            case .noDate: name == "nodate" || section.title == name
+            case .day(let key): key == name || section.id.hasSuffix("-agenda-" + name.lowercased())
+            case .later: name.lowercased() == "later"
+            case .noDate: ["nodate", "no date"].contains(name.lowercased())
             }
             if matches { return firstRow(of: section) }
         }

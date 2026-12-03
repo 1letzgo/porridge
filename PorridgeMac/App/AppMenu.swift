@@ -231,13 +231,8 @@ enum AppMenu {
         let link = item(appointment, String(localized: "Link Appointment"), #selector(MainWindowController.entrySubmenu(_:)), symbol: "calendar.badge.plus", tag: EntrySubmenu.linkAppointment.rawValue)
         link.submenu = DynamicMenu.make(String(localized: "Link Appointment")) { menu, controller in
             guard let note = controller.openNote, note.modelContext != nil, !note.isDeleted else { return }
-            let links = AppointmentActions.linkMenu(for: note)
             // "Remove Appointment" has its own row beside.
-            if let remove = links.items.last(where: { $0.title == String(localized: "Remove Appointment") }) {
-                links.removeItem(remove)
-                if links.items.last?.isSeparatorItem == true { links.removeItem(at: links.items.count - 1) }
-            }
-            DynamicMenu.move(links, into: menu)
+            DynamicMenu.move(AppointmentActions.linkMenu(for: note, offersRemoving: false), into: menu)
         }
         item(appointment, String(localized: "Remove Appointment"), command, symbol: "calendar.badge.minus", tag: NoteCommand.removeAppointment.rawValue)
         item(menu, String(localized: "Appointment"), #selector(MainWindowController.entrySubmenu(_:)), symbol: "calendar", tag: EntrySubmenu.appointment.rawValue).submenu = appointment

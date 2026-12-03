@@ -420,12 +420,14 @@ enum NoteListContent {
     /// Open to-dos under Overdue, Today, Upcoming and No Due Date (the shared grouping of `Todos.dueGroups`).
     static func dueSections(_ list: [Note]) -> [(ListSection, [ListItem])] {
         Todos.dueGroups(list).enumerated().map { index, group in
-            let tint: ListSection.Tint = switch group.notes.first.flatMap({ TodoBridge.dueStatus(of: $0) }) {
-            case .overdue?: .red
-            case .today?: .task
-            default: .navy
+            // The id has the English heading whatever the app's language.
+            let (tint, name): (ListSection.Tint, String) = switch group.notes.first.flatMap({ TodoBridge.dueStatus(of: $0) }) {
+            case .overdue?: (.red, "Overdue")
+            case .today?: (.task, "Today")
+            case .later?: (.navy, "Upcoming")
+            case nil: (.navy, "No Due Date")
             }
-            return (ListSection(id: "due-\(index)-" + group.title, title: group.title, tint: tint), group.notes.map { .note($0.id) })
+            return (ListSection(id: "due-\(index)-" + name, title: group.title, tint: tint), group.notes.map { .note($0.id) })
         }
     }
 
@@ -462,23 +464,28 @@ enum NoteListContent {
             let date = note.updatedAt
             let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
             let title: String
+            // The section's id has the English heading whatever the app's language.
+            let name: String
             if calendar.isDateInToday(date) {
-                title = String(localized: "Today")
+                title = String(localized: "Today"); name = "Today"
             } else if calendar.isDateInYesterday(date) {
-                title = String(localized: "Yesterday")
+                title = String(localized: "Yesterday"); name = "Yesterday"
             } else if days <= 7 {
-                title = String(localized: "Previous 7 Days")
+                title = String(localized: "Previous 7 Days"); name = "Previous 7 Days"
             } else if days <= 30 {
-                title = String(localized: "Previous 30 Days")
+                title = String(localized: "Previous 30 Days"); name = "Previous 30 Days"
             } else if calendar.isDate(date, equalTo: now, toGranularity: .year) {
                 title = date.formatted(.dateTime.month(.wide))
+                name = date.formatted(.dateTime.month(.wide).locale(Locale(identifier: "en")))
             } else {
                 title = date.formatted(.dateTime.year())
+                name = date.formatted(.dateTime.year().locale(Locale(identifier: "en")))
             }
-            if result.last?.0.title == title {
+            let id = "date-" + name
+            if result.last?.0.id == id {
                 result[result.count - 1].1.append(.note(note.id))
             } else {
-                result.append((ListSection(id: "date-" + title, title: title, tint: .sky), [.note(note.id)]))
+                result.append((ListSection(id: id, title: title, tint: .sky), [.note(note.id)]))
             }
         }
         return result

@@ -46,6 +46,16 @@ final class TodoAgendaTests: XCTestCase {
 
     // MARK: Blocks
 
+    /// The blocks' identifiers are the English titles, whatever language the blocks are shown in.
+    func testIdentifiersAreEnglish() {
+        let now = Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 9))!
+        let notes = [todo("late", due: "2026-11-29"), todo("today", due: "2026-11-30"), todo("tomorrow", due: "2026-12-01"),
+                     todo("wednesday", due: "2026-12-02"), todo("later", due: "2027-01-15"), todo("undated"), todo("done", done: true)]
+        let blocks = Todos.agenda(notes, includesDone: true, now: now, calendar: .current, locale: Locale(identifier: "de_DE"))
+        XCTAssertEqual(blocks.map(\.fixedTitle), ["Overdue", "Today", "Tomorrow", "Wed", "Later", "No Date", "Done"])
+        XCTAssertEqual(blocks[3].title, "Mi")
+    }
+
     func testBlocksFromOverdueToNoDate() {
         let notes = [
             todo("undated"), todo("cleared", due: "none"), todo("in January", due: "2027-01-15"), todo("in eight days", due: "2026-12-08"),

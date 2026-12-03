@@ -78,13 +78,8 @@ enum NoteOperations {
             let linked = AppointmentLinks.shared.appointment(for: note.id) != nil
             let choose = NSMenuItem(title: AppointmentEntryChoice.chooseTitle(isLinked: linked), action: nil, keyEquivalent: "")
             choose.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: nil)
-            let appointments = AppointmentActions.linkMenu(for: note)
             // "Remove Appointment" stands beside it, as in the Entry menu.
-            if let remove = appointments.items.last(where: { $0.title == String(localized: "Remove Appointment") }) {
-                appointments.removeItem(remove)
-                if appointments.items.last?.isSeparatorItem == true { appointments.removeItem(at: appointments.items.count - 1) }
-            }
-            choose.submenu = appointments
+            choose.submenu = AppointmentActions.linkMenu(for: note, offersRemoving: false)
             menu.addItem(choose)
             if linked {
                 menu.add(String(localized: "Remove Appointment"), symbol: "calendar.badge.minus", isDestructive: true) {

@@ -63,7 +63,7 @@ struct AgendaBlockHead: View {
         .accessibilityLabel(block.spoken)
         .accessibilityValue(Todos.countText(block.notes.count))
         .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("AgendaBlock-" + block.title)
+        .accessibilityIdentifier("AgendaBlock-" + block.fixedTitle)
     }
 }
 
