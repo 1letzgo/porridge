@@ -41,7 +41,7 @@ struct AcknowledgementsView: View {
 
     /// A group as a Settings section: bold title over a hairline, rows separated by hairlines.
     private func sectionView(_ section: Acknowledgements.Section) -> some View {
-        SettingsCard(title: section.title) {
+        SettingsCard(title: section.shownTitle) {
             ForEach(Array(section.entries.enumerated()), id: \.element.id) { index, entry in
                 if index > 0 { CardDivider() }
                 entryView(entry)

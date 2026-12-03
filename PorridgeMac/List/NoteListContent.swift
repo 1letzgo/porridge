@@ -304,7 +304,8 @@ enum NoteListContent {
             let mark = plan.track[item.id]
             switch item {
             case .allDay(let entry, let linked):
-                appointment(entry, linked: linked, slot: TimelineSlot(time: String(localized: "All Day")), bars: nil)
+                appointment(entry, linked: linked, slot: TimelineSlot(time: String(localized: "time.allDayShort", defaultValue: "All Day",
+                    comment: "Very narrow time column of Today, about 6 characters a line: at most two lines, parted by a line break")), bars: nil)
             case .appointment(let entry, let linked, let isRunning, let isOver):
                 let tint = TimelineTrack.tint(calendarColor: entry.calendarColor, hasBowl: AppointmentLinks.shared.bowl(for: entry) != nil)
                 appointment(entry, linked: linked, slot: TimelineSlot(time: TodayPlan.time(entry.start), isOver: isOver, isRunning: isRunning),

@@ -237,7 +237,7 @@ final class PlacesTests: XCTestCase {
             XCTAssertEqual(titles.count, 9)
             XCTAssertTrue(titles.contains("To-dos with Reminders"), "the to-do sync is named")
             XCTAssertTrue(titles.contains("Recordings Stay Here"), "recordings no longer synced and deleted after the transcript is named")
-            XCTAssertTrue(titles.contains("Three Places"))
+            XCTAssertTrue(titles.contains("Four Places"))
             XCTAssertTrue(titles.contains("Details"))
             XCTAssertTrue(titles.contains("Search or Ask"))
             XCTAssertTrue(titles.contains("Triage"))

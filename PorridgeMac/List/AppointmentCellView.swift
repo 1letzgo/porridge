@@ -70,6 +70,9 @@ final class AppointmentCellView: NSTableCellView {
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         timeLabel.isHidden = true
         timeLabel.setAccessibilityElement(false)
+        // "All Day" (`time.allDayShort`) has two lines where the word is longer than English ("Ganz-" "tags").
+        timeLabel.maximumNumberOfLines = 2
+        timeLabel.lineBreakMode = .byClipping
         record.title = String(localized: "Record", comment: "Verb: start a recording")
         record.image = .symbol("mic", size: 11, weight: .semibold)
         record.imagePosition = .imageLeading

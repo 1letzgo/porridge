@@ -19,7 +19,7 @@ enum WhatsNew {
     static func items(mac: Bool) -> [Item] {
         [
             Item(
-                symbol: "square.grid.2x2", title: String(localized: "Three Places"),
+                symbol: "square.grid.2x2", title: String(localized: "Four Places", comment: "What’s New: the four places that lead the app (iPhone: the tabs Today, Bowls, Recipes, Search; Mac: the sidebar)"),
                 text: mac
                     ? String(localized: "Today, Inbox, Recipes and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5).")
                     : String(localized: "Today, Bowls, Recipes and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Today’s bar.")
