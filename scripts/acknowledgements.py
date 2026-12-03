@@ -64,6 +64,8 @@ def resolved_versions():
 def apple():
     v = resolved_versions()
     libs = [
+        ("Argmax OSS (WhisperKit)", v["argmax-oss-swift"], "MIT", "https://github.com/argmaxinc/argmax-oss-swift",
+         lambda: local("argmax-oss-swift/LICENSE") + "\n\n" + local("argmax-oss-swift/NOTICES")),
         ("EventSource", v["eventsource"], "MIT", "https://github.com/mattt/EventSource", lambda: local("EventSource/LICENSE.md")),
         ("FluidAudio", v["fluidaudio"], "Apache 2.0", "https://github.com/FluidInference/FluidAudio", lambda: local("FluidAudio/LICENSE")),
         ("NeMo Text Processing (in FluidAudio)", "0.3.0", "Apache 2.0", "https://github.com/FluidInference/text-processing-rs",
@@ -79,6 +81,8 @@ def apple():
          lambda: local("mlx-swift/Source/Cmlx/metal-cpp/LICENSE.txt")),
         ("{fmt} (in MLX Swift)", "12.1.0", "MIT", "https://github.com/fmtlib/fmt", lambda: local("mlx-swift/Source/Cmlx/fmt/LICENSE")),
         ("JSON for Modern C++ (in MLX Swift)", "3.11.3", "MIT", "https://github.com/nlohmann/json", lambda: local("mlx-swift/Source/Cmlx/json/LICENSE.MIT")),
+        ("Swift Argument Parser", v["swift-argument-parser"], "Apache 2.0", "https://github.com/apple/swift-argument-parser",
+         lambda: local("swift-argument-parser/LICENSE.txt")),
         ("Swift ASN.1", v["swift-asn1"], "Apache 2.0", "https://github.com/apple/swift-asn1",
          lambda: local("swift-asn1/LICENSE.txt") + "\n\n" + local("swift-asn1/NOTICE.txt")),
         ("Swift Collections", v["swift-collections"], "Apache 2.0", "https://github.com/apple/swift-collections", lambda: local("swift-collections/LICENSE.txt")),
@@ -97,6 +101,10 @@ def apple():
                  "Fluid Inference.\n\n" + CC_BY_4()),
         ("Speaker Diarization Community-1 (Core ML)", "", "CC BY 4.0", "https://huggingface.co/FluidInference/speaker-diarization-coreml",
          lambda: speaker_notice() + "\n\n" + CC_BY_4()),
+        ("Whisper Large v3 Turbo (Core ML)", "20240930", "MIT", "https://huggingface.co/argmaxinc/whisperkit-coreml",
+         lambda: "OpenAI Whisper (https://github.com/openai/whisper), converted to Core ML by Argmax.\n\n"
+                 + gh("openai/whisper", "LICENSE", "v20240930")),
+        ("Whisper Large v3 tokenizer", "", "Apache 2.0", "https://huggingface.co/openai/whisper-large-v3", APACHE),
         ("Qwen3 4B Instruct 2507 (MLX, 4-bit)", "4B", "Apache 2.0", "https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit", APACHE),
         ("Qwen3.5 4B (MLX, 4-bit)", "4B", "Apache 2.0", "https://huggingface.co/mlx-community/Qwen3.5-4B-MLX-4bit", APACHE),
         ("Qwen3 1.7B (MLX, 4-bit)", "1.7B", "Apache 2.0", "https://huggingface.co/mlx-community/Qwen3-1.7B-4bit", APACHE),

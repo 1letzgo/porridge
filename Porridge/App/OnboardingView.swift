@@ -92,9 +92,15 @@ struct OnboardingView: View {
         page(icon: "arrow.down.circle.fill", title: String(localized: "Speech Model"),
              text: String(localized: "Choose the model that turns speech into text. It runs completely on your device and is downloaded once, preferably over Wi‑Fi.")) {
             VStack(spacing: Space.m) {
-                if AppleSpeech.isSupported {
+                let engines = SpeechEngine.available
+                if engines.count > 1 {
                     engineCard(.parakeet, title: "Parakeet v3", detail: String(localized: "Most accurate · 25 languages · about 480 MB"))
-                    engineCard(.apple, title: String(localized: "Apple (built in)"), detail: String(localized: "Built into iOS · small language pack"))
+                    if engines.contains(.apple) {
+                        engineCard(.apple, title: String(localized: "Apple (built in)"), detail: String(localized: "Built into iOS · small language pack"))
+                    }
+                    if engines.contains(.whisper) {
+                        engineCard(.whisper, title: "Whisper", detail: String(localized: "99 languages · about 630 MB"))
+                    }
                 }
                 Toggle("Detect speakers (about 30 MB)", isOn: $speakerDetection)
                     .padding(Space.cardPadding)

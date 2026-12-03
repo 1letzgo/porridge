@@ -1,17 +1,22 @@
-import AVFoundation
-import FluidAudio
+import Foundation
 
-/// Live transcript from the batch Parakeet model: about once a second the audio since the last
+/// Live transcript from a batch model (Parakeet, Whisper): about once a second the audio since the last
 /// committed point is transcribed again (so words appear and refine while speaking); once that
 /// piece gets long, or the speaker pauses, it is closed and kept as confirmed text.
 ///
 /// Every update is a piece with its place in the audio (seconds since the first sample): a final piece is
 /// confirmed text, a non-final one the open piece that is still refined (empty: nothing open).
+///
+/// A device too slow for the model lags behind: it then decodes piece after piece of the waiting sound, once each. The
+/// waiting sound is bounded (`maximumBacklog`); past it the older part is given up with a mark in the text. The
+/// recording itself is written elsewhere and misses nothing.
 actor RollingRecognizer {
     typealias OnPiece = @Sendable (_ text: String, _ start: Double, _ end: Double, _ isFinal: Bool) -> Void
 
-    private let asr: AsrManager
-    private let language: Language?
+    /// The text of some 16 kHz mono samples; nil when the model failed.
+    typealias Decode = @Sendable ([Float]) async -> String?
+
+    private let decoder: Decode
     private let onPiece: OnPiece
 
     private let sampleRate = 16_000
@@ -32,10 +37,15 @@ actor RollingRecognizer {
     private let minimumDecode = 16_000
     /// A piece is closed at a pause once it is this long (a turn in a conversation).
     private let pauseCommitLength = 3 * 16_000
+    /// Decoded at once at most (Whisper hears 30 s).
+    private let maximumDecode = 25 * 16_000
+    /// Sound waiting to be decoded at most: 2 minutes, 8 MB.
+    private let maximumBacklog = 120 * 16_000
+    /// Changes when the segment was given up or finished while a decode ran: its text is then of no use.
+    private var epoch = 0
 
-    init(asr: AsrManager, language: Language?, onPiece: @escaping OnPiece) {
-        self.asr = asr
-        self.language = language
+    init(decode: @escaping Decode, onPiece: @escaping OnPiece) {
+        self.decoder = decode
         self.onPiece = onPiece
     }
 
@@ -54,13 +64,20 @@ actor RollingRecognizer {
         guard !stopped else { return }
         segment.append(contentsOf: samples)
         newSamples += samples.count
+        if segment.count > maximumBacklog { giveUpBacklog() }
     }
 
     /// Stops and returns the full text, including the last bit of audio.
     func finish() async -> String {
         stopped = true
+        epoch += 1
         runTask?.cancel()
         runTask = nil
+        while segment.count > maximumDecode {
+            let piece = Array(segment.prefix(maximumDecode))
+            let cut = quietestCut(in: piece)
+            if Self.hasSpeech(piece), let text = await decode(Array(piece[..<cut])) { commit(text, length: cut) } else { drop(cut) }
+        }
         if segment.count >= minimumDecode / 2, Self.hasSpeech(segment), let text = await decode(segment), !text.isEmpty {
             confirmed = [confirmed, text].filter { !$0.isEmpty }.joined(separator: " ")
             emit(text, from: 0, to: segment.count, isFinal: true)
@@ -79,15 +96,18 @@ actor RollingRecognizer {
     private func tick() async {
         guard !stopped, newSamples >= decodeInterval, segment.count >= minimumDecode / 2 else { return }
         newSamples = 0
-        let snapshot = segment
+        let snapshot = segment.count > maximumDecode ? Array(segment.prefix(maximumDecode)) : segment
+        let started = epoch
         // Silence (the other side of a call while nobody there talks, a muted microphone) is not decoded: it costs
         // time and the model makes up words in it. A long silent stretch is dropped.
         guard Self.hasSpeech(snapshot) else {
             if snapshot.count >= commitLength { drop(snapshot.count) }
             return
         }
+        // Behind: no preview of a piece that is closed anyway.
+        if snapshot.count == maximumDecode { return await commit(snapshot) }
         let decoded = await decode(snapshot)
-        guard !stopped else { return }
+        guard !stopped, epoch == started else { return }
         guard let text = decoded else {
             markGapAfterRepeatedFailures()
             return
@@ -111,7 +131,16 @@ actor RollingRecognizer {
         failedDecodes += 1
         guard failedDecodes >= 3 else { return }
         failedDecodes = 0
-        let length = segment.count
+        markGap(length: segment.count)
+    }
+
+    /// The device is too far behind: the newest seconds stay, the rest of the waiting sound goes.
+    private func giveUpBacklog() {
+        epoch += 1
+        markGap(length: segment.count - commitLength)
+    }
+
+    private func markGap(length: Int) {
         let open = volatile
         volatile = ""
         if !open.isEmpty || !confirmed.hasSuffix(Self.gapMarker) {
@@ -127,10 +156,19 @@ actor RollingRecognizer {
     /// Closes the piece at its quietest spot; what was spoken after that spot stays open.
     private func commit(_ snapshot: [Float]) async {
         let cut = quietestCut(in: snapshot)
-        guard cut > sampleRate, let text = await decode(Array(snapshot[..<cut])) else {
+        let started = epoch
+        guard cut > sampleRate else {
             emit(volatile, from: 0, to: snapshot.count, isFinal: false)
             return
         }
+        let decoded = await decode(Array(snapshot[..<cut]))
+        guard epoch == started else { return }
+        guard let text = decoded else {
+            markGapAfterRepeatedFailures()
+            emit(volatile, from: 0, to: snapshot.count, isFinal: false)
+            return
+        }
+        failedDecodes = 0
         commit(text, length: cut)
         newSamples = decodeInterval
     }
@@ -225,13 +263,6 @@ actor RollingRecognizer {
         if audio.count < minimumDecode {
             audio += [Float](repeating: 0, count: minimumDecode - audio.count)
         }
-        var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
-        do {
-            let result = try await asr.transcribe(audio, decoderState: &state, language: language)
-            return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        } catch {
-            print("[live] decode failed: \(error)")
-            return nil
-        }
+        return await decoder(audio)
     }
 }

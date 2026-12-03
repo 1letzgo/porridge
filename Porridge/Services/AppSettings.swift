@@ -7,9 +7,11 @@ enum SummaryBilling: String {
     case byok
 }
 
+/// The model that turns speech into text: the chosen one does it everywhere (transcript, live, dictation).
 enum SpeechEngine: String, CaseIterable, Identifiable {
     case parakeet
     case apple
+    case whisper
 
     var id: String { rawValue }
 
@@ -18,12 +20,36 @@ enum SpeechEngine: String, CaseIterable, Identifiable {
         switch self {
         case .parakeet: "Parakeet"
         case .apple: "Apple"
+        case .whisper: "Whisper"
         }
     }
 
-    /// The engines this device offers (Apple's model needs iOS/macOS 26 with on-device speech).
-    static var available: [SpeechEngine] {
-        AppleSpeech.isSupported ? [.apple, .parakeet] : [.parakeet]
+
+    /// Under a recording's status while its model is on the way. The texts are whole ones, not a name put into one.
+    func downloadText(_ progress: Double) -> String {
+        let percent = Int(progress * 100)
+        return switch self {
+        case .parakeet: String(localized: "Downloading Parakeet v3 (one time) – \(percent) %")
+        case .apple: String(localized: "Downloading Apple Speech (one time) – \(percent) %")
+        case .whisper: String(localized: "Downloading Whisper (one time) – \(percent) %")
+        }
+    }
+
+    /// The engines this device offers (Apple's model needs iOS/macOS 26 with on-device speech, Whisper a newer chip).
+    static var available: [SpeechEngine] { available(apple: AppleSpeech.isSupported, whisper: WhisperSpeech.isSupported) }
+
+    static func available(apple: Bool, whisper: Bool) -> [SpeechEngine] {
+        (apple ? [.apple] : []) + [.parakeet] + (whisper ? [.whisper] : [])
+    }
+
+    /// The engine for a stored value; Parakeet for one this version or this device does not have.
+    static func resolve(_ stored: String?, available: [SpeechEngine]) -> SpeechEngine {
+        stored.flatMap(SpeechEngine.init).flatMap { available.contains($0) ? $0 : nil } ?? .parakeet
+    }
+
+    /// Whether the app may load it by itself at launch: only what needs no download (Apple's is the system's).
+    static func preloads(_ engine: SpeechEngine, isInstalled: (SpeechEngine) -> Bool) -> Bool {
+        engine == .apple || isInstalled(engine)
     }
 }
 
@@ -127,8 +153,7 @@ enum AppSettings {
     }
 
     static var speechEngine: SpeechEngine {
-        let stored = SpeechEngine(rawValue: UserDefaults.standard.string(forKey: speechEngineKey) ?? "") ?? .parakeet
-        return stored == .apple && !AppleSpeech.isSupported ? .parakeet : stored
+        SpeechEngine.resolve(UserDefaults.standard.string(forKey: speechEngineKey), available: SpeechEngine.available)
     }
 
     static var voiceRecognitionEnabled: Bool {

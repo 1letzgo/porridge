@@ -78,9 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // The calendars of CalDAV accounts, read into this Mac's cache (`CalendarHub`).
             if TaskSyncCoordinator.shared.environment.isEnabled { CalendarHub.shared.start() }
             // Loading the speech model takes a moment; do it before the first dictation.
-            if TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {
-                try? await ModelManager.shared.ensureASR()
-            }
+            await ModelManager.shared.preloadASR()
         }
         let window = MainWindowController.frontIfAny?.window
         if let error = AppContainer.storeError {

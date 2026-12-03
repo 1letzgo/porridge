@@ -42,7 +42,7 @@ Porridge records what is said in a meeting, writes it down with speaker names an
 
 | | Runs locally | Optional |
 | --- | --- | --- |
-| **Speech** | Parakeet TDT v3 (25 European languages), Apple Speech on Apple devices | |
+| **Speech** | Parakeet TDT v3 (25 European languages), Whisper Large v3 Turbo (99 languages), Apple Speech on Apple devices | |
 | **Speakers** | pyannote | |
 | **Summaries** | Nemotron 3.5 Bolt, Qwen3 4B or Qwen3 1.7B, recommended to suit your device; Apple Intelligence on Apple devices | Your own key for OpenRouter, OpenAI, Anthropic, Google, Mistral, Groq or a compatible server |
 
@@ -89,6 +89,7 @@ Porridge stands on the work of these projects. Thank you! The full license texts
 
 | Project | Version | License |
 | --- | --- | --- |
+| [Argmax OSS (WhisperKit)](https://github.com/argmaxinc/argmax-oss-swift) | 1.1.1 | MIT |
 | [EventSource](https://github.com/mattt/EventSource) | 1.5.1 | MIT |
 | [fastcluster (in FluidAudio)](https://danifold.net/fastcluster.html) | – | BSD 2-Clause |
 | [FluidAudio](https://github.com/FluidInference/FluidAudio) | c9cad1b | Apache 2.0 |
@@ -100,6 +101,7 @@ Porridge stands on the work of these projects. Thank you! The full license texts
 | [MLX Swift](https://github.com/ml-explore/mlx-swift) | 0.32.3 | MIT |
 | [MLX Swift LM](https://github.com/ml-explore/mlx-swift-lm) | 3.32.3 | MIT |
 | [NeMo Text Processing (in FluidAudio)](https://github.com/FluidInference/text-processing-rs) | 0.3.0 | Apache 2.0 |
+| [Swift Argument Parser](https://github.com/apple/swift-argument-parser) | 1.8.2 | Apache 2.0 |
 | [Swift ASN.1](https://github.com/apple/swift-asn1) | 1.7.3 | Apache 2.0 |
 | [Swift Collections](https://github.com/apple/swift-collections) | 1.7.5 | Apache 2.0 |
 | [Swift Crypto](https://github.com/apple/swift-crypto) | 4.5.2 | Apache 2.0 |
@@ -124,5 +126,7 @@ Porridge stands on the work of these projects. Thank you! The full license texts
 | [Qwen3 4B Instruct 2507 (MLX, 4-bit)](https://huggingface.co/mlx-community/Qwen3-4B-Instruct-2507-4bit) | 4B | Apache 2.0 |
 | [Qwen3.5 4B (MLX, 4-bit)](https://huggingface.co/mlx-community/Qwen3.5-4B-MLX-4bit) | 4B | Apache 2.0 |
 | [Speaker Diarization Community-1 (Core ML)](https://huggingface.co/FluidInference/speaker-diarization-coreml) | – | CC BY 4.0 |
+| [Whisper Large v3 tokenizer](https://huggingface.co/openai/whisper-large-v3) | – | Apache 2.0 |
+| [Whisper Large v3 Turbo (Core ML)](https://huggingface.co/argmaxinc/whisperkit-coreml) | 20240930 | MIT |
 
 </details>

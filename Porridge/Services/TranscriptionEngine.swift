@@ -76,6 +76,21 @@ actor TranscriptionEngine {
         try? FileManager.default.removeItem(at: MLModelConfigurationUtils.defaultModelsDirectory(for: .diarizer))
     }
 
+    /// Parakeet's decoding for the live transcript (`RollingRecognizer`).
+    func live(language: Language?) async throws -> RollingRecognizer.Decode {
+        let asr = try await loadASR()
+        return { samples in
+            var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
+            do {
+                let result = try await asr.transcribe(samples, decoderState: &state, language: language)
+                return result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            } catch {
+                print("[live] decode failed: \(error)")
+                return nil
+            }
+        }
+    }
+
     func loadDiarizer() async throws {
         if diarizer != nil { return }
         let manager = OfflineDiarizerManager(config: OfflineDiarizerConfig())
@@ -94,12 +109,15 @@ actor TranscriptionEngine {
         buffer.frameLength = AVAudioFrameCount(samples.count)
         samples.withUnsafeBufferPointer { buffer.floatChannelData![0].update(from: $0.baseAddress!, count: samples.count) }
 
-        if AppSettings.speechEngine == .apple {
+        let engine = AppSettings.speechEngine
+        if engine != .parakeet {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).caf")
             defer { try? FileManager.default.removeItem(at: url) }
             let file = try AVAudioFile(forWriting: url, settings: format.settings, commonFormat: .pcmFormatFloat32, interleaved: false)
             try file.write(from: buffer)
-            return try await AppleSpeech.transcribe(url, language: language).text
+            return try await engine == .apple
+                ? AppleSpeech.transcribe(url, language: language).text
+                : WhisperSpeech.shared.transcribe(url, language: language?.rawValue).text
         }
         let asr = try await loadASR()
         var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)
@@ -111,11 +129,13 @@ actor TranscriptionEngine {
     }
 
     /// Transcribes a 16 kHz mono file and returns text plus word timings. `terms` (the recording's names and terms,
-    /// `Vocabulary.terms`) are a hint for Apple's model; Parakeet takes none, its text is respelled afterwards
+    /// `Vocabulary.terms`) are a hint for Apple's model; Parakeet and Whisper take none, their text is respelled afterwards
     /// (`Vocabulary.respell`).
     func transcribe(_ url: URL, language: Language?, terms: [String] = []) async throws -> TranscriptionOutput {
-        if AppSettings.speechEngine == .apple {
-            return try await AppleSpeech.transcribe(url, language: language, terms: terms)
+        switch AppSettings.speechEngine {
+        case .apple: return try await AppleSpeech.transcribe(url, language: language, terms: terms)
+        case .whisper: return try await WhisperSpeech.shared.transcribe(url, language: language?.rawValue)
+        case .parakeet: break
         }
         let asr = try await loadASR()
         var state = TdtDecoderState.make(decoderLayers: await asr.decoderLayerCount)

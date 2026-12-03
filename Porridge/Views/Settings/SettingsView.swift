@@ -65,13 +65,13 @@ struct SettingsView: View {
 
     /// A downloaded model that can be deleted.
     private enum ModelKind: Identifiable {
-        case speech
+        case speech(SpeechEngine)
         case speakers
         case summary(LocalModel)
 
         var id: String {
             switch self {
-            case .speech: "speech"
+            case .speech(let engine): "speech.\(engine.rawValue)"
             case .speakers: "speakers"
             case .summary(let model): "summary.\(model.rawValue)"
             }
@@ -79,7 +79,7 @@ struct SettingsView: View {
 
         var name: String {
             switch self {
-            case .speech: "Parakeet TDT v3"
+            case .speech(let engine): engine == .whisper ? "Whisper Large v3 Turbo" : "Parakeet TDT v3"
             case .speakers: String(localized: "Speaker Detection")
             case .summary(let model): model.displayName
             }
@@ -168,7 +168,7 @@ struct SettingsView: View {
                 pendingDeletion = nil
                 Task {
                     switch kind {
-                    case .speech: await models.deleteASR()
+                    case .speech(let engine): await models.deleteSpeech(engine)
                     case .speakers: await models.deleteDiarizer()
                     case .summary(let model): await models.deleteLLM(model)
                     }
@@ -195,8 +195,9 @@ struct SettingsView: View {
             reportFailure(in: Array(models.llm.values))
             refreshSummaryModels()
         }
-        .onChange(of: models.asr) { reportFailure(in: [models.asr]) }
-        .onChange(of: models.spareParakeet) { reportFailure(in: [models.spareParakeet]) }
+        .onChange(of: models.speechState(.apple)) { reportFailure(in: [models.speechState(.apple)]) }
+        .onChange(of: models.speechState(.parakeet)) { reportFailure(in: [models.speechState(.parakeet)]) }
+        .onChange(of: models.speechState(.whisper)) { reportFailure(in: [models.speechState(.whisper)]) }
         .onChange(of: models.diarizer) { reportFailure(in: [models.diarizer]) }
         .onChange(of: language) { Task { await models.refreshASR() } }
         .onChange(of: engine) { Task { await models.refreshASR() } }
@@ -279,19 +280,27 @@ struct SettingsView: View {
                 // Not the default: the system has it, its language pack loads once it is chosen.
                 ModelRow(
                     title: String(localized: "Apple Speech"), subtitle: String(localized: "On this device · built into the system"),
-                    state: engine == .apple ? models.asr : .installed
+                    state: engine == .apple ? models.speechState(.apple) : .installed
                 ) {
-                    Task { try? await models.ensureLocalASR() }
+                    Task { await models.downloadSpeech(.apple) }
                 }
             }
             ModelRow(
                 title: "Parakeet TDT v3", subtitle: String(localized: "On this device · 25 languages · approx. 480 MB"),
-                state: engine == .parakeet ? models.asr : models.spareParakeet,
-                onDelete: { pendingDeletion = .speech },
-                onCancel: { Task { await models.deleteASR() } }
+                state: models.speechState(.parakeet),
+                onDelete: { pendingDeletion = .speech(.parakeet) },
+                onCancel: { Task { await models.deleteSpeech(.parakeet) } }
             ) {
-                Task {
-                    if engine == .parakeet { try? await models.ensureLocalASR() } else { await models.downloadSpareParakeet() }
+                Task { await models.downloadSpeech(.parakeet) }
+            }
+            if SpeechEngine.available.contains(.whisper) {
+                ModelRow(
+                    title: "Whisper Large v3 Turbo", subtitle: String(localized: "On this device · 99 languages · approx. 630 MB"),
+                    state: models.speechState(.whisper),
+                    onDelete: { pendingDeletion = .speech(.whisper) },
+                    onCancel: { Task { await models.deleteSpeech(.whisper) } }
+                ) {
+                    Task { await models.downloadSpeech(.whisper) }
                 }
             }
             CardDivider()

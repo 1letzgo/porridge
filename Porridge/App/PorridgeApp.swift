@@ -117,9 +117,7 @@ struct PorridgeApp: App {
                     if TaskSyncCoordinator.shared.environment.isEnabled { CalendarHub.shared.start() }
                     await diagnostics.step("task_resume_background_downloads") { await ModelManager.shared.resumeBackgroundDownloads() }
                     // Loading the model takes a while (Neural Engine compile): do it before the first dictation.
-                    if TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {
-                        try? await ModelManager.shared.ensureASR()
-                    }
+                    await ModelManager.shared.preloadASR()
                 }
         }
         .modelContainer(container)

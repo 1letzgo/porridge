@@ -2683,6 +2683,16 @@
         }
       }
     },
+    "99 languages · about 630 MB" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "99 Sprachen · etwa 630 MB"
+          }
+        }
+      }
+    },
     "999+" : {
       "localizations" : {
         "de" : {
@@ -6304,6 +6314,16 @@
         }
       }
     },
+    "Downloading Apple Speech (one time) – %lld %%" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-Spracherkennung wird geladen (einmalig): %lld %%"
+          }
+        }
+      }
+    },
     "Downloading Parakeet v3 (one time) – %lld %%" : {
       "localizations" : {
         "de" : {
@@ -6320,6 +6340,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aufnahme wird geladen…"
+          }
+        }
+      }
+    },
+    "Downloading Whisper (one time) – %lld %%" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whisper wird geladen (einmalig): %lld %%"
           }
         }
       }
@@ -11294,6 +11324,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf diesem Gerät · 25 Sprachen · ca. 480 MB"
+          }
+        }
+      }
+    },
+    "On this device · 99 languages · approx. 630 MB" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf diesem Gerät · 99 Sprachen · ca. 630 MB"
           }
         }
       }
