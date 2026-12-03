@@ -108,7 +108,7 @@ final class AnswerCardView: NSView {
                     pill.tag = index
                     sourceIDs[index] = source.noteID
                     pill.isEnabled = entry != nil
-                    pill.setAccessibilityHelp(entry == nil ? "The entry is gone" : "Opens the entry")
+                    pill.setAccessibilityHelp(entry == nil ? String(localized: "The entry is gone") : String(localized: "Opens the entry"))
                     return pill
                 })
                 add(flow)

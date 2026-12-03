@@ -33,6 +33,8 @@ struct CommandItem {
     var isSuggested = false
     /// A command that only goes somewhere (Go to Today, Settings): Return may run it like a bowl.
     var onlyGoes = false
+    /// The place a "Go to …" command leads to, by its own name: "Inbox" fits "Go to Inbox" exactly (`selectBest`).
+    var placeName: String?
     var run: @MainActor () -> Void
 }
 
@@ -150,8 +152,8 @@ enum CommandBarItems {
     }
 
     private static func commands(for controller: MainWindowController) -> [CommandItem] {
-        func go(_ title: String, _ symbol: String, _ tint: NSColor, _ keywords: String, suggested: Bool = false, _ page: SidebarPage) -> CommandItem {
-            CommandItem(kind: .command, title: title, symbol: symbol, tint: tint, keywords: keywords, isSuggested: suggested, onlyGoes: true) { [weak controller] in
+        func go(_ title: String, _ place: String, _ symbol: String, _ tint: NSColor, _ keywords: String, suggested: Bool = false, _ page: SidebarPage) -> CommandItem {
+            CommandItem(kind: .command, title: title, symbol: symbol, tint: tint, keywords: keywords, isSuggested: suggested, onlyGoes: true, placeName: place) { [weak controller] in
                 if page == .today { controller?.state.returnToToday() } else { controller?.state.page = page }
             }
         }
@@ -199,13 +201,13 @@ enum CommandBarItems {
                 NSApp.activate()
                 SettingsWindowController.shared.show(tab: nil)
             },
-            go(String(localized: "Go to Today"), "calendar", .brandNavy, "show day appointments", .today),
-            go(String(localized: "Go to Inbox"), "tray.fill", .brandSky, "show new", .inbox),
-            go(String(localized: "Go to Smart"), PageKind.smart.symbol, .brandNavy, "show smart filters saved searches", .smart),
-            go(String(localized: "Go to Bowls"), Places.bowlsSymbol, .brandProject, "show all bowls", .bowls),
-            go(String(localized: "Go to Chat"), "bubble.left.and.bubble.right.fill", .brandNavy, "show chats all chats ask", .chat),
-            go(String(localized: "Go to Archive"), "archivebox.fill", .brandNavy, "show archived", .archive),
-            go(String(localized: "Go to Recently Deleted"), "trash.fill", .systemRed, "show trash bin", .trash),
+            go(String(localized: "Go to Today"), String(localized: "Today"), "calendar", .brandNavy, "show day appointments", .today),
+            go(String(localized: "Go to Inbox"), String(localized: "Inbox"), "tray.fill", .brandSky, "show new", .inbox),
+            go(String(localized: "Go to Smart"), String(localized: "Smart", comment: "Page of the smart filters"), PageKind.smart.symbol, .brandNavy, "show smart filters saved searches", .smart),
+            go(String(localized: "Go to Bowls"), String(localized: "Bowls"), Places.bowlsSymbol, .brandProject, "show all bowls", .bowls),
+            go(String(localized: "Go to Chat"), String(localized: "Chat"), "bubble.left.and.bubble.right.fill", .brandNavy, "show chats all chats ask", .chat),
+            go(String(localized: "Go to Archive"), String(localized: "Archive", comment: "Noun: the place of the archived bowls"), "archivebox.fill", .brandNavy, "show archived", .archive),
+            go(String(localized: "Go to Recently Deleted"), String(localized: "Recently Deleted"), "trash.fill", .systemRed, "show trash bin", .trash),
         ]
         // A note or to-do from each note template.
         for template in NoteTemplateStore.shared.templates {
@@ -584,8 +586,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
                 case .showAll, .chat, .recentSearch: return nil
                 }
                 // A command is named by its title without "Go to" ("Inbox" fits "Go to Inbox" exactly).
-                let name = item.kind == .command ? Self.name(of: item.title) : item.title
-                return (index, SearchAsk.fit(text, name: name), pick)
+                return (index, SearchAsk.fit(text, name: item.placeName ?? item.title), pick)
             }
             if let chosen = SearchAsk.best(candidates.map { ($0.fit, $0.pick) }) {
                 best = candidates[chosen].row
@@ -600,11 +601,6 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         }
         table.selectRowIndexes([best], byExtendingSelection: false)
         table.scrollRowToVisible(0)
-    }
-
-    private static func name(of title: String) -> String {
-        let prefix = String(localized: "Go to ")
-        return title.hasPrefix(prefix) ? String(title.dropFirst(prefix.count)) : title
     }
 
     private func height(of row: Row) -> CGFloat {
