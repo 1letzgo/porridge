@@ -1752,6 +1752,9 @@
         }
       }
     },
+    "Esc" : {
+      "comment" : "Name of the key on the keyboard"
+    },
     "Escape" : {
 
     },
@@ -3461,6 +3464,9 @@
     "Retry" : {
 
     },
+    "Return" : {
+      "comment" : "Name of the key on the keyboard"
+    },
     "Returns the titles of your open to-dos in Porridge, overdue and due first." : {
 
     },
@@ -3478,6 +3484,18 @@
     },
     "Right" : {
 
+    },
+    "Right ⇧" : {
+      "comment" : "The modifier key on the right of the keyboard"
+    },
+    "Right ⌃" : {
+      "comment" : "The modifier key on the right of the keyboard"
+    },
+    "Right ⌘" : {
+      "comment" : "The modifier key on the right of the keyboard"
+    },
+    "Right ⌥" : {
+      "comment" : "The modifier key on the right of the keyboard"
     },
     "Rotate Left" : {
 
@@ -3773,6 +3791,9 @@
     "Sources: " : {
 
     },
+    "Space" : {
+      "comment" : "Name of the key on the keyboard"
+    },
     "Spanish" : {
 
     },
@@ -3994,6 +4015,9 @@
     },
     "System is preparing it" : {
 
+    },
+    "Tab" : {
+      "comment" : "Name of the key on the keyboard"
     },
     "Table" : {
 
@@ -4830,6 +4854,18 @@
     },
     "just now" : {
 
+    },
+    "key.delete" : {
+      "comment" : "Name of the key on the keyboard; not the verb",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Delete"
+          }
+        }
+      }
     },
     "model" : {
 
