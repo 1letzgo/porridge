@@ -60,7 +60,7 @@ enum DocumentInfoSheet {
         grid.columnSpacing = Space.s
         sender.widthAnchor.constraint(equalToConstant: 240).isActive = true
         amount.widthAnchor.constraint(equalToConstant: 120).isActive = true
-        grid.frame = NSRect(x: 0, y: 0, width: 330, height: grid.fittingSize.height)
+        grid.frame = NSRect(x: 0, y: 0, width: max(330, grid.fittingSize.width), height: grid.fittingSize.height)
 
         let alert = NSAlert()
 

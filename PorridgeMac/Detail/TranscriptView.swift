@@ -284,7 +284,8 @@ private final class SegmentCell: NSTableCellView {
         NSLayoutConstraint.activate([
             dot.widthAnchor.constraint(equalToConstant: 10),
             dot.heightAnchor.constraint(equalToConstant: 10),
-            me.widthAnchor.constraint(equalToConstant: 26),
+            // As wide as before for "Me", wider for a longer word.
+            me.widthAnchor.constraint(equalToConstant: max(26, ceil(me.stringValue.size(withAttributes: [.font: me.font as Any]).width) + 8)),
             head.widthAnchor.constraint(equalTo: stack.widthAnchor),
             text.widthAnchor.constraint(equalTo: stack.widthAnchor),
             stack.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: Self.inset),

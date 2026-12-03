@@ -6,14 +6,17 @@ import AppKit
 /// The width of the label column and of the control column; the same in every tab so they line up. Sheets come in
 /// three widths (`sheetWidth`) with the same margin (`sheetInset`) on every side.
 enum SettingsMetrics {
-    static let labelWidth: CGFloat = 150
+    /// The labels of other languages are longer than the English ones ("Summary Language:"): a wider column there.
+    static let labelWidth: CGFloat = isEnglish ? 150 : 200
     static let controlWidth: CGFloat = 360
     static let inset: CGFloat = 30
     /// compact: a question or a progress; regular: a list or an editor; wide: long texts (licenses).
     static let sheetWidth = (compact: CGFloat(440), regular: CGFloat(520), wide: CGFloat(600))
     static let sheetInset: CGFloat = Space.macWindowMargin
     /// The label column of the forms in sheets (an editor's Name, Kind, API Key).
-    static let sheetLabelWidth: CGFloat = 80
+    static let sheetLabelWidth: CGFloat = isEnglish ? 80 : 110
+
+    static let isEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("en") ?? true
 }
 
 /// A two-column `NSGridView`: a right-aligned label ("Language:") and a control to its right.
@@ -332,6 +335,8 @@ final class ModelStateRow: NSView {
         translatesAutoresizingMaskIntoConstraints = false
         titleLabel.stringValue = title
         subtitleLabel.stringValue = subtitle
+        subtitleLabel.allowsDefaultTighteningForTruncation = true
+        subtitleLabel.toolTip = subtitle
         errorLabel.maximumNumberOfLines = 3
         errorLabel.isHidden = true
         let text = NSStackView.vertical([titleLabel, subtitleLabel, errorLabel], spacing: Space.xxs)

@@ -116,6 +116,17 @@ final class AppointmentCellView: NSTableCellView {
         ])
     }
 
+    /// The time column's font, smaller for a word wider than the column ("Ganztägig" for "All Day").
+    private static func timeFont(for text: String) -> NSFont {
+        let size = NSFont.smallSystemFontSize + 1
+        let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold)
+        // A label needs 2 pt on either side.
+        let room = TimelineSlot.columnWidth - 4
+        let width = text.size(withAttributes: [.font: font]).width
+        guard width > room, text.rangeOfCharacter(from: .decimalDigits) == nil else { return font }
+        return .monospacedDigitSystemFont(ofSize: max(8, floor(size * room / width * 2) / 2), weight: .semibold)
+    }
+
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
@@ -157,6 +168,7 @@ final class AppointmentCellView: NSTableCellView {
         name.textColor = over ? .secondaryLabelColor : .labelColor
         timeLabel.isHidden = slot == nil
         timeLabel.stringValue = slot?.time ?? ""
+        timeLabel.font = Self.timeFont(for: timeLabel.stringValue)
         record.isHidden = slot?.isRecordable != true
         barView.bar = slot?.bar
         // Running: a navy wash over the whole cell, its time included, the time in navy, and "Now · until 13:30" in

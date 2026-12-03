@@ -301,7 +301,10 @@ final class InspectorController: NSViewController {
         segment.trackingMode = .selectOne
         segment.selectedSegment = 0
         segment.controlSize = .regular
-        segment.segmentDistribution = .fillEqually
+        // Equal segments where the narrowest inspector holds the longest word three times (English), else by their words.
+        let widest = (0..<3).compactMap { segment.label(forSegment: $0) }
+            .map { $0.size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width }.max() ?? 0
+        segment.segmentDistribution = widest + 20 > 77 ? .fillProportionally : .fillEqually
         segment.target = self
         segment.action = #selector(segmentChosen)
         segment.setAccessibilityLabel(String(localized: "Inspector"))

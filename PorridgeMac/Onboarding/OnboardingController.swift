@@ -202,7 +202,8 @@ final class OnboardingController: NSViewController {
         button.setButtonType(.radio)
         button.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         engineButtons[option] = button
-        let detailLabel = NSTextField.label(detail, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
+        let detailLabel = NSTextField.label(detail, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2)
+        detailLabel.preferredMaxLayoutWidth = 298
         let stack = NSStackView.vertical([button, detailLabel], spacing: Space.xxs)
         stack.edgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
         detailLabel.leadingAnchor.constraint(equalTo: stack.leadingAnchor, constant: 22).isActive = true
@@ -237,8 +238,10 @@ final class OnboardingController: NSViewController {
                 let label = NSTextField.label(
                     micGranted ? String(localized: "Access granted") : String(localized: "Access denied – you can change this in Settings."),
                     font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold),
-                    color: micGranted ? .brandSkyText : .brandLinkText
+                    color: micGranted ? .brandSkyText : .brandLinkText,
+                    lines: 2
                 )
+                label.preferredMaxLayoutWidth = 420
                 let icon = NSImageView(image: .symbol(micGranted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill", size: 14, weight: .semibold))
                 icon.contentTintColor = label.textColor
                 micStatus.addArrangedSubview(NSStackView.horizontal([icon, label], spacing: 6))

@@ -53,7 +53,8 @@ class FloatingAlertPanel: NSPanel {
             stack.topAnchor.constraint(equalTo: background.topAnchor, constant: 22),
             stack.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -14),
             row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -4),
-            background.widthAnchor.constraint(equalToConstant: 320),
+            // Wider only where the buttons need it (longer words in another language).
+            background.widthAnchor.constraint(equalToConstant: max(320, ceil(row.fittingSize.width) + Space.l + Space.m + 4)),
         ])
         contentView = background
     }
@@ -126,7 +127,9 @@ final class CallOfferPanel: FloatingAlertPanel {
         titleLabel.preferredMaxLayoutWidth = 270
         var lines: [NSView] = [captionLabel, titleLabel]
         if let detail {
-            lines.append(NSTextField.label(detail, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor))
+            let detailLabel = NSTextField.label(detail, font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 2)
+            detailLabel.preferredMaxLayoutWidth = 288
+            lines.append(detailLabel)
         }
         actions = buttons.map(\.action)
         let pills: [NSView] = buttons.enumerated().map { index, button in

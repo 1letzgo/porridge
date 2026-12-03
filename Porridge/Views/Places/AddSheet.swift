@@ -276,12 +276,13 @@ struct AddSheet: View {
                     .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 // Every tile's word at one size: shrunk to fit one by one, "To-do" stood smaller and higher than
                 // "Note" two by two. Two by two (the largest sizes) the words grow up to AX3, which fits "Meeting"
-                // in half the row; four across they keep the shrinking for the narrow phone.
+                // in half the row (a longer word of another language shrinks); four across they keep the shrinking for
+                // the narrow phone.
                 Text(title)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
-                    .minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.6)
+                    .minimumScaleFactor(0.6)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility3)
             }
             .frame(maxHeight: .infinity, alignment: .top)

@@ -55,7 +55,7 @@ final class UndoToastPanel {
 
     private func makePanel() -> NSPanel {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 440, height: 60),
+            contentRect: NSRect(origin: .zero, size: Self.size),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true
         )
         panel.isFloatingPanel = false
@@ -70,9 +70,12 @@ final class UndoToastPanel {
         return panel
     }
 
+    /// Wide enough for the longer messages of other languages; the capsule is as wide as its text.
+    fileprivate static let size = NSSize(width: SettingsMetrics.isEnglish ? 440 : 560, height: 60)
+
     private func place(_ panel: NSPanel, in window: NSWindow) {
         // Room around the capsule for its shadow; the capsule sits 16 pt above the window's bottom edge.
-        let size = NSSize(width: 440, height: 60)
+        let size = Self.size
         let frame = window.frame
         panel.setFrame(NSRect(x: frame.midX - size.width / 2, y: frame.minY + 4, width: size.width, height: size.height), display: true)
     }
@@ -99,6 +102,7 @@ private struct MacUndoToast: View {
                         Text("Undo")
                             .fontWeight(.semibold)
                             .foregroundStyle(.white)
+                            .fixedSize()
                             .padding(.horizontal, 10)
                             .padding(.vertical, Space.xs)
                             .background(.white.opacity(0.16), in: Capsule())
@@ -122,10 +126,10 @@ private struct MacUndoToast: View {
                 .frame(height: 36)
                 .background(Color(nsColor: .toastFill), in: Capsule())
                 .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
-                .frame(maxWidth: 420)
+                .frame(maxWidth: UndoToastPanel.size.width - 20)
                 .onHover { toast.hold($0) }
             }
         }
-        .frame(width: 440, height: 60)
+        .frame(width: UndoToastPanel.size.width, height: UndoToastPanel.size.height)
     }
 }

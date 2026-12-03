@@ -647,6 +647,8 @@ final class DetailsInspectorViewController: NSViewController {
     private static func row(_ label: String, _ value: NSView, alignment: NSLayoutConstraint.Attribute = .centerY) -> NSView {
         let title = NSTextField.label(label, font: rowFont, color: .secondaryLabelColor)
         title.lineBreakMode = .byTruncatingTail
+        title.allowsDefaultTighteningForTruncation = true
+        title.toolTip = label.isEmpty ? nil : label
         title.widthAnchor.constraint(equalToConstant: labelWidth).isActive = true
         title.setContentCompressionResistancePriority(.required, for: .horizontal)
         value.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)

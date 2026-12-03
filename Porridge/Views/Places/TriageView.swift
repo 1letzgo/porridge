@@ -235,7 +235,7 @@ struct TriageView: View {
         Button(action: action) {
             VStack(spacing: Space.xs) {
                 Image(systemName: systemImage).font(.title3)
-                Text(title).font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(title).font(.footnote.weight(.bold)).lineLimit(1).minimumScaleFactor(0.6)
             }
             .frame(maxWidth: .infinity, minHeight: 58)
             .foregroundStyle(tint == .secondary ? Color.primary : tint.readable)

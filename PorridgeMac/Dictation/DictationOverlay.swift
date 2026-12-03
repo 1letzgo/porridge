@@ -55,6 +55,7 @@ final class DictationOverlay {
 private final class DictationOverlayView: NSView {
     private let controller: DictationController
     private let capsule = NSVisualEffectView()
+    private var row: NSStackView!
     private let icon = NSImageView()
     private let spinner = NSProgressIndicator()
     private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold))
@@ -77,10 +78,11 @@ private final class DictationOverlayView: NSView {
         spinner.style = .spinning
         spinner.controlSize = .small
         spinner.isDisplayedWhenStopped = false
-        title.maximumNumberOfLines = 3
+        title.maximumNumberOfLines = 6
+        title.preferredMaxLayoutWidth = 250
         title.lineBreakMode = .byWordWrapping
         let text = NSStackView.vertical([title, meter], spacing: 5)
-        let row = NSStackView.horizontal([icon, spinner, text, NSView(), clock], spacing: Space.m)
+        row = NSStackView.horizontal([icon, spinner, text, NSView(), clock], spacing: Space.m)
         capsule.addSubview(row)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: capsule.leadingAnchor, constant: 18),
@@ -150,6 +152,21 @@ private final class DictationOverlayView: NSView {
             break
         }
         setAccessibilityLabel(title.stringValue)
+        fitHeight()
+    }
+
+    /// 56 pt high as long as the text has up to three small lines; a longer message (another language) makes the
+    /// capsule higher, its top stays.
+    private func fitHeight() {
+        row.layoutSubtreeIfNeeded()
+        let height = max(56, ceil(row.fittingSize.height) + 12)
+        guard abs(capsule.frame.height - height) > 0.5 else { return }
+        capsule.frame.size.height = height
+        guard let window else { return }
+        var frame = window.frame
+        frame.origin.y += frame.height - (height + 8)
+        frame.size.height = height + 8
+        window.setFrame(frame, display: true)
     }
 }
 

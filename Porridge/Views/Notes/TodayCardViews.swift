@@ -76,6 +76,7 @@ struct TodayCardHead: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
             .buttonStyle(.borderless)
+            .fixedSize()
             .accessibilityIdentifier("TodayCardHide")
     }
 }

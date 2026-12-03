@@ -164,7 +164,7 @@ struct ChunkyButtonStyle: ButtonStyle {
             .font(.mainButton)
             .foregroundStyle(foreground)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.6)
             .padding(.horizontal, horizontalPadding)
             .padding(.vertical, Space.buttonVertical)
             .frame(maxWidth: .infinity)
@@ -778,6 +778,16 @@ struct TabSwitcher<Value: Hashable>: View {
     @Binding var selection: Value
     let options: [(value: Value, title: String)]
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The control's width (0 until measured).
+    @State private var width: CGFloat = 0
+
+    /// A title is too long for its equal share ("Zusammenfassung" beside two others on an iPhone).
+    private var needsOwnWidths: Bool {
+        guard width > 0, !options.isEmpty else { return false }
+        let font = UIFont.systemFont(ofSize: 13, weight: .semibold)
+        let widest = options.map { ($0.title as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        return widest + 2 * Space.s > width / CGFloat(options.count)
+    }
 
     var body: some View {
         if typeSize.isAccessibilitySize {
@@ -800,15 +810,64 @@ struct TabSwitcher<Value: Hashable>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            Picker("View", selection: $selection.animation(.snappy)) {
-                ForEach(options, id: \.value) { option in
-                    Text(option.title).tag(option.value)
+            Group {
+                if needsOwnWidths {
+                    ProportionalSegments(
+                        titles: options.map(\.title),
+                        selected: options.firstIndex { $0.value == selection } ?? UISegmentedControl.noSegment
+                    ) { index in
+                        withAnimation(.snappy) { selection = options[index].value }
+                    }
+                } else {
+                    Picker("View", selection: $selection.animation(.snappy)) {
+                        ForEach(options, id: \.value) { option in
+                            Text(option.title).tag(option.value)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
                 }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         }
+    }
+}
+
+/// The system's segmented control with segments as wide as their titles, which SwiftUI's picker does not offer.
+private struct ProportionalSegments: UIViewRepresentable {
+    let titles: [String]
+    let selected: Int
+    let onSelect: (Int) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl()
+        control.apportionsSegmentWidthsByContent = true
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        context.coordinator.onSelect = onSelect
+        if (0..<control.numberOfSegments).map({ control.titleForSegment(at: $0) ?? "" }) != titles {
+            control.removeAllSegments()
+            for (index, title) in titles.enumerated() { control.insertSegment(withTitle: title, at: index, animated: false) }
+        }
+        if control.selectedSegmentIndex != selected { control.selectedSegmentIndex = selected }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
+        let own = uiView.intrinsicContentSize
+        return CGSize(width: proposal.width.map { $0.isFinite ? $0 : own.width } ?? own.width, height: own.height)
+    }
+
+    final class Coordinator: NSObject {
+        var onSelect: (Int) -> Void = { _ in }
+        @objc func changed(_ control: UISegmentedControl) { onSelect(control.selectedSegmentIndex) }
     }
 }
 

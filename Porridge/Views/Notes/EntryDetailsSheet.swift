@@ -626,7 +626,7 @@ private struct DetailsRow<Content: View>: View {
                 Text(label)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.6)
                     .frame(width: width, alignment: .leading)
                 HStack(spacing: Space.s) { content }
                     .frame(maxWidth: .infinity, alignment: .leading)

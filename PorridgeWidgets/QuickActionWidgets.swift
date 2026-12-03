@@ -92,7 +92,7 @@ private struct ActionTile<Intent: AppIntent>: View {
                 Text(title)
                     .font(.callout.weight(.bold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.6)
             }
             .foregroundStyle(isFullColor ? foreground : Color.primary)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

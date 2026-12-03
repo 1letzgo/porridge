@@ -157,11 +157,13 @@ private struct WidgetHeader<Trailing: View>: View {
                 Text(title)
                     .font(.subheadline.weight(.bold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 if let detail {
                     detail
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
             Spacer(minLength: Space.xs)
@@ -355,6 +357,7 @@ private struct AppointmentWidgetRow: View {
                 .font(.caption.weight(running ? .semibold : .regular).monospacedDigit())
                 .foregroundStyle(running ? Palette.navy : .secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .layoutPriority(1)
         }
         .contentShape(Rectangle())
@@ -633,6 +636,7 @@ private struct TodoCountView: View {
                     .widgetAccentable()
                 (overdue > 0 ? Text("\(Text("\(open) open")) · \(Text("\(overdue) overdue"))") : open == 0 ? Text("Nothing open") : Text("\(open) open"))
                     .font(.subheadline)
+                    .minimumScaleFactor(0.7)
                 if let first = entry.snapshot.dueToday(now: entry.date).first {
                     Text(first.title)
                         .font(.caption)

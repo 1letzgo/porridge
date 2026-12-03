@@ -149,7 +149,7 @@ struct PlaceTabBar: View {
                 Text(title)
                     .font(.system(size: 10, weight: .semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.6)
             }
             .foregroundStyle(chosen ? Color.accentColor : Color.primary)
             .frame(width: layout.tabWidth, height: TabBarLayout.height - 2 * TabBarLayout.padding)

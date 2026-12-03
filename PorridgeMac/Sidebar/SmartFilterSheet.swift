@@ -153,7 +153,7 @@ enum SmartFilterSheet {
             grid.rowAlignment = .firstBaseline
             grid.rowSpacing = Space.s
             grid.columnSpacing = Space.s
-            grid.frame = NSRect(x: 0, y: 0, width: 400, height: grid.fittingSize.height)
+            grid.frame = NSRect(x: 0, y: 0, width: max(400, grid.fittingSize.width), height: grid.fittingSize.height)
             update()
         }
 

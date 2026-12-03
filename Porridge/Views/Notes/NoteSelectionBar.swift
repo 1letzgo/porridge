@@ -246,7 +246,7 @@ private struct SelectionBarItem: View {
             Text(title)
                 .font(.caption2.weight(.semibold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.6)
         }
         // Like the tab bar it replaces: the words stop growing at the largest text sizes, and a long press shows
         // the button big (the large content viewer).
