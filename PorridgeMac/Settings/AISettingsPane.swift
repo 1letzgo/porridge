@@ -1,7 +1,7 @@
 import AppKit
 
-/// AI in three sections: Summary (incoming entries, custom templates), Chat (its model) and Models (the default and
-/// the list, on-device and cloud alike).
+/// AI in three sections: Summary (the default model, incoming entries, custom templates), Chat (its model) and Models
+/// (the list, on-device and cloud alike).
 final class AISettingsPane: SettingsPane {
     private let models = ModelManager.shared
     private let failures = FailureWatch()
@@ -41,7 +41,7 @@ final class AISettingsPane: SettingsPane {
     private var popUpRow: NSGridRow?
     private var noneRow: NSGridRow?
     private let list = NSStackView.vertical([], spacing: Space.m)
-    /// Hidden while there is no model: the Default Model row says "None added" then.
+    /// Hidden while there is no model: the Default Model row in Summary says "None added" then.
     private var listRow: NSGridRow?
     private var rows: [String: ModelStateRow] = [:]
     /// nil until the list is first drawn, so an empty list also hides its row.
@@ -51,6 +51,8 @@ final class AISettingsPane: SettingsPane {
     override func build() {
         // The sections of the iPhone's AI: Summary, Chat, Models.
         form.section(String(localized: "Summary"))
+        popUpRow = form.row(String(localized: "Default Model"), defaultPopUp)
+        noneRow = form.row(String(localized: "Default Model"), noneLabel)
         form.row("", summarizeIncoming)
         form.row(String(localized: "Summary Language"), summaryLanguagePopUp)
         form.row(String(localized: "Summary Templates"), NSButton.push(String(localized: "Edit")) { [weak self] in
@@ -65,8 +67,6 @@ final class AISettingsPane: SettingsPane {
         chatNoneRow = form.row(String(localized: "Chat Model"), chatNoneLabel)
 
         form.section(String(localized: "Models"))
-        popUpRow = form.row(String(localized: "Default Model"), defaultPopUp)
-        noneRow = form.row(String(localized: "Default Model"), noneLabel)
         listRow = form.row(String(localized: "Models"), list, top: true)
         form.row("", NSButton.push(String(localized: "Add Model")) { [weak self] in
             self?.presentSheet(AddModelSheetController { self?.refreshSummaryModels() })
