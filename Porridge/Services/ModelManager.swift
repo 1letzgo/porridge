@@ -27,30 +27,51 @@ final class ModelManager {
         }
     }
 
-    private(set) var asr: State
-    /// Parakeet while Apple Speech is the default: on the device for later, shown in the settings' model list.
-    private(set) var spareParakeet: State
+    /// Every speech model by itself: one that is not the default can be on the device for later, too.
+    private var speech: [SpeechEngine: State]
+    /// The chosen speech model.
+    var asr: State { speechState(AppSettings.speechEngine) }
     private(set) var diarizer: State
     /// On-device summary models.
     private(set) var llm: [LocalModel: State]
 
     private init() {
-        asr = AppSettings.speechEngine == .parakeet && TranscriptionEngine.asrInstalled ? .installed : .notInstalled
-        spareParakeet = TranscriptionEngine.asrInstalled ? .installed : .notInstalled
+        speech = [
+            .parakeet: Self.isOnDevice(.parakeet) ? .installed : .notInstalled,
+            .whisper: Self.isOnDevice(.whisper) ? .installed : .notInstalled,
+        ]
         diarizer = TranscriptionEngine.diarizerInstalled ? .installed : .notInstalled
         llm = Dictionary(uniqueKeysWithValues: LocalModel.allCases.map { ($0, $0.isInstalled ? State.installed : .notInstalled) })
         Task { await refreshASR() }
     }
 
-    /// Re-reads the state of the selected speech engine (after switching engine or language).
+    func speechState(_ engine: SpeechEngine) -> State {
+        speech[engine] ?? .notInstalled
+    }
+
+    /// Whether a downloaded speech model is on the device (Apple's is the system's, `AppleSpeech.isInstalled`).
+    nonisolated static func isOnDevice(_ engine: SpeechEngine) -> Bool {
+        switch engine {
+        case .apple: false
+        case .parakeet: TranscriptionEngine.asrInstalled
+        case .whisper: WhisperSpeech.isInstalled
+        }
+    }
+
+    /// Loads the chosen speech model at launch when that needs no download.
+    func preloadASR() async {
+        guard SpeechEngine.preloads(AppSettings.speechEngine, isInstalled: Self.isOnDevice) else { return }
+        try? await ensureASR()
+    }
+
+    /// Re-reads the states of the speech models (after switching engine or language).
     func refreshASR() async {
-        if !spareParakeet.isBusy { spareParakeet = TranscriptionEngine.asrInstalled ? .installed : .notInstalled }
-        if asr.isBusy { return }
-        switch AppSettings.speechEngine {
-        case .parakeet:
-            asr = TranscriptionEngine.asrInstalled ? .installed : .notInstalled
-        case .apple:
-            asr = await AppleSpeech.isInstalled(language: AppSettings.language) ? .ready : .notInstalled
+        for engine in [SpeechEngine.parakeet, .whisper] where !speechState(engine).isBusy {
+            let isOnDevice = Self.isOnDevice(engine)
+            if speechState(engine) != .ready || !isOnDevice { speech[engine] = isOnDevice ? .installed : .notInstalled }
+        }
+        if AppSettings.speechEngine == .apple, !speechState(.apple).isBusy {
+            speech[.apple] = await AppleSpeech.isInstalled(language: AppSettings.language) ? .ready : .notInstalled
         }
     }
 
@@ -59,46 +80,45 @@ final class ModelManager {
         try await ensureLocalASR()
     }
 
-    /// Downloads (if needed) and loads the on-device speech model, whatever the transcription setting.
+    /// Downloads (if needed) and loads the chosen speech model.
     func ensureLocalASR() async throws {
-        if AppSettings.speechEngine == .apple { return try await ensureAppleSpeech() }
-        if asr == .ready { return }
+        let engine = AppSettings.speechEngine
+        if engine == .apple { return try await ensureAppleSpeech() }
+        try await ensureSpeech(engine)
+    }
+
+    /// Downloads (if needed) and loads Parakeet or Whisper, also one that is not the chosen model.
+    private func ensureSpeech(_ engine: SpeechEngine) async throws {
+        if speechState(engine) == .ready { return }
         // A model that is on the device is only loaded into memory: that is no download, whatever progress it reports.
-        let isInstalled = TranscriptionEngine.asrInstalled
+        let isInstalled = Self.isOnDevice(engine)
         if DataLocation.keepsOffModels, !isInstalled { throw TestRunRefusal() }
-        asr = isInstalled ? .loading : .downloading(0)
-        do {
-            _ = try await TranscriptionEngine.shared.loadASR { progress in
-                Task { @MainActor in
-                    let manager = ModelManager.shared
-                    guard manager.asr != .ready else { return }
-                    manager.asr = progress.fractionCompleted < 1 && !isInstalled
-                        ? .downloading(progress.fractionCompleted)
-                        : .loading
-                }
+        speech[engine] = isInstalled ? .loading : .downloading(0)
+        let report: @Sendable (Double) -> Void = { fraction in
+            Task { @MainActor in
+                let manager = ModelManager.shared
+                guard manager.speechState(engine).isBusy else { return }
+                manager.speech[engine] = fraction < 1 && !isInstalled ? .downloading(fraction) : .loading
             }
-            asr = .ready
+        }
+        do {
+            if engine == .whisper {
+                // Both in memory while it loads would be too much for a phone; a summary being written keeps its model.
+                await releaseLLM()
+                try await WhisperSpeech.shared.load(progress: report)
+            } else {
+                _ = try await TranscriptionEngine.shared.loadASR { report($0.fractionCompleted) }
+            }
+            speech[engine] = .ready
         } catch {
-            asr = Self.isCancellation(error) ? .notInstalled : .failed(error.localizedDescription)
+            speech[engine] = Self.isCancellation(error) ? .notInstalled : .failed(error.localizedDescription)
             throw error
         }
     }
 
-    /// Fetches Parakeet without making it the default (the default's own download is `ensureLocalASR`).
-    func downloadSpareParakeet() async {
-        if spareParakeet.isBusy || TranscriptionEngine.asrInstalled || DataLocation.keepsOffModels { return }
-        spareParakeet = .downloading(0)
-        do {
-            _ = try await TranscriptionEngine.shared.loadASR { progress in
-                Task { @MainActor in
-                    let manager = ModelManager.shared
-                    if case .downloading = manager.spareParakeet { manager.spareParakeet = .downloading(progress.fractionCompleted) }
-                }
-            }
-            spareParakeet = .installed
-        } catch {
-            spareParakeet = Self.isCancellation(error) ? .notInstalled : .failed(error.localizedDescription)
-        }
+    /// Download button of a speech model in the settings, whether it is the chosen one or not.
+    func downloadSpeech(_ engine: SpeechEngine) async {
+        if engine == .apple { try? await ensureAppleSpeech() } else { try? await ensureSpeech(engine) }
     }
 
     /// The user stopped the download: nothing went wrong.
@@ -107,18 +127,18 @@ final class ModelManager {
     }
 
     private func ensureAppleSpeech() async throws {
-        if asr == .ready, await AppleSpeech.isInstalled(language: AppSettings.language) { return }
-        asr = .downloading(0)
+        if speechState(.apple) == .ready, await AppleSpeech.isInstalled(language: AppSettings.language) { return }
+        speech[.apple] = .downloading(0)
         do {
             try await AppleSpeech.install(language: AppSettings.language) { progress in
                 Task { @MainActor in
                     let manager = ModelManager.shared
-                    if case .downloading = manager.asr { manager.asr = .downloading(progress) }
+                    if case .downloading = manager.speechState(.apple) { manager.speech[.apple] = .downloading(progress) }
                 }
             }
-            asr = .ready
+            speech[.apple] = .ready
         } catch {
-            asr = .failed(error.localizedDescription)
+            speech[.apple] = .failed(error.localizedDescription)
             throw error
         }
     }
@@ -276,13 +296,16 @@ final class ModelManager {
         llm[model] = .notInstalled
     }
 
-    /// Deletes the downloaded Parakeet model (the system's Apple Speech cannot be deleted here).
-    func deleteASR() async {
+    /// Deletes a downloaded speech model, or stops its download (the system's Apple Speech cannot be deleted here).
+    func deleteSpeech(_ engine: SpeechEngine) async {
         if DataLocation.keepsOffModels { return }
-        await TranscriptionEngine.shared.deleteASR()
-        spareParakeet = .notInstalled
+        switch engine {
+        case .apple: return
+        case .parakeet: await TranscriptionEngine.shared.deleteASR()
+        case .whisper: await WhisperSpeech.shared.delete()
+        }
+        speech[engine] = .notInstalled
         await refreshASR()
-        if AppSettings.speechEngine == .parakeet { asr = .notInstalled }
     }
 
     func deleteDiarizer() async {

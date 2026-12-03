@@ -14,20 +14,25 @@ final class RecordingSettingsPane: SettingsPane {
         guard index >= 0, index < engines.count else { return }
         UserDefaults.standard.set(engines[index].rawValue, forKey: AppSettings.speechEngineKey)
         self?.refreshASR()
+        self?.render()
     }
     private let engineLabel = NSTextField.label(color: .secondaryLabelColor)
     private lazy var appleRow = ModelStateRow(title: String(localized: "Apple Speech"), subtitle: String(localized: "On this device · built into the system")) { [weak self] in
-        Task { try? await self?.models.ensureLocalASR() }
+        Task { await self?.models.downloadSpeech(.apple) }
     }
     private lazy var parakeetRow = ModelStateRow(
         title: "Parakeet TDT v3", subtitle: String(localized: "On this device · 25 languages · approx. 480 MB"),
-        onDelete: { [weak self] in self?.confirmDelete("Parakeet TDT v3") { await ModelManager.shared.deleteASR() } },
-        onCancel: { Task { await ModelManager.shared.deleteASR() } }
+        onDelete: { [weak self] in self?.confirmDelete("Parakeet TDT v3") { await ModelManager.shared.deleteSpeech(.parakeet) } },
+        onCancel: { Task { await ModelManager.shared.deleteSpeech(.parakeet) } }
     ) {
-        Task {
-            let models = ModelManager.shared
-            if AppSettings.speechEngine == .parakeet { try? await models.ensureLocalASR() } else { await models.downloadSpareParakeet() }
-        }
+        Task { await ModelManager.shared.downloadSpeech(.parakeet) }
+    }
+    private lazy var whisperRow = ModelStateRow(
+        title: "Whisper Large v3 Turbo", subtitle: String(localized: "On this device · 99 languages · approx. 630 MB"),
+        onDelete: { [weak self] in self?.confirmDelete("Whisper Large v3 Turbo") { await ModelManager.shared.deleteSpeech(.whisper) } },
+        onCancel: { Task { await ModelManager.shared.deleteSpeech(.whisper) } }
+    ) {
+        Task { await ModelManager.shared.downloadSpeech(.whisper) }
     }
     private lazy var languagePopUp = SettingsPopUp { [weak self] index in
         let languages = AppSettings.languages
@@ -123,6 +128,7 @@ final class RecordingSettingsPane: SettingsPane {
         var rows: [NSView] = []
         if available.contains(.apple) { rows.append(appleRow) }
         rows.append(parakeetRow)
+        if available.contains(.whisper) { rows.append(whisperRow) }
         form.row(String(localized: "Models"), NSStackView.vertical(rows, spacing: Space.m), top: true)
         form.row(String(localized: "Language"), languagePopUp)
         form.row(String(localized: "Microphone"), microphoneLabel)
@@ -179,8 +185,9 @@ final class RecordingSettingsPane: SettingsPane {
         enginePopUp.set(available.map(\.shortLabel), selected: available.firstIndex(of: engine))
         engineLabel.stringValue = engine.shortLabel
 
-        appleRow.update(engine == .apple ? models.asr : .installed)
-        parakeetRow.update(engine == .parakeet ? models.asr : models.spareParakeet)
+        appleRow.update(engine == .apple ? models.speechState(.apple) : .installed)
+        parakeetRow.update(models.speechState(.parakeet))
+        whisperRow.update(models.speechState(.whisper))
         speakerRow.update(models.diarizer)
 
         let language = defaults.string(forKey: AppSettings.languageKey) ?? "auto"
@@ -208,7 +215,10 @@ final class RecordingSettingsPane: SettingsPane {
 
         renderMeetingAlerts()
 
-        if let message = failures.newFailure(["asr": models.asr, "spare": models.spareParakeet, "diarizer": models.diarizer]) {
+        if let message = failures.newFailure([
+            "apple": models.speechState(.apple), "parakeet": models.speechState(.parakeet),
+            "whisper": models.speechState(.whisper), "diarizer": models.diarizer,
+        ]) {
             Alerts.inform(String(localized: "Download Failed"), message: message, in: view.window)
         }
     }

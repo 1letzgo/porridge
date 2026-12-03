@@ -744,7 +744,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         if let stage, !isSummarizing {
             var detail: String?
             if case .downloading(let progress) = ModelManager.shared.asr {
-                detail = String(localized: "Downloading Parakeet v3 (one time) – \(Int(progress * 100)) %")
+                detail = AppSettings.speechEngine.downloadText(progress)
             }
             statusPanel.show(symbol: nil, spinning: true, text: stage, detail: detail, tint: .brandSky, action: nil)
             statusPanel.isHidden = false

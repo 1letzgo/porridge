@@ -141,9 +141,15 @@ final class OnboardingController: NSViewController {
                             extra: [status])
         case 2:
             var extra: [NSView] = []
-            if AppleSpeech.isSupported {
+            let engines = SpeechEngine.available
+            if engines.count > 1 {
                 extra.append(engineChoice(.parakeet, title: "Parakeet v3", detail: String(localized: "Most accurate · 25 languages · about 480 MB")))
-                extra.append(engineChoice(.apple, title: String(localized: "Apple (built in)"), detail: String(localized: "Built into macOS · small language pack")))
+                if engines.contains(.apple) {
+                    extra.append(engineChoice(.apple, title: String(localized: "Apple (built in)"), detail: String(localized: "Built into macOS · small language pack")))
+                }
+                if engines.contains(.whisper) {
+                    extra.append(engineChoice(.whisper, title: "Whisper", detail: String(localized: "99 languages · about 630 MB")))
+                }
             }
             let speakers = SettingsCheckbox(String(localized: "Detect speakers (about 30 MB)")) {
                 UserDefaults.standard.set($0, forKey: AppSettings.speakerDetectionKey)

@@ -88,9 +88,9 @@ struct LiveTranscript {
     }
 }
 
-/// Shows what is being said while recording, as utterances with their speaker. Parakeet v3 re-transcribes the
-/// running piece about once a second (see `RollingRecognizer`), or Apple's model streams it (`AppleSpeech.Live`);
-/// the final transcript still comes from the batch pipeline.
+/// Shows what is being said while recording, as utterances with their speaker. The chosen speech model does it:
+/// Parakeet and Whisper re-transcribe the running piece about once a second (see `RollingRecognizer`), or Apple's
+/// model streams it (`AppleSpeech.Live`); the final transcript still comes from the batch pipeline.
 ///
 /// A call on the Mac has a recognizer for each side (`LiveLayout.microphoneAndSystem`): what the microphone hears is
 /// the user, what the Mac plays the others. The microphone also hears the others from the speakers: an utterance of
@@ -180,10 +180,11 @@ final class LiveTranscriber {
         for track in tracks { if let scheme = track.scheme { schemes[track.index] = scheme } }
         if !schemes.isEmpty { voices = LiveSpeakers(schemes: schemes, known: knownVoices) }
 
-        if AppSettings.speechEngine == .apple {
+        let engine = AppSettings.speechEngine
+        if engine == .apple {
             await startApple(language: language, terms: terms)
         } else {
-            await startParakeet(language: language)
+            await startRolling(engine, language: language)
         }
     }
 
@@ -193,14 +194,17 @@ final class LiveTranscriber {
         }
     }
 
-    private func startParakeet(language: Language?) async {
-        phase = TranscriptionEngine.asrInstalled ? .preparing : .downloading(0)
+    private func startRolling(_ engine: SpeechEngine, language: Language?) async {
+        phase = ModelManager.isOnDevice(engine) ? .preparing : .downloading(0)
         do {
             try await ModelManager.shared.ensureLocalASR()
-            let asr = try await TranscriptionEngine.shared.loadASR()
             var sinks: [Sink] = []
             for track in tracks {
-                let rolling = RollingRecognizer(asr: asr, language: language, onPiece: pieceHandler(for: track.index))
+                // Both tracks use the one model in memory.
+                let decode = engine == .whisper
+                    ? try await WhisperSpeech.shared.live(language: language?.rawValue)
+                    : try await TranscriptionEngine.shared.live(language: language)
+                let rolling = RollingRecognizer(decode: decode, onPiece: pieceHandler(for: track.index))
                 track.rolling = rolling
                 await rolling.start()
                 sinks.append(Sink(audio: track.audio, rolling: rolling, apple: nil))

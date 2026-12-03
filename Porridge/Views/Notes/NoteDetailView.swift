@@ -536,7 +536,7 @@ struct NoteDetailView: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(stage).font(.subheadline.weight(.semibold))
                     if case .downloading(let progress) = models.asr {
-                        Text("Downloading Parakeet v3 (one time) – \(Int(progress * 100)) %")
+                        Text(AppSettings.speechEngine.downloadText(progress))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

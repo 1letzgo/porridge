@@ -81,9 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if TaskSyncCoordinator.shared.environment.isEnabled { CalendarHub.shared.start() }
             // Loading the speech model takes a moment; do it before the first dictation. Not in a test run, which
             // leaves the models alone (`DataLocation.keepsOffModels`).
-            if !DataLocation.keepsOffModels, TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {
-                try? await ModelManager.shared.ensureASR()
-            }
+            if !DataLocation.keepsOffModels { await ModelManager.shared.preloadASR() }
         }
         let window = MainWindowController.frontIfAny?.window
         if let error = AppContainer.storeError {
