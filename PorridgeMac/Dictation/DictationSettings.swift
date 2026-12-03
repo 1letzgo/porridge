@@ -80,28 +80,7 @@ enum DictationSettings {
 
     /// The shortcut as shown to the user, e.g. "⌥ Space".
     static func description(modifiers: UInt32, keyLabel: String) -> String {
-        var parts = ""
-        if modifiers & UInt32(controlKey) != 0 { parts += "⌃" }
-        if modifiers & UInt32(optionKey) != 0 { parts += "⌥" }
-        if modifiers & UInt32(shiftKey) != 0 { parts += "⇧" }
-        if modifiers & UInt32(cmdKey) != 0 { parts += "⌘" }
-        let key = displayLabel(keyLabel)
-        return parts.isEmpty ? key : "\(parts) \(key)"
-    }
-
-    /// A stored key name as it is shown: a named key in the app's language, any other (a letter, "F5", "←") unchanged.
-    static func displayLabel(_ stored: String) -> String {
-        switch stored {
-        case "Space": String(localized: "Space", comment: "Name of the key on the keyboard")
-        case "Return": String(localized: "Return", comment: "Name of the key on the keyboard")
-        case "Tab": String(localized: "Tab", comment: "Name of the key on the keyboard")
-        case "Delete": String(localized: "key.delete", defaultValue: "Delete", comment: "Name of the key on the keyboard; not the verb")
-        case "Right ⌥": String(localized: "Right ⌥", comment: "The modifier key on the right of the keyboard")
-        case "Right ⌘": String(localized: "Right ⌘", comment: "The modifier key on the right of the keyboard")
-        case "Right ⇧": String(localized: "Right ⇧", comment: "The modifier key on the right of the keyboard")
-        case "Right ⌃": String(localized: "Right ⌃", comment: "The modifier key on the right of the keyboard")
-        default: stored
-        }
+        ShortcutKey(keyCode: -1, modifiers: Int(modifiers), label: keyLabel).display
     }
 
     static var shortcutDescription: String {
@@ -119,7 +98,7 @@ enum DictationSettings {
     }
 
     /// A readable name for the key of an event, as it is stored and compared (`ShortcutKey.label`): always English.
-    /// `displayLabel` is what is shown.
+    /// `ShortcutKey.displayLabel` is what is shown.
     static func label(for event: NSEvent) -> String {
         switch Int(event.keyCode) {
         case kVK_Space: return "Space"

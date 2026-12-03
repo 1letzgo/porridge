@@ -6,7 +6,7 @@ struct ShortcutKey: Codable, Equatable, Hashable {
     var keyCode: Int
     /// Carbon masks: `cmdKey` 0x100, `shiftKey` 0x200, `optionKey` 0x800, `controlKey` 0x1000.
     var modifiers: Int
-    /// "Space", "K", "F5", "Right ⌥".
+    /// "Space", "K", "F5", "Right ⌥": stored and compared in English, shown as `displayLabel`.
     var label: String
 
     static let command = 0x100
@@ -26,7 +26,23 @@ struct ShortcutKey: Codable, Equatable, Hashable {
         if modifiers & Self.option != 0 { parts += "⌥" }
         if modifiers & Self.shift != 0 { parts += "⇧" }
         if modifiers & Self.command != 0 { parts += "⌘" }
-        return parts.isEmpty ? label : "\(parts) \(label)"
+        return parts.isEmpty ? displayLabel : "\(parts) \(displayLabel)"
+    }
+
+    /// The key's name as it is shown: a named key in the app's language, any other (a letter, "F5", "←") unchanged.
+    var displayLabel: String {
+        switch label {
+        case "Space": String(localized: "Space", comment: "Name of the key on the keyboard")
+        case "Return": String(localized: "Return", comment: "Name of the key on the keyboard")
+        case "Tab": String(localized: "Tab", comment: "Name of the key on the keyboard")
+        case "Esc": String(localized: "Esc", comment: "Name of the key on the keyboard")
+        case "Delete": String(localized: "key.delete", defaultValue: "Delete", comment: "Name of the key on the keyboard; not the verb")
+        case "Right ⌥": String(localized: "Right ⌥", comment: "The modifier key on the right of the keyboard")
+        case "Right ⌘": String(localized: "Right ⌘", comment: "The modifier key on the right of the keyboard")
+        case "Right ⇧": String(localized: "Right ⇧", comment: "The modifier key on the right of the keyboard")
+        case "Right ⌃": String(localized: "Right ⌃", comment: "The modifier key on the right of the keyboard")
+        default: label
+        }
     }
 
     /// The same keys: same modifiers and the same key (by its code, or by its name where only that is known).
