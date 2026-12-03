@@ -53,8 +53,6 @@ enum CommandBarItems {
     static let commandLimit = 6
     static let goToLimit = 5
     static let entryLimit = 8
-    /// Rows of an open bowl's menu that read as they are in the command bar; the others get " Bowl" after them.
-    private static let bowlTitlesWithoutSuffix: Set<String> = ["Rename", "Manage Sharing", "Stop Sharing"]
 
     static func sections(for query: String, controller: MainWindowController) -> [CommandSection] {
         let library = Library.shared
@@ -226,8 +224,7 @@ enum CommandBarItems {
                 controller?.newNote(nil)
             })
             for case let item as ActionMenuItem in menu.items where item.isEnabled {
-                let title = Self.bowlTitlesWithoutSuffix.contains(item.title) || item.title.contains("Bowl") ? item.title : String(localized: "\(item.title) Bowl")
-                items.append(CommandItem(kind: .command, title: title, subtitle: project.name, symbol: "folder", tint: .brandProject, keywords: "bowl \(project.name)") {
+                items.append(CommandItem(kind: .command, title: item.commandTitle ?? item.title, subtitle: project.name, symbol: "folder", tint: .brandProject, keywords: "bowl \(project.name)") {
                     item.perform()
                 })
             }

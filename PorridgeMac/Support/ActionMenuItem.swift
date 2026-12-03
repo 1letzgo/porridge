@@ -3,6 +3,8 @@ import AppKit
 /// A menu item that runs a closure (its own target, so nothing else has to stay alive for it).
 final class ActionMenuItem: NSMenuItem {
     private let handler: () -> Void
+    /// What the row is called in Search or Ask, where its menu is not around it ("Pin Bowl"); nil: as in the menu.
+    var commandTitle: String?
 
     init(_ title: String, symbol: String? = nil, key: String = "", isDestructive: Bool = false, handler: @escaping () -> Void) {
         self.handler = handler
@@ -25,8 +27,9 @@ final class ActionMenuItem: NSMenuItem {
 
 extension NSMenu {
     @discardableResult
-    func add(_ title: String, symbol: String? = nil, key: String = "", enabled: Bool = true, isDestructive: Bool = false, handler: @escaping () -> Void) -> NSMenuItem {
+    func add(_ title: String, symbol: String? = nil, key: String = "", enabled: Bool = true, isDestructive: Bool = false, commandTitle: String? = nil, handler: @escaping () -> Void) -> NSMenuItem {
         let item = ActionMenuItem(title, symbol: symbol, key: key, isDestructive: isDestructive, handler: handler)
+        item.commandTitle = commandTitle
         item.isEnabled = enabled
         addItem(item)
         return item

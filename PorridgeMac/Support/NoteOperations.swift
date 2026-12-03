@@ -308,14 +308,18 @@ enum BucketActions {
         if opens {
             menu.add("Open", symbol: "folder") { state.page = .project(project.id) }
         }
-        menu.add("Open in New Window", symbol: "macwindow.badge.plus") {
+        // `commandTitle`: the name in Search or Ask, for the rows whose own does not say enough there.
+        menu.add("Open in New Window", symbol: "macwindow.badge.plus", commandTitle: String(localized: "Open in New Window Bowl")) {
             let next = WindowState()
             next.page = .project(project.id)
             MainWindowController.open(state: next)
         }
         menu.addSeparator()
         if !project.isArchived {
-            menu.add(project.isPinned ? "Unpin" : "Pin", symbol: project.isPinned ? "pin.slash" : "pin") {
+            menu.add(
+                project.isPinned ? "Unpin" : "Pin", symbol: project.isPinned ? "pin.slash" : "pin",
+                commandTitle: project.isPinned ? String(localized: "Unpin Bowl") : String(localized: "Pin Bowl")
+            ) {
                 project.isPinned.toggle()
                 project.updatedAt = Date()
                 library.save()
@@ -334,7 +338,9 @@ enum BucketActions {
             if info != nil {
                 // Also for a bowl I may only see: the system's sheet shows its people and lets me leave it.
                 menu.add("Manage Sharing", symbol: "person.2") { BowlShareMac.shared.manage(project, in: window) }
-                menu.add("Copy Link", symbol: "link") { BowlShareMac.shared.copyLink(project, in: window) }
+                menu.add("Copy Link", symbol: "link", commandTitle: String(localized: "Copy Link Bowl")) {
+                    BowlShareMac.shared.copyLink(project, in: window)
+                }
             } else if !readOnly {
                 menu.add("Share Bowl", symbol: "person.crop.circle.badge.plus", enabled: !BowlSharing.shared.preparing.contains(project.id)) {
                     BowlShareMac.shared.share(project, in: window)
@@ -346,7 +352,10 @@ enum BucketActions {
         }
         menu.addSeparator()
         if !readOnly {
-            menu.add(project.isArchived ? "Unarchive" : "Archive", symbol: project.isArchived ? "tray.and.arrow.up" : "archivebox") {
+            menu.add(
+                project.isArchived ? "Unarchive" : "Archive", symbol: project.isArchived ? "tray.and.arrow.up" : "archivebox",
+                commandTitle: project.isArchived ? String(localized: "Unarchive Bowl") : String(localized: "Archive Bowl")
+            ) {
                 Archive.set(!project.isArchived, project, in: library.context)
             }
         }
