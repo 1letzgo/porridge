@@ -65,7 +65,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let dictation = DictationController.shared
         if DictationSettings.enabled {
             if dictation.shortcutNeedsAccessibility {
-                menu.add("Allow Accessibility for the Shortcut…") { TextInserter.requestAccess() }
+                menu.add("Allow Accessibility for the Shortcut") { TextInserter.requestAccess() }
             } else {
                 let info = menu.addItem(
                     withTitle: dictation.shortcutUnavailable ? "Shortcut is used by another app" : "Dictate: \(DictationSettings.shortcutDescription)",
@@ -88,7 +88,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
             menu.addItem(.separator())
         }
         menu.add("Open Porridge") { (NSApp.delegate as? AppDelegate)?.showMainWindow(nil) }
-        menu.add("Settings…") { (NSApp.delegate as? AppDelegate)?.showSettings(nil) }
+        menu.add("Settings") { (NSApp.delegate as? AppDelegate)?.showSettings(nil) }
         menu.addItem(.separator())
         menu.add("Quit Porridge") { NSApp.terminate(nil) }
     }

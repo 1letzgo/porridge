@@ -50,7 +50,7 @@ final class TodayFlowTests: XCTestCase {
         XCTAssertEqual(link.label, "Link Appointment")
         // 44 pt as laid out; the sheet at its medium height is drawn at 386/402 of its size (42 pt on screen).
         XCTAssertGreaterThanOrEqual(link.frame.height, 42, "the Linked row's target is smaller than 44 pt")
-        XCTAssertFalse(app.buttons["Link…"].exists, "Link… is still in the Appointment section's header")
+        XCTAssertFalse(app.buttons["Link"].exists, "Link… is still in the Appointment section's header")
         link.tap()
         XCTAssertTrue(app.navigationBars["Appointment"].waitForExistence(timeout: 5), "the appointment picker did not open")
         screenshot("appointment-picker", app)

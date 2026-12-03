@@ -1,6 +1,6 @@
 import AppKit
 
-/// "Add CalDAV Account…": the server (an address or a domain), the user name, an app password and an optional name;
+/// "Add CalDAV Account": the server (an address or a domain), the user name, an app password and an optional name;
 /// "Check Connection", then Add. The password goes only into the keychain. The Mac form of `AddCalDAVAccountSheet`.
 final class AddCalDAVAccountSheetController: NSViewController {
     private let onAdd: () -> Void

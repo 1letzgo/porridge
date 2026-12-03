@@ -1,10 +1,10 @@
 import SwiftData
 import SwiftUI
 
-// MARK: - Bowl…
+// MARK: - Bowl
 
-/// "Bowl…": every bowl an Inbox entry can go into, the suggested ones first (✦). Choosing one files it there with the
-/// one undo toast. For the row's swipe, Triage's "Other…" and "File" when nothing is suggested.
+/// "Bowl": every bowl an Inbox entry can go into, the suggested ones first (✦). Choosing one files it there with the
+/// one undo toast. For the row's swipe, Triage's "Other" and "File" when nothing is suggested.
 struct BowlPickerSheet: View {
     let notes: [Note]
     /// Filed (not called on Cancel).

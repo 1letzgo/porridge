@@ -205,24 +205,24 @@ struct BowlShareMenuItems: View {
         if BowlSharing.isAvailable {
             if let info = BowlSharing.shared.info(for: project.id) {
                 Button { BowlShareController.shared.manage(project) } label: {
-                    Label("Manage Sharing…", systemImage: "person.2")
+                    Label("Manage Sharing", systemImage: "person.2")
                 }
                 Button { BowlShareController.shared.copyLink(project) } label: {
                     Label("Copy Link", systemImage: "link")
                 }
                 if info.role == .owner, info.endingSince == nil {
                     Button(role: .destructive) { BowlShareController.shared.confirmStopSharing(project) } label: {
-                        Label("Stop Sharing…", systemImage: "person.2.slash")
+                        Label("Stop Sharing", systemImage: "person.2.slash")
                     }
                 }
                 if info.role == .participant, info.endingSince == nil {
                     Button(role: .destructive) { BowlShareController.shared.confirmLeave(project) } label: {
-                        Label("Leave Bowl…", systemImage: "rectangle.portrait.and.arrow.right")
+                        Label("Leave Bowl", systemImage: "rectangle.portrait.and.arrow.right")
                     }
                 }
             } else {
                 ShareLink(item: BowlShareItem(bowlID: project.id, name: project.name), preview: SharePreview(project.name)) {
-                    Label("Share Bowl…", systemImage: "person.crop.circle.badge.plus")
+                    Label("Share Bowl", systemImage: "person.crop.circle.badge.plus")
                 }
                 .disabled(BowlSharing.shared.preparing.contains(project.id))
             }

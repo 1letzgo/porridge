@@ -47,7 +47,7 @@ enum MeetingRecorder {
         return true
     }
 
-    /// `DebugDriver`'s `discard-recording`: discards the running recording (a replay too) as Discard… does, without
+    /// `DebugDriver`'s `discard-recording`: discards the running recording (a replay too) as Discard does, without
     /// asking. False when none runs.
     static func discardCurrent() -> Bool {
         guard let current else { return false }
@@ -281,7 +281,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         notesList.orientation = .vertical
         notesList.alignment = .trailing
         notesList.spacing = 6
-        noteField.placeholderString = "Add a note…"
+        noteField.placeholderString = "Add a note"
         noteField.delegate = self
         noteField.target = self
         noteField.action = #selector(addNote)
@@ -306,7 +306,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         stopButton.target = self
         stopButton.action = #selector(stop)
         stopButton.setAccessibilityLabel("Stop Recording")
-        let discard = ActionButton(title: "Discard…") { [weak self] in self?.confirmDiscard() }
+        let discard = ActionButton(title: "Discard") { [weak self] in self?.confirmDiscard() }
         let buttons = NSStackView.horizontal([discard, NSView(), pauseButton, stopButton], spacing: Space.m)
 
         let stack = NSStackView.vertical([heading, inputLabel, clock, meter, stereo, transcriptScroll, notesList, noteRow, hint, buttons], spacing: 14, alignment: .centerX)

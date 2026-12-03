@@ -1,7 +1,7 @@
 import XCTest
 
 /// Settings › Calendars & To-dos with a CalDAV server in memory (`-taskSyncFake YES -taskSyncFakeCalDAV YES`; never a
-/// real server): Add CalDAV Account… with Check Connection, the account's page, a list into the Inbox with its
+/// real server): Add CalDAV Account with Check Connection, the account's page, a list into the Inbox with its
 /// preview, its task comes in as a to-do, ticked in Porridge it is done on the server. Screenshots go to `SHOTS_DIR`
 /// (`caldav-add-account.png`, `caldav-account-page.png`).
 final class CalDAVSettingsFlowTests: XCTestCase {
@@ -50,7 +50,7 @@ final class CalDAVSettingsFlowTests: XCTestCase {
         // Add the account: a user name the server does not know first, then the right one (the password comes in as a
         // launch argument: a secure field does not take typing reliably in UI tests).
         let add = app.buttons["AddCalDAVAccount"]
-        XCTAssertTrue(add.waitForExistence(timeout: 5), "no Add CalDAV Account…")
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "no Add CalDAV Account")
         add.tap()
         type("caldav.test", into: "CalDAVServer", of: app)
         type("nobody", into: "CalDAVUser", of: app)

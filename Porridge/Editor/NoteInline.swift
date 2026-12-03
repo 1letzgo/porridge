@@ -1168,7 +1168,7 @@ enum NoteInline {
     }
 
     /// A link's tail as written (`(url "title")`, `.noteLink`) with another address: the title and the spaces around
-    /// stay as they were (Edit Link… that changes only the address). Nil when the tail is no link's.
+    /// stay as they were (Edit Link that changes only the address). Nil when the tail is no link's.
     static func tail(_ tail: String, replacingDestinationWith url: String) -> String? {
         let text = "[x]" + tail
         let scanner = Scanner(text)

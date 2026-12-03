@@ -40,7 +40,7 @@ final class GeneralSettingsPane: SettingsPane {
         form.row("Sort Bowls By", bowlOrder)
 
         form.section("Note Templates")
-        form.row("Note Templates", NSButton.push("Edit…") { [weak self] in
+        form.row("Note Templates", NSButton.push("Edit") { [weak self] in
             self?.presentSheet(NoteTemplatesSheetController())
         })
 
@@ -48,14 +48,14 @@ final class GeneralSettingsPane: SettingsPane {
         form.row("", dailyHint)
 
         form.section("Export")
-        form.row("Export Everything", NSButton.push("Export…") { [weak self] in
+        form.row("Export Everything", NSButton.push("Export") { [weak self] in
             ExportSheetController.export(.everything, title: String(localized: "Export Everything"), in: self?.view.window)
         })
 
         form.section("About")
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
         form.row("Version", NSTextField.label(version, color: .secondaryLabelColor))
-        form.row("Acknowledgements", NSButton.push("Show…") { [weak self] in
+        form.row("Acknowledgements", NSButton.push("Show") { [weak self] in
             self?.presentSheet(AcknowledgementsSheetController())
         })
     }

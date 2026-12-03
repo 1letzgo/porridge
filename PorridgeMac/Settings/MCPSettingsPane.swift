@@ -36,7 +36,7 @@ final class MCPSettingsPane: SettingsPane {
         form.row("", codeSnippet)
         form.row("Other Clients", NSStackView.horizontal([
             NSButton.push("Copy URL and Token") { MCPService.copy(MCPService.httpCommand(token: MCPService.token)) },
-            NSButton.push("New Token…") { [weak self] in self?.resetToken() },
+            NSButton.push("New Token") { [weak self] in self?.resetToken() },
         ], spacing: Space.s))
         form.row("", httpSnippet)
     }

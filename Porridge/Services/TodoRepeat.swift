@@ -32,7 +32,7 @@ struct TodoRepeat: Hashable {
 
     static func everyDays(_ days: Int) -> TodoRepeat { TodoRepeat(unit: .day, interval: days) }
 
-    /// The choices of the Repeat menu (without "Every N Days…").
+    /// The choices of the Repeat menu (without "Every N Days").
     static let presets: [TodoRepeat] = [.daily, .weekly, .monthly, .yearly]
 
     /// The key in `Note.todoSuggestionsRaw`.

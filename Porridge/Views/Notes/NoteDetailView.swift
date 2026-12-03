@@ -72,11 +72,11 @@ struct NoteDetailView: View {
     @State private var pageCount: Int?
     /// The page editor opens with the scanner (More › Scan More Pages).
     @State private var scansPages = false
-    /// Rewrite Selection… was chosen with nothing selected.
+    /// Rewrite Selection was chosen with nothing selected.
     @State private var rewriteNeedsSelection = false
-    /// Delete Now… in Recently Deleted asks first.
+    /// Delete Now in Recently Deleted asks first.
     @State private var confirmDeleteNow = false
-    /// "Split into Bowl…" is open; after it, what it made, while it can be taken back.
+    /// "Split into Bowl" is open; after it, what it made, while it can be taken back.
     @State private var showSplit = false
     /// The screen was shown before: coming back (from Quick Look, a sheet) keeps the open tab.
     @State private var didAppear = false
@@ -140,7 +140,7 @@ struct NoteDetailView: View {
                 } else {
                     NoteBodyEditor(
                         text: $note.text, isEditable: !isLocked && !isEnhancing, controller: editor,
-                        placeholder: note.isTodo ? "Notes and subtasks…" : "Start typing or dictate…", growsWithText: true,
+                        placeholder: note.isTodo ? "Notes and subtasks" : "Start typing or dictate", growsWithText: true,
                         // A to-do: as tall as its lines, "Add Subtask" right under them (the stack's 12 pt and
                         // the button's 4 pt), not far down an empty page.
                         minimumGrowingHeight: note.isTodo ? 0 : 480, bottomSpace: note.isTodo ? 0 : 200
@@ -338,7 +338,7 @@ struct NoteDetailView: View {
         .alert("Select Text to Rewrite", isPresented: $rewriteNeedsSelection) {
             Button("OK") {}
         } message: {
-            Text("Select the words in the note that AI should rewrite, then choose Rewrite Selection… again.")
+            Text("Select the words in the note that AI should rewrite, then choose Rewrite Selection again.")
         }
         .alert("Delete Now?", isPresented: $confirmDeleteNow) {
             Button("Cancel", role: .cancel) {}

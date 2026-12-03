@@ -102,7 +102,7 @@ enum InboxRail {
         }
     }
 
-    // MARK: The capture line ("New in Inbox…")
+    // MARK: The capture line ("New in Inbox")
 
     /// What the capture line makes of the text typed.
     enum Capture: Equatable {
@@ -135,12 +135,12 @@ enum InboxRail {
         return Projects.key(bowl)
     }
 
-    /// The capture line's placeholder: "New in Inbox…", "New To-do in Inbox…" (To-dos, No Due Date), "New in
+    /// The capture line's placeholder: "New in Inbox", "New To-do in Inbox" (To-dos, No Due Date), "New in
     /// Kitchen…" (a bowl).
     static func placeholder(_ scope: RailScope, bowls: [NoteFolder], isReadOnly: (UUID) -> Bool = { _ in false }) -> String {
         let place = destination(scope, bowls: bowls, isReadOnly: isReadOnly).flatMap { key in bowls.first { Projects.key($0) == key }?.name }
             ?? String(localized: "Inbox")
-        return scope.isTodoScope ? String(localized: "New To-do in \(place)…") : String(localized: "New in \(place)…")
+        return scope.isTodoScope ? String(localized: "New To-do in \(place)") : String(localized: "New in \(place)")
     }
 
     /// Makes the note or to-do of a capture, saved, in `bowl` (nil: the Inbox). A link is not made here (the link

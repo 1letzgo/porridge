@@ -424,7 +424,7 @@ final class RailViewController: NSViewController, NSTableViewDelegate, NSMenuDel
         filterMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: filterButton.bounds.maxY + 4), in: filterButton)
     }
 
-    // MARK: "New in Inbox…"
+    // MARK: "New in Inbox"
 
     /// The keyboard into the capture line.
     func focusField() {

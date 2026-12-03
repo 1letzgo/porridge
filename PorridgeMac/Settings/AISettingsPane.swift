@@ -53,7 +53,7 @@ final class AISettingsPane: SettingsPane {
         form.section("Summary")
         form.row("", summarizeIncoming)
         form.row("Summary Language", summaryLanguagePopUp)
-        form.row("Summary Templates", NSButton.push("Edit…") { [weak self] in
+        form.row("Summary Templates", NSButton.push("Edit") { [weak self] in
             self?.presentSheet(TemplatesSheetController())
         })
 
@@ -68,7 +68,7 @@ final class AISettingsPane: SettingsPane {
         popUpRow = form.row("Default Model", defaultPopUp)
         noneRow = form.row("Default Model", noneLabel)
         listRow = form.row("Models", list, top: true)
-        form.row("", NSButton.push("Add Model…") { [weak self] in
+        form.row("", NSButton.push("Add Model") { [weak self] in
             self?.presentSheet(AddModelSheetController { self?.refreshSummaryModels() })
         })
     }

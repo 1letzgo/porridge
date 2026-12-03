@@ -1,8 +1,8 @@
 import AppKit
 
 extension NoteTextCoordinator {
-    /// On top of the text's context menu: Open Link and Copy Link on a link (Edit Link…, Remove Link while it can be
-    /// edited), Add Link… over a selection; Make To-do where a line can become one; "Rewrite with AI…" when something is selected.
+    /// On top of the text's context menu: Open Link and Copy Link on a link (Edit Link, Remove Link while it can be
+    /// edited), Add Link over a selection; Make To-do where a line can become one; "Rewrite with AI" when something is selected.
     @objc(textView:menu:forEvent:atIndex:)
     func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
         var index = 0
@@ -22,11 +22,11 @@ extension NoteTextCoordinator {
         if view.isEditable, clicked != nil || view.selectedRange().length > 0 {
             let selection = view.selectedRange()
             if let clicked, selection.location < clicked.range.location || NSMaxRange(selection) > NSMaxRange(clicked.range) {
-                // The cursor goes into the link clicked, so Edit Link… and Remove Link are about it.
+                // The cursor goes into the link clicked, so Edit Link and Remove Link are about it.
                 view.setSelectedRange(NSRange(location: clicked.range.location, length: 0))
             }
             let own = clicked?.isOwn == true
-            let edit = NSMenuItem(title: own ? String(localized: "Edit Link…") : String(localized: "Add Link…"),
+            let edit = NSMenuItem(title: own ? String(localized: "Edit Link") : String(localized: "Add Link"),
                                   action: #selector(NoteEditorView.editLink(_:)), keyEquivalent: "")
             edit.image = NSImage(systemSymbolName: "link.badge.plus", accessibilityDescription: nil)
             insert(edit)
@@ -48,7 +48,7 @@ extension NoteTextCoordinator {
         }
         if index > 0 { insert(.separator()) }
         guard view.isEditable, view.selectedRange().length > 0 else { return menu }
-        let item = NSMenuItem(title: "Rewrite with AI…", action: #selector(NoteEditorView.rewriteWithAI(_:)), keyEquivalent: "j")
+        let item = NSMenuItem(title: "Rewrite with AI", action: #selector(NoteEditorView.rewriteWithAI(_:)), keyEquivalent: "j")
         item.keyEquivalentModifierMask = .command
         item.image = NSImage(systemSymbolName: "wand.and.stars", accessibilityDescription: nil)
         menu.insertItem(item, at: index)

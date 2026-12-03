@@ -81,8 +81,8 @@ extension NoteTextCoordinator {
 
 #if os(iOS)
 extension NoteTextCoordinator {
-    /// The menu over a selection or the cursor: in a link Open Link, Copy Link (and while editing Edit Link…, Remove
-    /// Link); over a selection Add Link…; Make To-do where a line can become one; "Rewrite with AI…" over a selection.
+    /// The menu over a selection or the cursor: in a link Open Link, Copy Link (and while editing Edit Link, Remove
+    /// Link); over a selection Add Link; Make To-do where a line can become one; "Rewrite with AI" over a selection.
     @objc(textView:editMenuForTextInRange:suggestedActions:)
     func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
         var items: [UIMenuElement] = []
@@ -96,7 +96,7 @@ extension NoteTextCoordinator {
             })
         }
         if textView.isEditable, link != nil || range.length > 0 {
-            let title = link?.isOwn == true ? String(localized: "Edit Link…") : String(localized: "Add Link…")
+            let title = link?.isOwn == true ? String(localized: "Edit Link") : String(localized: "Add Link")
             items.append(UIAction(title: title, image: UIImage(systemName: "link.badge.plus")) { [weak self] _ in
                 self?.controller.beginLink()
             })
@@ -115,7 +115,7 @@ extension NoteTextCoordinator {
             items.append(action)
         }
         if range.length > 0, textView.isEditable {
-            items.append(UIAction(title: "Rewrite with AI…", image: UIImage(systemName: "wand.and.stars")) { [weak self] _ in
+            items.append(UIAction(title: "Rewrite with AI", image: UIImage(systemName: "wand.and.stars")) { [weak self] _ in
                 self?.controller.beginRewrite()
             })
         }

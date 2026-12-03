@@ -53,6 +53,8 @@ enum CommandBarItems {
     static let commandLimit = 6
     static let goToLimit = 5
     static let entryLimit = 8
+    /// Rows of an open bowl's menu that read as they are in the command bar; the others get " Bowl" after them.
+    private static let bowlTitlesWithoutSuffix: Set<String> = ["Rename", "Manage Sharing", "Stop Sharing"]
 
     static func sections(for query: String, controller: MainWindowController) -> [CommandSection] {
         let library = Library.shared
@@ -174,22 +176,22 @@ enum CommandBarItems {
             ) {
                 DictationController.shared.toggleFromMenu()
             },
-            CommandItem(kind: .command, title: String(localized: "Add Link…"), symbol: "link", tint: .brandLink, keywords: "url web page") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Add Link"), symbol: "link", tint: .brandLink, keywords: "url web page") { [weak controller] in
                 controller?.addLink(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "New Bowl…"), symbol: "folder.badge.plus", tint: .brandProject, keywords: "create") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "New Bowl"), symbol: "folder.badge.plus", tint: .brandProject, keywords: "create") { [weak controller] in
                 controller?.newBucket(nil)
             },
             CommandItem(kind: .command, title: String(localized: "New Chat"), symbol: "bubble.left.and.bubble.right", tint: .brandNavy, keywords: "ask question chat") { [weak controller] in
                 controller?.newChat(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Import Photo or File…"), symbol: "paperclip", tint: .brandNavy, keywords: "import add pdf scan image document") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Import Photo or File"), symbol: "paperclip", tint: .brandNavy, keywords: "import add pdf scan image document") { [weak controller] in
                 controller?.importFile(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Import Audio…"), symbol: "waveform", tint: .brandNavy, keywords: "import recording transcribe") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Import Audio"), symbol: "waveform", tint: .brandNavy, keywords: "import recording transcribe") { [weak controller] in
                 controller?.importAudio(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Export Everything…"), symbol: "square.and.arrow.up", tint: .brandNavy, keywords: "backup markdown") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Export Everything"), symbol: "square.and.arrow.up", tint: .brandNavy, keywords: "backup markdown") { [weak controller] in
                 controller?.exportEverything(nil)
             },
             CommandItem(kind: .command, title: String(localized: "Triage Inbox"), symbol: "keyboard", tint: .brandSky, keywords: "inbox file sort", onlyGoes: true) { [weak controller] in
@@ -224,7 +226,7 @@ enum CommandBarItems {
                 controller?.newNote(nil)
             })
             for case let item as ActionMenuItem in menu.items where item.isEnabled {
-                let title = item.title.hasSuffix("…") || item.title.contains("Bowl") ? item.title : String(localized: "\(item.title) Bowl")
+                let title = Self.bowlTitlesWithoutSuffix.contains(item.title) || item.title.contains("Bowl") ? item.title : String(localized: "\(item.title) Bowl")
                 items.append(CommandItem(kind: .command, title: title, subtitle: project.name, symbol: "folder", tint: .brandProject, keywords: "bowl \(project.name)") {
                     item.perform()
                 })
@@ -476,7 +478,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     private func refresh() {
         guard let controller else { return }
         let state = controller.state
-        let placeholder = state.answerFollowsUp ? String(localized: "Ask a follow-up…") : String(localized: "Search or Ask")
+        let placeholder = state.answerFollowsUp ? String(localized: "Ask a follow-up") : String(localized: "Search or Ask")
         if let anchor { anchor.placeholderString = placeholder } else { field.placeholderString = placeholder }
         if let thread = controller.answerThread(state.answerID) {
             let id = thread.id

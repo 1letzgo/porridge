@@ -247,8 +247,8 @@ final class DetailsInspectorViewController: NSViewController {
         var views: [NSView] = [title, NSView()]
         if let action = section.action {
             let name: String = switch action {
-            case .editPages: String(localized: "Edit Pages…")
-            case .knownVoices: String(localized: "Known Voices…")
+            case .editPages: String(localized: "Edit Pages")
+            case .knownVoices: String(localized: "Known Voices")
             }
             views.append(LinkButton(title: name) { [weak self] _ in self?.run(action, note: note) })
         }
@@ -417,7 +417,7 @@ final class DetailsInspectorViewController: NSViewController {
             let button = LinkButton(title: value ?? String(localized: "None"), color: color, font: Self.valueFont) { [weak self] _ in
                 DocumentInfoSheet.edit(note, in: self?.window)
             }
-            button.toolTip = String(localized: "Edit Document Details…")
+            button.toolTip = String(localized: "Edit Document Details")
             var views = [Self.row(label, button)]
             // Under the section's last row (the amount, or the date for a kind without one).
             if row.kind == (info.kind?.hasAmount ?? true ? .amount : .dated), !info.isEmpty {
@@ -432,7 +432,7 @@ final class DetailsInspectorViewController: NSViewController {
             flow.spacing = 5
             flow.setViews(note.speakers.map { speaker in
                 var title = AppSettings.isMe(speaker) ? String(localized: "\(speaker.name) (Me)") : speaker.name
-                if VoiceProfiles.isUnnamed(speaker) { title += " · " + String(localized: "Name…") }
+                if VoiceProfiles.isUnnamed(speaker) { title += " · " + String(localized: "Name") }
                 let pill = PillButton(title: title, symbol: nil, tint: .speaker(speaker.colorIndex), target: nil, action: nil)
                 pill.isEnabled = !locked
                 pill.setAccessibilityLabel(String(localized: "Rename \(speaker.name)"))
@@ -618,7 +618,7 @@ final class DetailsInspectorViewController: NSViewController {
                     Self.kindMenu(for: changeable)
                 }))
             case .sender(let count):
-                views.append(Self.row("", LinkButton(title: String(localized: "Set Sender of \(count)…")) { [weak self] _ in
+                views.append(Self.row("", LinkButton(title: String(localized: "Set Sender of \(count)")) { [weak self] _ in
                     let current = Set(changeable.map { $0.documentInfo?.correspondent ?? "" })
                     Alerts.ask(
                         "Sender", message: "Leave it empty to remove the sender.", placeholder: "Company, office or person",
@@ -628,7 +628,7 @@ final class DetailsInspectorViewController: NSViewController {
                     }
                 }))
             case .mergePDFs(let count):
-                views.append(Self.row("", LinkButton(title: String(localized: "Merge \(count) PDFs…")) { [weak self] _ in
+                views.append(Self.row("", LinkButton(title: String(localized: "Merge \(count) PDFs")) { [weak self] _ in
                     NoteOperations.merge(DocumentFiles.mergeable(changeable), in: self?.window)
                 }))
             case .delete(let count):

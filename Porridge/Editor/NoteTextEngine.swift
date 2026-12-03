@@ -2787,7 +2787,7 @@ enum NoteKeyCommands {
             Item(title: String(localized: "Strikethrough"), input: "x", modifiers: shift, action: .inline("~~")),
             Item(title: String(localized: "Highlight"), input: "h", modifiers: shift, action: .inline("==")),
             Item(title: String(localized: "Code"), input: "c", modifiers: option, action: .inline("`")),
-            Item(title: String(localized: "Add Link…"), input: "k", modifiers: option, action: .link),
+            Item(title: String(localized: "Add Link"), input: "k", modifiers: option, action: .link),
             Item(title: String(localized: "New Line in Item"), input: "\r", modifiers: .shift, action: .lineInItem),
         ]
     }()

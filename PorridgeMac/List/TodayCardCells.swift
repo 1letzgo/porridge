@@ -56,7 +56,7 @@ final class TodayCardHeadCellView: NSTableCellView {
 }
 
 /// The buttons of today's card: the main one as a sky wash ("Move to Today", "Move to Tomorrow"; ⌥⌘↩ while Today
-/// shows), and the menu of other days ("Pick a Day": Tomorrow, This Weekend, Next Week, Pick Date…; "Other Day" in
+/// shows), and the menu of other days ("Pick a Day": Tomorrow, This Weekend, Next Week, Pick Date; "Other Day" in
 /// the evening). Where both do not fit side by side (a list column below about 300 pt), the menu is a calendar symbol
 /// with its name for VoiceOver and as its tooltip, so it is never cut off.
 final class TodayCardActionsCellView: NSTableCellView {

@@ -97,7 +97,7 @@ struct NoteTemplatesView: View {
                 .tint(.brandNavy)
         }
         .contextMenu {
-            Button { editing = .edit(template) } label: { Label("Edit…", systemImage: "slider.horizontal.3") }
+            Button { editing = .edit(template) } label: { Label("Edit", systemImage: "slider.horizontal.3") }
             Button {
                 newName = template.name
                 renaming = template
@@ -187,7 +187,7 @@ struct NoteTemplateEditor: View {
                             .autocorrectionDisabled()
                             .brandField()
                             .accessibilityIdentifier("NoteTemplateTitle")
-                        textArea($template.body, placeholder: "Text in Markdown: # Heading, - [ ] Checklist, tables…")
+                        textArea($template.body, placeholder: "Text in Markdown: # Heading, - [ ] Checklist, tables")
                             .accessibilityIdentifier("NoteTemplateBody")
                         SettingsFootnote("Placeholders: \(NoteTemplates.placeholderHelp).")
                     }

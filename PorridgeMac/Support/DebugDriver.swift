@@ -308,7 +308,7 @@ enum DebugDriver {
             // The running recording (a replay too) ends as Stop does: the meeting is made and processed.
             log(MeetingRecorder.stopCurrent() ? "stop-recording: stopped" : "stop-recording: no recording")
         case "discard-recording":
-            // The running recording (a replay too) is discarded as Discard… does, without asking.
+            // The running recording (a replay too) is discarded as Discard does, without asking.
             log(MeetingRecorder.discardCurrent() ? "discard-recording: discarded" : "discard-recording: no recording")
         case "seed-plan":
             // The shared text "Club Plan 2027" with five suggested appointments (`TestSeed`), opened; only on test data.
@@ -348,7 +348,7 @@ enum DebugDriver {
                 NoteStore.deletePermanently(meeting, in: library.context)
             }
         case "bucket-new":
-            // Makes a bowl the way "New Bowl…" does once its name is given; "!" before the name pins it.
+            // Makes a bowl the way "New Bowl" does once its name is given; "!" before the name pins it.
             let pinned = argument.hasPrefix("!")
             if let project = Projects.create(pinned ? String(argument.dropFirst()) : argument, in: library.context), pinned {
                 project.isPinned = true
@@ -1105,7 +1105,7 @@ enum DebugDriver {
             // rail (woday stage 6) as its menu and buttons set it.
             railCommand(argument, controller: controller)
         case "rail-add", "rail-add-todo":
-            // `rail-add <text>` (Return) / `rail-add-todo <text>` (⌘Return): typed into "New in Inbox…" and sent with
+            // `rail-add <text>` (Return) / `rail-add-todo <text>` (⌘Return): typed into "New in Inbox" and sent with
             // that key, through the field's own key handling.
             railAdd(argument, todo: parts.first == "rail-add-todo", controller: controller)
         case "list-views":

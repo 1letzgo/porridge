@@ -398,13 +398,13 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
         menu.removeAllItems()
         let row = outline.clickedRow
         guard row >= 0, let page = (outline.item(atRow: row) as? SidebarNode)?.page else {
-            menu.addItem(withTitle: "New Bowl…", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
+            menu.addItem(withTitle: "New Bowl", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
             return
         }
         switch page {
         case .project(let id):
             guard let project = library.project(id) else { return }
-            // The bowl's menu (the same as its ⋯ in the list head); Rename… edits the name in place.
+            // The bowl's menu (the same as its ⋯ in the list head); Rename edits the name in place.
             BucketActions.addItems(for: project, to: menu, state: state, window: view.window) { [weak self] in
                 self?.beginRenaming(project)
             }
@@ -412,16 +412,16 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             guard let filter = SmartFilterStore.shared.filter(id) else { return }
             let window = view.window
             let state = state
-            menu.add("Edit…", symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
+            menu.add("Edit", symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
             menu.add("Rename", symbol: "pencil") { [weak self] in self?.beginRenaming(filter) }
             menu.addItem(.separator())
-            menu.add("Delete Smart Filter…", symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
+            menu.add("Delete Smart Filter", symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
         case .trash:
-            menu.addItem(withTitle: "Delete All…", action: #selector(MainWindowController.emptyTrash(_:)), keyEquivalent: "")
+            menu.addItem(withTitle: "Delete All", action: #selector(MainWindowController.emptyTrash(_:)), keyEquivalent: "")
         case .smart:
             menu.add("New Smart Filter", symbol: "line.3.horizontal.decrease") { [weak self] in self?.newSmartFilter() }
         default:
-            menu.addItem(withTitle: "New Bowl…", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
+            menu.addItem(withTitle: "New Bowl", action: #selector(MainWindowController.newBucket(_:)), keyEquivalent: "")
         }
     }
 

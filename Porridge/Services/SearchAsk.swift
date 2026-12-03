@@ -223,7 +223,7 @@ enum SearchAsk {
     }
 
     /// What a row is, for choosing the row Return runs: going somewhere (a bowl or smart filter, an entry, a place)
-    /// changes nothing; an action (New Note, Record Meeting, Export…) does something.
+    /// changes nothing; an action (New Note, Record Meeting, Export) does something.
     enum Pick: Int, Comparable, Sendable {
         case bowl, entry, place, action
         static func < (a: Pick, b: Pick) -> Bool { a.rawValue < b.rawValue }

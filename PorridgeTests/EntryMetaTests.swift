@@ -148,7 +148,7 @@ final class EntryMetaTests: XCTestCase {
         XCTAssertEqual(values.map(\.section), [.organize, .appointment, .speakers, .organize])
         XCTAssertEqual(values.map(\.tone), [.bowl, .navy, .navy, .secondary])
         XCTAssertNil(EntryMeta.suggestion(for: meeting, context: state), "filed: no suggestion")
-        // Details: no Document, Speakers with Known Voices…, the type row without a to-do switch (a recording).
+        // Details: no Document, Speakers with Known Voices, the type row without a to-do switch (a recording).
         let sections = EntryDetails.sections(for: meeting, context: state)
         XCTAssertEqual(sections.map(\.kind), [.organize, .appointment, .speakers, .connections, .sharingActivity])
         XCTAssertEqual(sections.first { $0.kind == .speakers }?.action, .knownVoices)

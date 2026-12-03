@@ -22,7 +22,7 @@ enum EntryMenus {
     enum AIItem: Equatable {
         case enhance
         case undoEnhance
-        /// "Summarize…", or "Summarize Again…" when there is a summary.
+        /// "Summarize", or "Summarize Again" when there is a summary.
         case summarize(again: Bool)
         case suggestTodos
         case rewriteSelection
@@ -31,12 +31,12 @@ enum EntryMenus {
 
         var title: String {
             switch self {
-            case .enhance: String(localized: "Enhance with AI…")
+            case .enhance: String(localized: "Enhance with AI")
             case .undoEnhance: String(localized: "Undo Enhance")
-            case .summarize(let again): again ? String(localized: "Summarize Again…") : String(localized: "Summarize…")
+            case .summarize(let again): again ? String(localized: "Summarize Again") : String(localized: "Summarize")
             case .suggestTodos: String(localized: "Suggest To-dos")
-            case .rewriteSelection: String(localized: "Rewrite Selection…")
-            case .splitIntoBowl: String(localized: "Split into Bowl…")
+            case .rewriteSelection: String(localized: "Rewrite Selection")
+            case .splitIntoBowl: String(localized: "Split into Bowl")
             case .askAboutBowl: String(localized: "Ask About This Bowl")
             }
         }
@@ -109,24 +109,24 @@ enum EntryMenus {
             case .markDone: note.isDone ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done")
             case .convertToTodo: String(localized: "Convert to To-do")
             case .convertToNote: String(localized: "Convert to Note")
-            case .editPages: String(localized: "Edit Pages…")
+            case .editPages: String(localized: "Edit Pages")
             case .scanMorePages: String(localized: "Scan More Pages")
             case .openInBrowser: String(localized: "Open in Browser")
             case .copyLink: String(localized: "Copy Link")
             case .loadPageAgain: String(localized: "Load Page Again")
             case .continueRecording: String(localized: "Continue Recording")
             case .transcribeAgain: String(localized: "Transcribe Again")
-            case .mergeWith: String(localized: "Merge with…")
+            case .mergeWith: String(localized: "Merge with")
             case .copyTranscript: String(localized: "Copy Transcript")
-            case .deleteRecording: String(localized: "Delete Recording…")
-            case .saveAsTemplate: String(localized: "Save as Template…")
+            case .deleteRecording: String(localized: "Delete Recording")
+            case .saveAsTemplate: String(localized: "Save as Template")
             case .findInNote: String(localized: "Find in Note")
             case .copyAsMarkdown: String(localized: "Copy as Markdown")
             case .copy: String(localized: "Copy")
             case .openInNewWindow: String(localized: "Open in New Window")
             case .delete: String(localized: "Delete")
             case .recover: String(localized: "Recover")
-            case .deleteNow: String(localized: "Delete Now…")
+            case .deleteNow: String(localized: "Delete Now")
             }
         }
 

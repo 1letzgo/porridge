@@ -362,7 +362,7 @@ private final class SegmentCell: NSTableCellView {
         ])
         // An unnamed speaker invites a name.
         if let speaker, VoiceProfiles.isUnnamed(speaker) {
-            title.append(NSAttributedString(string: "  " + String(localized: "Name…"), attributes: [
+            title.append(NSAttributedString(string: "  " + String(localized: "Name"), attributes: [
                 .font: NSFont.systemFont(ofSize: NSFont.systemFontSize), .foregroundColor: NSColor.secondaryLabelColor,
                 .paragraphStyle: oneLine,
             ]))
@@ -412,7 +412,7 @@ final class PlayerBarView: NSView {
             button.contentTintColor = .brandNavy
         }
         delete.contentTintColor = .brandDangerText
-        delete.toolTip = "Delete Recording…"
+        delete.toolTip = "Delete Recording"
         back.toolTip = "Back 15 Seconds"
         ahead.toolTip = "Ahead 15 Seconds"
         slider.target = self

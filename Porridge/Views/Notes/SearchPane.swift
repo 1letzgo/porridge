@@ -70,7 +70,7 @@ enum SearchKind: CaseIterable {
 /// (Everywhere, the Inbox, a bowl: the search's and the question's scope alike) and the kinds as chips, the tags that
 /// fit what is typed, and below what the page shows (`content`: the empty Search, the answer card over the results,
 /// the conversation or All Chats). Typing only searches; "✦ Ask" in the field (the iPad: the first chip) asks Porridge,
-/// Return never does. On Follow-up and in the conversation the field is the question field ("Ask a follow-up…"), the
+/// Return never does. On Follow-up and in the conversation the field is the question field ("Ask a follow-up"), the
 /// search text waits until it is the search's again.
 struct SearchPane<Content: View>: View {
     @Binding var text: String
@@ -121,7 +121,7 @@ struct SearchPane<Content: View>: View {
     }
 
     private var placeholder: LocalizedStringKey {
-        asks ? (continuesChat ? "Ask a follow-up…" : "Ask Porridge…") : "Search or Ask"
+        asks ? (continuesChat ? "Ask a follow-up" : "Ask Porridge") : "Search or Ask"
     }
 
     var body: some View {
@@ -363,7 +363,7 @@ struct SystemSearchField: ViewModifier {
     /// (the conversation, All Chats): an active search with an empty field obscures the column, and the first tap on
     /// it only ended the search (iPad, All Chats answered the second tap; test run on afc0fe8).
     @Binding var isPresented: Bool
-    /// "Search or Ask", or while the field asks (Follow-up, the conversation) "Ask a follow-up…" / "Ask Porridge…".
+    /// "Search or Ask", or while the field asks (Follow-up, the conversation) "Ask a follow-up" / "Ask Porridge".
     var prompt: LocalizedStringKey = "Search or Ask"
     var onSubmit: () -> Void
 

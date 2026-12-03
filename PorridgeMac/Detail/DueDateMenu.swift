@@ -1,11 +1,11 @@
 import AppKit
 
-/// The due day of to-dos: Today, Tomorrow, This Weekend, Next Week, Pick Date…, Remind Me (one to-do), Repeat, Clear
+/// The due day of to-dos: Today, Tomorrow, This Weekend, Next Week, Pick Date, Remind Me (one to-do), Repeat, Clear
 /// Due Date. The same menu in Details and in the context menu of a row. The days and their rules are the shared ones
 /// of `Todos`, the reminders those of `TodoReminders`.
 @MainActor
 enum DueDateMenu {
-    /// The menu for some to-dos. `anchor` is where Pick Date… opens its calendar (a popover); without it a sheet
+    /// The menu for some to-dos. `anchor` is where Pick Date opens its calendar (a popover); without it a sheet
     /// on `window` holds the calendar.
     static func make(for notes: [Note], window: NSWindow?, anchor: NSView? = nil, includesRepeat: Bool = true) -> NSMenu {
         let menu = NSMenu(title: "Due Date")
@@ -16,7 +16,7 @@ enum DueDateMenu {
             let key = Todos.dueKey(for: choice)
             item.state = !todos.isEmpty && todos.allSatisfy { $0.todoDue == key } ? .on : .off
         }
-        menu.add("Pick Date…", symbol: "calendar") { DueDatePicker.present(for: todos, anchor: anchor, window: window) }
+        menu.add("Pick Date", symbol: "calendar") { DueDatePicker.present(for: todos, anchor: anchor, window: window) }
         // One to-do: its reminder (several at once get none).
         if todos.count == 1, let todo = todos.first { menu.addItem(reminderItem(for: todo, window: window, anchor: anchor)) }
         if includesRepeat { menu.addItem(repeatItem(for: todos, window: window)) }
@@ -27,7 +27,7 @@ enum DueDateMenu {
         return menu
     }
 
-    /// Remind Me ▸ the usual times still ahead on the reminder's day (9:00 AM … 8:00 PM), Custom…, No Reminder: a
+    /// Remind Me ▸ the usual times still ahead on the reminder's day (9:00 AM … 8:00 PM), Custom, No Reminder: a
     /// notification at that time on the due day (`TodoReminderScheduler`).
     static func reminderItem(for note: Note, window: NSWindow?, anchor: NSView? = nil) -> NSMenuItem {
         let context = Library.shared.context
@@ -38,13 +38,13 @@ enum DueDateMenu {
             item.state = reminder == current ? .on : .off
         }
         if !submenu.items.isEmpty { submenu.addItem(.separator()) }
-        submenu.add("Custom…", symbol: "clock") { ReminderPicker.present(for: note, anchor: anchor, window: window) }
+        submenu.add("Custom", symbol: "clock") { ReminderPicker.present(for: note, anchor: anchor, window: window) }
         if current != nil {
             submenu.add("No Reminder", symbol: "bell.slash", isDestructive: true) { Todos.setReminder(nil, note, in: context) }
         }
         if TodoReminderScheduler.shared.permission == .denied {
             submenu.addItem(.separator())
-            let off = submenu.add("Notifications Are Off…", symbol: "bell.slash") { ReminderPicker.openNotificationSettings() }
+            let off = submenu.add("Notifications Are Off", symbol: "bell.slash") { ReminderPicker.openNotificationSettings() }
             off.toolTip = String(localized: "Allow notifications for Porridge in System Settings to be reminded.")
         }
         let title = TodoReminders.label(note).map { String(localized: "Remind Me: \($0)") } ?? String(localized: "Remind Me")
@@ -75,7 +75,7 @@ enum DueDateMenu {
         return item
     }
 
-    /// Repeat ▸ Never, Daily, Weekly, Monthly, Yearly, Every N Days…: a repeating to-do moves to its next due day
+    /// Repeat ▸ Never, Daily, Weekly, Monthly, Yearly, Every N Days: a repeating to-do moves to its next due day
     /// when it is done (`Todos.rollOver`), its reminder with it.
     static func repeatItem(for todos: [Note], window: NSWindow?) -> NSMenuItem {
         let context = Library.shared.context
@@ -89,7 +89,7 @@ enum DueDateMenu {
         }
         submenu.addItem(.separator())
         let custom = rules.first.flatMap { $0 }.flatMap { current in TodoRepeat.presets.contains { $0.sameRule(as: current) } ? nil : current }
-        let customItem = submenu.add(custom.map { "\($0.title)…" } ?? "Every N Days…") {
+        let customItem = submenu.add(custom.map { "\($0.title)" } ?? "Every N Days") {
             let days = custom.map { $0.interval * ($0.unit == .week ? 7 : 1) } ?? 2
             Alerts.ask(
                 "Repeat Every N Days", message: "The to-do comes back this many days after its due day once it is done.",
@@ -184,7 +184,7 @@ final class DueDatePickerController: NSViewController {
     }
 }
 
-/// The reminder's day and time (Remind Me ▸ Custom…): in a popover beside the chip, or a sheet.
+/// The reminder's day and time (Remind Me ▸ Custom): in a popover beside the chip, or a sheet.
 @MainActor
 enum ReminderPicker {
     private static var popover: NSPopover?
@@ -239,7 +239,7 @@ final class ReminderPickerController: NSViewController {
         var rows: [NSView] = [title, picker, hint]
         if TodoReminderScheduler.shared.permission == .denied {
             let off = NSTextField.label(String(localized: "Notifications are off."), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor)
-            let open = ActionButton(title: String(localized: "Open System Settings…")) { ReminderPicker.openNotificationSettings() }
+            let open = ActionButton(title: String(localized: "Open System Settings")) { ReminderPicker.openNotificationSettings() }
             open.controlSize = .small
             rows.append(NSStackView.horizontal([off, open], spacing: 6))
         } else if !TodoReminders.isEnabled {

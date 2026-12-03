@@ -10,7 +10,7 @@ final class TemplatesSheetController: NSViewController {
     override func loadView() {
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 10)
         list = stack
-        let add = NSButton.push("New Template…") { [weak self] in
+        let add = NSButton.push("New Template") { [weak self] in
             self?.edit(SummaryTemplate(id: UUID().uuidString, name: "", focus: "", sections: nil), isNew: true)
         }
         let done = SettingsSheet.defaultButton("Done") { [weak self] in self?.dismiss(nil) }

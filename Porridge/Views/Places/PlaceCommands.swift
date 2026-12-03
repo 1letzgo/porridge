@@ -34,10 +34,10 @@ extension FocusedValues {
     @Entry var noteFind: NoteFindAction?
 }
 
-/// The menus of the iPad's menu bar: File (New Note ⌘N, New To-do ⇧⌘N, Record Meeting ⌘R), the app's Settings… ⌘,,
+/// The menus of the iPad's menu bar: File (New Note ⌘N, New To-do ⇧⌘N, Record Meeting ⌘R), the app's Settings ⌘,,
 /// View (Show/Hide Sidebar ⌃⌘S, through the split view's column visibility, the five places Today ⌘1, Inbox ⌘2,
 /// Smart ⌘3, Bowls ⌘4, Search ⌘5, then Chat ⌘6 (Search with the conversation: no place of its own since 2026-12-01),
-/// Search or Ask… ⌘F) and Entry (Find in Note ⌥⌘F, the open note's find bar; Delete, without
+/// Search or Ask ⌘F) and Entry (Find in Note ⌥⌘F, the open note's find bar; Delete, without
 /// a shortcut: ⌘⌫ belongs to the text being typed, it deletes to the line's start in a title, a text or the search field;
 /// a menu shortcut took that key from the text field and could cost an entry).
 struct PlaceCommands: Commands {
@@ -57,7 +57,7 @@ struct PlaceCommands: Commands {
                 .disabled(actions == nil)
         }
         CommandGroup(replacing: .appSettings) {
-            Button("Settings…") { actions?.settings() }
+            Button("Settings") { actions?.settings() }
                 .keyboardShortcut(",")
                 .disabled(actions == nil)
         }
@@ -77,7 +77,7 @@ struct PlaceCommands: Commands {
                 .keyboardShortcut("6")
                 .disabled(actions == nil)
             Divider()
-            Button("Search or Ask…") { actions?.search() }
+            Button("Search or Ask") { actions?.search() }
                 .keyboardShortcut("f")
             Divider()
         }

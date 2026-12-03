@@ -30,19 +30,19 @@ enum NoteCommand: Int, CaseIterable {
     // 23 was Later › Back to Inbox Now (removed with Later, owner revision 9).
     /// Appointment › Remove Appointment.
     case removeAppointment = 24
-    /// Document › Set Sender…
+    /// Document › Set Sender
     case setSender
     // 26 was Document › Mark as Paid (removed: documents keep no payment status).
-    /// Document › Edit Details…
+    /// Document › Edit Details
     case editDocument = 27
-    /// Pages › Edit Pages… (also ⋯ More).
+    /// Pages › Edit Pages (also ⋯ More).
     case editPages
-    /// Pages › Add Pages › From a File…
+    /// Pages › Add Pages › From a File
     case addPagesFromFile
     /// ⋯ More of a link.
     case openInBrowser
     case copyLink
-    /// Entry › Save as Template… (also ⋯ More).
+    /// Entry › Save as Template (also ⋯ More).
     case saveAsTemplate
     /// ⋯ More of a view-only entry: its text (or summary, or transcript).
     case copyText

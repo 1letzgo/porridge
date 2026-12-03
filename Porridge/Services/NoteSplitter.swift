@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// What "Split into Bowl…" proposes for a long note: a new bowl and the entries cut out of the note (its topics as
+/// What "Split into Bowl" proposes for a long note: a new bowl and the entries cut out of the note (its topics as
 /// notes, its tasks as to-dos). Only a proposal: the review sheet shows it, the user changes or drops parts of it,
 /// and nothing is made before "Create".
 struct SplitProposal: Equatable {
@@ -38,7 +38,7 @@ enum NoteSplitter {
         return own.isEmpty ? summary : summary + "\n\n" + own
     }
 
-    /// Whether "Split into Bowl…" is offered: the user's own words (no saved link or file), long enough or with
+    /// Whether "Split into Bowl" is offered: the user's own words (no saved link or file), long enough or with
     /// several headings.
     static func canSplit(_ note: Note) -> Bool {
         guard !note.isSaved, !note.isStored, !note.isDeleted else { return false }

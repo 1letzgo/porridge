@@ -198,11 +198,11 @@ final class KeyboardSettingsPane: SettingsPane {
     }
 }
 
-/// A permission: "Allowed" when it is given, otherwise an "Allow…" button.
+/// A permission: "Allowed" when it is given, otherwise an "Allow" button.
 private final class PermissionControl: NSStackView {
     var onAllow: (() -> Void)?
     private let status = NSTextField.label(color: .secondaryLabelColor)
-    private lazy var allow = NSButton.push("Allow…") { [weak self] in self?.onAllow?() }
+    private lazy var allow = NSButton.push("Allow") { [weak self] in self?.onAllow?() }
 
     init() {
         super.init(frame: .zero)

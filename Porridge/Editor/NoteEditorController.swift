@@ -232,14 +232,14 @@ final class NoteEditorController {
 
     /// A link to add or edit: the screen shows `LinkEditorView` for it.
     var linkRequest: LinkEditRequest?
-    /// The link at the cursor (Edit Link…, Open Link, Copy Link, Remove Link in the menus); nil: none.
+    /// The link at the cursor (Edit Link, Open Link, Copy Link, Remove Link in the menus); nil: none.
     private(set) var cursorLink: CursorLink?
 
     func updateCursorLink(_ link: CursorLink?) {
         if cursorLink != link { cursorLink = link }
     }
 
-    /// Add Link… or Edit Link…: the sheet for the link at the cursor, the selection or a new link at the cursor.
+    /// Add Link or Edit Link: the sheet for the link at the cursor, the selection or a new link at the cursor.
     /// Nothing where no link can go (code, a block, several lines).
     func beginLink() {
         linkRequest = coordinator?.linkRequest()

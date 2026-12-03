@@ -161,7 +161,7 @@ struct RecordingView: View {
 
     private var noteField: some View {
         HStack(spacing: Space.m) {
-            TextField("Add a note…", text: $noteDraft)
+            TextField("Add a note", text: $noteDraft)
                 .focused($writingNote)
                 .submitLabel(.send)
                 .onSubmit(addNote)

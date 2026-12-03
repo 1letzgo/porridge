@@ -641,7 +641,7 @@ struct AllChatsList: View {
                     Button(role: .destructive) { deleting = thread } label: { Label("Delete", systemImage: "trash") }
                 }
                 .contextMenu {
-                    Button(role: .destructive) { deleting = thread } label: { Label("Delete Chat…", systemImage: "trash") }
+                    Button(role: .destructive) { deleting = thread } label: { Label("Delete Chat", systemImage: "trash") }
                 }
                 .accessibilityAction(named: "Delete Chat") { deleting = thread }
             }

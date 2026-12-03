@@ -133,8 +133,8 @@ final class ConfirmationAlertFlowTests: XCTestCase {
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
     }
 
-    /// A choice list too (owner, 2026-12-03: "Ja, beide umstellen"): the swipe's "Due…" on a to-do of a bowl asks
-    /// "Due Date" in an alert with the to-do's title, the four days, Pick Date…, Clear Due Date and Cancel; Cancel
+    /// A choice list too (owner, 2026-12-03: "Ja, beide umstellen"): the swipe's "Due" on a to-do of a bowl asks
+    /// "Due Date" in an alert with the to-do's title, the four days, Pick Date, Clear Due Date and Cancel; Cancel
     /// keeps the day, Tomorrow moves the row under "Tomorrow".
     func testDueDateOfTheSwipeIsAnAlert() throws {
         let prefix = unique("DueAlert")
@@ -158,14 +158,14 @@ final class ConfirmationAlertFlowTests: XCTestCase {
             let start = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
             let end = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
-            let due = app.buttons["Due…"].firstMatch
-            XCTAssertTrue(due.waitForExistence(timeout: 5), "the swipe has no Due…")
+            let due = app.buttons["Due"].firstMatch
+            XCTAssertTrue(due.waitForExistence(timeout: 5), "the swipe has no Due")
             due.tap()
             XCTAssertTrue(alert.waitForExistence(timeout: 5), "Due Date is no alert")
         }
         openDue()
         XCTAssertTrue(alert.staticTexts[title].exists, "the alert does not name the to-do")
-        for button in ["Today", "Tomorrow", "This Weekend", "Next Week", "Pick Date…", "Clear Due Date", "Cancel"] {
+        for button in ["Today", "Tomorrow", "This Weekend", "Next Week", "Pick Date", "Clear Due Date", "Cancel"] {
             XCTAssertTrue(alert.buttons[button].exists, "the alert has no \(button)")
         }
         XCTAssertEqual(app.popovers.count, 0, "a popover is up beside the alert")
@@ -186,9 +186,9 @@ final class ConfirmationAlertFlowTests: XCTestCase {
         }, evaluatedWith: nil)
         wait(for: [moved], timeout: 5)
 
-        // Pick Date… still opens the calendar sheet after the alert.
+        // Pick Date still opens the calendar sheet after the alert.
         openDue()
-        alert.buttons["Pick Date…"].tap()
+        alert.buttons["Pick Date"].tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Pick Date… did not close the alert")
         XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 5), "Pick Date… opened no calendar")
     }

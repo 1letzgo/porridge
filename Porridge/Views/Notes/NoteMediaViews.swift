@@ -64,7 +64,7 @@ struct SegmentRow: View {
             if AppSettings.isMe(speaker) { MeBadge() }
             // An unnamed speaker invites a name.
             if isMenu, VoiceProfiles.isUnnamed(speaker) {
-                Text("Name…").font(.subheadline).foregroundStyle(.secondary)
+                Text("Name").font(.subheadline).foregroundStyle(.secondary)
             }
         }
         .contentShape(Rectangle())

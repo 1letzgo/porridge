@@ -86,7 +86,7 @@ struct AIRewriteView: View {
     private var compose: some View {
         excerpt(selection, lines: 4)
         HStack(alignment: .bottom, spacing: Space.s) {
-            TextField("Describe the change…", text: $instruction, axis: .vertical)
+            TextField("Describe the change", text: $instruction, axis: .vertical)
                 .lineLimit(1...4)
                 .textFieldStyle(.plain)
                 .focused($fieldFocused)

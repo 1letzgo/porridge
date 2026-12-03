@@ -41,7 +41,7 @@ final class EntryDetailsTests: XCTestCase {
         XCTAssertFalse(kinds(F.note(in: context)).contains(.speakers))
         XCTAssertTrue(kinds(F.meeting(in: context)).contains(.speakers))
 
-        // Edit Pages… in the header of a PDF's Document section, not of an image's.
+        // Edit Pages in the header of a PDF's Document section, not of an image's.
         let pdf = F.pdf(in: context)
         XCTAssertEqual(EntryDetails.sections(for: pdf, context: EntryContext()).first { $0.kind == .document }?.action, .editPages)
         XCTAssertNil(EntryDetails.sections(for: F.image(in: context), context: EntryContext()).first { $0.kind == .document }?.action)

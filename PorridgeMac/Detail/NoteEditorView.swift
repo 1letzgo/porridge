@@ -119,7 +119,7 @@ final class NoteEditorView: NSView {
             ("Strikethrough", "strikethrough", #selector(toggleStrikethrough(_:))),
             ("Highlight", "highlighter", #selector(toggleHighlight(_:))),
             ("Code", "chevron.left.forwardslash.chevron.right", #selector(toggleCode(_:))),
-            ("Add Link…", "link.badge.plus", #selector(editLink(_:))),
+            ("Add Link", "link.badge.plus", #selector(editLink(_:))),
         ] as [(String, String, Selector)] {
             menu.addItem(withTitle: title, action: action, keyEquivalent: "").image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         }
@@ -216,7 +216,7 @@ final class NoteEditorView: NSView {
 
     // MARK: Links
 
-    /// Insert Link… (⌥⌘K) or Edit Link… in a link: the link sheet for the selection, the link or the cursor.
+    /// Insert Link (⌥⌘K) or Edit Link in a link: the link sheet for the selection, the link or the cursor.
     @objc func editLink(_ sender: Any?) {
         guard isEditable else { return }
         controller.beginLink()
@@ -249,8 +249,8 @@ final class NoteEditorView: NSView {
     /// The text view, for the debug driver's `ed-…` commands (`DebugEditorDriver`).
     var debugTextView: NotePlatformTextView { textView }
 
-    /// The link sheet's Done with this text and address, as a click on it does (the sheet opened by Insert Link… or
-    /// Edit Link…, `ed-link`). False when no sheet is open.
+    /// The link sheet's Done with this text and address, as a click on it does (the sheet opened by Insert Link or
+    /// Edit Link, `ed-link`). False when no sheet is open.
     func debugFinishLink(text: String, url: String) -> Bool {
         guard let request = controller.linkRequest else { return false }
         if let sheet = linkSheet, let host = window?.contentViewController { host.dismiss(sheet) }
@@ -351,13 +351,13 @@ final class NoteEditorView: NSView {
                 entry.submenu = callouts
                 entry.isEnabled = isEditable
             } else if item.isImage {
-                menu.add("Image…", symbol: "photo", enabled: isEditable && controller.canInsertImages) { [weak self] in self?.chooseImages() }
+                menu.add("Image", symbol: "photo", enabled: isEditable && controller.canInsertImages) { [weak self] in self?.chooseImages() }
             } else {
                 menu.add(item.title, symbol: item.systemImage, enabled: isEditable) { [weak self] in self?.controller.insert(item) }
             }
         }
         menu.addItem(.separator())
-        menu.add(controller.cursorLink?.isOwn == true ? String(localized: "Edit Link…") : String(localized: "Add Link…"), symbol: "link.badge.plus", enabled: isEditable) { [weak self] in
+        menu.add(controller.cursorLink?.isOwn == true ? String(localized: "Edit Link") : String(localized: "Add Link"), symbol: "link.badge.plus", enabled: isEditable) { [weak self] in
             self?.focus()
             self?.editLink(nil)
         }
@@ -492,7 +492,7 @@ final class NoteEditorView: NSView {
     @objc func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(rewriteWithAI(_:)) { return controller.canRewrite }
         if item.action == #selector(editLink(_:)), item.keyEquivalent == "k" {
-            item.title = controller.cursorLink?.isOwn == true ? String(localized: "Edit Link…") : String(localized: "Insert Link…")
+            item.title = controller.cursorLink?.isOwn == true ? String(localized: "Edit Link") : String(localized: "Insert Link")
         }
         if item.action == #selector(removeLink(_:)) { return isEditable && controller.cursorLink?.isOwn == true }
         return isEditable

@@ -18,7 +18,7 @@ struct NoteTextView: UIViewRepresentable {
     /// A to-do's body is shorter: its "Add Subtask" follows right below instead of 480 pt down the page.
     var minimumGrowingHeight: CGFloat = 480
     /// Room under the last line, part of the view (a tap there lands in the text). A to-do's is small: its
-    /// "Add Subtask" follows right under the text (with 200 pt it stood about 200 pt below "Notes and subtasks…").
+    /// "Add Subtask" follows right under the text (with 200 pt it stood about 200 pt below "Notes and subtasks").
     var bottomSpace: CGFloat = 200
 
     func makeCoordinator() -> NoteTextCoordinator {
@@ -98,7 +98,7 @@ struct NoteTextView: UIViewRepresentable {
         guard growsWithText, let width = proposal.width else { return nil }
         let fitted = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         // The empty editor measures one line of (no) text; its placeholder may take more (two lines of
-        // "Notes and subtasks…" at the largest text sizes), so it gets its full height.
+        // "Notes and subtasks" at the largest text sizes), so it gets its full height.
         let placeholder = uiView.placeholderFittingHeight(forWidth: width)
         return CGSize(width: width, height: max(fitted.height, placeholder, minimumGrowingHeight))
     }

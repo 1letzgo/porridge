@@ -150,7 +150,7 @@ final class NotesFlowTests: XCTestCase {
         app.openSettings()
         XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 10), "settings did not open")
         app.buttons["General"].firstMatch.tap()
-        let export = app.buttons["Export…"].firstMatch
+        let export = app.buttons["Export"].firstMatch
         XCTAssertTrue(app.reveal(export), "export button missing")
         export.tap()
         let done = app.buttons["Done"].firstMatch
@@ -250,7 +250,7 @@ final class NotesFlowTests: XCTestCase {
         let menu = app.buttons["BowlMenu"]
         XCTAssertTrue(menu.waitForExistence(timeout: 5), "bowl has no ⋯")
         menu.tap()
-        for item in ["Select Entries", "Pin", "Rename…", "Ask About This Bowl", "Export Bowl…", "Archive", "Delete Bowl…"] {
+        for item in ["Select Entries", "Pin", "Rename", "Ask About This Bowl", "Export Bowl", "Archive", "Delete Bowl"] {
             XCTAssertTrue(app.buttons[item].waitForExistence(timeout: 3), "bowl menu lacks \(item)")
         }
         // Closed by a tap below it (with the largest text sizes the menu reaches down to 60 % at the left edge),
@@ -265,8 +265,8 @@ final class NotesFlowTests: XCTestCase {
             XCTAssertTrue(app.buttons[item].exists, "Add sheet lacks \(item)")
         }
         // The sheet opens at half height: on a 375 pt phone the first swipe makes it large, the next scrolls to its
-        // end (one swipe left New Bowl… out of reach there).
-        for item in ["Import Audio", "New Bowl…"] {
+        // end (one swipe left New Bowl out of reach there).
+        for item in ["Import Audio", "New Bowl"] {
             let button = app.buttons[item]
             for _ in 0..<4 where !(button.waitForExistence(timeout: 1) && button.isHittable) { app.collectionViews.firstMatch.swipeUp() }
             XCTAssertTrue(button.exists && button.isHittable, "Add sheet lacks \(item)")
@@ -315,7 +315,7 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(speakers.waitForExistence(timeout: 10), "meta value missing")
         speakers.tap()
         XCTAssertTrue(app.navigationBars["Details"].waitForExistence(timeout: 5), "Details did not open")
-        XCTAssertTrue(app.buttons["Known Voices…"].waitForExistence(timeout: 5), "Speakers section missing")
+        XCTAssertTrue(app.buttons["Known Voices"].waitForExistence(timeout: 5), "Speakers section missing")
         let bowl = app.buttons["Bowl"].firstMatch
         // Back up to Organize inside the sheet (a swipe on the app would close the sheet).
         let form = app.collectionViews.firstMatch
@@ -353,7 +353,7 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(name.waitForExistence(timeout: 5), "speaker name is no button")
         name.tap()
         XCTAssertTrue(app.buttons["Only This Line"].waitForExistence(timeout: 5), "speaker menu did not open")
-        XCTAssertTrue(app.buttons["Other Name…"].exists)
+        XCTAssertTrue(app.buttons["Other Name"].exists)
     }
 
     /// ✦ AI · Share · ⋯ More of every kind show the items of `EntryMenus` (design table 3.1); screenshots of each
@@ -363,17 +363,17 @@ final class NotesFlowTests: XCTestCase {
         app.launchArguments += ["-onboardingDone", "YES", "-whatsNewSeen", "YES", "-syncMode", "off", "-recordsNewNotes", "NO", "-seedEntryKinds", "YES"]
         app.launch()
         let kinds: [(name: String, title: String, ai: [String], notAI: [String], more: [String], notMore: [String])] = [
-            ("note", "Packing list & plan", ["Enhance with AI…", "Rewrite Selection…", "Split into Bowl…", "Ask About This Bowl"], ["Suggest To-dos"],
-             ["Pin", "Convert to To-do", "Save as Template…", "Delete"], ["Later"]),
-            ("todo", "Choose worktop colour", ["Enhance with AI…", "Rewrite Selection…", "Split into Bowl…"], ["Suggest To-dos", "Summarize…"],
-             ["Pin", "Mark as Done", "Convert to Note", "Save as Template…", "Delete"], []),
-            ("meeting", "Design Review", ["Suggest To-dos", "Split into Bowl…", "Ask About This Bowl"], ["Enhance with AI…"],
-             ["Pin", "Continue Recording", "Transcribe Again", "Merge with…", "Copy Transcript", "Delete Recording…", "Save as Template…", "Delete"], ["Convert to To-do"]),
-            ("link", "The Case for Slow Software", ["Ask About This Bowl"], ["Suggest To-dos", "Enhance with AI…"],
-             ["Pin", "Open in Browser", "Copy Link", "Load Page Again", "Delete"], ["Convert to To-do", "Save as Template…"]),
-            ("image", "Whiteboard", ["Ask About This Bowl"], ["Suggest To-dos"], ["Pin", "Delete"], ["Save as Template…"]),
+            ("note", "Packing list & plan", ["Enhance with AI", "Rewrite Selection", "Split into Bowl", "Ask About This Bowl"], ["Suggest To-dos"],
+             ["Pin", "Convert to To-do", "Save as Template", "Delete"], ["Later"]),
+            ("todo", "Choose worktop colour", ["Enhance with AI", "Rewrite Selection", "Split into Bowl"], ["Suggest To-dos", "Summarize"],
+             ["Pin", "Mark as Done", "Convert to Note", "Save as Template", "Delete"], []),
+            ("meeting", "Design Review", ["Suggest To-dos", "Split into Bowl", "Ask About This Bowl"], ["Enhance with AI"],
+             ["Pin", "Continue Recording", "Transcribe Again", "Merge with", "Copy Transcript", "Delete Recording", "Save as Template", "Delete"], ["Convert to To-do"]),
+            ("link", "The Case for Slow Software", ["Ask About This Bowl"], ["Suggest To-dos", "Enhance with AI"],
+             ["Pin", "Open in Browser", "Copy Link", "Load Page Again", "Delete"], ["Convert to To-do", "Save as Template"]),
+            ("image", "Whiteboard", ["Ask About This Bowl"], ["Suggest To-dos"], ["Pin", "Delete"], ["Save as Template"]),
             ("pdf", "Invoice INV-2026-1142", [], ["Suggest To-dos", "Ask About This Bowl"],
-             ["Pin", "Edit Pages…", "Delete"], ["Later", "Save as Template…", "Mark as Paid", "Mark as Unpaid"]),
+             ["Pin", "Edit Pages", "Delete"], ["Later", "Save as Template", "Mark as Paid", "Mark as Unpaid"]),
         ]
         let shots = shotsFolder(default: "/tmp/porridge-s3-shots")
         func shoot(_ name: String) {

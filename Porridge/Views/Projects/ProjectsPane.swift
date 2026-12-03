@@ -69,7 +69,7 @@ struct ProjectRow: View {
     private var deleteButton: some View {
         if BowlSharing.shared.isSharedWithMe(project.id) {
             Button(role: .destructive) { BowlShareController.shared.confirmLeave(project) } label: {
-                Label("Leave Bowl…", systemImage: "rectangle.portrait.and.arrow.right")
+                Label("Leave Bowl", systemImage: "rectangle.portrait.and.arrow.right")
             }
         } else {
             Button(role: .destructive, action: onDelete) { Label("Delete", systemImage: "trash") }
@@ -78,9 +78,9 @@ struct ProjectRow: View {
 }
 
 /// The bowl's menu: the ⋯ of its page, the long press of its row in the Bowls place and the archive. Select Entries,
-/// Pin, Rename… | Ask About This Bowl | Manage Sharing… (or Share Bowl…), Copy Link, Export Bowl… | Archive, Stop
-/// Sharing…, Delete Bowl…. A bowl shared with me offers Leave Bowl… instead of Delete; one I may only view keeps
-/// Pin, Ask, Manage Sharing…, Copy Link, Export Bowl… and Leave Bowl….
+/// Pin, Rename | Ask About This Bowl | Manage Sharing (or Share Bowl), Copy Link, Export Bowl | Archive, Stop
+/// Sharing…, Delete Bowl. A bowl shared with me offers Leave Bowl instead of Delete; one I may only view keeps
+/// Pin, Ask, Manage Sharing, Copy Link, Export Bowl and Leave Bowl.
 struct BowlMenuItems: View {
     let project: NoteFolder
     var onSelect: (() -> Void)?
@@ -99,7 +99,7 @@ struct BowlMenuItems: View {
                 BowlPinButton(project: project)
             }
             if !readOnly {
-                Button(action: onRename) { Label("Rename…", systemImage: "pencil") }
+                Button(action: onRename) { Label("Rename", systemImage: "pencil") }
             }
         }
         Section {
@@ -110,14 +110,14 @@ struct BowlMenuItems: View {
                 if info != nil {
                     // Also for a bowl I may only see: the system's sheet shows its people and lets me leave it.
                     Button { BowlShareController.shared.manage(project) } label: {
-                        Label("Manage Sharing…", systemImage: "person.2")
+                        Label("Manage Sharing", systemImage: "person.2")
                     }
                     Button { BowlShareController.shared.copyLink(project) } label: {
                         Label("Copy Link", systemImage: "link")
                     }
                 } else if !readOnly {
                     ShareLink(item: BowlShareItem(bowlID: project.id, name: project.name), preview: SharePreview(project.name)) {
-                        Label("Share Bowl…", systemImage: "person.crop.circle.badge.plus")
+                        Label("Share Bowl", systemImage: "person.crop.circle.badge.plus")
                     }
                     .disabled(BowlSharing.shared.preparing.contains(project.id))
                 }
@@ -130,15 +130,15 @@ struct BowlMenuItems: View {
             }
             if let info, info.role == .owner, info.endingSince == nil {
                 Button(role: .destructive) { BowlShareController.shared.confirmStopSharing(project) } label: {
-                    Label("Stop Sharing…", systemImage: "person.2.slash")
+                    Label("Stop Sharing", systemImage: "person.2.slash")
                 }
             }
             if BowlSharing.shared.isSharedWithMe(project.id) {
                 Button(role: .destructive) { BowlShareController.shared.confirmLeave(project) } label: {
-                    Label("Leave Bowl…", systemImage: "rectangle.portrait.and.arrow.right")
+                    Label("Leave Bowl", systemImage: "rectangle.portrait.and.arrow.right")
                 }
             } else {
-                Button(role: .destructive, action: onDelete) { Label("Delete Bowl…", systemImage: "trash") }
+                Button(role: .destructive, action: onDelete) { Label("Delete Bowl", systemImage: "trash") }
             }
         }
     }

@@ -121,7 +121,7 @@ final class IntakeFlowTests: XCTestCase {
 
         link.swipeRight()
         let file = app.buttons["File into Reading"].firstMatch
-        XCTAssertTrue(app.buttons["Bowl…"].waitForExistence(timeout: 5), "no Bowl… in the swipe")
+        XCTAssertTrue(app.buttons["Bowl"].waitForExistence(timeout: 5), "no Bowl… in the swipe")
         screenshot("inbox-swipe-file", app)
         file.tap()
         XCTAssertTrue(link.waitForNonExistence(timeout: 5), "the swipe did not file the entry")

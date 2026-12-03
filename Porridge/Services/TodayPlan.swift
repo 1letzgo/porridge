@@ -76,7 +76,7 @@ struct TodayPlan {
         }
 
         /// The quick days of the menu beside it: Tomorrow, This Weekend, Next Week (the evening's without Tomorrow,
-        /// its main button); Pick Date… follows them.
+        /// its main button); Pick Date follows them.
         var otherChoices: [Todos.DueChoice] {
             kind == .leftover ? [.tomorrow, .thisWeekend, .nextWeek] : [.thisWeekend, .nextWeek]
         }

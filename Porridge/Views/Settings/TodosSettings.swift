@@ -7,7 +7,7 @@ import SwiftUI
 // of rows that lead on: Calendars, a row per account (Apple's "Calendar" and each CalDAV account) with how many of its
 // calendars show, each leading to its calendars (`CalendarListView`); To-do Lists, a row per account (Apple's
 // "Reminders" and each CalDAV account) with its sync's status and Review of paused deletions under it, each leading to
-// its lists and where each goes (`TodoAccountView`), and "Add CalDAV Account…"; then the to-dos' own settings. The sync
+// its lists and where each goes (`TodoAccountView`), and "Add CalDAV Account"; then the to-dos' own settings. The sync
 // runs by itself once a list goes into a bowl or the Inbox (owner, 2026-12-02: no "Sync" card and no Sync Now any
 // more). What it shows and does is `CalendarsTodosSettingsModel`, shared with the Mac.
 
@@ -50,7 +50,7 @@ struct CalendarsTodosCards: View {
                 syncStatus(model)
             }
             CardDivider()
-            SettingsLinkRow(title: "Add CalDAV Account…") { adding = true }
+            SettingsLinkRow(title: "Add CalDAV Account") { adding = true }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("AddCalDAVAccount")
         }
@@ -104,7 +104,7 @@ struct CalendarsTodosCards: View {
     }
 }
 
-/// "Add CalDAV Account…": the server (an address or a domain), the user name and an app password, "Check Connection",
+/// "Add CalDAV Account": the server (an address or a domain), the user name and an app password, "Check Connection",
 /// then Add. The password goes only into the keychain.
 struct AddCalDAVAccountSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -262,7 +262,7 @@ private struct LabeledField: View {
     }
 }
 
-/// An app password typed into a secure field (Add CalDAV Account…, Enter Password). A secure field that still holds
+/// An app password typed into a secure field (Add CalDAV Account, Enter Password). A secure field that still holds
 /// text when its sheet or row goes makes iOS offer "Save Password?" over Settings, even for a password the server
 /// refused, and its prompt takes the next tap (test run on c8e8742). Porridge keeps the app password in its own
 /// keychain item, and a password saved without a website would fill nothing later: the field is emptied first.
@@ -484,7 +484,7 @@ struct TodoAccountView: View {
                 EmptyView()
             case .notDetermined:
                 SettingsActionRow(title: "Access to Reminders") {
-                    Button("Allow Access…") { Task { await model.allowReminders() } }
+                    Button("Allow Access") { Task { await model.allowReminders() } }
                         .accessibilityIdentifier("AllowRemindersAccess")
                 }
             case .denied:

@@ -200,7 +200,7 @@ private struct NoteFormatButtons {
             // iPhone's keyboard.
             let link = controller.cursorLink
             Button { controller.beginLink() } label: {
-                Label(link?.isOwn == true ? "Edit Link…" : "Add Link…", systemImage: "link.badge.plus")
+                Label(link?.isOwn == true ? "Edit Link" : "Add Link", systemImage: "link.badge.plus")
             }
             .accessibilityIdentifier("EditorAddLink")
             if link != nil {

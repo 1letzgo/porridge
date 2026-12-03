@@ -44,7 +44,7 @@ enum AppMenu {
         let menu = NSMenu(title: "Porridge")
         item(menu, "About Porridge", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
         menu.addItem(.separator())
-        item(menu, "Settings…", #selector(AppDelegate.showSettings(_:)), ",")
+        item(menu, "Settings", #selector(AppDelegate.showSettings(_:)), ",")
         menu.addItem(.separator())
         let services = NSMenu(title: "Services")
         let servicesItem = item(menu, "Services", nil)
@@ -64,12 +64,12 @@ enum AppMenu {
         item(menu, "New Note", #selector(MainWindowController.newNote(_:)), "n")
         item(menu, "New To-do", #selector(MainWindowController.newTodo(_:)), "n", [.command, .shift], symbol: "checklist")
         item(menu, "Record Meeting", #selector(MainWindowController.recordMeeting(_:)), "r")
-        item(menu, "Add Link…", #selector(MainWindowController.addLink(_:)), "l")
+        item(menu, "Add Link", #selector(MainWindowController.addLink(_:)), "l")
         item(menu, "New Appointment", #selector(MainWindowController.newAppointment(_:)), symbol: "calendar.badge.plus")
-        item(menu, "New Bowl…", #selector(MainWindowController.newBucket(_:)), "n", [.command, .control])
+        item(menu, "New Bowl", #selector(MainWindowController.newBucket(_:)), "n", [.command, .control])
         menu.addItem(.separator())
-        item(menu, "Import Audio…", #selector(MainWindowController.importAudio(_:)))
-        item(menu, "Import Photo or File…", #selector(MainWindowController.importFile(_:)), "i", [.command, .shift])
+        item(menu, "Import Audio", #selector(MainWindowController.importAudio(_:)))
+        item(menu, "Import Photo or File", #selector(MainWindowController.importFile(_:)), "i", [.command, .shift])
         // Continuity Camera: the system fills it with "Take Photo" and "Scan Documents" of the iPhone or iPad nearby.
         let device = NSMenuItem(title: "Import from iPhone or iPad", action: nil, keyEquivalent: "")
         device.identifier = NSMenuItem.importFromDeviceIdentifier
@@ -79,9 +79,9 @@ enum AppMenu {
         item(menu, "Open in New Window", #selector(MainWindowController.openNoteInNewWindow(_:)), "o")
         item(menu, "Close", #selector(NSWindow.performClose(_:)), "w")
         menu.addItem(.separator())
-        item(menu, "Export…", #selector(MainWindowController.noteCommand(_:)), "e", [.command, .shift], tag: NoteCommand.export.rawValue)
-        item(menu, "Export Bowl…", #selector(MainWindowController.exportBowl(_:)))
-        item(menu, "Export Everything…", #selector(MainWindowController.exportEverything(_:)))
+        item(menu, "Export", #selector(MainWindowController.noteCommand(_:)), "e", [.command, .shift], tag: NoteCommand.export.rawValue)
+        item(menu, "Export Bowl", #selector(MainWindowController.exportBowl(_:)))
+        item(menu, "Export Everything", #selector(MainWindowController.exportEverything(_:)))
         return menu
     }
 
@@ -100,7 +100,7 @@ enum AppMenu {
         item(menu, "Paste as New Note", #selector(MainWindowController.pasteAsNote(_:)), "v", [.command, .shift])
         menu.addItem(.separator())
         let find = NSMenu(title: "Find")
-        item(find, "Find…", #selector(NSTextView.performFindPanelAction(_:)), "f", tag: Int(NSFindPanelAction.showFindPanel.rawValue))
+        item(find, "Find", #selector(NSTextView.performFindPanelAction(_:)), "f", tag: Int(NSFindPanelAction.showFindPanel.rawValue))
         item(find, "Find Next", #selector(NSTextView.performFindPanelAction(_:)), "g", tag: Int(NSFindPanelAction.next.rawValue))
         item(find, "Find Previous", #selector(NSTextView.performFindPanelAction(_:)), "g", [.command, .shift], tag: Int(NSFindPanelAction.previous.rawValue))
         item(find, "Use Selection for Find", #selector(NSTextView.performFindPanelAction(_:)), "e", tag: Int(NSFindPanelAction.setFindString.rawValue))
@@ -131,8 +131,8 @@ enum AppMenu {
         item(menu, "Highlight", #selector(NoteEditorView.toggleHighlight(_:)), "h", [.command, .shift])
         item(menu, "Code", #selector(NoteEditorView.toggleCode(_:)), "c", [.command, .option])
         menu.addItem(.separator())
-        // ⌘K is Search or Ask, ⇧⌘K New Chat: links take ⌥⌘K. The title says Edit Link… in a link (`validateMenuItem`).
-        item(menu, "Insert Link…", #selector(NoteEditorView.editLink(_:)), "k", [.command, .option], symbol: "link.badge.plus")
+        // ⌘K is Search or Ask, ⇧⌘K New Chat: links take ⌥⌘K. The title says Edit Link in a link (`validateMenuItem`).
+        item(menu, "Insert Link", #selector(NoteEditorView.editLink(_:)), "k", [.command, .option], symbol: "link.badge.plus")
         item(menu, "Remove Link", #selector(NoteEditorView.removeLink(_:)))
         menu.addItem(.separator())
         item(menu, "Title", #selector(NoteEditorView.makeHeading1(_:)), "1", [.command, .option])
@@ -161,7 +161,7 @@ enum AppMenu {
 
     private static func viewMenu() -> NSMenu {
         let menu = NSMenu(title: "View")
-        item(menu, "Search or Ask…", #selector(MainWindowController.showCommandBar(_:)), "k", symbol: "magnifyingglass")
+        item(menu, "Search or Ask", #selector(MainWindowController.showCommandBar(_:)), "k", symbol: "magnifyingglass")
         menu.addItem(.separator())
         // The five places, then the two fixed rows at the end of the sidebar.
         item(menu, "Today", #selector(MainWindowController.showToday(_:)), "1", symbol: "calendar")
@@ -189,7 +189,7 @@ enum AppMenu {
         menu.addItem(.separator())
         item(menu, "Show Sidebar", #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control])
         item(menu, "Show Toolbar", #selector(NSWindow.toggleToolbarShown(_:)), "t", [.command, .option])
-        item(menu, "Customize Toolbar…", #selector(NSWindow.runToolbarCustomizationPalette(_:)))
+        item(menu, "Customize Toolbar", #selector(NSWindow.runToolbarCustomizationPalette(_:)))
         menu.addItem(.separator())
         item(menu, "Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])
         return menu
@@ -214,7 +214,7 @@ enum AppMenu {
         item(due, "Tomorrow", dueAction, "m", [.command, .control], symbol: "sunrise", tag: 1)
         item(due, "This Weekend", dueAction, symbol: "sofa", tag: 5)
         item(due, "Next Week", dueAction, "w", [.command, .control], symbol: "calendar.badge.clock", tag: 2)
-        item(due, "Pick Date…", dueAction, "p", [.command, .control], symbol: "calendar", tag: 3)
+        item(due, "Pick Date", dueAction, "p", [.command, .control], symbol: "calendar", tag: 3)
         let repeatItem = item(due, "Repeat", #selector(MainWindowController.entrySubmenu(_:)), symbol: "repeat", tag: EntrySubmenu.repeatRule.rawValue)
         repeatItem.submenu = DynamicMenu.make("Repeat") { menu, controller in
             let todos = controller.selectedNotes.filter { $0.isTodo && $0.modelContext != nil && !$0.isDeleted }
@@ -224,7 +224,7 @@ enum AppMenu {
         due.addItem(.separator())
         item(due, "Clear Due Date", dueAction, "\u{8}", [.command, .control], symbol: "calendar.badge.minus", tag: 4)
         item(menu, "Due Date", #selector(MainWindowController.entrySubmenu(_:)), symbol: "calendar", tag: EntrySubmenu.due.rawValue).submenu = due
-        item(menu, "Add Tag…", command, "t", [.command, .shift], symbol: "number", tag: NoteCommand.addTag.rawValue)
+        item(menu, "Add Tag", command, "t", [.command, .shift], symbol: "number", tag: NoteCommand.addTag.rawValue)
         menu.addItem(.separator())
         // The appointment the entry belongs to.
         let appointment = NSMenu(title: "Appointment")
@@ -256,33 +256,33 @@ enum AppMenu {
                 item.state = documents.allSatisfy { $0.documentInfo?.kind == kind } ? .on : .off
             }
         }
-        item(document, "Set Sender…", command, symbol: "person.crop.square", tag: NoteCommand.setSender.rawValue)
-        item(document, "Edit Details…", command, symbol: "doc.text", tag: NoteCommand.editDocument.rawValue)
+        item(document, "Set Sender", command, symbol: "person.crop.square", tag: NoteCommand.setSender.rawValue)
+        item(document, "Edit Details", command, symbol: "doc.text", tag: NoteCommand.editDocument.rawValue)
         item(menu, "Document", #selector(MainWindowController.entrySubmenu(_:)), symbol: "doc.text", tag: EntrySubmenu.document.rawValue).submenu = document
         // A meeting's recording.
         let recording = NSMenu(title: "Recording")
         item(recording, "Continue Recording", command, "", symbol: "mic.badge.plus", tag: NoteCommand.continueRecording.rawValue)
         item(recording, "Transcribe Again", #selector(MainWindowController.transcribeAgain(_:)), "", symbol: "waveform")
-        item(recording, "Merge with…", command, "", symbol: "arrow.triangle.merge", tag: NoteCommand.merge.rawValue)
+        item(recording, "Merge with", command, "", symbol: "arrow.triangle.merge", tag: NoteCommand.merge.rawValue)
         item(recording, "Copy Transcript", #selector(MainWindowController.copyTranscript(_:)), "c", [.command, .shift], symbol: "doc.on.doc")
         recording.addItem(.separator())
-        item(recording, "Delete Recording…", command, "", symbol: "waveform.slash", tag: NoteCommand.deleteRecording.rawValue)
+        item(recording, "Delete Recording", command, "", symbol: "waveform.slash", tag: NoteCommand.deleteRecording.rawValue)
         item(menu, "Recording", #selector(MainWindowController.entrySubmenu(_:)), symbol: "waveform", tag: EntrySubmenu.recording.rawValue).submenu = recording
         // A PDF's pages.
         let pages = NSMenu(title: "Pages")
-        item(pages, "Edit Pages…", command, symbol: "doc.on.doc", tag: NoteCommand.editPages.rawValue)
+        item(pages, "Edit Pages", command, symbol: "doc.on.doc", tag: NoteCommand.editPages.rawValue)
         let addPages = NSMenu(title: "Add Pages")
-        item(addPages, "From a File…", command, symbol: "doc.badge.plus", tag: NoteCommand.addPagesFromFile.rawValue)
+        item(addPages, "From a File", command, symbol: "doc.badge.plus", tag: NoteCommand.addPagesFromFile.rawValue)
         item(pages, "Add Pages", #selector(MainWindowController.entrySubmenu(_:)), symbol: "plus.rectangle.on.rectangle", tag: EntrySubmenu.addPages.rawValue).submenu = addPages
-        item(pages, "Merge PDFs…", #selector(MainWindowController.mergePDFs(_:)), symbol: "arrow.triangle.merge")
+        item(pages, "Merge PDFs", #selector(MainWindowController.mergePDFs(_:)), symbol: "arrow.triangle.merge")
         item(menu, "Pages", #selector(MainWindowController.entrySubmenu(_:)), symbol: "doc.on.doc", tag: EntrySubmenu.pages.rawValue).submenu = pages
         item(menu, "Load Page Again", command, "", symbol: "arrow.clockwise", tag: NoteCommand.loadPageAgain.rawValue)
         menu.addItem(.separator())
         item(menu, "Dictate", command, "d", [.command, .option], symbol: "mic", tag: NoteCommand.dictate.rawValue)
         item(menu, "Copy as Markdown", command, "", symbol: "doc.plaintext", tag: NoteCommand.copyAsMarkdown.rawValue)
-        item(menu, "Save as Template…", command, "", symbol: "doc.badge.plus", tag: NoteCommand.saveAsTemplate.rawValue)
+        item(menu, "Save as Template", command, "", symbol: "doc.badge.plus", tag: NoteCommand.saveAsTemplate.rawValue)
         menu.addItem(.separator())
-        // Only for entries in Recently Deleted (hidden otherwise); Delete then reads "Delete Now…".
+        // Only for entries in Recently Deleted (hidden otherwise); Delete then reads "Delete Now".
         item(menu, "Recover", #selector(MainWindowController.recoverNote(_:)), "", symbol: "arrow.uturn.backward")
         item(menu, "Delete", #selector(MainWindowController.deleteNote(_:)), "\u{8}", .command, symbol: "trash")
         return menu
@@ -295,19 +295,19 @@ enum AppMenu {
         item(menu, "New Chat", #selector(MainWindowController.newChat(_:)), "k", [.command, .shift], symbol: "bubble.left.and.bubble.right")
         item(menu, "Ask About This Bowl", #selector(MainWindowController.askAboutBowl(_:)), symbol: "bubble.left.and.text.bubble.right")
         menu.addItem(.separator())
-        item(menu, "Summarize with AI…", command, "s", [.command, .shift], symbol: "sparkles", tag: NoteCommand.summarize.rawValue)
+        item(menu, "Summarize with AI", command, "s", [.command, .shift], symbol: "sparkles", tag: NoteCommand.summarize.rawValue)
         item(menu, "Suggest To-dos", command, "", symbol: "checklist", tag: NoteCommand.suggestTodos.rawValue)
-        item(menu, "Enhance with AI…", command, "", symbol: "wand.and.stars", tag: NoteCommand.enhance.rawValue)
+        item(menu, "Enhance with AI", command, "", symbol: "wand.and.stars", tag: NoteCommand.enhance.rawValue)
         item(menu, "Undo Enhance", command, "", symbol: "arrow.uturn.backward", tag: NoteCommand.undoEnhance.rawValue)
-        item(menu, "Split into Bowl…", command, "", symbol: "square.split.2x2", tag: NoteCommand.splitIntoBowl.rawValue)
-        item(menu, "Rewrite with AI…", #selector(NoteEditorView.rewriteWithAI(_:)), "j", symbol: "pencil.line")
+        item(menu, "Split into Bowl", command, "", symbol: "square.split.2x2", tag: NoteCommand.splitIntoBowl.rawValue)
+        item(menu, "Rewrite with AI", #selector(NoteEditorView.rewriteWithAI(_:)), "j", symbol: "pencil.line")
         menu.addItem(.separator())
         let summary = NSMenu(title: "Summary")
         item(summary, "Edit Summary", command, "", symbol: "pencil", tag: NoteCommand.editSummary.rawValue)
         item(summary, "Insert into Note", command, "", symbol: "text.insert", tag: NoteCommand.insertSummary.rawValue)
         item(summary, "Copy Summary", command, "", symbol: "doc.on.doc", tag: NoteCommand.copySummary.rawValue)
         summary.addItem(.separator())
-        item(summary, "Delete Summary…", command, "", symbol: "trash", tag: NoteCommand.deleteSummary.rawValue)
+        item(summary, "Delete Summary", command, "", symbol: "trash", tag: NoteCommand.deleteSummary.rawValue)
         item(menu, "Summary", #selector(MainWindowController.entrySubmenu(_:)), symbol: "text.alignleft", tag: EntrySubmenu.summary.rawValue).submenu = summary
         return menu
     }

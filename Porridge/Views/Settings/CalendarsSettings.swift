@@ -72,7 +72,7 @@ private struct CalendarSwitches: View {
             }
         case .notDetermined:
             SettingsActionRow(title: "Access to Calendars") {
-                Button("Allow Access…") { Task { await model.allowCalendars() } }
+                Button("Allow Access") { Task { await model.allowCalendars() } }
             }
         case .denied:
             SettingsFootnote("Porridge has no access to your calendars. Allow it in the Settings app.", isError: true)

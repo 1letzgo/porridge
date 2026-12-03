@@ -95,7 +95,7 @@ struct SummaryTemplatesView: View {
             Button(role: .destructive) { deleting = template } label: { Label("Delete", systemImage: "trash") }
         }
         .contextMenu {
-            Button { editing = SummaryTemplateDraft(template: template, isNew: false) } label: { Label("Edit…", systemImage: "slider.horizontal.3") }
+            Button { editing = SummaryTemplateDraft(template: template, isNew: false) } label: { Label("Edit", systemImage: "slider.horizontal.3") }
             Divider()
             Button(role: .destructive) { deleting = template } label: { Label("Delete", systemImage: "trash") }
         }

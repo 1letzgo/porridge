@@ -142,8 +142,8 @@ final class EntryMenusTests: XCTestCase {
             .enhance, .undoEnhance, .summarize(again: false), .summarize(again: true), .suggestTodos, .rewriteSelection, .splitIntoBowl, .askAboutBowl,
         ]
         XCTAssertTrue(aiItems.allSatisfy { !$0.title.isEmpty && !$0.systemImage.isEmpty })
-        XCTAssertEqual(EntryMenus.AIItem.summarize(again: false).title, "Summarize…")
-        XCTAssertEqual(EntryMenus.AIItem.summarize(again: true).title, "Summarize Again…")
+        XCTAssertEqual(EntryMenus.AIItem.summarize(again: false).title, "Summarize")
+        XCTAssertEqual(EntryMenus.AIItem.summarize(again: true).title, "Summarize Again")
     }
 
     /// Every kind's menus, as the iPhone pills and the Mac toolbar show them: the old menus' functions are all there

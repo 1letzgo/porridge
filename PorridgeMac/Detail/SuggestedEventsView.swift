@@ -1,7 +1,7 @@
 import AppKit
 
 /// The appointments of a summary offered for the calendar (`SummaryEvents`), on the summary tab under the suggested
-/// to-dos. The Mac has no "New Event" sheet for other apps: a click on one, or "Add All to Calendar…", opens an .ics
+/// to-dos. The Mac has no "New Event" sheet for other apps: a click on one, or "Add All to Calendar", opens an .ics
 /// file of them with Calendar, which shows its own dialog to add them to a calendar the user picks. Nothing is
 /// written by the app and no calendar access is asked for; whether they were added can only be asked afterwards.
 final class SuggestedEventsView: NSView {
@@ -14,7 +14,7 @@ final class SuggestedEventsView: NSView {
     private let heading = NSTextField.label("Suggested Appointments", font: .systemFont(ofSize: NSFont.systemFontSize, weight: .bold), color: .brandNavy)
     private let rows = NSStackView()
     private lazy var showAllButton = ActionButton(title: "Show All") { [weak self] in self?.toggleShowAll() }
-    private lazy var addAllButton = ActionButton(title: "Add All to Calendar…") { [weak self] in self?.open(self?.events ?? []) }
+    private lazy var addAllButton = ActionButton(title: "Add All to Calendar") { [weak self] in self?.open(self?.events ?? []) }
 
     init() {
         super.init(frame: .zero)
@@ -194,10 +194,10 @@ private final class EventRow: NSButton {
         heightAnchor.constraint(greaterThanOrEqualToConstant: 32).isActive = true
 
         let menu = NSMenu()
-        menu.add("Add to Calendar…", symbol: "calendar.badge.plus") { [weak self] in self?.onAdd?() }
+        menu.add("Add to Calendar", symbol: "calendar.badge.plus") { [weak self] in self?.onAdd?() }
         menu.add("Dismiss", symbol: "xmark") { [weak self] in self?.onDismiss?() }
         self.menu = menu
-        toolTip = "Add to Calendar…"
+        toolTip = "Add to Calendar"
         setAccessibilityLabel(SummaryEvents.spoken(event))
         setAccessibilityHelp("Opens it in Calendar to add")
         setAccessibilityIdentifier("AppointmentSuggestion")

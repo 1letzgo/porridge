@@ -270,7 +270,7 @@ final class InspectorController: NSViewController {
     }
 
     let details: DetailsInspectorViewController
-    /// The Inbox rail: "Inbox ⌄", Filter, "New in Inbox…" and the entries.
+    /// The Inbox rail: "Inbox ⌄", Filter, "New in Inbox" and the entries.
     let rail: RailViewController
     private(set) var recordContent: NSViewController?
     private(set) var mode = Mode.details

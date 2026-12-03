@@ -16,7 +16,7 @@ enum SpeakerMenu {
         if let me = AppSettings.myName, !AppSettings.isMe(speaker), !choices.contains(me) {
             menu.add(String(localized: "\(me) (Me)")) { rename(speaker.id, to: me, in: note) }
         }
-        menu.add(String(localized: "Other Name…"), symbol: "pencil") {
+        menu.add(String(localized: "Other Name"), symbol: "pencil") {
             Alerts.ask("Rename Speaker", placeholder: "Name", value: speaker.name, action: "Save", in: window) { text in
                 rename(speaker.id, to: text, in: note)
             }
@@ -35,7 +35,7 @@ enum SpeakerMenu {
             }
         }
         menu.addItem(.separator())
-        menu.add(String(localized: "Known Voices…"), symbol: "person.wave.2") { showKnownVoices(in: window) }
+        menu.add(String(localized: "Known Voices"), symbol: "person.wave.2") { showKnownVoices(in: window) }
         return menu
     }
 

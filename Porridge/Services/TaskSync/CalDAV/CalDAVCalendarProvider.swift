@@ -1,7 +1,7 @@
 import Foundation
 
 /// The calendars (`VEVENT` collections) of a CalDAV account as a `CalendarProvider`: their appointments over a window
-/// (in slices, rolled out by the server or here), and "Add All to Calendar…" writing one resource per appointment.
+/// (in slices, rolled out by the server or here), and "Add All to Calendar" writing one resource per appointment.
 @MainActor
 final class CalDAVCalendarProvider: CalendarProvider {
     let accountID: String

@@ -2,7 +2,7 @@ import EventKit
 import Foundation
 import SwiftData
 
-/// What the app may do with the calendar for "Add All to Calendar…" (iPhone, iPad). Only ever asked for as
+/// What the app may do with the calendar for "Add All to Calendar" (iPhone, iPad). Only ever asked for as
 /// "add events only" (write-only); full access is the one Today may have asked for, never asked for here.
 enum CalendarAddAccess: Equatable {
     /// Full access (asked for by Today): the calendars can be listed and read, so one can be picked and
@@ -49,7 +49,7 @@ protocol CalendarEventWriter {
     func add(events: [EventSuggestion], to calendarID: String?) throws
 }
 
-/// "Add All to Calendar…": what is written after the user's OK in the sheet, and what is then marked as added.
+/// "Add All to Calendar": what is written after the user's OK in the sheet, and what is then marked as added.
 @MainActor
 enum CalendarAdding {
     struct Outcome: Equatable {

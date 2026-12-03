@@ -42,7 +42,7 @@ struct SettingsView: View {
     @AppStorage(AppSettings.voiceRecognitionKey) private var voiceRecognition = true
     /// Recordings stay on this device after their transcript (`AudioRetention`); off: they are deleted.
     @AppStorage(AudioRetention.keepAudioKey) private var keepAudio = false
-    /// Recordings from before that "Delete Old Recordings…" would delete (`RecordingCleanup`).
+    /// Recordings from before that "Delete Old Recordings" would delete (`RecordingCleanup`).
     @State private var oldRecordings = 0
     @State private var askOldRecordings = false
     @State private var showTemplates = false
@@ -325,8 +325,8 @@ struct SettingsView: View {
                     title: "Old Recordings",
                     subtitle: cleanup.isRunning ? "Deleting…" : "\(oldRecordings) transcribed"
                 ) {
-                    // "Delete Old Recordings…" takes two lines in the pill; the row's title says what it deletes.
-                    Button("Delete…") { askOldRecordings = true }
+                    // "Delete Old Recordings" takes two lines in the pill; the row's title says what it deletes.
+                    Button("Delete") { askOldRecordings = true }
                         .accessibilityLabel(RecordingCleanup.settingsAction)
                         .disabled(cleanup.isRunning)
                         .accessibilityIdentifier("DeleteOldRecordings")

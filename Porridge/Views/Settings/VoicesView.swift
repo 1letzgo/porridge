@@ -24,7 +24,7 @@ struct VoicesView: View {
     @State private var renaming: VoiceProfile?
     @State private var newName = ""
     @State private var forgetting: VoiceProfile?
-    /// The voice whose "Merge with…" is open, then the merge waiting for its confirmation.
+    /// The voice whose "Merge with" is open, then the merge waiting for its confirmation.
     @State private var mergingFrom: VoiceProfile?
     @State private var merge: (source: VoiceProfile, target: VoiceProfile)?
     @State private var mergingGroup: [VoiceProfile]?
@@ -151,7 +151,7 @@ struct VoicesView: View {
                 } label: {
                     Image(systemName: "arrow.triangle.merge")
                 }
-                .accessibilityLabel("Merge With…")
+                .accessibilityLabel("Merge With")
             }
             Button {
                 forgetting = voice
@@ -163,7 +163,7 @@ struct VoicesView: View {
         .buttonStyle(.borderless)
     }
 
-    /// A voice's name, with its speech where another voice has the same name: the choices of "Merge with…".
+    /// A voice's name, with its speech where another voice has the same name: the choices of "Merge with".
     private func label(_ voice: VoiceProfile) -> String {
         let key = VoiceProfiles.nameKey(voice.name)
         let twins = voices.filter { VoiceProfiles.nameKey($0.name) == key }.count

@@ -525,7 +525,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         TodaySettings.hide(card.kind, on: Todos.dueKey(TodayClock.now))
     }
 
-    /// The days of "Pick a Day" ("Other Day"): Tomorrow, This Weekend, Next Week, Pick Date… (a calendar by `anchor`).
+    /// The days of "Pick a Day" ("Other Day"): Tomorrow, This Weekend, Next Week, Pick Date (a calendar by `anchor`).
     private func todayCardDayMenu(_ card: TodayPlan.Card, anchor: NSView?) -> NSMenu {
         let menu = NSMenu(title: card.otherTitle)
         for choice in card.otherChoices {
@@ -534,7 +534,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             }
         }
         let window = view.window
-        menu.add(String(localized: "Pick Date…"), symbol: "calendar") { [weak self] in
+        menu.add(String(localized: "Pick Date"), symbol: "calendar") { [weak self] in
             DueDatePicker.present(for: card.notes, anchor: anchor, window: window) { key in self?.moveTodayCard(to: key) }
         }
         return menu
@@ -629,10 +629,10 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             let window = view.window
             let state = state
             menu.add("Open", symbol: "line.3.horizontal.decrease") { state.page = .smartFilter(id) }
-            menu.add("Edit…", symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
-            menu.add("Rename…", symbol: "pencil") { SmartFilterSheet.rename(filter, in: window) }
+            menu.add("Edit", symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
+            menu.add("Rename", symbol: "pencil") { SmartFilterSheet.rename(filter, in: window) }
             menu.addSeparator()
-            menu.add("Delete Smart Filter…", symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
+            menu.add("Delete Smart Filter", symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
             return
         }
         // The head of today's card: Move All to Today (Tomorrow), Pick a Day ▸, Hide Until Tomorrow.
@@ -794,7 +794,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         step(1)
     }
 
-    /// A click on a fixed row (Open To-dos, a smart filter, Archive, Recently Deleted, New Bowl…).
+    /// A click on a fixed row (Open To-dos, a smart filter, Archive, Recently Deleted, New Bowl).
     @objc private func rowClicked(_ sender: Any?) {
         let row = table.clickedRow
         guard row >= 0 else { return }
@@ -1031,7 +1031,7 @@ final class LinkCellView: NSTableCellView {
             set(note?.displayTitle ?? String(localized: "To-do"), symbol: "repeat", tint: .brandTask)
         case .newBowl:
             detail = String(localized: "No bowls yet. A bowl holds everything about one topic.")
-            set(String(localized: "New Bowl…"), symbol: "folder.badge.plus", tint: .brandProject)
+            set(String(localized: "New Bowl"), symbol: "folder.badge.plus", tint: .brandProject)
         case .todayCardMore(let left):
             set(String(localized: "And \(left) More"), symbol: "ellipsis", tint: .brandNavy)
         case .showAllCaptured(let total):

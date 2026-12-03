@@ -330,7 +330,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
     }
 
-    /// "+": the four kinds, then Import (folded in from the toolbar's Import menu), templates and New Bowl…, in the
+    /// "+": the four kinds, then Import (folded in from the toolbar's Import menu), templates and New Bowl, in the
     /// words and groups of the iPhone's Add sheet.
     private func newMenu() -> NSMenu {
         let menu = NSMenu()
@@ -342,10 +342,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         add("New Note", "square.and.pencil", #selector(newNote(_:)), .brandSky, key: "n")
         add("New To-do", "checklist", #selector(newTodo(_:)), .brandTask, key: "n", modifiers: [.command, .shift])
         add("Record Meeting", "mic.fill", #selector(recordMeeting(_:)), .brandNavy, key: "r")
-        add("Add Link…", "link", #selector(addLink(_:)), .brandLink, key: "l")
+        add("Add Link", "link", #selector(addLink(_:)), .brandLink, key: "l")
         menu.addItem(.separator())
-        add("Photo or File…", "paperclip", #selector(importFile(_:)), .brandNavy, key: "i", modifiers: [.command, .shift])
-        add("Audio…", "waveform", #selector(importAudio(_:)), .brandNavy)
+        add("Photo or File", "paperclip", #selector(importFile(_:)), .brandNavy, key: "i", modifiers: [.command, .shift])
+        add("Audio", "waveform", #selector(importAudio(_:)), .brandNavy)
         // Continuity Camera: the system fills it with "Take Photo" and "Scan Documents" of the iPhone or iPad nearby.
         let device = NSMenuItem(title: "From iPhone or iPad", action: nil, keyEquivalent: "")
         device.identifier = NSMenuItem.importFromDeviceIdentifier
@@ -356,7 +356,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         menu.addItem(NoteTemplateMenu.item(for: self))
         menu.addItem(.separator())
         if AppointmentEditing.canCreate() { add("New Appointment", "calendar.badge.plus", #selector(newAppointment(_:)), .brandNavy) }
-        add("New Bowl…", "folder.badge.plus", #selector(newBucket(_:)), .brandProject, key: "n", modifiers: [.command, .control])
+        add("New Bowl", "folder.badge.plus", #selector(newBucket(_:)), .brandProject, key: "n", modifiers: [.command, .control])
         return menu
     }
 
@@ -398,7 +398,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         split.show(.record)
     }
 
-    /// View › Inbox Rail (⌥⌘B, woday stage 6): the inspector's Inbox mode, with the keyboard in its "New in Inbox…";
+    /// View › Inbox Rail (⌥⌘B, woday stage 6): the inspector's Inbox mode, with the keyboard in its "New in Inbox";
     /// again while it shows, the inspector closes.
     @objc func showInboxRail(_ sender: Any?) {
         if split.isInspectorOpen, split.inspector.mode == .inbox {
@@ -489,7 +489,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
     }
 
-    /// ⌘K (View › Search or Ask…): the toolbar's field with its results; without a toolbar field, the floating panel.
+    /// ⌘K (View › Search or Ask): the toolbar's field with its results; without a toolbar field, the floating panel.
     @objc func focusSearch(_ sender: Any?) {
         guard let field = searchField, let item = searchItem, window?.toolbar?.isVisible == true,
               window?.toolbar?.items.contains(where: { $0 === item }) == true else {
@@ -613,25 +613,25 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         state.openChat(about: bowl, threads: library.threads)
     }
 
-    /// The bowl Ask About This Bowl and Export Bowl… act on: the open entry's, else the open page's.
+    /// The bowl Ask About This Bowl and Export Bowl act on: the open entry's, else the open page's.
     private var bowlToAsk: String? {
         if let note = openNote, note.modelContext != nil, !note.isDeleted { return note.projectIDs.first }
         return state.page.projectID?.uuidString
     }
 
-    /// File › Export Bowl…: the bowl that is open, else the open entry's.
+    /// File › Export Bowl: the bowl that is open, else the open entry's.
     @objc func exportBowl(_ sender: Any?) {
         let key = state.page.projectID?.uuidString ?? openNote?.projectIDs.first
         guard let key, let project = library.projects.first(where: { Projects.key($0) == key }) else { return }
         ExportSheetController.export(.bowl(project.id), title: String(localized: "Export “\(project.name)”"), in: window)
     }
 
-    /// File › Export Everything…
+    /// File › Export Everything
     @objc func exportEverything(_ sender: Any?) {
         ExportSheetController.export(.everything, title: String(localized: "Export Everything"), in: window)
     }
 
-    /// Entry › Pages › Merge PDFs…: the selected PDFs into one.
+    /// Entry › Pages › Merge PDFs: the selected PDFs into one.
     @objc func mergePDFs(_ sender: Any?) {
         let mergeable = DocumentFiles.mergeable(selectedNotes.filter { $0.isStored && !$0.isDeleted })
         guard mergeable.count >= 2 else { return }
@@ -858,7 +858,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return !saved.isEmpty
         case #selector(deleteNote(_:)):
             let deleted = !notes.isEmpty && notes.allSatisfy(\.isDeleted)
-            item.title = deleted ? "Delete Now…" : "Delete"
+            item.title = deleted ? "Delete Now" : "Delete"
             // Entries in a bowl shared with me to view only stay where they are.
             return deleted || notes.contains { !BowlSharing.shared.isReadOnly($0) }
         case #selector(copyNote(_:)):
@@ -888,7 +888,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return (state.page.projectID?.uuidString ?? openNote?.projectIDs.first) != nil
         case #selector(mergePDFs(_:)):
             let mergeable = DocumentFiles.mergeable(notes.filter { $0.isStored && !$0.isDeleted })
-            item.title = mergeable.count >= 2 ? "Merge \(mergeable.count) PDFs…" : "Merge PDFs…"
+            item.title = mergeable.count >= 2 ? "Merge \(mergeable.count) PDFs" : "Merge PDFs"
             return mergeable.count >= 2 && !DocumentFiles.isBusy
         case #selector(entrySubmenu(_:)):
             return validateSubmenu(item, notes: notes, note: note)

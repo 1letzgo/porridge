@@ -192,7 +192,7 @@ struct DueGroup: View {
     }
 }
 
-/// The choices for a due day, as buttons of a menu: Today, Tomorrow, This Weekend, Next Week, Pick Date…, Remind Me,
+/// The choices for a due day, as buttons of a menu: Today, Tomorrow, This Weekend, Next Week, Pick Date, Remind Me,
 /// Repeat, and Clear.
 struct DueDateMenuItems: View {
     let note: Note
@@ -211,7 +211,7 @@ struct DueDateMenuItems: View {
                 Label(choice.title, systemImage: choice.systemImage)
             }
         }
-        Button(action: pickDate) { Label("Pick Date…", systemImage: "calendar") }
+        Button(action: pickDate) { Label("Pick Date", systemImage: "calendar") }
         if let pickReminder { ReminderMenu(note: note, custom: pickReminder) }
         RepeatMenu(note: note, custom: pickDate)
         if note.todoDue != nil {
@@ -260,7 +260,7 @@ struct ReminderMenuItems: View {
             }
         }
         Divider()
-        Button(action: custom) { Label("Custom Time…", systemImage: "clock") }
+        Button(action: custom) { Label("Custom Time", systemImage: "clock") }
         if current != nil {
             Button(role: .destructive) {
                 withAnimation(.snappy) { Todos.setReminder(nil, note, in: context) }
@@ -388,7 +388,7 @@ struct RepeatMenuItems: View {
                 if let current, !TodoRepeat.presets.contains(where: { $0.sameRule(as: current) }) {
                     Label(current.title, systemImage: "checkmark")
                 } else {
-                    Text("Every N Days…")
+                    Text("Every N Days")
                 }
             }
         }
@@ -514,7 +514,7 @@ struct DueDatePickerSheet: View {
 }
 
 /// The quick due days for several to-dos at once (the selection bar's "Due"): Today, Tomorrow, This Weekend, Next
-/// Week, Pick Date…, Clear Due Date, with the undo toast.
+/// Week, Pick Date, Clear Due Date, with the undo toast.
 struct BulkDueMenuItems: View {
     let notes: [Note]
     /// Opens the date picker for them.
@@ -530,7 +530,7 @@ struct BulkDueMenuItems: View {
                 Label(choice.title, systemImage: choice.systemImage)
             }
         }
-        Button(action: pickDate) { Label("Pick Date…", systemImage: "calendar") }
+        Button(action: pickDate) { Label("Pick Date", systemImage: "calendar") }
         Divider()
         Button(role: .destructive) {
             withAnimation(.snappy) { Undoable.due(nil, notes, in: context) }

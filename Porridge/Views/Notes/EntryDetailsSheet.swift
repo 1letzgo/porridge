@@ -155,8 +155,8 @@ struct EntryDetailsSheet: View {
 
     private func actionTitle(_ action: EntryDetails.Section.Action) -> String {
         switch action {
-        case .editPages: String(localized: "Edit Pages…")
-        case .knownVoices: String(localized: "Known Voices…")
+        case .editPages: String(localized: "Edit Pages")
+        case .knownVoices: String(localized: "Known Voices")
         }
     }
 
@@ -250,7 +250,7 @@ struct EntryDetailsSheet: View {
                             Label(choice.title, systemImage: choice.systemImage)
                         }
                     }
-                    Button { pickingDue = true } label: { Label("Pick Date…", systemImage: "calendar") }
+                    Button { pickingDue = true } label: { Label("Pick Date", systemImage: "calendar") }
                     ReminderMenu(note: note) { pickingReminder = true }
                     if note.todoDue != nil {
                         Divider()
@@ -523,7 +523,7 @@ struct EntryDetailsSheet: View {
             bowlName = ""
             creatingBowl = true
         } label: {
-            Label("New Bowl…", systemImage: "folder.badge.plus")
+            Label("New Bowl", systemImage: "folder.badge.plus")
         }
     }
 
@@ -662,7 +662,7 @@ private struct IconText: View {
     }
 }
 
-/// A speaker in Details: its colour, its name ("Me" for the user), "Name…" while it has none.
+/// A speaker in Details: its colour, its name ("Me" for the user), "Name" while it has none.
 struct SpeakerChip: View {
     let speaker: Speaker
 
@@ -672,7 +672,7 @@ struct SpeakerChip: View {
             Text(speaker.name).fontWeight(.semibold).lineLimit(1)
             if AppSettings.isMe(speaker) { MeBadge() }
             if VoiceProfiles.isUnnamed(speaker) {
-                Text("Name…").foregroundStyle(.secondary)
+                Text("Name").foregroundStyle(.secondary)
             }
         }
         .foregroundStyle(Color.brandNavy)
@@ -713,7 +713,7 @@ struct SpeakerMenuItems: View {
                     Text("\(me) (Me)")
                 }
             }
-            Button { askName(speaker) } label: { Label("Other Name…", systemImage: "pencil") }
+            Button { askName(speaker) } label: { Label("Other Name", systemImage: "pencil") }
         }
         if let segment {
             let others = note.speakers.filter { $0.id != segment.speakerId }
@@ -727,7 +727,7 @@ struct SpeakerMenuItems: View {
                 }
             }
         }
-        Button(action: showVoices) { Label("Known Voices…", systemImage: "person.wave.2") }
+        Button(action: showVoices) { Label("Known Voices", systemImage: "person.wave.2") }
     }
 
     private func reassign(_ segment: TranscriptSegment, to speaker: Speaker) {

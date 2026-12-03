@@ -4,7 +4,7 @@ import SwiftUI
 /// Triage: the Inbox one entry at a time. iPhone (and an iPad window of compact width): full screen without the tab
 /// bar, the app's own bar with "Done". iPad of regular width (`inSheet`): a page-sized sheet with the system's
 /// navigation bar (title "Triage", Done), the card and its buttons at a readable width. File (into the suggested
-/// bowl; "Other…" picks one), Skip, Delete, and Done for a to-do: the Mac's F, J, ⌫ and D. Every step offers the one
+/// bowl; "Other" picks one), Skip, Delete, and Done for a to-do: the Mac's F, J, ⌫ and D. Every step offers the one
 /// undo toast; an entry brought back by Undo is in front again. "Done" ends it.
 struct TriageView: View {
     /// iPad of regular width: shown as a sheet with the system's bar.
@@ -166,7 +166,7 @@ struct TriageView: View {
                 Image(systemName: "sparkles").foregroundStyle(Color.brandProject.readable)
                 if let suggestion {
                     // At every text size the bowl's name wraps where the line is too narrow, up to two lines (three
-                    // with the largest text sizes), "Other…" on the first line's baseline ("Suggested bowl: House &
+                    // with the largest text sizes), "Other" on the first line's baseline ("Suggested bowl: House &
                     // B…" was cut on an iPhone SE).
                     Text("Suggested bowl: \(suggestion.name)")
                         .font(.subheadline.weight(.semibold))
@@ -179,10 +179,10 @@ struct TriageView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Space.s)
-                Button("Other…") { bowlNote = note }
+                Button("Other") { bowlNote = note }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.brandNavy.readable)
-                    // Whole beside a bowl's name of two lines (the name gives way, not "Other…").
+                    // Whole beside a bowl's name of two lines (the name gives way, not "Other").
                     .fixedSize()
                     .accessibilityIdentifier("TriageOther")
             }

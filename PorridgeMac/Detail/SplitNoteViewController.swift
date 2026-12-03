@@ -1,6 +1,6 @@
 import AppKit
 
-/// "Split into Bowl…": the proposal for a long note (a new bowl and the entries cut out of it), to be checked before
+/// "Split into Bowl": the proposal for a long note (a new bowl and the entries cut out of it), to be checked before
 /// anything is made. Entries can be renamed or left out; nothing happens before "Create".
 @MainActor
 final class SplitNoteViewController: SheetViewController {

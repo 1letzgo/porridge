@@ -76,7 +76,7 @@ final class VoicesSheetController: NSViewController {
         var buttons: [NSView] = [me, rename]
         if voices.count > 1 {
             weak var mergeButton: NSButton?
-            let merge = NSButton.symbolButton("arrow.triangle.merge", label: "Merge With…") { [weak self] in
+            let merge = NSButton.symbolButton("arrow.triangle.merge", label: "Merge With") { [weak self] in
                 guard let self, let mergeButton else { return }
                 self.offerMerge(voice, among: voices, at: mergeButton)
             }
@@ -96,7 +96,7 @@ final class VoicesSheetController: NSViewController {
         }
     }
 
-    /// A voice's name, with its speech where another voice has the same name: the choices of "Merge With…".
+    /// A voice's name, with its speech where another voice has the same name: the choices of "Merge With".
     private func label(_ voice: VoiceProfile, among voices: [VoiceProfile]) -> String {
         let key = VoiceProfiles.nameKey(voice.name)
         let twins = voices.filter { VoiceProfiles.nameKey($0.name) == key }.count
@@ -116,7 +116,7 @@ final class VoicesSheetController: NSViewController {
         return row
     }
 
-    /// "Merge With…": the other voices as a menu under the button.
+    /// "Merge With": the other voices as a menu under the button.
     private func offerMerge(_ source: VoiceProfile, among voices: [VoiceProfile], at button: NSView) {
         let menu = NSMenu()
         let head = NSMenuItem(title: String(localized: "Merge “\(source.name)” With"), action: nil, keyEquivalent: "")

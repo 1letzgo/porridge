@@ -88,7 +88,7 @@ final class InboxRailTests: XCTestCase {
         XCTAssertEqual(InboxRail.emptyTitle(.inbox, kind: .links), "No Links Here")
     }
 
-    // MARK: "New in Inbox…"
+    // MARK: "New in Inbox"
 
     func testReturnMakesANoteCommandReturnAToDo() {
         XCTAssertEqual(InboxRail.capture("  Buy stamps ", asTodo: false, scope: .inbox), .note("Buy stamps"))
@@ -114,10 +114,10 @@ final class InboxRailTests: XCTestCase {
         XCTAssertNil(InboxRail.destination(.capturedToday, bowls: [kitchen]))
         XCTAssertEqual(InboxRail.destination(.bowl(kitchen.id), bowls: [kitchen]), Projects.key(kitchen))
         XCTAssertNil(InboxRail.destination(.bowl(shared.id), bowls: [shared], isReadOnly: { $0 == shared.id }), "view only: the Inbox")
-        XCTAssertEqual(InboxRail.placeholder(.inbox, bowls: []), "New in Inbox…")
-        XCTAssertEqual(InboxRail.placeholder(.todos, bowls: []), "New To-do in Inbox…")
-        XCTAssertEqual(InboxRail.placeholder(.bowl(kitchen.id), bowls: [kitchen]), "New in Kitchen…")
-        XCTAssertEqual(InboxRail.placeholder(.bowl(shared.id), bowls: [shared], isReadOnly: { _ in true }), "New in Inbox…")
+        XCTAssertEqual(InboxRail.placeholder(.inbox, bowls: []), "New in Inbox")
+        XCTAssertEqual(InboxRail.placeholder(.todos, bowls: []), "New To-do in Inbox")
+        XCTAssertEqual(InboxRail.placeholder(.bowl(kitchen.id), bowls: [kitchen]), "New in Kitchen")
+        XCTAssertEqual(InboxRail.placeholder(.bowl(shared.id), bowls: [shared], isReadOnly: { _ in true }), "New in Inbox")
     }
 
     func testMakingTheEntry() throws {

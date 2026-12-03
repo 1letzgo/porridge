@@ -362,7 +362,7 @@ enum AppointmentActions {
         let current = links.appointment(for: note.id)
         switch CalendarAccess.status {
         case .notDetermined:
-            menu.addItem(ActionMenuItem(String(localized: "Show Appointments…"), symbol: "calendar") {
+            menu.addItem(ActionMenuItem(String(localized: "Show Appointments"), symbol: "calendar") {
                 Task { await TodayCalendar.shared.requestAccess() }
             })
             return menu

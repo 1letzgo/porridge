@@ -68,7 +68,7 @@ final class BowlShareMac: NSObject, @preconcurrency NSCloudSharingServiceDelegat
         }
     }
 
-    /// The sharing entries of a bowl's menu. A bowl shared with me offers "Leave Bowl…" in place of "Delete Bowl…"
+    /// The sharing entries of a bowl's menu. A bowl shared with me offers "Leave Bowl" in place of "Delete Bowl"
     /// (`isSharedWithMe`), added by the caller where the delete entry would be.
     /// Copies the link of a shared bowl, to send some other way. Only people invited to the bowl can open it.
     func copyLink(_ bowl: NoteFolder, in window: NSWindow?) {
@@ -89,13 +89,13 @@ final class BowlShareMac: NSObject, @preconcurrency NSCloudSharingServiceDelegat
     func addItems(for bowl: NoteFolder, to menu: NSMenu, in window: NSWindow?) {
         guard BowlSharing.isAvailable else { return }
         if let info = BowlSharing.shared.info(for: bowl.id) {
-            menu.add(String(localized: "Manage Sharing…"), symbol: "person.2") { self.manage(bowl, in: window) }
+            menu.add(String(localized: "Manage Sharing"), symbol: "person.2") { self.manage(bowl, in: window) }
             if info.role == .owner, info.endingSince == nil {
-                menu.add(String(localized: "Stop Sharing…"), symbol: "person.2.slash") { self.confirmStopSharing(bowl, in: window) }
+                menu.add(String(localized: "Stop Sharing"), symbol: "person.2.slash") { self.confirmStopSharing(bowl, in: window) }
             }
         } else {
             menu.add(
-                String(localized: "Share Bowl…"), symbol: "person.crop.circle.badge.plus",
+                String(localized: "Share Bowl"), symbol: "person.crop.circle.badge.plus",
                 enabled: !BowlSharing.shared.preparing.contains(bowl.id)
             ) { self.share(bowl, in: window) }
         }

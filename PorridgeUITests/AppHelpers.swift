@@ -394,8 +394,8 @@ extension XCUIApplication {
         all.tap()
     }
 
-    /// One of the choices of the Add sheet ("+" in the bar): Note, To-do, Meeting, Link, Photo or File, New Bowl…
-    /// ("Bowl" stands for New Bowl…).
+    /// One of the choices of the Add sheet ("+" in the bar): Note, To-do, Meeting, Link, Photo or File, New Bowl
+    /// ("Bowl" stands for New Bowl).
     func create(_ option: String) {
         // An alert that is still going away has a "Create" of its own.
         _ = alerts.firstMatch.waitForNonExistence(timeout: 5)
@@ -414,7 +414,7 @@ extension XCUIApplication {
         XCTAssertTrue(plus.waitForExistence(timeout: 30), "plus button missing")
         plus.tap()
         XCTAssertTrue(navigationBars["Add"].waitForExistence(timeout: 10), "the Add sheet did not open")
-        let label = option == "Bowl" ? "New Bowl…" : option
+        let label = option == "Bowl" ? "New Bowl" : option
         let choice = buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
         // The sheet opens at half height: rows further down appear once it is scrolled.
         for _ in 0..<4 where !(choice.waitForExistence(timeout: 2) && choice.isHittable) {

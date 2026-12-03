@@ -1,6 +1,6 @@
 import AppKit
 
-/// On top of the Inbox: one suggestion, in one line (a narrow list: the sentence, then Review… below it), to put entries that belong together into a new bowl (`InboxBundler`). Once
+/// On top of the Inbox: one suggestion, in one line (a narrow list: the sentence, then Review below it), to put entries that belong together into a new bowl (`InboxBundler`). Once
 /// that is done, the way back is the one undo toast (and ⌘Z).
 @MainActor
 final class InboxBundleBanner: NSView {
@@ -23,7 +23,7 @@ final class InboxBundleBanner: NSView {
         close.target = self
         close.action = #selector(closeTapped)
         close.translatesAutoresizingMaskIntoConstraints = false
-        // A narrow list (260 pt): the sentence over the card's whole width, Review… on a line of its own below it.
+        // A narrow list (260 pt): the sentence over the card's whole width, Review on a line of its own below it.
         panel.stackedBelowWidth = 300
         addSubview(panel)
         addSubview(close)
@@ -84,9 +84,9 @@ final class InboxBundleBanner: NSView {
     private func render() {
         if let bundle {
             setShown(true)
-            // One line ("New bowl “Berlin Trip” for 3 entries?"); the titles are its tooltip and in Review….
+            // One line ("New bowl “Berlin Trip” for 3 entries?"); the titles are its tooltip and in Review.
             let titles = bundle.noteIDs.compactMap { Library.shared.note($0)?.displayTitle }.joined(separator: " · ")
-            panel.show(symbol: "sparkles", text: bundle.line, tint: .brandProject, action: ("Review…", { [weak self] in self?.openReview() }))
+            panel.show(symbol: "sparkles", text: bundle.line, tint: .brandProject, action: ("Review", { [weak self] in self?.openReview() }))
             panel.toolTip = titles
         } else {
             setShown(false)

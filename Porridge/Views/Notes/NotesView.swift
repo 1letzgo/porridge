@@ -1207,7 +1207,7 @@ struct NotesView: View {
         // iPad: the system's search field at the top of the list column, the tags as its tokens.
         .modifier(SystemSearchField(
             isOn: usesSystemBars, text: text, tokens: nav.fieldAsks ? .constant([]) : $tagTokens, focused: $searchFieldFocused,
-            isPresented: $searchPresented, prompt: nav.fieldAsks ? (nav.askTarget == .newChat ? "Ask Porridge…" : "Ask a follow-up…") : "Search or Ask"
+            isPresented: $searchPresented, prompt: nav.fieldAsks ? (nav.askTarget == .newChat ? "Ask Porridge" : "Ask a follow-up") : "Search or Ask"
         ) {
             if !nav.fieldAsks { keepSearch() }
         })
@@ -1675,7 +1675,7 @@ struct NotesView: View {
         case .smartFilter(let id):
             if let filter = SmartFilterStore.shared.filter(id) {
                 Menu {
-                    Button { smartFilterDraft = .edit(filter) } label: { Label("Edit…", systemImage: "slider.horizontal.3") }
+                    Button { smartFilterDraft = .edit(filter) } label: { Label("Edit", systemImage: "slider.horizontal.3") }
                     Button {
                         filterName = filter.name
                         renamingFilter = filter

@@ -306,7 +306,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         menu.add("Insert into Note", symbol: "text.insert") { [weak self] in self?.perform(.insertSummary) }
         menu.add("Copy", symbol: "doc.on.doc") { [weak self] in self?.perform(.copySummary) }
         menu.addItem(.separator())
-        menu.add("Delete Summary…", symbol: "trash", isDestructive: true) { [weak self] in self?.perform(.deleteSummary) }
+        menu.add("Delete Summary", symbol: "trash", isDestructive: true) { [weak self] in self?.perform(.deleteSummary) }
         let summaryHead = NSStackView.horizontal([summaryText, summaryMenuButton], spacing: Space.m, alignment: .top)
         summaryText.setContentHuggingPriority(.defaultLow, for: .horizontal)
         summaryText.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -673,7 +673,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         articleScroll.isHidden = true
         articleMessage.isHidden = true
         editor.isEditable = !isLocked && !isEnhancing
-        editor.placeholderText = isTodo ? "Notes and subtasks…" : "Start typing or dictate…"
+        editor.placeholderText = isTodo ? "Notes and subtasks" : "Start typing or dictate"
         addSubtask.isHidden = !(isTodo && !isLocked && !isEnhancing && EditorCommands.available)
         editor.reloadIfChanged()
         if dictating { renderDictationPreview() }
@@ -1298,7 +1298,7 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         let deleted = isLocked
         switch command {
         case .summarize:
-            item.title = note.summary == nil ? "Summarize with AI…" : "Summarize Again with AI…"
+            item.title = note.summary == nil ? "Summarize with AI" : "Summarize Again with AI"
             return !deleted && !isSummarizing && canSummarize
         case .enhance:
             return !deleted && !opensOnSummary && canEnhance
@@ -1418,7 +1418,7 @@ final class PanelView: NSView {
     /// The button's own line under the text, used while the panel is narrower than `stackedBelowWidth`.
     private let actionRow = NSStackView()
     /// Below this width the button leaves the text's line for a line of its own, so the text keeps the panel's whole
-    /// width (the Inbox's bundle card at the list's narrowest, 260 pt: four lines beside "Review…", now two). 0: never.
+    /// width (the Inbox's bundle card at the list's narrowest, 260 pt: four lines beside "Review", now two). 0: never.
     var stackedBelowWidth: CGFloat = 0
     private var isStacked = false
 

@@ -384,7 +384,7 @@ final class TaskSyncCoordinator {
         return backend.access == .granted
     }
 
-    /// "Allow Access…" in Settings: asks for full access to Reminders now (the user's tap), without choosing a list.
+    /// "Allow Access" in Settings: asks for full access to Reminders now (the user's tap), without choosing a list.
     @discardableResult
     func requestRemindersAccess() async -> Bool {
         let backend = self.backend ?? environment.makeAppleBackend()

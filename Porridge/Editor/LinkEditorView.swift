@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Add Link… and Edit Link…: the text of the link and its address. An address without a scheme gets `https://`
+/// Add Link and Edit Link: the text of the link and its address. An address without a scheme gets `https://`
 /// (`NoteLinks.normalized`). The same view on iOS (a sheet) and the Mac (a sheet of the window).
 struct LinkEditorView: View {
     let request: LinkEditRequest

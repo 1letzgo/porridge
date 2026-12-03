@@ -1,7 +1,7 @@
 import XCTest
 @testable import Porridge
 
-/// "Add All to Calendar…" (`CalendarAdding`) with a stand-in writer: no real calendar is read or written.
+/// "Add All to Calendar" (`CalendarAdding`) with a stand-in writer: no real calendar is read or written.
 @MainActor
 final class CalendarAddingTests: XCTestCase {
     private final class FakeWriter: CalendarEventWriter {

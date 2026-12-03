@@ -107,9 +107,9 @@ struct ExportSheet: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
                 HStack(spacing: Space.m) {
-                    Button("Save to Files…") { ExportPresenter.shared.save(url) }
+                    Button("Save to Files") { ExportPresenter.shared.save(url) }
                         .buttonStyle(PillButtonStyle())
-                    Button("Share…") { ExportPresenter.shared.share(url) }
+                    Button("Share") { ExportPresenter.shared.share(url) }
                         .buttonStyle(PillButtonStyle())
                 }
                 Button("Done") { onClose() }
@@ -137,7 +137,7 @@ struct ExportCard: View {
     var body: some View {
         SettingsCard(title: "Export") {
             SettingsActionRow(title: "Export Everything") {
-                Button("Export…") {
+                Button("Export") {
                     ExportPresenter.shared.export(.everything, title: String(localized: "Export Everything"), context: context)
                 }
             }
@@ -154,7 +154,7 @@ struct ExportBowlButton: View {
         Button {
             ExportPresenter.shared.export(.bowl(project.id), title: String(localized: "Export “\(project.name)”"), context: context)
         } label: {
-            Label("Export Bowl…", systemImage: "square.and.arrow.up")
+            Label("Export Bowl", systemImage: "square.and.arrow.up")
         }
     }
 }

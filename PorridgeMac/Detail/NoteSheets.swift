@@ -396,9 +396,9 @@ final class ExportViewController: SheetViewController {
         stack.addArrangedSubview(message)
         addCancel("Done")
         addSpacer()
-        shareButton = ActionButton(title: "Share…", symbol: "square.and.arrow.up") { [weak self] in self?.share() }
+        shareButton = ActionButton(title: "Share", symbol: "square.and.arrow.up") { [weak self] in self?.share() }
         buttons.addArrangedSubview(shareButton)
-        saveButton = addDefault("Save…") { [weak self] in self?.save() }
+        saveButton = addDefault("Save") { [weak self] in self?.save() }
         prepareFile()
     }
 

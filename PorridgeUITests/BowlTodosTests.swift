@@ -49,7 +49,7 @@ final class BowlTodosTests: XCTestCase {
         chip.tap()
     }
 
-    /// The bowl's To-dos stand under the agenda's heads: the seeded overdue to-do under "Overdue"; the swipe's Due…
+    /// The bowl's To-dos stand under the agenda's heads: the seeded overdue to-do under "Overdue"; the swipe's Due
     /// › Tomorrow moves it under "Tomorrow" (the head's identifier `AgendaBlock-<title>`).
     func testABowlsTodosAreTheAgendaAndDueTomorrowMovesARow() throws {
         let prefix = unique("BowlAgenda")
@@ -62,12 +62,12 @@ final class BowlTodosTests: XCTestCase {
         XCTAssertTrue(overdue.exists, "no head Overdue")
         XCTAssertGreaterThan(cell.frame.minY, overdue.frame.minY, "the to-do is not under Overdue")
         shoot("bowl-agenda")
-        // Half a swipe to the right shows the actions: Mark as Done, Due…, Pin.
+        // Half a swipe to the right shows the actions: Mark as Done, Due, Pin.
         let start = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
         let end = cell.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
-        let due = app.buttons["Due…"].firstMatch
-        XCTAssertTrue(due.waitForExistence(timeout: 5), "the swipe has no Due…")
+        let due = app.buttons["Due"].firstMatch
+        XCTAssertTrue(due.waitForExistence(timeout: 5), "the swipe has no Due")
         due.tap()
         // The alert "Due Date" (owner, 2026-12-03: "Ja, beide umstellen").
         let tomorrow = app.alerts["Due Date"].buttons["Tomorrow"]

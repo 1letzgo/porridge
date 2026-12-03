@@ -54,10 +54,10 @@ struct InboxBundleCard: View {
         }
     }
 
-    /// "✦ New bowl “Berlin Trip” for 3 entries?", Review…, and the cross. The sentence is whole: where the row is
+    /// "✦ New bowl “Berlin Trip” for 3 entries?", Review, and the cross. The sentence is whole: where the row is
     /// too narrow for it (a long bowl name, the iPad's list column) it takes up to three lines (it was cut after
-    /// "for 3…"); Review… and the cross keep their size. With the largest text sizes the sentence has the card's whole
-    /// width and as many lines as it needs, Review… and the cross a line of their own below it (beside them on the
+    /// "for 3…"); Review and the cross keep their size. With the largest text sizes the sentence has the card's whole
+    /// width and as many lines as it needs, Review and the cross a line of their own below it (beside them on the
     /// iPhone SE the sentence was cut after "for 3 ent…" in three lines). The entries' titles are in the review sheet
     /// (and read by VoiceOver).
     @ViewBuilder
@@ -111,7 +111,7 @@ struct InboxBundleCard: View {
     }
 
     private func reviewButton(_ bundle: InboxBundle) -> some View {
-        Button("Review…") { reviewing = bundle }
+        Button("Review") { reviewing = bundle }
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Color.brandNavy.readable)
             .fixedSize()

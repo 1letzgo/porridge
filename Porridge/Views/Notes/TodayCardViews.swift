@@ -81,7 +81,7 @@ struct TodayCardHead: View {
 }
 
 /// The buttons under a card's to-dos: the main one ("Move to Today", "Move to Tomorrow") as a sky wash, and the menu
-/// of other days ("Pick a Day": Tomorrow, This Weekend, Next Week, Pick Date…; in the evening "Other Day" without
+/// of other days ("Pick a Day": Tomorrow, This Weekend, Next Week, Pick Date; in the evening "Other Day" without
 /// Tomorrow). With the largest text sizes they stand one under the other.
 struct TodayCardActions: View {
     let card: TodayPlan.Card
@@ -106,7 +106,7 @@ struct TodayCardActions: View {
                 ForEach(card.otherChoices, id: \.self) { choice in
                     Button { onDay(choice) } label: { Label(choice.title, systemImage: choice.systemImage) }
                 }
-                Button(action: onPickDate) { Label("Pick Date…", systemImage: "calendar") }
+                Button(action: onPickDate) { Label("Pick Date", systemImage: "calendar") }
             } label: {
                 HStack(spacing: Space.xs) {
                     Text(card.otherTitle)

@@ -253,14 +253,14 @@ final class CalendarHub {
         caches[account]?.calendars.map { ($0.id, $0.title) } ?? []
     }
 
-    /// The CalDAV calendars Porridge may write to ("Add All to Calendar…").
+    /// The CalDAV calendars Porridge may write to ("Add All to Calendar").
     var writableCalendars: [CalendarChoice] {
         caches.values.sorted { $0.accountName < $1.accountName }.flatMap { cache in
             cache.calendars.filter(\.isWritable).map { CalendarChoice(id: $0.id, title: "\($0.title) (\(cache.accountName))", color: $0.colorHex) }
         }
     }
 
-    /// "Add All to Calendar…" into a CalDAV calendar: written, then read again. Returns those already there.
+    /// "Add All to Calendar" into a CalDAV calendar: written, then read again. Returns those already there.
     func add(_ events: [EventSuggestion], to calendarID: String, entryID: UUID) async throws -> [EventSuggestion] {
         guard let parsed = CalDAVCalendarProvider.parse(calendarID), let account = accounts().first(where: { $0.id == parsed.account }),
               let provider = makeProvider(account) else { throw TaskProviderError.listGone }

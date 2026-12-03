@@ -112,7 +112,7 @@ struct LinkEditRequest: Identifiable, Equatable {
     var range: NSRange
     /// What stood there when it was asked for; a different text there (changed meanwhile) takes no link.
     var original: String
-    /// Edit Link… of a `[text](url)` link (else Add Link…).
+    /// Edit Link of a `[text](url)` link (else Add Link).
     var isEdit: Bool
 }
 
@@ -219,7 +219,7 @@ extension NoteTextCoordinator {
         NoteLinks.copy(NoteLinks.openableURL(link.url)?.absoluteString ?? link.url)
     }
 
-    /// What Add Link… or Edit Link… starts with: the link at the cursor (its text and address), else the selection
+    /// What Add Link or Edit Link starts with: the link at the cursor (its text and address), else the selection
     /// (an address selected is the address too), else an empty link at the cursor. Nil where no link can go: code, a
     /// table, image or divider, a selection over several lines or a link to an entry.
     func linkRequest() -> LinkEditRequest? {

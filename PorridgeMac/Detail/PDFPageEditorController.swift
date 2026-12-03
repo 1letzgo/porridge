@@ -27,7 +27,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
 
     private var library: Library { .shared }
 
-    /// Pages › Add Pages › From a File…: the file panel opens once the pages are loaded.
+    /// Pages › Add Pages › From a File: the file panel opens once the pages are loaded.
     private var addsFromFileOnLoad = false
 
     /// Opens the editor as a sheet on the window; `addingFromFile` asks for the file of pages to add right away.
@@ -80,7 +80,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
         symbolButton(delete, "trash", "Delete Pages", #selector(deletePages))
 
         add.addItem(withTitle: "Add Pages")
-        add.menu?.addItem(withTitle: "From a File…", action: #selector(addFromFile), keyEquivalent: "").target = self
+        add.menu?.addItem(withTitle: "From a File", action: #selector(addFromFile), keyEquivalent: "").target = self
         // Continuity Camera: the system puts "Scan Documents" of the iPhone or iPad nearby here.
         let device = NSMenuItem(title: "From iPhone or iPad", action: nil, keyEquivalent: "")
         device.identifier = NSMenuItem.importFromDeviceIdentifier
@@ -89,7 +89,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
 
         split.addItem(withTitle: "Split")
         split.menu?.addItem(withTitle: "Split Off Selected Pages", action: #selector(splitSelected), keyEquivalent: "").target = self
-        split.menu?.addItem(withTitle: "Split Every Page…", action: #selector(splitEvery), keyEquivalent: "").target = self
+        split.menu?.addItem(withTitle: "Split Every Page", action: #selector(splitEvery), keyEquivalent: "").target = self
         split.bezelStyle = .push
 
         let cancel = NSButton(title: "Cancel", target: self, action: #selector(close))

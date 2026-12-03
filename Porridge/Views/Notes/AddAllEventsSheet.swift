@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// "Add All to Calendar…": every waiting appointment of the summary, each one picked at first and deselectable, the
+/// "Add All to Calendar": every waiting appointment of the summary, each one picked at first and deselectable, the
 /// calendar they go into, and "Add to Calendar". Only that button writes, and only then is access asked for, once,
 /// as "add events only" (never full access). With full access (Today asked for it) a calendar can be chosen and
 /// appointments already in it are skipped; with "add events only" they go into the default calendar.

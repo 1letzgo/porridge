@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The appointments of a summary offered for the calendar (`SummaryEvents`), on the summary tab under the suggested
 /// to-dos. A tap on one opens the system's "New Event" sheet filled in; the user saves it there (no calendar access is
-/// asked for: the sheet runs outside the app). "Add All to Calendar…" opens the app's own sheet listing them
+/// asked for: the sheet runs outside the app). "Add All to Calendar" opens the app's own sheet listing them
 /// (`AddAllEventsSheet`); only its "Add to Calendar" writes, after asking once for "add events only" access. Nothing
 /// is ever written by itself.
 struct SuggestedEventsCard: View {
@@ -49,7 +49,7 @@ struct SuggestedEventsCard: View {
             HStack(spacing: Space.m) {
                 if events.count > 1 {
                     Button { addAll() } label: {
-                        Text("Add All to Calendar…")
+                        Text("Add All to Calendar")
                             .font(.body.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, Space.s)
@@ -125,7 +125,7 @@ struct SuggestedEventsCard: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button { editing = event } label: { Label("Add to Calendar…", systemImage: "calendar.badge.plus") }
+            Button { editing = event } label: { Label("Add to Calendar", systemImage: "calendar.badge.plus") }
             Button { dismiss(event) } label: { Label("Dismiss", systemImage: "xmark") }
         }
         .accessibilityElement(children: .ignore)

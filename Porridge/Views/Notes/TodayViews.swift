@@ -87,7 +87,7 @@ struct TodayPage: View {
     /// The card's "And 4 More" and "Captured Today"'s "Show All" opened; closed again on another day.
     @State private var showsWholeCard = false
     @State private var showsAllCaptured = false
-    /// The card's to-dos whose day is being picked (Pick Date…).
+    /// The card's to-dos whose day is being picked (Pick Date).
     @State private var pickingDay: [Note] = []
     // Today's cards (`TodaySettings`, this device only): read here so a change draws Today again.
     @AppStorage(TodaySettings.dayEndsAtKey) private var dayEndsAt = TodaySettings.defaultDayEndsAt

@@ -44,7 +44,7 @@ enum RecordingCleanup {
     static let deleteAction = "Delete Recordings"
     static let keepAction = "Keep Audio on This Device"
     static let laterAction = "Not Now"
-    static let settingsAction = "Delete Old Recordings…"
+    static let settingsAction = "Delete Old Recordings"
 
     static func message(count: Int) -> String {
         let recordings = count == 1 ? "the transcribed recording" : "the \(count) transcribed recordings"
@@ -188,7 +188,7 @@ enum RecordingCleanup {
 
     enum Answer { case delete, keepAudio, notNow }
 
-    /// The user's answer (the question at launch, or "Delete Old Recordings…" in Settings).
+    /// The user's answer (the question at launch, or "Delete Old Recordings" in Settings).
     static func answer(_ answer: Answer, defaults: UserDefaults = .standard) {
         RecordingCleanupOffer.shared.asking = nil
         defaults.set(true, forKey: askedKey)
@@ -209,7 +209,7 @@ enum RecordingCleanup {
         }
     }
 
-    /// For Settings: how many recordings "Delete Old Recordings…" would delete now; 0 while Keep Audio is on.
+    /// For Settings: how many recordings "Delete Old Recordings" would delete now; 0 while Keep Audio is on.
     static func countForSettings() async -> Int {
         guard let container, !AudioRetention.keepsAudio() else { return 0 }
         return await count(in: container.mainContext, busy: busy) ?? 0

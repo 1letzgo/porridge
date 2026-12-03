@@ -32,7 +32,7 @@ struct NoteSelectionHeader: View {
 
 /// Changes several entries of the Inbox or a bowl at once: the bar that takes the tab bar's place while choosing. Three
 /// fixed buttons, nothing scrolls: Move (into a bowl or back to the Inbox), Done (to-dos) and More
-/// (Document Kind, Set Sender…, Merge PDFs…, Priority for to-dos, Delete); Due between Done and More for to-dos. What does not apply to the chosen entries is dimmed.
+/// (Document Kind, Set Sender, Merge PDFs, Priority for to-dos, Delete); Due between Done and More for to-dos. What does not apply to the chosen entries is dimmed.
 struct NoteSelectionBar: View {
     /// The entries of the list, in its order.
     let notes: [Note]
@@ -53,7 +53,7 @@ struct NoteSelectionBar: View {
     @State private var error: String?
     /// A merge is running: the bar waits.
     @State private var isWorking = false
-    /// Pick Date… of "Due": the calendar for the chosen to-dos.
+    /// Pick Date of "Due": the calendar for the chosen to-dos.
     @State private var pickingDue: [Note] = []
 
     /// The chosen entries, in the order of the list.
@@ -119,11 +119,11 @@ struct NoteSelectionBar: View {
                     senderText = ""
                     askingSender = true
                 } label: {
-                    Label("Set Sender…", systemImage: "person.crop.square")
+                    Label("Set Sender", systemImage: "person.crop.square")
                 }
                 .disabled(!allDocuments)
                 Button { choosingMergeTarget = true } label: {
-                    Label(canMerge ? "Merge \(DocumentFiles.mergeable(picked).count) PDFs…" : "Merge PDFs…", systemImage: "arrow.triangle.merge")
+                    Label(canMerge ? "Merge \(DocumentFiles.mergeable(picked).count) PDFs" : "Merge PDFs", systemImage: "arrow.triangle.merge")
                 }
                 .disabled(!canMerge)
                 // The priority of every chosen to-do at once, with one undo toast (here, since the bar is full).

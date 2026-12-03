@@ -273,9 +273,9 @@ enum EntryDetails {
         case due
         /// When all are stored files (`Documents.BulkChange.kind`).
         case documentKind
-        /// "Set Sender of N…" (`Documents.BulkChange.sender`).
+        /// "Set Sender of N" (`Documents.BulkChange.sender`).
         case sender(count: Int)
-        /// "Merge N PDFs…", for two PDFs or more.
+        /// "Merge N PDFs", for two PDFs or more.
         case mergePDFs(count: Int)
         /// "Delete N".
         case delete(count: Int)

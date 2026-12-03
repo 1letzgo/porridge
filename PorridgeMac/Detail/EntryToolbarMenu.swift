@@ -72,7 +72,7 @@ final class EntryToolbarMenu: NSObject, NSMenuDelegate {
         case .splitIntoBowl: entry(title, symbol: symbol, command, command: .splitIntoBowl)
         case .askAboutBowl: entry(title, symbol: symbol, #selector(MainWindowController.askAboutBowl(_:)))
         }
-        // The toolbar says it in its own words ("Summarize Again…"); the menu bar's validation leaves them.
+        // The toolbar says it in its own words ("Summarize Again"); the menu bar's validation leaves them.
         row.representedObject = toolbarMark
         return row
     }

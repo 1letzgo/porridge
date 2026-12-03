@@ -231,13 +231,13 @@ final class CalendarsTodosSettingsModel {
 
     // MARK: Access
 
-    /// "Allow Access…" for Reminders: the system's question, then the lists.
+    /// "Allow Access" for Reminders: the system's question, then the lists.
     func allowReminders() async {
         await sync.requestRemindersAccess()
         await reload()
     }
 
-    /// "Allow Access…" for the calendars.
+    /// "Allow Access" for the calendars.
     func allowCalendars() async {
         await requestCalendarAccess()
         await reload()

@@ -10,8 +10,8 @@ enum EntryRowRequest {
     case chooseBowl(Note)
     /// The appointment to link the entry to, or another one (`AppointmentPicker`, as Details' "+ Appointment").
     case chooseAppointment(Note)
-    /// The quick due days (Today, Tomorrow, …), from the swipe's "Due…" (when it was tapped: the day is set once the
-    /// swipe has closed) or VoiceOver's "Move to Day…" (`.distantPast`).
+    /// The quick due days (Today, Tomorrow, …), from the swipe's "Due" (when it was tapped: the day is set once the
+    /// swipe has closed) or VoiceOver's "Move to Day" (`.distantPast`).
     case chooseDue(Note, swipedAt: Date)
 }
 
@@ -69,7 +69,7 @@ private struct EntryRowSheets: ViewModifier {
                 ForEach(Todos.DueChoice.allCases, id: \.self) { choice in
                     Button(choice.title) { setDueAfterSwipe(Todos.dueKey(for: choice), chosen.note, swipedAt: chosen.swipedAt) }
                 }
-                Button("Pick Date…") { sheet = .pickDue(chosen.note) }
+                Button("Pick Date") { sheet = .pickDue(chosen.note) }
                 if chosen.note.todoDue != nil {
                     Button("Clear Due Date", role: .destructive) { setDueAfterSwipe(nil, chosen.note, swipedAt: chosen.swipedAt) }
                 }
@@ -97,7 +97,7 @@ private struct EntryRowSheets: ViewModifier {
         }
     }
 
-    /// A day from the swipe's "Due…": set once the swipe has closed (at least `Todos.swipeCloseDelay` after its tap),
+    /// A day from the swipe's "Due": set once the swipe has closed (at least `Todos.swipeCloseDelay` after its tap),
     /// since the row may move to another section (Today to Upcoming) and must not take the swipe's offset with it.
     private func setDueAfterSwipe(_ key: String?, _ note: Note, swipedAt swiped: Date) {
         let context = context

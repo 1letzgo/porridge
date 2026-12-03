@@ -58,7 +58,7 @@ enum EntryAction: Equatable {
         note.isInInbox && !note.isDeleted && !BowlSharing.shared.isReadOnly(note)
     }
 
-    /// An open to-do that may change: it can be moved to a day (dragged, Move to Day…).
+    /// An open to-do that may change: it can be moved to a day (dragged, Move to Day).
     static func movesToADay(_ note: Note, readOnly: Bool) -> Bool {
         note.isTodo && !note.isDone && !note.isDeleted && !readOnly
     }

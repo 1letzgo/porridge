@@ -43,7 +43,7 @@ final class ListHeaderView: NSView {
     private var dayPopover: NSPopover?
     /// The day Today shows, for the picker.
     private var shownDay = Date()
-    /// The second row: Today's date, and the buttons that would crowd the title (Delete All…, Save as Smart
+    /// The second row: Today's date, and the buttons that would crowd the title (Delete All, Save as Smart
     /// Filter…), so a place's name stays readable at every width of the list column.
     private let secondRow = NSStackView()
     private let secondTrailing = NSStackView()
@@ -223,7 +223,7 @@ final class ListHeaderView: NSView {
         hintRow.show(hint)
         whatsNew.isHidden = !(page == .today && state.todayDay == nil && WhatsNew.shows())
         if page == .trash, library.notes.contains(where: \.isDeleted) {
-            let button = NSButton(title: "Delete All…", target: self, action: #selector(emptyTrash))
+            let button = NSButton(title: "Delete All", target: self, action: #selector(emptyTrash))
             button.controlSize = .small
             button.bezelStyle = .push
             button.hasDestructiveAction = true
@@ -233,7 +233,7 @@ final class ListHeaderView: NSView {
         if case .smartFilter(let id) = page, let filter = SmartFilterStore.shared.filter(id) {
             let names = Dictionary(library.projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
             title.toolTip = SmartFilters.summary(of: filter.criteria) { names[$0] }
-            let button = ActionButton(title: String(localized: "Edit…"), symbol: "slider.horizontal.3") { [weak self] in
+            let button = ActionButton(title: String(localized: "Edit"), symbol: "slider.horizontal.3") { [weak self] in
                 SmartFilterSheet.edit(filter, in: self?.window)
             }
             button.controlSize = .small
@@ -245,7 +245,7 @@ final class ListHeaderView: NSView {
         }
         // What was searched for, kept as a smart filter.
         if page == .search, state.hasSearch {
-            let button = ActionButton(title: String(localized: "Save as Smart Filter…"), symbol: "line.3.horizontal.decrease.circle") { [weak self] in
+            let button = ActionButton(title: String(localized: "Save as Smart Filter"), symbol: "line.3.horizontal.decrease.circle") { [weak self] in
                 let kind: SmartFilterKind? = switch state.kindFilter {
                 case .todos?: .openTodos
                 case .meetings?: .meetings
@@ -267,7 +267,7 @@ final class ListHeaderView: NSView {
         if case .project(let id) = page, BowlSharing.isAvailable, let project = library.project(id) {
             let info = BowlSharing.shared.info(for: id)
             let button = ActionButton(
-                title: info?.summary ?? String(localized: "Share…"), symbol: info == nil ? "person.crop.circle.badge.plus" : "person.2.fill"
+                title: info?.summary ?? String(localized: "Share"), symbol: info == nil ? "person.crop.circle.badge.plus" : "person.2.fill"
             ) { [weak self] in
                 if info == nil {
                     BowlShareMac.shared.share(project, in: self?.window)

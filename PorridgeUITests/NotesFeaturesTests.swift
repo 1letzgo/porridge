@@ -10,11 +10,11 @@ final class NotesFeaturesTests: XCTestCase {
         usleep(350_000)
     }
 
-    /// Opens the editor's Insert menu: "Insert" pressed until its first item, Add Link… or Edit Link…, is there (a press
+    /// Opens the editor's Insert menu: "Insert" pressed until its first item, Add Link or Edit Link, is there (a press
     /// right after typing, while the keyboard's suggestions still change, may open nothing; a second press on an open
     /// menu would close it, so it is pressed again only while no item shows).
     private func openInsertMenu(_ app: XCUIApplication) {
-        let first = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@", "EditorAddLink", ["Add Link…", "Edit Link…"])).firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@", "EditorAddLink", ["Add Link", "Edit Link"])).firstMatch
         for _ in 0..<3 {
             app.buttons["Insert"].tap()
             if first.waitForExistence(timeout: 5) { return }
@@ -44,7 +44,7 @@ final class NotesFeaturesTests: XCTestCase {
         return item
     }
 
-    private static let insertAnchors = ["Divider", "Image from Files", "Photo", "Table", "Heading", "Link to Entry [[", "Add Link…", "Edit Link…"]
+    private static let insertAnchors = ["Divider", "Image from Files", "Photo", "Table", "Heading", "Link to Entry [[", "Add Link", "Edit Link"]
 
     func testListsContinueInTheEditor() throws {
         let app = launchApp()
@@ -205,7 +205,7 @@ final class NotesFeaturesTests: XCTestCase {
         Self.shoot("callout")
     }
 
-    /// ✦ AI › Split into Bowl… can be chosen for a note typed with headings (two are enough, `NoteSplitter.canSplit`;
+    /// ✦ AI › Split into Bowl can be chosen for a note typed with headings (two are enough, `NoteSplitter.canSplit`;
     /// a short note without them has it greyed: `AICaptureTests`), while the keyboard is still up (found by the full
     /// test run on 7c39e3d, 2026-12-01, not tried there).
     func testSplitIsOfferedForATypedNoteWithHeadings() throws {
@@ -218,7 +218,7 @@ final class NotesFeaturesTests: XCTestCase {
         let ai = app.buttons["entry.ai"]
         XCTAssertTrue(ai.waitForExistence(timeout: 5), "no AI menu")
         ai.tap()
-        let split = app.buttons["Split into Bowl…"]
+        let split = app.buttons["Split into Bowl"]
         XCTAssertTrue(split.waitForExistence(timeout: 5), "Split into Bowl… missing in the AI menu")
         XCTAssertTrue(split.isEnabled, "a note with three headings cannot be split: \(editor.value ?? "")")
     }
@@ -260,8 +260,8 @@ final class NotesFeaturesTests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
     }
 
-    /// "[docs](https://x.y)" shows only "docs" once its ")" is typed; Insert › Add Link… puts a link in from its sheet,
-    /// and in a link the Insert menu offers Edit Link… and Remove Link.
+    /// "[docs](https://x.y)" shows only "docs" once its ")" is typed; Insert › Add Link puts a link in from its sheet,
+    /// and in a link the Insert menu offers Edit Link and Remove Link.
     func testLinksFromTypingAndTheInsertMenu() throws {
         let app = launchApp()
         app.newNote()
@@ -271,7 +271,7 @@ final class NotesFeaturesTests: XCTestCase {
         typeInBody(app, "Read [docs](https://x.y) and ")
         XCTAssertEqual(editor.value as? String, "Read docs and ", "the link's marks stayed")
         openInsertMenu(app)
-        let add = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "EditorAddLink", "Add Link…")).firstMatch
+        let add = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "EditorAddLink", "Add Link")).firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5), "Add Link… missing in the Insert menu")
         add.tap()
         let text = app.textFields["LinkText"]
@@ -286,9 +286,9 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertEqual(editor.value as? String, "Read docs and Site")
         // The cursor is at the end of the new link: the Insert menu is about it.
         openInsertMenu(app)
-        XCTAssertTrue(app.buttons["Edit Link…"].waitForExistence(timeout: 5), "Edit Link… missing in a link")
+        XCTAssertTrue(app.buttons["Edit Link"].waitForExistence(timeout: 5), "Edit Link… missing in a link")
         // The menu is taller than a phone's screen since Callout: Remove Link may be further down.
-        XCTAssertTrue(menuItem(app, "Remove Link", anchors: ["Edit Link…", "Open Link", "Copy Link"]).exists, "Remove Link missing in a link")
+        XCTAssertTrue(menuItem(app, "Remove Link", anchors: ["Edit Link", "Open Link", "Copy Link"]).exists, "Remove Link missing in a link")
         app.buttons["Remove Link"].tap()
         XCTAssertEqual(editor.value as? String, "Read docs and Site", "the text stays")
     }
@@ -323,7 +323,7 @@ final class NotesFeaturesTests: XCTestCase {
         let editor = app.bodyEditor
         editor.tap()
         // The placeholder is the empty editor's value (no element of its own, so VoiceOver never reads it over text).
-        let placeholder = "Start typing or dictate…"
+        let placeholder = "Start typing or dictate"
         XCTAssertEqual(editor.value as? String, placeholder, "placeholder missing in the empty note")
         app.buttons["Checklist"].tap()
         app.typeText("Buy milk\nCall Maya\n")
@@ -437,7 +437,7 @@ final class NotesFeaturesTests: XCTestCase {
         XCTAssertTrue(app.buttons["Unpin"].waitForExistence(timeout: 5), "project was not pinned")
 
         // Clean up, so runs do not pile projects up.
-        let delete = app.buttons["Delete Bowl…"]
+        let delete = app.buttons["Delete Bowl"]
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "Delete Bowl… missing in the bowl's menu")
         delete.tap()
         app.confirmAlert("Delete Bowl")

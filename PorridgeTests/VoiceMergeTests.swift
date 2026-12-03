@@ -160,7 +160,7 @@ final class VoiceMergeTests: XCTestCase {
     // MARK: - Five of one name (the report: "Daniel G." five times, merging did nothing)
 
     /// Copies of one voice: the sync brought one record as several, all with the same `id`. Before, merging compared
-    /// ids, so Merge, Merge With… (no other voice to choose) and the folding at the start all did nothing.
+    /// ids, so Merge, Merge With (no other voice to choose) and the folding at the start all did nothing.
     func testCopiesOfOneVoiceMergeByHandInOneStep() throws {
         let context = try TestStore.context()
         let original = VoiceProfile(name: "Daniel G.", voice: voice(2), seconds: 80)
@@ -189,7 +189,7 @@ final class VoiceMergeTests: XCTestCase {
         XCTAssertEqual(meeting.speakers[0].name, "Daniel G.")
     }
 
-    /// Merge With… between two copies of one voice merges them too.
+    /// Merge With between two copies of one voice merges them too.
     func testMergeWithACopyOfTheSameVoice() throws {
         let context = try TestStore.context()
         let a = VoiceProfile(name: "Daniel G.", voice: voice(2), seconds: 80)

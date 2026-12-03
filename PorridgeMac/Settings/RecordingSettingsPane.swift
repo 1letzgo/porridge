@@ -44,7 +44,7 @@ final class RecordingSettingsPane: SettingsPane {
         UserDefaults.standard.set(on, forKey: AudioRetention.keepAudioKey)
         self?.countOldRecordings()
     }
-    /// Recordings from before that "Delete Old Recordings…" would delete (`RecordingCleanup`); the row shows while
+    /// Recordings from before that "Delete Old Recordings" would delete (`RecordingCleanup`); the row shows while
     /// there are some and Keep Audio is off.
     private var oldRecordings = 0
     private var oldRecordingsRow: NSGridRow?
@@ -55,7 +55,7 @@ final class RecordingSettingsPane: SettingsPane {
     }
     private var cleanupToken: Observing?
     private let vocabularyCount = NSTextField.label(color: .secondaryLabelColor)
-    private lazy var vocabularyButton = NSButton.push("Edit…") { [weak self] in
+    private lazy var vocabularyButton = NSButton.push("Edit") { [weak self] in
         self?.presentSheet(VocabularySheetController { [weak self] in self?.render() })
     }
     private lazy var speakerRow = ModelStateRow(
@@ -72,7 +72,7 @@ final class RecordingSettingsPane: SettingsPane {
         UserDefaults.standard.set($0, forKey: AppSettings.voiceRecognitionKey)
     }
     private let voiceCount = NSTextField.label(color: .secondaryLabelColor)
-    private lazy var voicesButton = NSButton.push("Show…") { [weak self] in
+    private lazy var voicesButton = NSButton.push("Show") { [weak self] in
         self?.presentSheet(VoicesSheetController())
     }
 

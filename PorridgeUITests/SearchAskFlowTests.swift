@@ -51,7 +51,7 @@ final class SearchAskFlowTests: XCTestCase {
         app.openChat()
         let field = app.textFields["SearchField"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "the conversation has no field")
-        XCTAssertEqual(field.placeholderValue, "Ask Porridge…", "the field does not ask in the conversation")
+        XCTAssertEqual(field.placeholderValue, "Ask Porridge", "the field does not ask in the conversation")
         XCTAssertEqual(app.textFields.count, 1, "a second field")
         XCTAssertTrue(app.buttons["Back"].firstMatch.exists, "the conversation has no back pill")
         XCTAssertTrue(app.tab("Search").isSelected, "the chat left the Search tab")
@@ -172,7 +172,7 @@ final class SearchAskFlowTests: XCTestCase {
         // Follow-up: the field asks in this chat; a change is confirmed on one card, then the one undo toast.
         app.buttons["AnswerFollowUp"].tap()
         XCTAssertTrue(field.waitForExistence(timeout: 5))
-        XCTAssertEqual(field.placeholderValue, "Ask a follow-up…", "Follow-up did not make the field ask")
+        XCTAssertEqual(field.placeholderValue, "Ask a follow-up", "Follow-up did not make the field ask")
         app.typeChecked("Mark the worktop to-do as checked", into: field)
         app.tapAsk()
         let confirmAll = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Confirm All'")).firstMatch

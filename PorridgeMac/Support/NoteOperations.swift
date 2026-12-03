@@ -14,7 +14,7 @@ enum NoteOperations {
         if deleted {
             menu.add(EntryAction.recover.title(), symbol: EntryAction.recover.symbol) { recover(notes, state: state) }
             menu.addSeparator()
-            menu.add("Delete Now…", symbol: "trash", isDestructive: true) { deleteNow(notes, state: state, in: window) }
+            menu.add("Delete Now", symbol: "trash", isDestructive: true) { deleteNow(notes, state: state, in: window) }
             return
         }
         if notes.count == 1, let note = notes.first {
@@ -106,10 +106,10 @@ enum NoteOperations {
         }
     }
 
-    /// "Save as Template…" for one note or to-do (not a link or a file).
+    /// "Save as Template" for one note or to-do (not a link or a file).
     private static func addSaveAsTemplate(for notes: [Note], to menu: NSMenu, window: NSWindow?) {
         guard notes.count == 1, let note = notes.first, !note.isLink, !note.isStored else { return }
-        menu.add("Save as Template…", symbol: "doc.badge.plus") { NoteTemplateActions.saveAsTemplate(note, in: window) }
+        menu.add("Save as Template", symbol: "doc.badge.plus") { NoteTemplateActions.saveAsTemplate(note, in: window) }
     }
 
     /// The inbox and the bowls, ticked where all the notes are: a click moves them there (in place of their bowl;
@@ -126,7 +126,7 @@ enum NoteOperations {
             item.state = notes.allSatisfy { $0.projectIDs == [key] } ? .on : (notes.contains { $0.projectIDs.contains(key) } ? .mixed : .off)
         }
         menu.addSeparator()
-        menu.add("New Bowl…") {
+        menu.add("New Bowl") {
             BucketActions.create(in: window) { project in
                 Undoable.move(notes, toBowl: Projects.key(project), named: project.name, in: context)
             }
@@ -149,7 +149,7 @@ enum NoteOperations {
         }
         kinds.submenu = kindMenu
         menu.addItem(kinds)
-        menu.add(documents.count == 1 ? "Set Sender…" : "Set Sender of \(documents.count)…", symbol: "person.crop.square") {
+        menu.add(documents.count == 1 ? "Set Sender" : "Set Sender of \(documents.count)", symbol: "person.crop.square") {
             let current = Set(documents.map { $0.documentInfo?.correspondent ?? "" })
             Alerts.ask(
                 "Sender", message: "Leave it empty to remove the sender.", placeholder: "Company, office or person",
@@ -159,11 +159,11 @@ enum NoteOperations {
             }
         }
         if documents.count == 1, let note = documents.first, DocumentFiles.pdf(of: note) != nil {
-            menu.add("Edit Pages…", symbol: "doc.on.doc") { PDFPageEditorController.open(note, in: window) }
+            menu.add("Edit Pages", symbol: "doc.on.doc") { PDFPageEditorController.open(note, in: window) }
         }
         let mergeable = DocumentFiles.mergeable(documents)
         if mergeable.count >= 2 {
-            menu.add("Merge \(mergeable.count) PDFs…", symbol: "arrow.triangle.merge", enabled: !DocumentFiles.isBusy) { merge(mergeable, in: window) }
+            menu.add("Merge \(mergeable.count) PDFs", symbol: "arrow.triangle.merge", enabled: !DocumentFiles.isBusy) { merge(mergeable, in: window) }
         }
     }
 
@@ -297,8 +297,8 @@ enum BucketActions {
     }
 
     /// The bowl's menu, the same on the sidebar row, the bowl's ⋯ in the list head and a row of the Bowls place (and
-    /// on the iPhone): Open | Open in New Window | Pin, Rename… | Ask About This Bowl | Manage Sharing… (or Share Bowl…),
-    /// Copy Link, Export Bowl… | Archive, Stop Sharing…, Delete Bowl… (Leave Bowl… for one shared with me). A bowl I
+    /// on the iPhone): Open | Open in New Window | Pin, Rename | Ask About This Bowl | Manage Sharing (or Share Bowl),
+    /// Copy Link, Export Bowl | Archive, Stop Sharing, Delete Bowl (Leave Bowl for one shared with me). A bowl I
     /// may only view keeps Pin, Ask, Manage Sharing, Copy Link, Export and Leave. `rename` renames in place (the sidebar).
     static func addItems(
         for project: NoteFolder, to menu: NSMenu, state: WindowState, window: NSWindow?, opens: Bool = true,
@@ -322,7 +322,7 @@ enum BucketActions {
             }
         }
         if !readOnly {
-            menu.add("Rename…", symbol: "pencil") { renameInPlace?() ?? rename(project, in: window) }
+            menu.add("Rename", symbol: "pencil") { renameInPlace?() ?? rename(project, in: window) }
         }
         menu.addSeparator()
         menu.add("Ask About This Bowl", symbol: "bubble.left.and.text.bubble.right") {
@@ -333,15 +333,15 @@ enum BucketActions {
         if BowlSharing.isAvailable {
             if info != nil {
                 // Also for a bowl I may only see: the system's sheet shows its people and lets me leave it.
-                menu.add("Manage Sharing…", symbol: "person.2") { BowlShareMac.shared.manage(project, in: window) }
+                menu.add("Manage Sharing", symbol: "person.2") { BowlShareMac.shared.manage(project, in: window) }
                 menu.add("Copy Link", symbol: "link") { BowlShareMac.shared.copyLink(project, in: window) }
             } else if !readOnly {
-                menu.add("Share Bowl…", symbol: "person.crop.circle.badge.plus", enabled: !BowlSharing.shared.preparing.contains(project.id)) {
+                menu.add("Share Bowl", symbol: "person.crop.circle.badge.plus", enabled: !BowlSharing.shared.preparing.contains(project.id)) {
                     BowlShareMac.shared.share(project, in: window)
                 }
             }
         }
-        menu.add("Export Bowl…", symbol: "square.and.arrow.up") {
+        menu.add("Export Bowl", symbol: "square.and.arrow.up") {
             ExportSheetController.export(.bowl(project.id), title: String(localized: "Export “\(project.name)”"), in: window)
         }
         menu.addSeparator()
@@ -351,10 +351,10 @@ enum BucketActions {
             }
         }
         if let info, info.role == .owner, info.endingSince == nil {
-            menu.add("Stop Sharing…", symbol: "person.2.slash", isDestructive: true) { BowlShareMac.shared.confirmStopSharing(project, in: window) }
+            menu.add("Stop Sharing", symbol: "person.2.slash", isDestructive: true) { BowlShareMac.shared.confirmStopSharing(project, in: window) }
         }
         let leaves = BowlSharing.shared.isSharedWithMe(project.id)
-        menu.add(leaves ? "Leave Bowl…" : "Delete Bowl…", symbol: leaves ? "rectangle.portrait.and.arrow.right" : "trash", isDestructive: true) {
+        menu.add(leaves ? "Leave Bowl" : "Delete Bowl", symbol: leaves ? "rectangle.portrait.and.arrow.right" : "trash", isDestructive: true) {
             guard let window else { return }
             confirmDelete(project, state: state, in: window)
         }

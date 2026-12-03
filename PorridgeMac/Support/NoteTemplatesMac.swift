@@ -1,6 +1,6 @@
 import AppKit
 
-// Note templates on the Mac: "New from Template" (the New menu, the command bar), "Save as Template…", the sheet in
+// Note templates on the Mac: "New from Template" (the New menu, the command bar), "Save as Template", the sheet in
 // Settings that lists them and the editor of one. Not the summary templates of meetings (`TemplatesSheetController`).
 
 extension MainWindowController {
@@ -51,7 +51,7 @@ final class NoteTemplateMenu: NSObject, NSMenuDelegate {
             menu.add(template.name, symbol: template.kind.symbol) { [weak controller] in controller?.newFromTemplate(template) }
         }
         if !NoteTemplateStore.shared.templates.isEmpty { menu.addSeparator() }
-        menu.add(String(localized: "Edit Templates…"), symbol: "slider.horizontal.3") {
+        menu.add(String(localized: "Edit Templates"), symbol: "slider.horizontal.3") {
             NoteTemplateActions.showManager()
         }
     }
@@ -59,7 +59,7 @@ final class NoteTemplateMenu: NSObject, NSMenuDelegate {
 
 @MainActor
 enum NoteTemplateActions {
-    /// "Save as Template…": the editor with a template made from the entry; Save keeps it.
+    /// "Save as Template": the editor with a template made from the entry; Save keeps it.
     static func saveAsTemplate(_ note: Note, in window: NSWindow?) {
         present(NoteTemplateEditorController(template: NoteTemplates.draft(from: note), isNew: true), in: window)
     }
@@ -107,7 +107,7 @@ final class NoteTemplatesSheetController: NSViewController {
     override func loadView() {
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 10)
         list = stack
-        let add = NSButton.push(String(localized: "New Template…")) { [weak self] in
+        let add = NSButton.push(String(localized: "New Template")) { [weak self] in
             self?.edit(NoteTemplate(name: ""), isNew: true)
         }
         let done = SettingsSheet.defaultButton(String(localized: "Done")) { [weak self] in self?.close() }
@@ -132,7 +132,7 @@ final class NoteTemplatesSheetController: NSViewController {
         if templates.isEmpty {
             SettingsSheet.addEmptyMessage(
                 to: list, title: String(localized: "No Note Templates"),
-                message: String(localized: "A template starts a note or a to-do with your headings, checklists and tables. Make one with “New Template…”."),
+                message: String(localized: "A template starts a note or a to-do with your headings, checklists and tables. Make one with “New Template”."),
                 symbol: "doc.on.doc"
             )
         }

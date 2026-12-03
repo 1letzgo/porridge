@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A note, meeting or link in a list, with its swipes and long press: pin, projects, share, delete. Notes are never
 /// archived, only bowls are. In the Inbox the swipes file: right "File" (into the suggested bowl, a full swipe files)
-/// and "Bowl…", left "Delete"; each is also a VoiceOver action and in the long press.
+/// and "Bowl", left "Delete"; each is also a VoiceOver action and in the long press.
 struct NoteListRow: View {
     let note: Note
     var buckets: [String] = []
@@ -76,7 +76,7 @@ private struct NoteListRowBody: View {
                         .tint(.brandProject)
                         .accessibilityLabel(file.title())
                 }
-                Button { requestSheet?(.chooseBowl(note)) } label: { Label("Bowl…", systemImage: "folder") }
+                Button { requestSheet?(.chooseBowl(note)) } label: { Label("Bowl", systemImage: "folder") }
                     .tint(.brandNavy)
             } else if note.isDeleted {
                 Button { NoteStore.restore(note, in: context) } label: { Label(EntryAction.recover.title(), systemImage: EntryAction.recover.symbol) }
@@ -91,7 +91,7 @@ private struct NoteListRowBody: View {
                     Button {
                         requestSheet?(.chooseDue(note, swipedAt: Date()))
                     } label: {
-                        Label("Due…", systemImage: "calendar")
+                        Label("Due", systemImage: "calendar")
                     }
                     .tint(.brandSky)
                 }
@@ -111,12 +111,12 @@ private struct NoteListRowBody: View {
                 if let suggestion {
                     Button(EntryAction.fileIntoSuggestion(bowl: suggestion.name).title(), action: fileIntoSuggestion)
                 }
-                Button("Bowl…") { requestSheet?(.chooseBowl(note)) }
+                Button("Bowl") { requestSheet?(.chooseBowl(note)) }
                 Button(EntryAction.delete.title(), action: onRemove)
             }
             // What dragging onto a day does (woday stage 5), without dragging: the due days.
             if movesToADay(readOnly: readOnly) {
-                Button("Move to Day…") { requestSheet?(.chooseDue(note, swipedAt: .distantPast)) }
+                Button("Move to Day") { requestSheet?(.chooseDue(note, swipedAt: .distantPast)) }
             }
         }
         .contextMenu {

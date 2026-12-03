@@ -87,7 +87,7 @@ struct SmartFilterRow: View {
                 .tint(.brandNavy)
         }
         .contextMenu {
-            Button(action: onEdit) { Label("Edit…", systemImage: "slider.horizontal.3") }
+            Button(action: onEdit) { Label("Edit", systemImage: "slider.horizontal.3") }
             Button(action: onRename) { Label("Rename", systemImage: "pencil") }
             Divider()
             Button(role: .destructive, action: onDelete) { Label("Delete", systemImage: "trash") }

@@ -108,7 +108,7 @@ final class SearchAskTests: XCTestCase {
     func testCommandsMatchByNameAndWordStartsOnly() throws {
         XCTAssertNil(SearchAsk.score("design", title: "Record Meeting", keywords: "start recording calendar appointment"))
         XCTAssertNil(SearchAsk.score("chk", title: "New Chat", keywords: "ask question chat"))
-        XCTAssertNil(SearchAsk.score("bow", title: "Export Everything…", keywords: "backup markdown"))
+        XCTAssertNil(SearchAsk.score("bow", title: "Export Everything", keywords: "backup markdown"))
         XCTAssertNil(SearchAsk.score("bow", title: "Go to Archive", keywords: "show archived"))
         XCTAssertNil(SearchAsk.score("cha", title: "Kitchen Renovation"))
         XCTAssertNotNil(SearchAsk.score("bow", title: "Go to Bowls", keywords: "show all bowls"))

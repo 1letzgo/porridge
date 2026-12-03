@@ -13,7 +13,7 @@ enum AddChoice {
 
 /// "+" of every place: one sheet in place of the "+" fan and the Import menu. Four kinds (Note, To-do, Meeting,
 /// Link), Capture (Scan Document, Photo or File, Import Audio), From Template (with "Edit"), New Appointment (with a
-/// calendar to write into) and New Bowl…. "Into:" is the place it was opened from (Today and Inbox: the Inbox; a bowl: that bowl) and can be
+/// calendar to write into) and New Bowl. "Into:" is the place it was opened from (Today and Inbox: the Inbox; a bowl: that bowl) and can be
 /// changed. The choice is handed back; the place starts it once the sheet is gone.
 struct AddSheet: View {
     var onPick: (AddChoice, String?) -> Void
@@ -164,7 +164,7 @@ struct AddSheet: View {
                         row("New Appointment", systemImage: "calendar.badge.plus", tint: .brandNavy, choice: .appointment)
                             .accessibilityIdentifier("AddNewAppointment")
                     }
-                    row("New Bowl…", systemImage: "folder.badge.plus", tint: .brandProject, choice: .bowl)
+                    row("New Bowl", systemImage: "folder.badge.plus", tint: .brandProject, choice: .bowl)
                 }
             }
             .listStyle(.insetGrouped)
