@@ -66,15 +66,15 @@ struct OnboardingView: View {
     // MARK: - Steps
 
     private var welcome: some View {
-        page(icon: "text.bubble.fill", title: "Welcome to Porridge",
-             text: "Record meetings and notes. Porridge turns speech into text right on your device, with speaker names.") {
+        page(icon: "text.bubble.fill", title: String(localized: "Welcome to Porridge"),
+             text: String(localized: "Record meetings and notes. Porridge turns speech into text right on your device, with speaker names.")) {
             EmptyView()
         }
     }
 
     private var microphone: some View {
-        page(icon: "mic.fill", title: "Microphone",
-             text: "Porridge needs the microphone to record. Audio stays on your device. DJI Mic receivers and other USB microphones work too.") {
+        page(icon: "mic.fill", title: String(localized: "Microphone"),
+             text: String(localized: "Porridge needs the microphone to record. Audio stays on your device. DJI Mic receivers and other USB microphones work too.")) {
             if let micGranted {
                 Label(micGranted ? "Access granted" : "Access denied – you can change this in Settings.",
                       systemImage: micGranted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
@@ -89,12 +89,12 @@ struct OnboardingView: View {
     }
 
     private var modelStep: some View {
-        page(icon: "arrow.down.circle.fill", title: "Speech Model",
-             text: "Choose the model that turns speech into text. It runs completely on your device and is downloaded once, preferably over Wi‑Fi.") {
+        page(icon: "arrow.down.circle.fill", title: String(localized: "Speech Model"),
+             text: String(localized: "Choose the model that turns speech into text. It runs completely on your device and is downloaded once, preferably over Wi‑Fi.")) {
             VStack(spacing: Space.m) {
                 if AppleSpeech.isSupported {
-                    engineCard(.parakeet, title: "Parakeet v3", detail: "Most accurate · 25 languages · about 480 MB")
-                    engineCard(.apple, title: "Apple (built in)", detail: "Built into iOS · small language pack")
+                    engineCard(.parakeet, title: "Parakeet v3", detail: String(localized: "Most accurate · 25 languages · about 480 MB"))
+                    engineCard(.apple, title: String(localized: "Apple (built in)"), detail: String(localized: "Built into iOS · small language pack"))
                 }
                 Toggle("Detect speakers (about 30 MB)", isOn: $speakerDetection)
                     .padding(Space.cardPadding)
@@ -107,8 +107,8 @@ struct OnboardingView: View {
     /// The last page shows the tab bar from left to right (the places, Search with “✦ Ask” in its field, "+") and what each
     /// is for.
     private var ready: some View {
-        page(icon: "checkmark.seal.fill", title: "All Set",
-             text: "Porridge has four tabs, with “+” beside them to add and Chat in Search:") {
+        page(icon: "checkmark.seal.fill", title: String(localized: "All Set"),
+             text: String(localized: "Porridge has four tabs, with “+” beside them to add and Chat in Search:")) {
             VStack(alignment: .leading, spacing: Space.m) {
                 ForEach(WhatsNew.places(mac: false), id: \.self) { place in
                     HStack(alignment: .top, spacing: Space.m) {
@@ -213,14 +213,14 @@ struct OnboardingView: View {
 
     private var buttonTitle: String {
         switch step {
-        case 0: "Get Started"
-        case 1: micGranted == nil ? "Allow Microphone" : "Continue"
+        case 0: String(localized: "Get Started")
+        case 1: micGranted == nil ? String(localized: "Allow Microphone") : String(localized: "Continue")
         case 2:
-            if isDownloading { "Downloading…" }
-            else if case .failed = models.asr { "Try Again" }
-            else if models.asr == .ready || models.asr == .installed { "Continue" }
-            else { "Download & Continue" }
-        default: "Done"
+            if isDownloading { String(localized: "Downloading…") }
+            else if case .failed = models.asr { String(localized: "Try Again") }
+            else if models.asr == .ready || models.asr == .installed { String(localized: "Continue") }
+            else { String(localized: "Download & Continue") }
+        default: String(localized: "Done")
         }
     }
 

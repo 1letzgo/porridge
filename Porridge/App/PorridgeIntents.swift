@@ -117,7 +117,7 @@ struct AddTodoIntent: AppIntent {
         guard let context = TodoShortcut.context else { throw TodoShortcutError.storeUnavailable }
         let note = Todos.add(plan, in: context)
         await TodoShortcut.didChange(context, reminder: plan.remind != nil)
-        return .result(value: note.displayTitle, dialog: IntentDialog(stringLiteral: TodoShortcut.confirmation(plan, bowl: folder?.name)))
+        return .result(value: note.displayTitle, dialog: IntentDialog("\(TodoShortcut.confirmation(plan, bowl: folder?.name))"))
     }
 }
 

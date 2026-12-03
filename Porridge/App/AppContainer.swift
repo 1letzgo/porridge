@@ -34,7 +34,7 @@ enum AppContainer {
     /// For the settings of both apps: why iCloud sync is on but nothing syncs in this run; nil when it does.
     static var syncProblem: String? {
         guard SyncSettings.startedSyncing, let syncFallback else { return nil }
-        return "iCloud sync couldn't start, so changes stay on this device for now. Porridge tries again at the next launch. (\(syncFallback))"
+        return String(localized: "iCloud sync couldn't start, so changes stay on this device for now. Porridge tries again at the next launch. (\(syncFallback))")
     }
 
     /// The models of the store. Its entities, with the store's file and CloudKit database, must stay as they are

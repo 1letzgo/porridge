@@ -1778,7 +1778,7 @@ enum NoteMarkdown {
         let attachment = NSTextAttachment()
         #if os(macOS)
         let configuration = NSImage.SymbolConfiguration(pointSize: size * 0.85, weight: .regular).applying(.init(paletteColors: [linkColor]))
-        attachment.image = NSImage(systemSymbolName: "photo", accessibilityDescription: "Image")?.withSymbolConfiguration(configuration)
+        attachment.image = NSImage(systemSymbolName: "photo", accessibilityDescription: String(localized: "Image"))?.withSymbolConfiguration(configuration)
         #else
         let configuration = UIImage.SymbolConfiguration(pointSize: size * 0.85, weight: .regular)
         attachment.image = UIImage(systemName: "photo", withConfiguration: configuration)?.withTintColor(linkColor, renderingMode: .alwaysOriginal)
@@ -1815,7 +1815,7 @@ enum NoteMarkdown {
         // Two colors for the ticked box: its check white on the accent (one color for both layers hid the check).
         let configuration = NSImage.SymbolConfiguration(pointSize: checkboxSize - 2, weight: .regular)
             .applying(.init(paletteColors: checked ? [.white, tagColor] : [.secondaryLabelColor]))
-        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: checked ? "Checked" : "Not checked")?
+        guard let symbol = NSImage(systemSymbolName: name, accessibilityDescription: checked ? String(localized: "Checked") : String(localized: "Not checked"))?
             .withSymbolConfiguration(configuration) else { return nil }
         return NSImage(size: NSSize(width: checkboxSize + checkboxGap, height: checkboxSize), flipped: false) { _ in
             symbol.draw(in: NSRect(x: 0, y: 0, width: checkboxSize, height: checkboxSize))

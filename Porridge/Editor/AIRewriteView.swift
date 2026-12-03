@@ -116,7 +116,7 @@ struct AIRewriteView: View {
         }
         modelRow
         if !custom.isEmpty {
-            presetSection("Your Presets", custom, removable: true)
+            presetSection(String(localized: "Your Presets"), custom, removable: true)
         }
         if let removed {
             HStack {
@@ -132,7 +132,7 @@ struct AIRewriteView: View {
                 .foregroundStyle(Self.sky)
             }
         }
-        presetSection("Quick Actions", RewritePreset.builtIn, removable: false)
+        presetSection(String(localized: "Quick Actions"), RewritePreset.builtIn, removable: false)
     }
 
     private var modelRow: some View {
@@ -157,7 +157,7 @@ struct AIRewriteView: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .accessibilityLabel("Model: \(model.menuTitle)")
-            if let hint = model.sendsHint("selected text") {
+            if let hint = model.sendsHint(String(localized: "selected text", comment: "What a cloud model is sent: “The … goes to your server.”")) {
                 Text(hint).font(.footnote).foregroundStyle(.secondary)
             } else if !model.isUsable {
                 Text(AIRewriteError.noModel.localizedDescription).font(.footnote).foregroundStyle(.secondary)
@@ -213,8 +213,8 @@ struct AIRewriteView: View {
     @ViewBuilder
     private func result(_ text: String) -> some View {
         HStack(spacing: Space.s) {
-            toggle("Changes", on: showsChanges) { showsChanges = true }
-            toggle("Result", on: !showsChanges) { showsChanges = false }
+            toggle(String(localized: "Changes"), on: showsChanges) { showsChanges = true }
+            toggle(String(localized: "Result"), on: !showsChanges) { showsChanges = false }
             Spacer()
             Text(model.name).font(.caption).foregroundStyle(.secondary)
         }
@@ -329,7 +329,7 @@ struct AIRewriteView: View {
         asked = instruction
         applyFailed = false
         task?.cancel()
-        phase = .running("Writing…")
+        phase = .running(String(localized: "Writing…"))
         let model = model
         let target = request.target
         task = Task { @MainActor in

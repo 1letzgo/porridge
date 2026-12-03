@@ -52,7 +52,7 @@ extension NoteTextCoordinator {
         #if os(macOS)
         textView.breakUndoCoalescing()
         #endif
-        swapContents(to: attributed, selection: selection, actionName: insertBelow ? "Insert AI Text" : "Rewrite with AI", undoManager: undoManager ?? textView.undoManager)
+        swapContents(to: attributed, selection: selection, actionName: insertBelow ? String(localized: "Insert AI Text") : String(localized: "Rewrite with AI"), undoManager: undoManager ?? textView.undoManager)
         return true
     }
 
@@ -115,7 +115,7 @@ extension NoteTextCoordinator {
             items.append(action)
         }
         if range.length > 0, textView.isEditable {
-            items.append(UIAction(title: "Rewrite with AI", image: UIImage(systemName: "wand.and.stars")) { [weak self] _ in
+            items.append(UIAction(title: String(localized: "Rewrite with AI"), image: UIImage(systemName: "wand.and.stars")) { [weak self] _ in
                 self?.controller.beginRewrite()
             })
         }
