@@ -128,7 +128,7 @@ enum SearchAsk {
         return [
             Target(destination: .today, title: String(localized: "Today"), subtitle: place, symbol: "calendar", keywords: keywords(.init("day, due, appointments, to-dos, todos, tasks", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
             Target(destination: .inbox, title: String(localized: "Inbox"), subtitle: place, symbol: "tray.fill", keywords: keywords(.init("new, unfiled", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
-            Target(destination: .smart, title: String(localized: "Smart"), subtitle: place, symbol: PageKind.smart.symbol, keywords: keywords(.init("smart, filters, saved, searches", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .smart, title: String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl"), subtitle: place, symbol: PageKind.smart.symbol, keywords: keywords(.init("recipes, recipe, smart, filters, saved, searches", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
             Target(destination: .bowls, title: String(localized: "Bowls"), subtitle: place, symbol: Places.bowlsSymbol, keywords: keywords(.init("all, bowls", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
             Target(destination: .triage, title: String(localized: "Triage Inbox"), subtitle: String(localized: "Command"), symbol: "bolt.fill", keywords: keywords(.init("file, sort, one by one", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
             Target(destination: .archive, title: String(localized: "Archive"), subtitle: view, symbol: "archivebox.fill", keywords: keywords(.init("archived, bowls", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
@@ -138,7 +138,7 @@ enum SearchAsk {
         ]
     }
 
-    /// The smart filters and bowls as targets, each with how many entries it holds ("Smart Filter · 3 entries",
+    /// The smart filters and bowls as targets, each with how many entries it holds ("Recipe · 3 entries",
     /// "Bowl · 24 entries"). `places` puts the places in front (iPhone).
     static func targets(bowls: [NoteFolder], filters: [SmartFilter], notes: [Note], places includesPlaces: Bool = true) -> [Target] {
         let living = notes.filter { !$0.isDeleted }
@@ -149,7 +149,7 @@ enum SearchAsk {
             let count = living.filter { filter.criteria.matches($0) }.count
             result.append(Target(
                 destination: .smartFilter(filter.id), title: filter.name,
-                subtitle: String(localized: "Smart Filter") + " · " + entriesText(count), symbol: "line.3.horizontal.decrease"
+                subtitle: String(localized: "Recipe", comment: "One saved filter of Recipes; Recipe stays English, like Bowl") + " · " + entriesText(count), symbol: "line.3.horizontal.decrease"
             ))
         }
         for bowl in bowls {

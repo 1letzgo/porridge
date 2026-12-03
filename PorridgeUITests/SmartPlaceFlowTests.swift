@@ -26,17 +26,17 @@ final class SmartPlaceFlowTests: XCTestCase {
                                 "-emptyStore", "YES", "-seedTodos", prefix, "-seedTodoCount", "0"]
         app.launch()
         app.openSmart()
-        XCTAssertTrue(app.headTitled("Smart"), "the head is not named Smart")
+        XCTAssertTrue(app.headTitled("Recipes"), "the head is not named Recipes")
         // The filters are kept on the device (not in the store): there may be some from earlier runs.
         // New Smart Filter is a button of the page's bar (owner, 2026-12-03), also on the empty page, which has no button
         // of its own ("Leere Seite soll aussehen wie alle leeren Seiten").
         let newFilter = app.buttons["NewSmartFilter"].firstMatch
-        if app.staticTexts["No Smart Filters"].waitForExistence(timeout: 3) {
+        if app.staticTexts["No Recipes"].waitForExistence(timeout: 3) {
             XCTAssertFalse(app.buttons["SmartEmptyNewSmartFilter"].exists, "the empty page still has a button of its own")
-            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == 'New Smart Filter'")).count > 1, "New Smart Filter twice on the empty page")
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == 'New Recipe'")).count > 1, "New Recipe twice on the empty page")
         }
-        XCTAssertTrue(newFilter.waitForExistence(timeout: 10) && newFilter.isHittable, "Smart's bar has no New Smart Filter")
-        XCTAssertEqual(newFilter.label, "New Smart Filter", "the bar's button is not named New Smart Filter")
+        XCTAssertTrue(newFilter.waitForExistence(timeout: 10) && newFilter.isHittable, "Recipes' bar has no New Recipe")
+        XCTAssertEqual(newFilter.label, "New Recipe", "the bar's button is not named New Recipe")
         newFilter.tap()
 
         // A filter for the seeded to-dos' words.
@@ -53,30 +53,30 @@ final class SmartPlaceFlowTests: XCTestCase {
         // A new filter opens on Smart's stack with what fits.
         XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].firstMatch.waitForExistence(timeout: 10), "the new filter shows not what fits")
         // The sidebar first: an iPad of regular width has no TabSmart, whose isSelected would fail the test there.
-        XCTAssertTrue(app.usesSidebar(timeout: 1) || app.tab("Smart").isSelected, "the filter did not open on Smart")
+        XCTAssertTrue(app.usesSidebar(timeout: 1) || app.tab("Recipes").isSelected, "the filter did not open on Recipes")
         shoot("smart-filter-opened", app)
         app.goBack()
 
         // Its row on Smart, with the count of the four to-dos; a tap opens it again.
         let row = app.descendants(matching: .any)["SmartFilter-\(prefix)"].firstMatch
-        XCTAssertTrue(app.reveal(row), "the new filter is not on Smart")
+        XCTAssertTrue(app.reveal(row), "the new filter is not on Recipes")
         XCTAssertTrue(app.staticTexts["4"].exists, "the filter does not count four")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Smart Filters'")).firstMatch.exists,
-                      "the list has no head Smart Filters")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'All Recipes'")).firstMatch.exists,
+                      "the list has no head All Recipes")
         shoot("smart-with-filter", app)
         row.tap()
         XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].firstMatch.waitForExistence(timeout: 10), "the filter does not open from its row")
         app.goBack()
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "back did not return to Smart")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "back did not return to Recipes")
         // New Smart Filter is no row of the list any more but the bar's button above it (owner, 2026-12-03: "New smart
         // filter als Button oben in Navbar statt Listen Eintrag"), and not the round "+" (Add).
         let headButton = app.buttons.matching(identifier: "NewSmartFilter")
-        XCTAssertEqual(headButton.count, 1, "New Smart Filter is there more than once")
-        XCTAssertTrue(headButton.firstMatch.isHittable, "Smart's bar has no New Smart Filter")
-        XCTAssertEqual(headButton.firstMatch.label, "New Smart Filter", "the button is not named New Smart Filter")
-        XCTAssertLessThan(headButton.firstMatch.frame.maxY, row.frame.minY, "New Smart Filter is not above the list")
-        XCTAssertFalse(app.cells.buttons["NewSmartFilter"].exists, "the list still has a row New Smart Filter")
-        XCTAssertNotEqual(headButton.firstMatch.frame, app.buttons["PlaceAdd"].firstMatch.frame, "New Smart Filter is the Add button")
+        XCTAssertEqual(headButton.count, 1, "New Recipe is there more than once")
+        XCTAssertTrue(headButton.firstMatch.isHittable, "Recipes' bar has no New Recipe")
+        XCTAssertEqual(headButton.firstMatch.label, "New Recipe", "the button is not named New Recipe")
+        XCTAssertLessThan(headButton.firstMatch.frame.maxY, row.frame.minY, "New Recipe is not above the list")
+        XCTAssertFalse(app.cells.buttons["NewSmartFilter"].exists, "the list still has a row New Recipe")
+        XCTAssertNotEqual(headButton.firstMatch.frame, app.buttons["PlaceAdd"].firstMatch.frame, "New Recipe is the Add button")
 
         // Bowls has no smart filters any more.
         app.openTab("Bowls")
@@ -85,7 +85,7 @@ final class SmartPlaceFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["BowlSort"].waitForExistence(timeout: 5), "Bowls did not open")
         XCTAssertTrue(app.reveal(app.buttons["BowlsArchive"]), "Bowls has no Archive row")
         XCTAssertFalse(app.descendants(matching: .any)["SmartFilter-\(prefix)"].exists, "Bowls still lists the smart filter")
-        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Smart Filter")
+        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Recipe")
 
         // Deleted again from Smart (the filters stay on the device between runs).
         app.openSmart()
@@ -94,7 +94,7 @@ final class SmartPlaceFlowTests: XCTestCase {
         let delete = app.buttons.matching(NSPredicate(format: "label == 'Delete'")).firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "the filter's menu has no Delete")
         delete.tap()
-        let confirm = app.buttons["Delete Smart Filter"].firstMatch
+        let confirm = app.buttons["Delete Recipe"].firstMatch
         if confirm.waitForExistence(timeout: 5) { confirm.tap() }
         XCTAssertTrue(row.waitForNonExistence(timeout: 5), "the filter was not deleted")
     }

@@ -43,8 +43,8 @@ extension XCUIApplication {
     /// Returns the tab.
     @discardableResult
     func openSmart() -> XCUIElement {
-        openTab("Smart")
-        return tab("Smart")
+        openTab("Recipes")
+        return tab("Recipes")
     }
 
     /// Recently Deleted: the trash pill in the Bowls bar pushes it as a page with a back pill (owner revision 10).

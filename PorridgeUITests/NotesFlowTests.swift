@@ -195,7 +195,7 @@ final class NotesFlowTests: XCTestCase {
     /// the chat page.
     func testThreePlacesAsTabs() throws {
         let app = launchApp()
-        for tab in ["Today", "Smart", "Bowls", "Search", "Add"] {
+        for tab in ["Today", "Recipes", "Bowls", "Search", "Add"] {
             XCTAssertTrue(app.tab(tab).waitForExistence(timeout: 30), "tab \(tab) missing")
         }
         XCTAssertFalse(app.tab("Chat").exists, "Chat still has a tab of its own")
@@ -208,9 +208,9 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Select"].waitForExistence(timeout: 5), "Inbox has no Select")
         // The smart filters are a tab of their own (owner, 2026-12-02; before, a section of Bowls).
         app.openSmart()
-        XCTAssertTrue(app.tab("Smart").waitForExistence(timeout: 5) && app.tab("Smart").isSelected, "Smart is not chosen")
+        XCTAssertTrue(app.tab("Recipes").waitForExistence(timeout: 5) && app.tab("Recipes").isSelected, "Recipes is not chosen")
         // New Smart Filter is a button of Smart's bar (owner, 2026-12-03; before, the list's last row).
-        XCTAssertTrue(app.buttons["NewSmartFilter"].waitForExistence(timeout: 5), "New Smart Filter missing in Smart's bar")
+        XCTAssertTrue(app.buttons["NewSmartFilter"].waitForExistence(timeout: 5), "New Recipe missing in Recipes' bar")
         // Bowls comes back where it was left, on the Inbox; Back (or its tab once more) is Bowls itself.
         app.openTab("Bowls")
         XCTAssertTrue(app.buttons["InboxTriage"].waitForExistence(timeout: 5), "Bowls did not come back on the Inbox")
@@ -219,7 +219,7 @@ final class NotesFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["BowlsInbox"].exists, "Bowls has no Inbox row")
         XCTAssertFalse(app.buttons["PlaceSettings"].exists, "Bowls still has the Settings gear")
         XCTAssertTrue(app.buttons["BowlsTrash"].exists, "Bowls has no trash pill")
-        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Smart Filter")
+        XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has New Recipe")
         // Archive is the last section's row, Recently Deleted the trash pill; both open pages (also when empty).
         app.openArchive()
         XCTAssertTrue(app.staticTexts["Nothing Archived"].exists || app.staticTexts["Bowls"].exists, "Archive did not open")

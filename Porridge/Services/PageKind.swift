@@ -61,10 +61,10 @@ enum PageKind: Equatable, CaseIterable {
         switch self {
         case .today: String(localized: "Today")
         case .inbox: String(localized: "Inbox")
-        case .smart: String(localized: "Smart", comment: "Page of the smart filters")
+        case .smart: String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl")
         case .bowls: String(localized: "Bowls")
         case .project: String(localized: "Bowl")
-        case .smartFilter: String(localized: "Smart Filter")
+        case .smartFilter: String(localized: "Recipe", comment: "One saved filter of Recipes; Recipe stays English, like Bowl")
         case .search: String(localized: "Search", comment: "Page title")
         case .chat: String(localized: "Chat")
         case .archive: String(localized: "Archive", comment: "Noun: the place of the archived bowls")

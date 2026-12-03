@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Smart, a place where To-dos was (owner, 2026-12-02: "Statt To-dos eigenen Tab zu geben, entferne diese. Stattdessen
 /// sollen die Smart Filters aus Buckets in eine eigene View 'Smart' wandern und den Platz einnehmen."): the smart
-/// filters, each with what it asks for and how many entries fit. "New Smart Filter" is the "+" pill of the page's bar
+/// filters, each with what it asks for and how many entries fit. "New Recipe" is the "+" pill of the page's bar
 /// (owner, 2026-12-03; before, the list's last row). A filter opens on Smart's stack (`SmartFilterPage`). Only views:
 /// nothing is moved into them. Without a filter the page is empty as every other (no button of its own).
 struct SmartPlace: View {
@@ -21,8 +21,8 @@ struct SmartPlace: View {
             // As every empty page: no button of its own (owner, 2026-12-03: "Nein keinen Knopf new smart filter wenn
             // keine existiert. Leere Seite soll aussehen wie alle leeren Seiten"); "+" in the bar makes one.
             EmptyStateView(
-                title: String(localized: "No Smart Filters"),
-                message: String(localized: "A smart filter shows every entry that fits what it looks for, wherever it is filed. Make one with + above."),
+                title: String(localized: "No Recipes"),
+                message: String(localized: "A recipe gathers every entry that fits it, wherever it is filed. Make one with + above."),
                 systemImage: "line.3.horizontal.decrease"
             )
         } else {
@@ -37,7 +37,7 @@ struct SmartPlace: View {
                         .lastInSection(filter.id == filters.last?.id)
                     }
                 } header: {
-                    ListHeader(title: String(localized: "Smart Filters"), count: filters.count, tint: .brandNavy, isFirst: true)
+                    ListHeader(title: String(localized: "All Recipes", comment: "Heading over every recipe (saved filter), like All Bowls; Recipes stays English"), count: filters.count, tint: .brandNavy, isFirst: true)
                 }
             }
             .cardList()
@@ -133,7 +133,7 @@ struct SmartFilterPage: View {
         .overlay {
             if found.isEmpty {
                 EmptyStateView(
-                    title: String(localized: "Nothing Matches"), message: String(localized: "No entry fits this smart filter right now. Edit it to change what it looks for."),
+                    title: String(localized: "Nothing Matches"), message: String(localized: "No entry fits this recipe right now. Edit it to change what it looks for."),
                     systemImage: "line.3.horizontal.decrease"
                 )
             }
@@ -303,7 +303,7 @@ struct SmartFilterEditor: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .sheetTitle(Text(draft.existing == nil ? "New Smart Filter" : "Edit Smart Filter"))
+            .sheetTitle(Text(draft.existing == nil ? "New Recipe" : "Edit Recipe"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

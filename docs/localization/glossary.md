@@ -6,7 +6,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 
 - **Context first.** Read the comment, then look at the place in the code (`git grep`). A word with two meanings has two keys; when one key turns out to need two words, the code gets a key of its own, the translation does not guess.
 - **The system's words exactly as Apple writes them** in that language: the menu bar, Settings, Privacy & Security, Reminders, Calendar, Files, Recently Deleted, Undo, Quick Look. Look them up in the `.loctable` files of macOS (`/System/Applications/*.app`, AppKit).
-- **Not translated:** Porridge, Bowl, Inbox, Smart, Triage, To-do, Briefing, names of brands and models (Parakeet, pyannote, Apple Intelligence, Nextcloud), file formats, Markdown marks, `{{placeholders}}`, keys (⌘K, Esc). Languages with another script may write Bowl and Inbox as they write foreign names.
+- **Not translated:** Porridge, Bowl, Inbox, Recipes and Recipe, Triage, To-do, Briefing, names of brands and models (Parakeet, pyannote, Apple Intelligence, Nextcloud), file formats, Markdown marks, `{{placeholders}}`, keys (⌘K, Esc). Languages with another script may write Bowl and Inbox as they write foreign names.
 - **Placeholders** stay, in kind and number; the order may change with positions (`%2$@ … %1$@`). A name put in stands where no ending or article depends on it; if it would, put it after a colon ("Fällig: %@").
 - **What is put in for %@** can be a day ("Today", "Fri", "12 Dec"), a bowl, a person or a title. The sentence has to work with all of them.
 - **Plural:** every form of the language (`PLURALS` in the script), each with the number.
@@ -21,7 +21,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 |---|---|
 | Bowl | The place for everything about one topic |
 | Inbox | Where everything new lands until it is filed |
-| Smart, Smart Filter | A saved search over all bowls, and their page |
+| Recipes, Recipe | The page of the saved filters, and one of them: a saved search over all bowls (was Smart, Smart Filter; owner, 2026-12-03). What a recipe asks for keeps its words, no "ingredients" |
 | Triage | Going through the Inbox one entry at a time |
 | File (verb) | Put an entry into a bowl |
 | Entry | A note, to-do, meeting, link, image or file |
@@ -36,8 +36,8 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Buttons and menus** in the infinitive with the object first: "Notiz hinzufügen", "Löschen". Sentences that tell what to do use the imperative: "Prüfe die Verbindung".
 - **States and progress:** "Wird geladen…", "Zusammengefasst", "Fehlgeschlagen".
 - **Quotation marks** „…“, also around names of settings, apps and pages in a sentence: „Einstellungen“ › „Allgemein“, in „Erinnerungen“, in „Heute“.
-- **Compounds** with a foreign word take a hyphen: Smart-Filter, Meeting-Hinweis, CalDAV-Account, iCloud-Sync.
-- **Gender:** die Bowl (Mehrzahl Bowls), die Inbox, das To-do (des To-dos), das Meeting, das Briefing, das Tag (a label; der Tag is the day), das PDF, das Transkript.
+- **Compounds** with a foreign word take a hyphen: Meeting-Hinweis, CalDAV-Account, iCloud-Sync.
+- **Gender:** die Bowl (Mehrzahl Bowls), die Inbox, das Recipe (Mehrzahl Recipes: Neues Recipe, Alle Recipes), das To-do (des To-dos), das Meeting, das Briefing, das Tag (a label; der Tag is the day), das PDF, das Transkript.
 
 | English | German |
 |---|---|
@@ -79,7 +79,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Address:** "vous", as little as possible. Buttons and menus in the infinitive ("Ajouter une note", "Supprimer"); sentences that tell what to do use the imperative ("Vérifiez la connexion").
 - **Typography:** « … » with a no-break space inside, and a no-break space before : ; ! ? and before %. Apostrophe ’. Case as Apple: only the first letter of a label is a capital.
 - **Plural:** `one` (0 and 1), `many` (millions: "%lld de fichiers") and `other`.
-- **Not translated:** Bowl (masculine: un bowl), Inbox (feminine: la Inbox, l’Inbox), Smart (un filtre Smart), Triage, To-do (un to-do, des to-dos), Briefing, Tag (un tag).
+- **Not translated:** Bowl (masculine: un bowl), Inbox (feminine: la Inbox, l’Inbox), Recipe (masculine: un recipe, des recipes; the page is Recipes), Triage, To-do (un to-do, des to-dos), Briefing, Tag (un tag).
 - **Chat:** the feature is "Chat"; a single chat is a "conversation".
 
 | English | French |
@@ -119,7 +119,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Address:** "tú", as little as possible, no "por favor". Buttons and menus in the infinitive with the object first ("Añadir nota", "Eliminar"); sentences that tell what to do use the imperative ("Comprueba la conexión"). Sentence case, not English Title Case.
 - **Quotation marks** “…” as Apple writes them in Spanish, also for the English «…»; questions with ¿ ?.
 - **Plural:** `one`, `many`, `other`. `many` (millions) takes "de": "%lld de entradas".
-- **Gender:** el bowl (los bowls), la Inbox, el to-do (los to-dos), el briefing, el filtro Smart, la entrada, la cita, la reunión.
+- **Gender:** el bowl (los bowls), la Inbox, el to-do (los to-dos), el briefing, el recipe (los recipes; the page is Recipes), la entrada, la cita, la reunión.
 - **Dates after a colon:** "Vence: %@" because a day may be "Today" or "12 Dec" and an article would not fit both.
 
 | English | Spanish |
@@ -159,7 +159,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 
 - **Address:** "tu", as little as possible, as Apple does. Buttons and menus in the imperative ("Elimina", "Annulla", "Salva", "Aggiungi nota"); states and progress as in Apple's apps ("Download in corso…", "Completato", "Non riuscito").
 - **Quotation marks** “…” (also for the English «…»), around names of buttons and settings inside a sentence: “Chiedi”, “Conserva audio”. Paths and app names stay plain: Impostazioni › Generali, in Promemoria.
-- **Elisions** before Inbox: l'Inbox, nell'Inbox, all'Inbox. Bowl, Inbox, Smart, Triage, To-do and Briefing are not translated; "bowl" and "to-do" do not change in the plural; "meeting" and "link" likewise. Gender: la bowl, la inbox, il to-do, il meeting.
+- **Elisions** before Inbox: l'Inbox, nell'Inbox, all'Inbox. Bowl, Inbox, Recipe, Triage, To-do and Briefing are not translated; "bowl", "recipe" and "to-do" do not change in the plural (the page keeps its name Recipes); "meeting" and "link" likewise. Gender: la bowl, la inbox, il recipe, il to-do, il meeting.
 - **Plural:** one, many (as "%lld di elementi", the form for millions) and other.
 - **Apple's words:** Impostazioni, Impostazioni di Sistema, Promemoria, Calendario, File, Eliminati di recente, Barra laterale, Notifiche, Accessibilità, Elenco applicazioni, Visualizzazione rapida (Quick Look), Contrai, Ridimensiona (Zoom), Annulla, Ripristina (Redo), Taglia, Copia, Incolla, Incolla e adegua lo stile, Vista (menu), Finestra, Aiuto, Trattini e Virgolette smart.
 
@@ -195,7 +195,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Address:** "je" as Apple writes it, as little as possible; no "u". Buttons and menus are imperatives without "je", as Apple does: "Verwijder", "Annuleer", "Bewaar", "Voeg toe". Questions in alerts use the infinitive: "Opname verwijderen?".
 - **Quotation marks** “…” (also for the English «…»), around names of settings, apps and pages in a sentence.
 - **Case:** sentence case; page and app names capitalised (Vandaag, Herinneringen, Instellingen).
-- **Not translated:** Bowl (de bowl, bowls), Inbox (de inbox), Smart (Smart-filter, hyphen), Triage, To-do (to-do's, to-dolijst), Meeting (meetings), Briefing, Tag.
+- **Not translated:** Bowl (de bowl, bowls), Inbox (de inbox), Recipe (het recipe, recipes), Triage, To-do (to-do's, to-dolijst), Meeting (meetings), Briefing, Tag.
 - **System terms as Apple writes them:** Instellingen, Systeeminstellingen, Herinneringen, Agenda (agenda's), Bestanden, Recent verwijderd, Meldingen, Toegankelijkheid, Navigatiekolom, Infovenster, Archief (File menu), Wijzig (Edit menu), Weergave, Venster, Help, Voorzieningen, Herstel and Opnieuw (Undo, Redo), Knip, Kopieer, Plak, Plak en pas stijl aan, Geef snel weer (Quick Look), Opmaak (Format), Vergroot/verklein (Zoom), Menubalk.
 
 | English | Dutch |
@@ -231,7 +231,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Address:** "você", as little as possible; no "por favor". Buttons and menus in the infinitive ("Apagar", "Cancelar", "Salvar"), sentences that tell what to do in the imperative ("Verifique a conexão").
 - **Case:** Title Case with the small words (de, para, a, da, do, em, e, com) in lower case where English has Title Case; sentences in sentence case. Quotation marks “…” (also for the English «…»).
 - **Plural:** `one` also covers 0; `many` (millions) is the `other` text with "de" after the number ("1 milhão de itens"); the import tool's text for it is made from `other`.
-- **Kept English:** Bowl (a bowl, as bowls), Inbox (a Inbox), To-do (o to-do, os to-dos), Smart, Triage, Briefing, Tag, Link, chat, app.
+- **Kept English:** Bowl (a bowl, as bowls), Inbox (a Inbox), To-do (o to-do, os to-dos), Recipe (a recipe, as recipes, as receita), Triage, Briefing, Tag, Link, chat, app.
 
 | English | Portuguese |
 |---|---|
@@ -276,7 +276,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 - **Buttons and menus** in the imperative: "Usuń", "Dodaj notatkę". Questions in titles in the infinitive: "Usunąć nagranie?"
 - **States and progress:** "Wczytuję…", "Pobieram…" as Apple; "Podsumowane", "Błąd importu"; "Nie można …", "Nie można było …".
 - **Quotation marks** „…”, also around settings and pages in a sentence: „Ustawienia” › „Ogólne”, w „Dziś”. Names of apps without them, inflected: w Przypomnieniach, w Ustawieniach systemowych.
-- **Bowl and Inbox** are inflected: bowl, bowla, w bowlu, bowle, bowli; Inbox, Inboxu, w Inboxie. Not inflected: to-do (neuter, the same in the plural: 5 otwartych to-do), Smart, Triage, Porridge.
+- **Bowl and Inbox** are inflected: bowl, bowla, w bowlu, bowle, bowli; Inbox, Inboxu, w Inboxie. Not inflected: to-do (neuter, the same in the plural: 5 otwartych to-do), recipe (neuter, plural recipes: nowe recipe, wszystkie recipes), Triage, Porridge.
 - **Names put in** stand after a colon, in „…” or after a noun that carries the case: "Termin: %@", "hasło konta %@", "w bowlu „%@”".
 - **Plural:** one, few (2–4, 22–24), many (5–21), other (fractions: genitive singular); the verb and the adjective follow. A pure count may stand after a colon: "Zaznaczone: %lld".
 
@@ -304,7 +304,7 @@ The words of the app in every language. Tool: `scripts/translations.py` (export,
 | AI, Enhance, Rewrite, Polishing | AI, Ulepsz, Przeredaguj, Wygładzanie |
 | Preset (of Rewrite), Follow-up (question) | własne polecenie, Dopytaj |
 | Term (of the vocabulary) | pojęcie ("termin" is the due date) |
-| Smart Filter, iCloud Sync | filtr Smart, Synchronizacja iCloud |
+| Recipe, Recipes, iCloud Sync | recipe, Recipes, Synchronizacja iCloud |
 | Callout, Divider, Code Block | ramka, linia podziału, blok kodu |
 | Came In, None (a value) | Wpłynęło, Brak |
 | Account, API Key, App Password, Shortcut | konto, klucz API, hasło aplikacji, skrót |

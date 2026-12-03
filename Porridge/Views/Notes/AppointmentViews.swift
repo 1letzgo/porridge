@@ -90,7 +90,7 @@ struct AppointmentRow: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
         .contextMenu { menuItems }
-        .accessibilityAction(named: Text(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or smart filter; not the state of a to-do")), onOpen)
+        .accessibilityAction(named: Text(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or recipe; not the state of a to-do")), onOpen)
         .accessibilityIdentifier("AppointmentRow")
         .accessibilityAddTraits(isOpen ? .isSelected : [])
         // The buttons lie over the row, outside its tap and long press, each an element of its own.

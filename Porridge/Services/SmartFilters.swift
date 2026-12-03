@@ -345,7 +345,7 @@ enum SmartFilters {
         }
         if let year = criteria.wholeYear { parts.append(String(year)) }
         let name = parts.filter { !$0.isEmpty }.joined(separator: " ")
-        return name.isEmpty ? String(localized: "Smart Filter") : name
+        return name.isEmpty ? String(localized: "Recipe", comment: "One saved filter of Recipes; Recipe stays English, like Bowl") : name
     }
 
     private static func sourceText(_ source: NoteSource) -> String {

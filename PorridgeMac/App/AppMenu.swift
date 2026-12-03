@@ -166,7 +166,7 @@ enum AppMenu {
         // The five places, then the two fixed rows at the end of the sidebar.
         item(menu, String(localized: "Today"), #selector(MainWindowController.showToday(_:)), "1", symbol: "calendar")
         item(menu, String(localized: "Inbox"), #selector(MainWindowController.showInbox(_:)), "2", symbol: "tray")
-        item(menu, String(localized: "Smart", comment: "Page of the smart filters"), #selector(MainWindowController.showSmart(_:)), "3", symbol: PageKind.smart.symbol)
+        item(menu, String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl"), #selector(MainWindowController.showSmart(_:)), "3", symbol: PageKind.smart.symbol)
         item(menu, String(localized: "Bowls"), #selector(MainWindowController.showBowls(_:)), "4", symbol: Places.bowlsSymbol)
         item(menu, String(localized: "Chat"), #selector(MainWindowController.showChat(_:)), "5", symbol: "bubble.left.and.bubble.right")
         item(menu, String(localized: "Archive", comment: "Noun: the place of the archived bowls"), #selector(MainWindowController.showArchive(_:)), "6", symbol: "archivebox")

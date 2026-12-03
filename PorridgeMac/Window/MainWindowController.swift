@@ -138,7 +138,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         case .today: String(localized: "Today")
         case .inbox: String(localized: "Inbox")
         case .bowls: String(localized: "Bowls")
-        case .smart: String(localized: "Smart", comment: "Page of the smart filters")
+        case .smart: String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl")
         case .chat: String(localized: "Chat")
         case .project(let id): library.project(id)?.name ?? "Porridge"
         case .smartFilter(let id): SmartFilterStore.shared.filter(id)?.name ?? "Porridge"

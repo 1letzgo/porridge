@@ -525,7 +525,7 @@ final class DetailsInspectorViewController: NSViewController {
             menu.addItem(.sectionHeader(title: String(localized: "Mentions")))
             for other in mentions {
                 let sub = NSMenu()
-                sub.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or smart filter; not the state of a to-do"), symbol: other.kindSymbol) { [weak self] in self?.open(other) }
+                sub.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or recipe; not the state of a to-do"), symbol: other.kindSymbol) { [weak self] in self?.open(other) }
                 if !BowlSharing.shared.isReadOnly(other) {
                     sub.add(String(localized: "Make the Name a Link"), symbol: "link") { [weak self] in
                         if EntryLinks.linkMention(in: other, to: note) {

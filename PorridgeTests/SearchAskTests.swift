@@ -64,7 +64,9 @@ final class SearchAskTests: XCTestCase {
         XCTAssertEqual(SearchAsk.goTo("settings", in: SearchAsk.places()).first?.destination, .settings)
         XCTAssertEqual(SearchAsk.goTo("preferences", in: SearchAsk.places()).first?.destination, .settings, "found by a keyword too")
         // Smart where To-dos was (owner, 2026-12-02); "to-dos" goes to Today, where the open to-dos are.
-        XCTAssertEqual(SearchAsk.goTo("smart", in: SearchAsk.places()).first?.destination, .smart)
+        XCTAssertEqual(SearchAsk.goTo("recipes", in: SearchAsk.places()).first?.destination, .smart)
+        XCTAssertEqual(SearchAsk.goTo("recipe", in: SearchAsk.places()).first?.destination, .smart, "found by a keyword too")
+        XCTAssertEqual(SearchAsk.goTo("smart", in: SearchAsk.places()).first?.destination, .smart, "the old name still finds it")
         XCTAssertEqual(SearchAsk.goTo("filters", in: SearchAsk.places()).first?.destination, .smart, "found by a keyword too")
         XCTAssertEqual(SearchAsk.goTo("to-dos", in: SearchAsk.places()).first?.destination, .today)
         XCTAssertFalse(SearchAsk.places().contains { $0.title == "To-dos" }, "no place To-dos any more")

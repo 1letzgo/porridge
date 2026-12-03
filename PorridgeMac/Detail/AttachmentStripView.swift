@@ -96,7 +96,7 @@ final class AttachmentStripView: NSView, QLPreviewPanelDataSource, QLPreviewPane
             tile.action = #selector(preview(_:))
             let menu = NSMenu()
             menu.add(String(localized: "Quick Look"), symbol: "eye") { [weak self] in self?.showPreview(at: index) }
-            menu.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or smart filter; not the state of a to-do"), symbol: "arrow.up.forward.app") { [weak self] in
+            menu.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or recipe; not the state of a to-do"), symbol: "arrow.up.forward.app") { [weak self] in
                 self?.withFile(at: index) { NSWorkspace.shared.open($0) }
             }
             menu.add(String(localized: "Show in Finder"), symbol: "folder") { [weak self] in

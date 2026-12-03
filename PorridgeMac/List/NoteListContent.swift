@@ -181,14 +181,14 @@ enum NoteListContent {
             )
         case .smartFilter(let id):
             guard let filter = SmartFilterStore.shared.filter(id) else {
-                return Built(sections: [], emptyTitle: String(localized: "Smart Filter Deleted"), emptyMessage: String(localized: "This smart filter is gone."), emptySymbol: "line.3.horizontal.decrease")
+                return Built(sections: [], emptyTitle: String(localized: "Recipe Deleted"), emptyMessage: String(localized: "This recipe is gone."), emptySymbol: "line.3.horizontal.decrease")
             }
             // Only a view: the entries stay in their bowl or the Inbox.
             let found = SmartFilters.results(filter.criteria, in: notes)
             return Built(
                 sections: found.isEmpty ? [] : [(ListSection(id: "smart-filter", title: "", tint: .navy), found.map { .note($0.id) })],
                 emptyTitle: String(localized: "Nothing Matches"),
-                emptyMessage: String(localized: "No entry fits this smart filter right now. Edit it to change what it looks for."),
+                emptyMessage: String(localized: "No entry fits this recipe right now. Edit it to change what it looks for."),
                 emptySymbol: "line.3.horizontal.decrease"
             )
         case .archive:
@@ -227,7 +227,7 @@ enum NoteListContent {
                 }
             }
             let entries: [(ListSection, [ListItem])] = !state.hasSearch ? [] : state.kindFilter == .todos ? dueSections(found) : dateSections(found)
-            let placeSection: [(ListSection, [ListItem])] = places.isEmpty ? [] : [(ListSection(id: "search-bowls", title: String(localized: "Bowls & Smart Filters"), tint: .project), places)]
+            let placeSection: [(ListSection, [ListItem])] = places.isEmpty ? [] : [(ListSection(id: "search-bowls", title: String(localized: "Bowls & Recipes"), tint: .project), places)]
             return Built(
                 // The open to-dos by when they are due; everything else by when it changed.
                 sections: placeSection + entries,
@@ -382,11 +382,11 @@ enum NoteListContent {
         let filters = SmartFilterStore.shared.filters
         return Built(
             sections: filters.isEmpty ? [] : [(
-                ListSection(id: "smart-filters", title: String(localized: "Smart Filters"), tint: .navy, count: filters.count),
+                ListSection(id: "smart-filters", title: String(localized: "All Recipes", comment: "Heading over every recipe (saved filter), like All Bowls; Recipes stays English"), tint: .navy, count: filters.count),
                 filters.map { .link(.smartFilter($0.id)) }
             )],
-            emptyTitle: String(localized: "No Smart Filters"),
-            emptyMessage: String(localized: "A smart filter shows every entry that fits what it looks for, wherever it is filed. Make one with + above."),
+            emptyTitle: String(localized: "No Recipes"),
+            emptyMessage: String(localized: "A recipe gathers every entry that fits it, wherever it is filed. Make one with + above."),
             emptySymbol: PageKind.smart.symbol
         )
     }

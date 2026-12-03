@@ -392,11 +392,11 @@ final class RailViewController: NSViewController, NSTableViewDelegate, NSMenuDel
         bowlsItem.submenu = bowlsMenu
         if case .bowl = current, !pinned.contains(where: { .bowl($0.id) == current }) { bowlsItem.state = .mixed }
         menu.addItem(bowlsItem)
-        let filtersItem = NSMenuItem(title: String(localized: "Smart Filters"), action: nil, keyEquivalent: "")
+        let filtersItem = NSMenuItem(title: String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl"), action: nil, keyEquivalent: "")
         filtersItem.image = .symbol("line.3.horizontal.decrease", size: 13)
-        let filtersMenu = NSMenu(title: String(localized: "Smart Filters"))
+        let filtersMenu = NSMenu(title: String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl"))
         for filter in filters { add(.smartFilter(filter.id), filter.name, symbol: "line.3.horizontal.decrease", to: filtersMenu) }
-        if filters.isEmpty { filtersMenu.add(String(localized: "No Smart Filters"), enabled: false) {} }
+        if filters.isEmpty { filtersMenu.add(String(localized: "No Recipes"), enabled: false) {} }
         filtersItem.submenu = filtersMenu
         if case .smartFilter = current { filtersItem.state = .mixed }
         menu.addItem(filtersItem)
