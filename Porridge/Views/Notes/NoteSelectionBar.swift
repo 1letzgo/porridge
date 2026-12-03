@@ -273,7 +273,7 @@ struct DocumentInfoSheet: View {
     @State private var amount = ""
     @State private var currency: String?
 
-    static let currencies = ["EUR", "USD", "GBP", "CHF"]
+    static let currencies = ["EUR", "USD", "GBP", "CHF", "PLN", "BRL"]
 
     var body: some View {
         NavigationStack {

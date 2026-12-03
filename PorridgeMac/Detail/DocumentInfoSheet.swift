@@ -4,7 +4,7 @@ import AppKit
 /// kept as set (`Documents.set`).
 @MainActor
 enum DocumentInfoSheet {
-    static let currencies = ["EUR", "USD", "GBP", "CHF"]
+    static let currencies = ["EUR", "USD", "GBP", "CHF", "PLN", "BRL"]
 
     static func edit(_ note: Note, in window: NSWindow?) {
         let info = note.documentInfo ?? DocumentInfo()
