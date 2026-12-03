@@ -83,7 +83,7 @@ struct TodayCardHead: View {
 
 /// The buttons under a card's to-dos: the main one ("Move to Today", "Move to Tomorrow") as a sky wash, and the menu
 /// of other days ("Pick a Day": Tomorrow, This Weekend, Next Week, Pick Date; in the evening "Other Day" without
-/// Tomorrow). With the largest text sizes they stand one under the other.
+/// Tomorrow). With the largest text sizes, or where they do not fit side by side, they stand one under the other.
 struct TodayCardActions: View {
     let card: TodayPlan.Card
     var onMain: () -> Void
@@ -92,40 +92,56 @@ struct TodayCardActions: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.s))) {
-            Button(action: onMain) {
-                Label(card.mainTitle, systemImage: "arrow.right")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.brandNavy.readable)
-                    .padding(.horizontal, Space.m)
-                    .frame(minHeight: 34)
-                    .background(Color.brandSky.opacity(0.24), in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("TodayCardMain")
-            Menu {
-                ForEach(card.otherChoices, id: \.self) { choice in
-                    Button { onDay(choice) } label: { Label(choice.title, systemImage: choice.systemImage) }
+        Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Space.s) { buttons }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    // Each on one line, or they do not fit.
+                    HStack(spacing: Space.s) { buttons }.fixedSize()
+                    VStack(alignment: .leading, spacing: Space.s) { buttons }
                 }
-                Button(action: onPickDate) { Label("Pick Date", systemImage: "calendar") }
-            } label: {
-                HStack(spacing: Space.xs) {
-                    Text(card.otherTitle)
-                    Image(systemName: "chevron.down").imageScale(.small)
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.brandNavy.readable)
-                .padding(.horizontal, Space.m)
-                .frame(minHeight: 34)
-                .background(Color.secondary.opacity(0.12), in: Capsule())
             }
-            .accessibilityIdentifier("TodayCardOther")
-            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .listRowInsets(EdgeInsets(top: Space.s, leading: Space.pageMargin, bottom: Space.l, trailing: Space.pageMargin))
         .listRowSeparator(.hidden)
         .listRowBackground(TodayCardWash(kind: card.kind, edge: .bottom))
         .selectionDisabled()
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button(action: onMain) {
+            // No Label: in a list its style has no width of its own to measure.
+            HStack(spacing: Space.xl) {
+                Image(systemName: "arrow.right").accessibilityHidden(true)
+                Text(card.mainTitle)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.brandNavy.readable)
+            .padding(.horizontal, Space.m)
+            .frame(minHeight: 34)
+            .background(Color.brandSky.opacity(0.24), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("TodayCardMain")
+        Menu {
+            ForEach(card.otherChoices, id: \.self) { choice in
+                Button { onDay(choice) } label: { Label(choice.title, systemImage: choice.systemImage) }
+            }
+            Button(action: onPickDate) { Label("Pick Date", systemImage: "calendar") }
+        } label: {
+            HStack(spacing: Space.xs) {
+                Text(card.otherTitle)
+                Image(systemName: "chevron.down").imageScale(.small)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.brandNavy.readable)
+            .padding(.horizontal, Space.m)
+            .frame(minHeight: 34)
+            .background(Color.secondary.opacity(0.12), in: Capsule())
+        }
+        .accessibilityIdentifier("TodayCardOther")
     }
 }
 
