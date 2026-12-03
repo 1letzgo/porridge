@@ -223,7 +223,7 @@ final class ListHeaderView: NSView {
         hintRow.show(hint)
         whatsNew.isHidden = !(page == .today && state.todayDay == nil && WhatsNew.shows())
         if page == .trash, library.notes.contains(where: \.isDeleted) {
-            let button = NSButton(title: "Delete All", target: self, action: #selector(emptyTrash))
+            let button = NSButton(title: String(localized: "Delete All"), target: self, action: #selector(emptyTrash))
             button.controlSize = .small
             button.bezelStyle = .push
             button.hasDestructiveAction = true
@@ -322,14 +322,14 @@ final class ListHeaderView: NSView {
             kinds = KindFilter.allCases.filter { (kindCounts[$0] ?? 0) > 0 || state.kindFilter == $0 }
             if kinds.count > 1 || state.kindFilter != nil {
                 let total = kindCounts.values.reduce(0, +) + appointmentCount
-                filters.addArrangedSubview(filterPill(title: "All", count: total, kind: nil, isOn: state.kindFilter == nil, tint: .brandProject))
+                filters.addArrangedSubview(filterPill(title: String(localized: "All"), count: total, kind: nil, isOn: state.kindFilter == nil, tint: .brandProject))
                 for kind in kinds {
                     filters.addArrangedSubview(filterPill(title: kind.title, count: kindCounts[kind] ?? 0, kind: kind, isOn: state.kindFilter == kind, tint: .brandProject))
                 }
             }
         case .search:
             for kind in KindFilter.allCases {
-                filters.addArrangedSubview(filterPill(title: kind == .todos ? "Open To-dos" : kind.title, count: nil, kind: kind, isOn: state.kindFilter == kind, tint: .brandNavy))
+                filters.addArrangedSubview(filterPill(title: kind == .todos ? String(localized: "Open To-dos") : kind.title, count: nil, kind: kind, isOn: state.kindFilter == kind, tint: .brandNavy))
             }
         default:
             break
@@ -342,7 +342,7 @@ final class ListHeaderView: NSView {
             for tag in state.searchTags {
                 let pill = PillButton(title: "#\(tag)", symbol: "xmark", tint: .brandSky, target: self, action: #selector(removeTag(_:)))
                 pill.identifier = .init(tag)
-                pill.setAccessibilityLabel("Remove #\(tag)")
+                pill.setAccessibilityLabel(String(localized: "Remove #\(tag)"))
                 tags.addArrangedSubview(pill)
             }
             let chosen = Set(state.searchTags.map { $0.lowercased() })
@@ -351,13 +351,13 @@ final class ListHeaderView: NSView {
                 let popup = NSPopUpButton(frame: .zero, pullsDown: true)
                 popup.controlSize = .small
                 popup.bezelStyle = .push
-                popup.addItem(withTitle: "Tags")
+                popup.addItem(withTitle: String(localized: "Tags"))
                 for tag in open {
                     let item = popup.menu?.addItem(withTitle: "#\(tag.name)  (\(tag.count))", action: #selector(pickTag(_:)), keyEquivalent: "")
                     item?.representedObject = tag.name
                     item?.target = self
                 }
-                popup.setAccessibilityLabel("Add Tag to Search")
+                popup.setAccessibilityLabel(String(localized: "Add Tag to Search"))
                 tags.addArrangedSubview(popup)
             }
         }
@@ -372,7 +372,7 @@ final class ListHeaderView: NSView {
         pill.isFilled = isOn
         pill.identifier = .init(kind?.rawValue ?? "all")
         pill.setAccessibilityLabel(title)
-        pill.setAccessibilityValue(isOn ? "Selected" : "")
+        pill.setAccessibilityValue(isOn ? String(localized: "Selected") : "")
         return pill
     }
 

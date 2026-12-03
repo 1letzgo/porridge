@@ -17,7 +17,7 @@ final class InboxBundleBanner: NSView {
     init() {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        close.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Dismiss Suggestion")
+        close.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: String(localized: "Dismiss Suggestion"))
         close.isBordered = false
         close.contentTintColor = .secondaryLabelColor
         close.target = self
@@ -86,7 +86,7 @@ final class InboxBundleBanner: NSView {
             setShown(true)
             // One line ("New bowl “Berlin Trip” for 3 entries?"); the titles are its tooltip and in Review.
             let titles = bundle.noteIDs.compactMap { Library.shared.note($0)?.displayTitle }.joined(separator: " · ")
-            panel.show(symbol: "sparkles", text: bundle.line, tint: .brandProject, action: ("Review", { [weak self] in self?.openReview() }))
+            panel.show(symbol: "sparkles", text: bundle.line, tint: .brandProject, action: (String(localized: "Review"), { [weak self] in self?.openReview() }))
             panel.toolTip = titles
         } else {
             setShown(false)
@@ -128,7 +128,7 @@ final class InboxBundleViewController: SheetViewController {
         self.onCreate = onCreate
         chosen = Set(bundle.noteIDs)
         super.init(nibName: nil, bundle: nil)
-        title = bundle.isExistingBowl ? "Into Bowl" : "New Bowl"
+        title = bundle.isExistingBowl ? String(localized: "Into Bowl") : String(localized: "New Bowl")
         width = 460
     }
 
@@ -137,9 +137,9 @@ final class InboxBundleViewController: SheetViewController {
 
     override func build() {
         nameField.stringValue = bundle.name
-        nameField.placeholderString = "Bowl Name"
+        nameField.placeholderString = String(localized: "Bowl Name")
         nameField.font = .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .semibold)
-        nameField.setAccessibilityLabel("Bowl Name")
+        nameField.setAccessibilityLabel(String(localized: "Bowl Name"))
         nameField.target = self
         nameField.action = #selector(update)
         nameField.cell?.sendsActionOnEndEditing = true
@@ -155,11 +155,11 @@ final class InboxBundleViewController: SheetViewController {
             box.widthAnchor.constraint(lessThanOrEqualToConstant: width - 40).isActive = true
             stack.addArrangedSubview(box)
         }
-        stack.addArrangedSubview(footnote("The chosen entries leave the Inbox and go into the bowl. Nothing else changes."))
+        stack.addArrangedSubview(footnote(String(localized: "The chosen entries leave the Inbox and go into the bowl. Nothing else changes.")))
 
         addCancel()
         addSpacer()
-        createButton = addDefault("Create") { [weak self] in self?.create() }
+        createButton = addDefault(String(localized: "Create")) { [weak self] in self?.create() }
         update()
     }
 

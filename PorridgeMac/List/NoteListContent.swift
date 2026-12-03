@@ -117,7 +117,7 @@ enum NoteListContent {
             // No appointments, not even today's (owner): they are in Today, and once filed into a bowl in their bowl.
             return Built(
                 sections: waiting.isEmpty ? [] : [(ListSection(id: "inbox", title: "", tint: .sky), waiting.map { .note($0.id) })],
-                emptyTitle: "Inbox Empty", emptyMessage: "Everything is filed. Drop files, mails or links here, or press ⌘N.", emptySymbol: "tray"
+                emptyTitle: String(localized: "Inbox Empty"), emptyMessage: String(localized: "Everything is filed. Drop files, mails or links here, or press ⌘N."), emptySymbol: "tray"
             )
         case .bowls:
             return bowls(notes, library: library)
@@ -125,7 +125,7 @@ enum NoteListContent {
             return smart()
         case .project(let id):
             guard let project = library.project(id) else {
-                return Built(sections: [], emptyTitle: "Bowl Deleted", emptyMessage: "This bowl is gone.", emptySymbol: "folder")
+                return Built(sections: [], emptyTitle: String(localized: "Bowl Deleted"), emptyMessage: String(localized: "This bowl is gone."), emptySymbol: "folder")
             }
             let key = Projects.key(project)
             let content = notes.filter { !$0.isDeleted && $0.projectIDs.contains(key) }
@@ -151,8 +151,8 @@ enum NoteListContent {
                 var targets: [String: DayDrop.Target] = [:]
                 let sections = agendaSections(Todos.agenda(sorted, includesDone: true, emptyDays: emptyDays), prefix: "bowl", into: &agenda, targets: &targets)
                 var built = Built(
-                    sections: sections, emptyTitle: "Nothing Here Yet",
-                    emptyMessage: "Add meetings, notes and links to the bowl, or drop them on it in the sidebar.",
+                    sections: sections, emptyTitle: String(localized: "Nothing Here Yet"),
+                    emptyMessage: String(localized: "Add meetings, notes and links to the bowl, or drop them on it in the sidebar."),
                     emptySymbol: "folder", kindCounts: counts, appointmentCount: filed.count
                 )
                 built.agenda = agenda
@@ -175,40 +175,40 @@ enum NoteListContent {
             }
             let sections: [(ListSection, [ListItem])] = items.isEmpty ? [] : [(ListSection(id: "bucket", title: "", tint: .sky), items)]
             return Built(
-                sections: sections, emptyTitle: "Nothing Here Yet",
-                emptyMessage: "Add meetings, notes and links to the bowl, or drop them on it in the sidebar.",
+                sections: sections, emptyTitle: String(localized: "Nothing Here Yet"),
+                emptyMessage: String(localized: "Add meetings, notes and links to the bowl, or drop them on it in the sidebar."),
                 emptySymbol: "folder", kindCounts: counts, appointmentCount: filed.count, indented: indented
             )
         case .smartFilter(let id):
             guard let filter = SmartFilterStore.shared.filter(id) else {
-                return Built(sections: [], emptyTitle: "Smart Filter Deleted", emptyMessage: "This smart filter is gone.", emptySymbol: "line.3.horizontal.decrease")
+                return Built(sections: [], emptyTitle: String(localized: "Smart Filter Deleted"), emptyMessage: String(localized: "This smart filter is gone."), emptySymbol: "line.3.horizontal.decrease")
             }
             // Only a view: the entries stay in their bowl or the Inbox.
             let found = SmartFilters.results(filter.criteria, in: notes)
             return Built(
                 sections: found.isEmpty ? [] : [(ListSection(id: "smart-filter", title: "", tint: .navy), found.map { .note($0.id) })],
-                emptyTitle: "Nothing Matches",
-                emptyMessage: "No entry fits this smart filter right now. Edit it to change what it looks for.",
+                emptyTitle: String(localized: "Nothing Matches"),
+                emptyMessage: String(localized: "No entry fits this smart filter right now. Edit it to change what it looks for."),
                 emptySymbol: "line.3.horizontal.decrease"
             )
         case .archive:
             // Archived bowls only: notes are never archived.
             let buckets = HomeList.archivedProjects(library.projects)
             let sections: [(ListSection, [ListItem])] = buckets.isEmpty ? [] : [
-                (ListSection(id: "buckets", title: "Bowls", tint: .project), buckets.map { .project($0.id) })
+                (ListSection(id: "buckets", title: String(localized: "Bowls"), tint: .project), buckets.map { .project($0.id) })
             ]
             return Built(
-                sections: sections, emptyTitle: "Nothing Archived",
-                emptyMessage: "Archive a bowl from its context menu.", emptySymbol: "archivebox"
+                sections: sections, emptyTitle: String(localized: "Nothing Archived"),
+                emptyMessage: String(localized: "Archive a bowl from its context menu."), emptySymbol: "archivebox"
             )
         case .trash:
             let deleted = NoteStore.trashed(notes)
             return Built(
                 sections: deleted.isEmpty ? [] : [(
-                    ListSection(id: "trash", title: "Recently Deleted", tint: .red, footnote: "Notes are deleted after \(NoteStore.trashDays) days."),
+                    ListSection(id: "trash", title: String(localized: "Recently Deleted"), tint: .red, footnote: String(localized: "Notes are deleted after \(NoteStore.trashDays) days.")),
                     deleted.map { .note($0.id) }
                 )],
-                emptyTitle: "Nothing Deleted", emptyMessage: "Deleted notes stay here for \(NoteStore.trashDays) days.", emptySymbol: "trash"
+                emptyTitle: String(localized: "Nothing Deleted"), emptyMessage: String(localized: "Deleted notes stay here for \(NoteStore.trashDays) days."), emptySymbol: "trash"
             )
         case .search:
             let found = search(notes, state: state)
@@ -231,8 +231,8 @@ enum NoteListContent {
             return Built(
                 // The open to-dos by when they are due; everything else by when it changed.
                 sections: placeSection + entries,
-                emptyTitle: state.hasSearch ? "No Results for “\(query)”" : "Search",
-                emptyMessage: state.hasSearch ? "Check the spelling or try a new search." : "Type a word to search your notes, meetings and links, or pick a tag.",
+                emptyTitle: state.hasSearch ? String(localized: "No Results for “\(query)”") : String(localized: "Search"),
+                emptyMessage: state.hasSearch ? String(localized: "Check the spelling or try a new search.") : String(localized: "Type a word to search your notes, meetings and links, or pick a tag."),
                 emptySymbol: "magnifyingglass"
             )
         case .chat:
@@ -267,8 +267,8 @@ enum NoteListContent {
         let plan = todayPlan(notes, day: day, opened: opened)
         var sections: [(ListSection, [ListItem])] = []
         var built = Built(
-            sections: [], emptyTitle: isToday ? "Nothing Today" : "Nothing on This Day",
-            emptyMessage: isToday ? "Today's appointments, the to-dos due and what you capture show up here." : "The day's appointments and the to-dos due on it show up here.",
+            sections: [], emptyTitle: isToday ? String(localized: "Nothing Today") : String(localized: "Nothing on This Day"),
+            emptyMessage: isToday ? String(localized: "Today's appointments, the to-dos due and what you capture show up here.") : String(localized: "The day's appointments and the to-dos due on it show up here."),
             emptySymbol: "calendar"
         )
         built.card = plan.card
@@ -385,8 +385,8 @@ enum NoteListContent {
                 ListSection(id: "smart-filters", title: String(localized: "Smart Filters"), tint: .navy, count: filters.count),
                 filters.map { .link(.smartFilter($0.id)) }
             )],
-            emptyTitle: "No Smart Filters",
-            emptyMessage: "A smart filter shows every entry that fits what it looks for, wherever it is filed. Make one with + above.",
+            emptyTitle: String(localized: "No Smart Filters"),
+            emptyMessage: String(localized: "A smart filter shows every entry that fits what it looks for, wherever it is filed. Make one with + above."),
             emptySymbol: PageKind.smart.symbol
         )
     }

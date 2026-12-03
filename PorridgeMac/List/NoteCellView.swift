@@ -321,7 +321,7 @@ final class NoteCellView: NSTableCellView {
         }
 
         let said = isUnderAppointment ? (isTodo ? "" : model.badge?.text ?? detail) : footerLabel.stringValue
-        setAccessibilityLabel([isTodo ? (done ? "Done To-do" : "To-do") : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), said].filter { !$0.isEmpty }.joined(separator: ", "))
+        setAccessibilityLabel([isTodo ? (done ? String(localized: "Done To-do") : String(localized: "To-do", comment: "Kind of entry")) : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), said].filter { !$0.isEmpty }.joined(separator: ", "))
     }
 
     /// The footer beside the text or under the picture; none while it is hidden (under an appointment): a hidden footer
@@ -406,11 +406,11 @@ final class TodoCheckboxButton: NSButton {
 
     private func updateAccessibility() {
         setAccessibilityRole(.checkBox)
-        let state = isDone ? String(localized: "Done") : String(localized: "Not Done")
+        let state = isDone ? String(localized: "state.done", defaultValue: "Done", comment: "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet") : String(localized: "Not Done")
         let subtasks = ring.map { ", " + String(localized: "\($0.done) of \($0.total) subtasks done") } ?? ""
         setAccessibilityLabel(state + subtasks)
         setAccessibilityValue(isDone ? 1 : 0)
-        toolTip = isDone ? "Mark as Not Done" : "Mark as Done"
+        toolTip = isDone ? String(localized: "Mark as Not Done") : String(localized: "Mark as Done")
     }
 
     override var intrinsicContentSize: NSSize { NSSize(width: 22, height: 22) }

@@ -89,7 +89,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         let menu = NSMenu()
         menu.delegate = self
         table.menu = menu
-        table.setAccessibilityLabel("Notes")
+        table.setAccessibilityLabel(String(localized: "Notes"))
 
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -628,11 +628,11 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         if clicked >= 0, case .link(.smartFilter(let id))? = dataSource.itemIdentifier(forRow: clicked), let filter = SmartFilterStore.shared.filter(id) {
             let window = view.window
             let state = state
-            menu.add("Open", symbol: "line.3.horizontal.decrease") { state.page = .smartFilter(id) }
-            menu.add("Edit", symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
-            menu.add("Rename", symbol: "pencil") { SmartFilterSheet.rename(filter, in: window) }
+            menu.add(String(localized: "Open", comment: "Verb: open the smart filter; not the state of a to-do"), symbol: "line.3.horizontal.decrease") { state.page = .smartFilter(id) }
+            menu.add(String(localized: "Edit"), symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
+            menu.add(String(localized: "Rename"), symbol: "pencil") { SmartFilterSheet.rename(filter, in: window) }
             menu.addSeparator()
-            menu.add("Delete Smart Filter", symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
+            menu.add(String(localized: "Delete Smart Filter"), symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
             return
         }
         // The head of today's card: Move All to Today (Tomorrow), Pick a Day ▸, Hide Until Tomorrow.
@@ -1009,13 +1009,13 @@ final class LinkCellView: NSTableCellView {
         case .archive:
             number = HomeList.archivedProjects(library.projects).count
             detail = number == 0 ? String(localized: "Empty") : number == 1 ? String(localized: "1 bowl") : String(localized: "\(number) bowls")
-            set("Archive", symbol: "archivebox.fill", tint: .brandNavy)
+            set(String(localized: "Archive", comment: "Noun: the place of the archived bowls"), symbol: "archivebox.fill", tint: .brandNavy)
         case .trash:
             number = notes.lazy.filter(\.isDeleted).count
             detail = number == 0 ? String(localized: "Empty")
                 : number == 1 ? String(localized: "1 entry · deleted after \(NoteStore.trashDays) days")
                 : String(localized: "\(number) entries · deleted after \(NoteStore.trashDays) days")
-            set("Recently Deleted", symbol: "trash.fill", tint: .systemRed)
+            set(String(localized: "Recently Deleted"), symbol: "trash.fill", tint: .systemRed)
         case .smartFilter(let id):
             let filter = SmartFilterStore.shared.filter(id)
             number = filter.map { SmartFilters.count($0.criteria, in: notes) } ?? 0
@@ -1092,7 +1092,7 @@ final class BucketCellView: NSTableCellView {
         let parts = [entries, BowlAppointments.phrase(appointments)].compactMap { $0 }
         summary.stringValue = parts.isEmpty ? String(localized: "Empty") : parts.joined(separator: " · ")
         icon.isPinned = project.isPinned
-        setAccessibilityLabel("Bowl \(project.name), \(summary.stringValue)")
+        setAccessibilityLabel(String(localized: "Bowl \(project.name), \(summary.stringValue)"))
     }
 }
 

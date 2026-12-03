@@ -70,7 +70,7 @@ final class AppointmentCellView: NSTableCellView {
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         timeLabel.isHidden = true
         timeLabel.setAccessibilityElement(false)
-        record.title = String(localized: "Record")
+        record.title = String(localized: "Record", comment: "Verb: start a recording")
         record.image = .symbol("mic", size: 11, weight: .semibold)
         record.imagePosition = .imageLeading
         record.bezelStyle = .push
@@ -579,7 +579,7 @@ final class AppointmentEntryPickerController: SheetViewController, NSSearchField
         ])
         addCancel()
         addSpacer()
-        linkButton = addDefault(String(localized: "Link")) { [weak self] in self?.chooseSelected() }
+        linkButton = addDefault(String(localized: "action.link", defaultValue: "Link", comment: "Verb: turn the mention into a link; not the noun")) { [weak self] in self?.chooseSelected() }
         suggestions = AppointmentLinks.shared.suggestions(for: appointment, among: Library.shared.notes, in: Library.shared.context)
         reload()
     }
