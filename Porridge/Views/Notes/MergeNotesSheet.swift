@@ -49,7 +49,7 @@ struct MergeNotesSheet: View {
                 footer
             }
             .background(Color.appGroupedBackground)
-            .brandNavigationTitle(String(localized: "Merge Recordings"))
+            .sheetTitle(Text("Merge Recordings"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }.disabled(isMerging)

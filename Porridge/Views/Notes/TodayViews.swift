@@ -477,7 +477,7 @@ struct TodayPage: View {
             linkCandidates: notes,
             linkedEntries: linked
         )
-        .timelineSlot(time: time, isDimmed: isOver, isRunning: isRunning, bar: bars?.first)
+        .timelineSlot(time: appointment.isAllDay ? TodayTimeline.allDay : time, isDimmed: isOver, isRunning: isRunning, bar: bars?.first)
         // What belongs to it, one line each with its symbol where the appointment's title starts, the appointment's bar
         // running on beside it.
         ForEach(Array(linked.enumerated()), id: \.element.id) { index, note in

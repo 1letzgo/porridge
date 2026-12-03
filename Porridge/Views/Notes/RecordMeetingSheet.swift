@@ -43,7 +43,7 @@ struct RecordMeetingSheet: View {
                 .padding(Space.pageMargin)
             }
             .background(Color.appGroupedBackground)
-            .brandNavigationTitle(String(localized: "Record Meeting"))
+            .sheetTitle(Text(String(localized: "Record Meeting")))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

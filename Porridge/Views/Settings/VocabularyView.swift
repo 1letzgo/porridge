@@ -42,7 +42,7 @@ struct VocabularyView: View {
             }
             .background(Color.appBackground)
             .scrollDismissesKeyboard(.interactively)
-            .brandNavigationTitle(String(localized: "Vocabulary"))
+            .sheetTitle(Text(String(localized: "Vocabulary")))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

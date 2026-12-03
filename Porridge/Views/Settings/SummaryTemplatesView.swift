@@ -44,7 +44,7 @@ struct SummaryTemplatesView: View {
             } message: { _ in
                 Text("This cannot be undone.")
             }
-            .brandNavigationTitle(String(localized: "Summary Templates"))
+            .sheetTitle(Text(String(localized: "Summary Templates")))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.fontWeight(.semibold)

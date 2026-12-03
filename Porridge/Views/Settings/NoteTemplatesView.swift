@@ -58,7 +58,7 @@ struct NoteTemplatesView: View {
                 // The sheet covers the app's toast: deleting here shows it here.
                 UndoToastView().padding(.bottom, Space.l)
             }
-            .brandNavigationTitle(String(localized: "Note Templates"))
+            .sheetTitle(Text(String(localized: "Note Templates")))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.fontWeight(.semibold)
