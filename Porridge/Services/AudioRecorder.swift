@@ -78,7 +78,11 @@ final class AudioRecorder {
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
 
     static func requestPermission() async -> Bool {
-        await AVAudioApplication.requestRecordPermission()
+        #if os(macOS)
+        // A test run of the Mac app (`PORRIDGE_TEST_DATA`) never listens and never asks for the microphone.
+        if DataLocation.testFolder != nil { return false }
+        #endif
+        return await AVAudioApplication.requestRecordPermission()
     }
 
     func start() throws {

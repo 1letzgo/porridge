@@ -31,10 +31,13 @@ actor TranscriptionEngine {
     private var limitedModels: OfflineDiarizerModels?
 
     nonisolated static var asrInstalled: Bool {
-        AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: asrVersion), version: asrVersion)
+        // A test run leaves the owner's models alone (`DataLocation.keepsOffModels`).
+        if DataLocation.keepsOffModels { return false }
+        return AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: asrVersion), version: asrVersion)
     }
 
     nonisolated static var diarizerInstalled: Bool {
+        if DataLocation.keepsOffModels { return false }
         let dir = MLModelConfigurationUtils.defaultModelsDirectory(for: .diarizer)
         let contents = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
         return !contents.isEmpty
@@ -47,6 +50,8 @@ actor TranscriptionEngine {
 
     private func loadedASR(progress: ProgressHandler? = nil) async throws -> LoadedASR {
         if let asrTask { return try await asrTask.value }
+        // Never in a test run (`DataLocation.keepsOffModels`).
+        if DataLocation.keepsOffModels { throw TestRunRefusal() }
         let task = Task<LoadedASR, Error> {
             let models = try await AsrModels.downloadAndLoad(version: Self.asrVersion, progressHandler: progress)
             let manager = AsrManager(config: .default)
@@ -64,6 +69,7 @@ actor TranscriptionEngine {
 
     /// Deletes the downloaded Parakeet files; the model is loaded again (and downloaded) when needed.
     func deleteASR() {
+        if DataLocation.keepsOffModels { return }
         asrTask?.cancel()
         asrTask = nil
         try? FileManager.default.removeItem(at: AsrModels.defaultCacheDirectory(for: Self.asrVersion))
@@ -71,6 +77,7 @@ actor TranscriptionEngine {
 
     /// Deletes the downloaded speaker detection files.
     func deleteDiarizer() {
+        if DataLocation.keepsOffModels { return }
         diarizer = nil
         limitedModels = nil
         try? FileManager.default.removeItem(at: MLModelConfigurationUtils.defaultModelsDirectory(for: .diarizer))
@@ -78,6 +85,7 @@ actor TranscriptionEngine {
 
     func loadDiarizer() async throws {
         if diarizer != nil { return }
+        if DataLocation.keepsOffModels { throw TestRunRefusal() }
         let manager = OfflineDiarizerManager(config: OfflineDiarizerConfig())
         try await manager.prepareModels()
         if diarizer == nil { diarizer = manager }

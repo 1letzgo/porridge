@@ -49,7 +49,8 @@ final class DictationController {
         suspendShortcut()
         shortcutUnavailable = false
         shortcutNeedsAccessibility = false
-        guard DictationSettings.enabled else { return }
+        // A test run registers no dictation key and watches no key (`TestDefaults`).
+        guard DictationSettings.enabled, !TestDefaults.isActive else { return }
         if DictationSettings.isModifierOnly {
             guard ModifierKeyMonitor.hasPermission else {
                 shortcutNeedsAccessibility = true

@@ -19,6 +19,22 @@ enum DataLocation {
     static var applicationSupport: URL {
         testFolder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }
+
+    /// Where error logs go (the models' failures): the test folder in a test run, else the user's Caches.
+    static var logFolder: URL? {
+        testFolder ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+    }
+
+    /// A test run never touches the owner's models: its summary models live in the test folder (none at first),
+    /// Parakeet and speaker detection count as missing (their package may delete or fetch files when it loads them),
+    /// nothing is downloaded or deleted, and no language pack or embedding assets are asked of the system; an Apple
+    /// Speech language pack that is installed already is used. What is missing stays missing (`TestRunRefusal`).
+    static var keepsOffModels: Bool { testFolder != nil }
+}
+
+/// What a test run (`PORRIDGE_TEST_DATA`) refuses to do: fetch or delete a model.
+struct TestRunRefusal: LocalizedError {
+    var errorDescription: String? { "Test data run: no model is downloaded, loaded from the owner's folders or deleted." }
 }
 
 enum AppContainer {

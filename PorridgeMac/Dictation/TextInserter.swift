@@ -14,7 +14,8 @@ enum TextInserter {
     /// Asks macOS for the Accessibility permission. The system prompt is shown only once per app; after
     /// that the Accessibility list in System Settings is opened instead, where the switch is.
     static func requestAccess() {
-        guard !canPaste else { return }
+        // A test run asks for no permission and opens no System Settings (`TestDefaults`).
+        guard !canPaste, !TestDefaults.isActive else { return }
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: promptedKey) {
             openAccessibilitySettings()

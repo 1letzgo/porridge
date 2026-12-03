@@ -62,7 +62,11 @@ enum CalendarAccess {
     }
 
     static func requestAccess() async -> Bool {
-        (try? await store.requestFullAccessToEvents()) ?? false
+        #if DEBUG
+        // Never asked in a test run: `status` says denied there.
+        if DataLocation.testFolder != nil { return false }
+        #endif
+        return (try? await store.requestFullAccessToEvents()) ?? false
     }
 
     /// Posted by EventKit when a calendar changed (here or synced); the alerts plan again.

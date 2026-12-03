@@ -78,7 +78,7 @@ final class KeyboardSettingsPane: SettingsPane {
         microphone.onAllow = { [weak self] in
             if AVAudioApplication.shared.recordPermission == .undetermined {
                 Task {
-                    _ = await AVAudioApplication.requestRecordPermission()
+                    _ = await AudioRecorder.requestPermission()
                     self?.permissionsChanged()
                 }
             } else {

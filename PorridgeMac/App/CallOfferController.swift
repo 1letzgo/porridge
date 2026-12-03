@@ -51,7 +51,8 @@ final class CallOfferController {
 
     /// The switch in Settings changed (or the app started): observes, or stops observing and takes the offers away.
     func applySetting() {
-        let enabled = CallDetector.isEnabled()
+        // A test run never watches the microphones (`TestDefaults`); `call-mic` of the debug driver still plays calls.
+        let enabled = CallDetector.isEnabled() && !TestDefaults.isActive
         if enabled, !observing {
             observing = true
             monitor.start()

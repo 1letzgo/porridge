@@ -108,7 +108,7 @@ final class MeetingAlertController: NSObject {
 
     /// A Record Meeting for the appointment (or for a call without one), in the front window.
     static func record(_ appointment: CalendarAppointment?) {
-        NSApp.activate()
+        NSApp.activateUnlessTesting()
         if MeetingRecorder.isRecording {
             MeetingRecorder.reveal()
             return
