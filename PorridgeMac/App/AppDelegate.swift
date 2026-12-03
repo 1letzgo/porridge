@@ -85,8 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let window = MainWindowController.frontIfAny?.window
         if let error = AppContainer.storeError {
             Alerts.inform(
-                "Your Notes Could Not Be Opened",
-                message: "Porridge started without them. They are still on this device, but nothing you write now is kept. Please update the app or get in touch.\n\n\(error)",
+                String(localized: "Your Notes Could Not Be Opened"),
+                message: String(localized: "Porridge started without them. They are still on this device, but nothing you write now is kept. Please update the app or get in touch.\n\n\(error)"),
                 in: window
             )
         } else {
@@ -123,10 +123,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard MeetingRecorder.isRecording else { return .terminateNow }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "A Meeting Is Being Recorded"
-        alert.informativeText = "Quitting stops the recording. What was recorded so far is kept."
-        alert.addButton(withTitle: "Stop Recording and Quit")
-        let cancel = alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "A Meeting Is Being Recorded")
+        alert.informativeText = String(localized: "Quitting stops the recording. What was recorded so far is kept.")
+        alert.addButton(withTitle: String(localized: "Stop Recording and Quit"))
+        let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
         cancel.keyEquivalent = "\u{1b}"
         guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
         MeetingRecorder.stopAll()

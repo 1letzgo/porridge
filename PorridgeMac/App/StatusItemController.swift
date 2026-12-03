@@ -14,7 +14,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
-        item.button?.setAccessibilityLabel("Porridge Dictation")
+        item.button?.setAccessibilityLabel(String(localized: "Porridge Dictation"))
         item.button?.imagePosition = .imageOnly
         observing = Observing { [weak self] in
             _ = DictationController.shared.isRecording
@@ -35,7 +35,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 .withSymbolConfiguration(configuration)
         } else {
             let dictating = DictationController.shared.isRecording
-            button.image = NSImage(systemSymbolName: dictating ? "mic.fill" : "mic", accessibilityDescription: dictating ? "Dictating" : "Dictation")
+            button.image = NSImage(systemSymbolName: dictating ? "mic.fill" : "mic", accessibilityDescription: dictating ? String(localized: "Dictating") : String(localized: "Dictation"))
         }
     }
 
@@ -48,7 +48,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         button.title = text ?? ""
         button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize - 1, weight: .medium)
         button.imagePosition = text == nil ? .imageOnly : .imageLeading
-        button.setAccessibilityLabel(text.map { _ in String(localized: "Porridge Dictation, next meeting \(next?.title ?? "")") } ?? "Porridge Dictation")
+        button.setAccessibilityLabel(text.map { _ in String(localized: "Porridge Dictation, next meeting \(next?.title ?? "")") } ?? String(localized: "Porridge Dictation"))
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -56,7 +56,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         if MeetingRecorder.isRecording {
             let time = MeetingRecorder.elapsed.map { Duration.seconds($0).formatted(.time(pattern: .minuteSecond)) } ?? ""
             menu.addItem(.sectionHeader(title: String(localized: "Recording a Meeting · \(time)")))
-            menu.add("Show Recording", symbol: "record.circle") {
+            menu.add(String(localized: "Show Recording"), symbol: "record.circle") {
                 (NSApp.delegate as? AppDelegate)?.showMainWindow(nil)
                 MeetingRecorder.reveal()
             }
@@ -65,32 +65,32 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let dictation = DictationController.shared
         if DictationSettings.enabled {
             if dictation.shortcutNeedsAccessibility {
-                menu.add("Allow Accessibility for the Shortcut") { TextInserter.requestAccess() }
+                menu.add(String(localized: "Allow Accessibility for the Shortcut")) { TextInserter.requestAccess() }
             } else {
                 let info = menu.addItem(
-                    withTitle: dictation.shortcutUnavailable ? "Shortcut is used by another app" : "Dictate: \(DictationSettings.shortcutDescription)",
+                    withTitle: dictation.shortcutUnavailable ? String(localized: "Shortcut is used by another app") : String(localized: "Dictate: \(DictationSettings.shortcutDescription)"),
                     action: nil, keyEquivalent: ""
                 )
                 info.isEnabled = false
             }
         }
-        menu.add(dictation.isRecording ? "Stop Dictation" : "Start Dictation") { dictation.toggleFromMenu() }
+        menu.add(dictation.isRecording ? String(localized: "Stop Dictation") : String(localized: "Start Dictation")) { dictation.toggleFromMenu() }
         menu.addItem(.separator())
         if MeetingAlerts.isEnabled, let next = MeetingAlertController.shared.next {
             let time = next.start.formatted(.dateTime.hour().minute())
             menu.addItem(.sectionHeader(title: String(localized: "Next Meeting · \(time)")))
             let title = menu.addItem(withTitle: next.title, action: nil, keyEquivalent: "")
             title.isEnabled = false
-            menu.add("Record Meeting", symbol: "mic.fill") { MeetingAlertController.record(next) }
+            menu.add(String(localized: "Record Meeting"), symbol: "mic.fill") { MeetingAlertController.record(next) }
             if next.videoURL != nil {
-                menu.add("Join", symbol: "video.fill") { MeetingAlertController.join(next) }
+                menu.add(String(localized: "Join"), symbol: "video.fill") { MeetingAlertController.join(next) }
             }
             menu.addItem(.separator())
         }
-        menu.add("Open Porridge") { (NSApp.delegate as? AppDelegate)?.showMainWindow(nil) }
-        menu.add("Settings") { (NSApp.delegate as? AppDelegate)?.showSettings(nil) }
+        menu.add(String(localized: "Open Porridge")) { (NSApp.delegate as? AppDelegate)?.showMainWindow(nil) }
+        menu.add(String(localized: "Settings")) { (NSApp.delegate as? AppDelegate)?.showSettings(nil) }
         menu.addItem(.separator())
-        menu.add("Quit Porridge") { NSApp.terminate(nil) }
+        menu.add(String(localized: "Quit Porridge")) { NSApp.terminate(nil) }
     }
 }
 
