@@ -57,7 +57,8 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     /// The CalDAV accounts: each with its server, its lists and what can be done with it.
     private let caldavStack = NSStackView.vertical([], spacing: 14)
     private var caldavModels: [String: CalendarsTodosSettingsModel] = [:]
-    private var shownCalDAV: [String] = []
+    /// nil until the accounts are first drawn: with none, an empty signature still draws "Add CalDAV Account…".
+    private var shownCalDAV: [String]?
     private var passwords: [String: String] = [:]
     private var problems: [String: String] = [:]
     /// Each CalDAV account's status lines and pauses inside its block, filled by `renderCalDAVStatus` (without
@@ -106,7 +107,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         }
         await model.reload()
         for caldav in orderedCalDAV { await caldav.reload() }
-        shownCalDAV = []
+        shownCalDAV = nil
         shownCalDAVCalendars = nil
         render()
     }
@@ -318,7 +319,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
                 let password = passwords[caldav.account] ?? ""
                 Task { @MainActor in
                     self.problems[caldav.account] = await caldav.savePassword(password)
-                    self.shownCalDAV = []
+                    self.shownCalDAV = nil
                     self.render()
                 }
             }
@@ -357,7 +358,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             Task { @MainActor in
                 let result = await caldav.checkConnection()
                 self?.problems[caldav.account] = result
-                self?.shownCalDAV = []
+                self?.shownCalDAV = nil
                 self?.render()
             }
         }
@@ -369,7 +370,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             ) {
                 caldav.removeAccount()
                 self?.caldavModels[caldav.account] = nil
-                self?.shownCalDAV = []
+                self?.shownCalDAV = nil
                 self?.render()
             }
         }
@@ -383,7 +384,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             guard let self else { return }
             await caldav.choose(target, for: list, bowls: bowls)
             guard let pending = caldav.pending else {
-                shownCalDAV = []
+                shownCalDAV = nil
                 render()
                 return
             }
@@ -391,13 +392,13 @@ final class CalendarsTodosSettingsPane: SettingsPane {
                 pending.title, message: pending.message, action: String(localized: "Sync"), isDestructive: false,
                 in: view.window, cancelled: { [weak self] in
                     caldav.cancelPending()
-                    self?.shownCalDAV = []
+                    self?.shownCalDAV = nil
                     self?.render()
                 }
             ) { [weak self] in
                 Task { @MainActor in
                     await caldav.confirm(pending)
-                    self?.shownCalDAV = []
+                    self?.shownCalDAV = nil
                     self?.render()
                 }
             }
