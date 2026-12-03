@@ -450,11 +450,17 @@ struct SearchConversation<Start: View>: View {
 
 /// The empty Search: "Recent" (the searches of this device and the chats, the latest first, with All Chats),
 /// "Try Asking" (a tap asks, as "Ask" does) and the tags. Above them the answer card, when one is open.
+///
+/// A card list as every other page (owner, 2026-12-03: "Die Seite ist mit Überschriften etc schlecht am Rest
+/// orientiert"): its sections under `ListHeader` (All Chats the button at the end of "Recent"), Recent's lines the
+/// rows of Go To (`SearchAskRow`, `cardListRow`), the questions flat panels and the tags the chips of the search's bar.
 struct SearchHome<Card: View>: View {
     let recent: [SearchAsk.RecentItem]
     let threads: [ChatThread]
     let projects: [NoteFolder]
     let tags: [(key: String, name: String, count: Int)]
+    /// Whether the answer card stands above the sections (the first heading then keeps its air above it).
+    var hasCard = false
     var onSearch: (String) -> Void
     var onChat: (UUID) -> Void
     var onAllChats: () -> Void
@@ -463,7 +469,6 @@ struct SearchHome<Card: View>: View {
     var onTag: (String) -> Void
     var onDismissKeyboard: () -> Void
     @ViewBuilder var card: Card
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     static var examples: [String] {
         [
@@ -473,89 +478,101 @@ struct SearchHome<Card: View>: View {
         ]
     }
 
+    /// A row of the list that is no line of it (the card, the questions, the tags): no separator, no row ground.
+    private func freeRow(top: CGFloat, bottom: CGFloat) -> EdgeInsets {
+        EdgeInsets(top: top, leading: Space.pageMargin, bottom: bottom, trailing: Space.pageMargin)
+    }
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.m) {
-                card
-                if !recent.isEmpty || !threads.isEmpty {
-                    sectionHead("Recent") {
-                        if !threads.isEmpty {
-                            Button("All Chats", action: onAllChats)
-                                .font(.subheadline.weight(.semibold))
-                                .frame(minHeight: 44)
-                                .accessibilityIdentifier("RecentAllChats")
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(recent, id: \.self) { item in
-                            row(item)
-                            if item != recent.last { Divider().padding(.leading, ThingsRowIcon.inset) }
-                        }
-                    }
-                    if recent.contains(where: { if case .search = $0 { true } else { false } }) {
-                        Button("Clear Recent Searches", action: onClearSearches)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(minHeight: 44)
-                    }
+        let showsRecent = !recent.isEmpty || !threads.isEmpty
+        let hasSearches = recent.contains { if case .search = $0 { true } else { false } }
+        List {
+            if hasCard {
+                Section {
+                    card
+                        .listRowInsets(freeRow(top: Space.s, bottom: Space.s))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
-                sectionHead("Try Asking") { EmptyView() }
+            }
+            if showsRecent {
+                CardSection {
+                    ForEach(recent, id: \.self) { item in
+                        row(item)
+                            .cardListRow()
+                            .lastInSection(item == recent.last)
+                    }
+                    if hasSearches {
+                        Button("Clear Recent Searches", action: onClearSearches)
+                            .font(.note)
+                            .foregroundStyle(.secondary)
+                            .frame(minHeight: Space.minTarget)
+                            .listRowInsets(freeRow(top: 0, bottom: 0))
+                            .listRowBackground(Color.clear)
+                            .listRowSeparator(.hidden)
+                    }
+                } header: {
+                    ListHeader(
+                        title: String(localized: "Recent"), tint: .brandNavy, isFirst: !hasCard,
+                        action: threads.isEmpty ? nil : ListHeader.Action(title: String(localized: "All Chats"), id: "RecentAllChats", perform: onAllChats)
+                    )
+                }
+            }
+            CardSection {
                 ForEach(Self.examples, id: \.self) { example in
                     Button { onExample(example) } label: {
                         Text(example)
                             .font(.subheadline)
                             .foregroundStyle(Color.accentColor)
                             .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-                            .padding(Space.boxPadding)
-                            .background(Color.brandSky.opacity(0.12), in: RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous))
+                            .flatPanel(.brandSky, padding: Space.boxPadding)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .listRowInsets(freeRow(top: Space.xs, bottom: Space.xs))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                     .accessibilityHint("Asks Porridge this question")
                     .accessibilityIdentifier("TryAsking")
                 }
-                if tags.isEmpty {
-                    Text("Type to search your entries, go to a place, smart filter or bowl; Ask puts it to Porridge. Tags show up here once you have some.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, Space.s)
-                } else {
-                    sectionHead("Tags") { EmptyView() }
-                    FlowLayout(spacing: Space.s) {
+            } header: {
+                ListHeader(title: String(localized: "Try Asking"), tint: .brandNavy, isFirst: !hasCard && !showsRecent)
+            }
+            if tags.isEmpty {
+                Text("Type to search your entries, go to a place, smart filter or bowl; Ask puts it to Porridge. Tags show up here once you have some.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .listRowInsets(freeRow(top: Space.m, bottom: Space.l))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else {
+                CardSection {
+                    FlowLayout(spacing: Space.controlGap) {
                         ForEach(tags, id: \.key) { tag in
                             Button { onTag(tag.name) } label: {
                                 Text("#\(tag.name)")
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.control)
                                     .foregroundStyle(Color.brandNavy)
-                                    .padding(.horizontal, Space.m)
+                                    .padding(.horizontal, Space.chipHorizontal)
                                     .padding(.vertical, Space.chipVertical)
                                     .chunkyPill(fill: .brandSky)
+                                    .chipTapTarget()
                             }
                             .buttonStyle(.plain)
                         }
                     }
+                    .listRowInsets(freeRow(top: Space.xs, bottom: Space.l))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } header: {
+                    ListHeader(title: String(localized: "Tags"), count: tags.count, tint: .brandNavy)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Space.pageMargin)
-            .padding(.top, Space.s)
-            .padding(.bottom, Space.m)
         }
+        .cardList()
         .scrollDismissesKeyboard(.interactively)
         .contentShape(Rectangle())
         .simultaneousGesture(TapGesture().onEnded { onDismissKeyboard() })
-    }
-
-    private func sectionHead<Trailing: View>(_ title: LocalizedStringKey, @ViewBuilder trailing: () -> Trailing) -> some View {
-        HStack {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            trailing()
-        }
-        .padding(.top, Space.s)
     }
 
     @ViewBuilder
@@ -563,46 +580,24 @@ struct SearchHome<Card: View>: View {
         switch item {
         case .search(let line):
             Button { onSearch(line) } label: {
-                rowLabel(symbol: "clock.arrow.circlepath", tint: .secondary, title: line, subtitle: String(localized: "Search"))
+                SearchAskRow(title: line, subtitle: String(localized: "Search"), systemImage: "clock.arrow.circlepath", tint: .secondary)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("RecentSearch")
         case .chat(let id):
             if let thread = threads.first(where: { $0.id == id }) {
                 Button { onChat(id) } label: {
-                    rowLabel(
-                        symbol: "bubble.left.and.bubble.right.fill", tint: .brandNavy,
+                    SearchAskRow(
                         title: thread.title.isEmpty ? String(localized: "New Chat") : thread.title,
                         subtitle: String(localized: "Chat") + " · " + SearchAsk.chatName(thread.projectID, bowls: projects) + " · "
-                            + thread.updatedAt.formatted(.dateTime.day().month(.abbreviated).hour().minute())
+                            + thread.updatedAt.formatted(.dateTime.day().month(.abbreviated).hour().minute()),
+                        systemImage: "bubble.left.and.bubble.right.fill", tint: .brandNavy
                     )
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("RecentChat")
             }
         }
-    }
-
-    private func rowLabel(symbol: String, tint: Color, title: String, subtitle: String) -> some View {
-        // With the largest text sizes the row is tall: the icon stays by the first line.
-        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: Space.m) {
-            ThingsRowIcon(systemImage: symbol, tint: tint)
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(title)
-                    .foregroundStyle(.primary)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
-        }
-        .padding(.vertical, Space.s)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 }
 

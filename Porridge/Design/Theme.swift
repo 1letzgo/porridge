@@ -382,31 +382,31 @@ struct ListHeader: View {
     var isFirst = false
     /// A quiet word after the title ("by Last Change").
     var detail: String?
+    /// A button at the end of the heading (Search's "Recent" › All Chats).
+    var action: Action?
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.usesSystemBars) private var usesSystemBars
 
+    /// The heading's button: its words, its accessibility identifier and what it does.
+    struct Action {
+        let title: String
+        let id: String
+        let perform: () -> Void
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Space.headingSpacing) {
-            // The largest text sizes: the quiet word goes under the title instead of squeezing it; the count stays
-            // beside the title where both fit on the line, else it goes under it (2026-12-01: "Appointments 8" broke
-            // the word as "Appoint-ments").
-            (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs)) : AnyLayout(HStackLayout(spacing: Space.headingSpacing))) {
-                if typeSize.isAccessibilitySize {
-                    ViewThatFits(in: .horizontal) {
-                        titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: Space.headingSpacing))
-                        titleAndCount(VStackLayout(alignment: .leading, spacing: Space.xxs))
-                    }
-                } else {
-                    titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: Space.headingSpacing))
+            // The button at the end of the line; with the largest text sizes under the title, as the quiet word.
+            if let action, !typeSize.isAccessibilitySize {
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                    heading
+                    Spacer(minLength: 0)
+                    actionButton(action)
                 }
-                if let detail {
-                    Text(detail)
-                        .fontWeight(.regular)
-                        .foregroundStyle(.secondary)
-                }
+            } else {
+                heading
+                if let action { actionButton(action) }
             }
-            .font(.sectionHeading)
-            .foregroundStyle(tint.readable)
             Rectangle().fill(Look.hairline).frame(height: 0.5)
         }
         .padding(.top, isFirst ? 0 : Space.headingGap)
@@ -419,6 +419,41 @@ struct ListHeader: View {
         }
         .listRowInsets(EdgeInsets(top: 0, leading: Space.pageMargin, bottom: Space.headingGap, trailing: Space.pageMargin))
         .textCase(nil)
+    }
+
+    /// The heading's button in the words of a control, in the accent color: drawn the height of the heading's line, its
+    /// target 44 pt high all the same (`minimumTapTarget`), so the heading keeps the height of every other one.
+    private func actionButton(_ action: Action) -> some View {
+        Button(action.title, action: action.perform)
+            .font(.control)
+            .foregroundStyle(Color.accentColor)
+            .buttonStyle(.plain)
+            .minimumTapTarget(width: Space.minTarget, height: Space.minTarget - 2 * Space.m)
+            .accessibilityIdentifier(action.id)
+    }
+
+    /// The title, its count and the quiet word.
+    private var heading: some View {
+        // The largest text sizes: the quiet word goes under the title instead of squeezing it; the count stays
+        // beside the title where both fit on the line, else it goes under it (2026-12-01: "Appointments 8" broke
+        // the word as "Appoint-ments").
+        (typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xxs)) : AnyLayout(HStackLayout(spacing: Space.headingSpacing))) {
+            if typeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: Space.headingSpacing))
+                    titleAndCount(VStackLayout(alignment: .leading, spacing: Space.xxs))
+                }
+            } else {
+                titleAndCount(HStackLayout(alignment: .firstTextBaseline, spacing: Space.headingSpacing))
+            }
+            if let detail {
+                Text(detail)
+                    .fontWeight(.regular)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.sectionHeading)
+        .foregroundStyle(tint.readable)
     }
 
     /// The title, a heading for VoiceOver (its rotor's Headings) as the section it stands over, and its count in grey.

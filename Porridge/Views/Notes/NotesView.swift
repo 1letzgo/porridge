@@ -1269,6 +1269,7 @@ struct NotesView: View {
         let recent = SearchAsk.recent(searches: recentSearches, chats: chatThreads.map { ($0.id, $0.updatedAt) })
         return SearchHome(
             recent: recent, threads: chatThreads, projects: projects, tags: tags,
+            hasCard: showsCard && cardThread != nil,
             onSearch: { line in
                 withAnimation(.snappy) { nav.back() }
                 let parsed = SearchAsk.RecentSearches.parse(line, known: tags.map(\.name))
