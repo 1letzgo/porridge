@@ -59,8 +59,39 @@ enum TestDefaults {
         let block: @convention(block) (AnyObject) -> UserDefaults = { _ in defaults }
         method_setImplementation(method, imp_implementationWithBlock(block))
         guard UserDefaults.standard === defaults else { refuse("the test settings did not replace the standard ones") }
+        keepInBackground()
         #endif
     }
+
+    #if DEBUG
+    /// Set around the debug driver's own `key` and editor commands, which bring the test window front on purpose.
+    nonisolated(unsafe) static var allowsActivation = false
+
+    /// AppKit activates the app by itself too (an alert begun as a sheet does): in a test run every activation is
+    /// dropped unless the debug driver asks for it, so the test window never takes the focus from the owner's apps.
+    private static func keepInBackground() {
+        for name in ["activate", "activateIgnoringOtherApps:"] {
+            let selector = NSSelectorFromString(name)
+            guard let method = class_getInstanceMethod(NSApplication.self, selector) else { continue }
+            let original = method_getImplementation(method)
+            if name == "activate" {
+                typealias Activate = @convention(c) (AnyObject, Selector) -> Void
+                let call = unsafeBitCast(original, to: Activate.self)
+                let block: @convention(block) (AnyObject) -> Void = { app in
+                    if allowsActivation { call(app, selector) }
+                }
+                method_setImplementation(method, imp_implementationWithBlock(block))
+            } else {
+                typealias Activate = @convention(c) (AnyObject, Selector, Bool) -> Void
+                let call = unsafeBitCast(original, to: Activate.self)
+                let block: @convention(block) (AnyObject, Bool) -> Void = { app, flag in
+                    if allowsActivation { call(app, selector, flag) }
+                }
+                method_setImplementation(method, imp_implementationWithBlock(block))
+            }
+        }
+    }
+    #endif
 
     /// Ends the run before it reads or writes anything of the owner's.
     private static func refuse(_ reason: String) -> Never {

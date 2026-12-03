@@ -33,6 +33,7 @@ enum DebugDriver {
     static let commandFile = folder.appendingPathComponent("porridge-debug-commands")
     static let outputFile = folder.appendingPathComponent("porridge-debug-output")
     private static var timer: Timer?
+    private static var activity: NSObjectProtocol?
 
     static func start() {
         guard ProcessInfo.processInfo.environment["PORRIDGE_DEBUG_DRIVER"] != nil else { return }
@@ -48,6 +49,8 @@ enum DebugDriver {
         // closes them), instead of waiting until someone clicks it away.
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        // A test run stays in the background (`TestDefaults`), where App Nap would hold the timer back for minutes.
+        activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "Debug driver")
         // `-seedAppointmentPlan YES` at launch (as on iOS): `seed-plan` once the window is up; only on test data.
         if UserDefaults.standard.bool(forKey: "seedAppointmentPlan"), DataLocation.testFolder != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -250,7 +253,10 @@ enum DebugDriver {
                 }
             }
         case "key":
+            // Asked for on purpose: also in a test run (`TestDefaults.allowsActivation`).
+            TestDefaults.allowsActivation = true
             NSApp.activate()
+            TestDefaults.allowsActivation = false
             NSApp.windows.first { $0.title == argument }?.makeKeyAndOrderFront(nil)
         case "title":
             controller.split.detail.noteDetail?.debugType(title: argument)
