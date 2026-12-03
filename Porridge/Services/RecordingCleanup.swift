@@ -146,19 +146,41 @@ enum RecordingCleanup {
         task = Task { @MainActor in
             var delay = launchDelay
             #if DEBUG
-            if defaults.bool(forKey: "askRecordingCleanup") { delay = .seconds(3) }
+            // `-recordingCleanupDelay <s>`: later, for a test that opens a sheet first.
+            if defaults.bool(forKey: "askRecordingCleanup") { delay = .seconds(max(defaults.integer(forKey: "recordingCleanupDelay"), 3)) }
             #endif
             try? await Task.sleep(for: delay)
             // Files in iCloud are known once the container was found.
             _ = await AudioStore.remoteStore()
             guard !Task.isCancelled, let count = await count(in: container.mainContext, busy: busy), count > 0 else { return }
-            // Not over the onboarding, a sheet or a recording: when the screen is free.
+            await offer(count, defaults: defaults)
+        }
+    }
+
+    /// Puts the question up (`RecordingCleanupOffer.asking`) once the screen is free (`canAskNow`: no onboarding,
+    /// sheet, alert or recording) and keeps at it until it is answered, in the same session. Shown, the question covers
+    /// the screen itself, so `canAskNow` says no until the answer; still free twice in a row while asking, it did not
+    /// come up (a sheet opened in the same moment, the view was not ready): it is withdrawn and asked again when free.
+    static func offer(_ count: Int, defaults: UserDefaults = .standard, pause: Duration = .seconds(5)) async {
+        let offer = RecordingCleanupOffer.shared
+        while !Task.isCancelled {
             while !(canAskNow?() ?? false) {
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: pause)
                 if Task.isCancelled { return }
             }
             guard !AudioRetention.keepsAudio(defaults), !defaults.bool(forKey: askedKey) else { return }
-            RecordingCleanupOffer.shared.asking = count
+            offer.asking = count
+            var free = 0
+            while offer.asking != nil, free < 2 {
+                try? await Task.sleep(for: pause)
+                if Task.isCancelled { return }
+                free = (canAskNow?() ?? false) ? free + 1 : 0
+            }
+            // Answered.
+            guard offer.asking != nil else { return }
+            offer.asking = nil
+            // A moment without it, so the alert sees the change.
+            try? await Task.sleep(for: pause)
         }
     }
 

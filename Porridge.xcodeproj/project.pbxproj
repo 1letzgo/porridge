@@ -142,6 +142,7 @@
 		2A00F14C35FF20053B444E77 /* WebDAV.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C8F0770EA96730B9A551FC9 /* WebDAV.swift */; };
 		2A2EF549F25DFDB5E6CB70A6 /* CalDAVCalendarProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BE3D4ED013A781223A7B46 /* CalDAVCalendarProvider.swift */; };
 		2A914F7865FF5C7CBB9F87E0 /* TaskSyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AA9D1AD40C24AA1BA55BB3B /* TaskSyncCoordinator.swift */; };
+		2A9F1A0AB84E334776E4FDAE /* RecordingCleanupFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7683C2056F19987C5F325CE9 /* RecordingCleanupFlowTests.swift */; };
 		2B19CBB9693541C3260B98EB /* RecordStoreConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 511BF546D859A5399A67C495 /* RecordStoreConfigurationTests.swift */; };
 		2B29F7D9FF09028AD4D0E659 /* ProofFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F35F73B1032499A32F89CCB0 /* ProofFlowTests.swift */; };
 		2D3943F89860A8E42F135DCE /* SyncReviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D7F46F6776BB8835A5809F5 /* SyncReviewTests.swift */; };
@@ -1082,6 +1083,7 @@
 		7598381929E10D69587FFE53 /* CalendarsSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarsSettingsPane.swift; sourceTree = "<group>"; };
 		759B9B2162AD27AE1121752E /* BowlGuessTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BowlGuessTests.swift; sourceTree = "<group>"; };
 		7676ABC6D6C4AFD360F43919 /* SuggestedTodosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestedTodosView.swift; sourceTree = "<group>"; };
+		7683C2056F19987C5F325CE9 /* RecordingCleanupFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingCleanupFlowTests.swift; sourceTree = "<group>"; };
 		7698AE8932D97FA069B42A88 /* TaskFieldMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskFieldMapping.swift; sourceTree = "<group>"; };
 		77644498B86198CE6FA0EA41 /* MainWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowController.swift; sourceTree = "<group>"; };
 		776AB1A6286D999D86303A44 /* DayDragViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayDragViews.swift; sourceTree = "<group>"; };
@@ -2163,6 +2165,7 @@
 				4C9AA7BE3FF0CEDF2C2BDF86 /* NotesFeaturesTests.swift */,
 				7F270B076B4D33FDC2045E8A /* NotesFlowTests.swift */,
 				F35F73B1032499A32F89CCB0 /* ProofFlowTests.swift */,
+				7683C2056F19987C5F325CE9 /* RecordingCleanupFlowTests.swift */,
 				52466DDD1B6C42FCFC672113 /* Revision6FlowTests.swift */,
 				8B9BC33959C6CC2F7B879875 /* SearchAskFlowTests.swift */,
 				41E8976FC15F5B14B1675490 /* SmartPlaceFlowTests.swift */,
@@ -2820,6 +2823,7 @@
 				9F30118C94310D8B5444C267 /* NotesFeaturesTests.swift in Sources */,
 				084EEEE3B32A2166229D7904 /* NotesFlowTests.swift in Sources */,
 				2B29F7D9FF09028AD4D0E659 /* ProofFlowTests.swift in Sources */,
+				2A9F1A0AB84E334776E4FDAE /* RecordingCleanupFlowTests.swift in Sources */,
 				DF71F0A3995895AD5FCF0E83 /* Revision6FlowTests.swift in Sources */,
 				3380105AA4D3755C1C91AD22 /* SearchAskFlowTests.swift in Sources */,
 				0E1D0E19B267E0AD2E783878 /* SmartPlaceFlowTests.swift in Sources */,

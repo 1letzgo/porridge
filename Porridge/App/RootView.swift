@@ -12,6 +12,8 @@ struct RootView: View {
     @State private var selectionBarFrame: CGRect?
 
     var body: some View {
+        // Read here, not only in the alert's binding (evaluated outside the body): the view is updated when it is set.
+        let cleanupAsking = RecordingCleanupOffer.shared.asking
         // The three places as tabs (iPhone) or a split view (iPad); Settings is a page of the Bowls place.
         NotesView()
             // The undo toast after deleting, moving or clearing something; above the tab bar and its raised "+".
@@ -65,13 +67,13 @@ struct RootView: View {
             // The recordings from before, once per device (`RecordingCleanup`).
             .alert(
                 RecordingCleanup.title,
-                isPresented: Binding(get: { RecordingCleanupOffer.shared.asking != nil }, set: { _ in })
+                isPresented: Binding(get: { cleanupAsking != nil }, set: { _ in })
             ) {
                 Button(RecordingCleanup.deleteAction, role: .destructive) { RecordingCleanup.answer(.delete) }
                 Button(RecordingCleanup.keepAction) { RecordingCleanup.answer(.keepAudio) }
                 Button(RecordingCleanup.laterAction, role: .cancel) { RecordingCleanup.answer(.notNow) }
             } message: {
-                Text(RecordingCleanup.message(count: RecordingCleanupOffer.shared.asking ?? 0))
+                Text(RecordingCleanup.message(count: cleanupAsking ?? 0))
             }
             .onAppear {
                 // Not over the onboarding, a sheet or a recording.

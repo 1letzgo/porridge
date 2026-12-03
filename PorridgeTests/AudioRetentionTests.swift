@@ -591,6 +591,42 @@ final class AudioRetentionTests: XCTestCase {
         XCTAssertFalse(RecordingCleanupOffer.shared.isRunning)
     }
 
+    /// Test session, 2026-12-03: with a sheet open when the question was due it never came, not after the sheet either.
+    func testTheQuestionWaitsForAFreeScreenAndIsAskedAgainUntilItComesUp() async throws {
+        let defaults = suite()
+        let offer = RecordingCleanupOffer.shared
+        let before = RecordingCleanup.canAskNow
+        defer { RecordingCleanup.canAskNow = before; offer.asking = nil }
+        var free = false
+        RecordingCleanup.canAskNow = { free }
+        func until(_ condition: @escaping () -> Bool) async -> Bool {
+            for _ in 0..<200 where !condition() { try? await Task.sleep(for: .milliseconds(5)) }
+            return condition()
+        }
+        let task = Task { await RecordingCleanup.offer(3, defaults: defaults, pause: .milliseconds(20)) }
+
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertNil(offer.asking, "asked over a sheet")
+        free = true
+        let asked = await until { offer.asking == 3 }
+        XCTAssertTrue(asked, "not asked once the sheet was closed")
+        // The screen stays free: the question did not come up. Withdrawn, then asked again.
+        let withdrawn = await until { offer.asking == nil }
+        XCTAssertTrue(withdrawn, "a question that did not come up is never asked again")
+        let again = await until { offer.asking == 3 }
+        XCTAssertTrue(again, "not asked again")
+        // Up now (it covers the screen): it stays until answered.
+        free = false
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(offer.asking, 3, "withdrawn while shown")
+        RecordingCleanup.answer(.notNow, defaults: defaults)
+        await task.value
+        XCTAssertNil(offer.asking)
+        free = true
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(offer.asking, "asked again after the answer")
+    }
+
     // MARK: - Words
 
     func testDeleteRecordingSaysWhereTheRecordingIs() {
