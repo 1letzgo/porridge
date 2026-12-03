@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 /// A project (stored as the former note folder, so synced data keeps its shape). Notes, meetings and links
@@ -65,6 +66,19 @@ extension ModelContext {
     func deleteForGood<Model: ResolvesStoredValues>(_ model: Model) {
         model.resolveStoredValues()
         delete(model)
+    }
+
+    private static let saveLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "de.letzgo.porridge", category: "store")
+
+    /// Saves; a failure goes to the device's log and is otherwise ignored, as with `try? save()`. Only the error's
+    /// domain and code and the calling file and line: an error's text can hold what was to be stored.
+    func saveOrLog(file: StaticString = #fileID, line: UInt = #line) {
+        do {
+            try save()
+        } catch {
+            let error = error as NSError
+            Self.saveLog.error("not saved at \(file.description, privacy: .public):\(line): \(error.domain, privacy: .public) \(error.code)")
+        }
     }
 }
 

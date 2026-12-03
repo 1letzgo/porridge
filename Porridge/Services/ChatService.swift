@@ -144,7 +144,7 @@ final class ChatService {
     static func startChat(about scope: SearchAsk.Scope, in context: ModelContext) -> ChatThread {
         let thread = ChatThread(projectID: scope.chatKey)
         context.insert(thread)
-        try? context.save()
+        context.saveOrLog()
         return thread
     }
 
@@ -165,7 +165,7 @@ final class ChatService {
         if thread.title.isEmpty { thread.title = Self.title(for: question) }
         thread.updatedAt = Date()
         context.insert(ChatEntry(threadID: threadID, role: .user, text: question))
-        try? context.save()
+        context.saveOrLog()
 
         thinking = threadID
         status = "Searching your notes…"
@@ -181,7 +181,7 @@ final class ChatService {
             entry.sources = sources
             context.insert(entry)
             thread.updatedAt = Date()
-            try? context.save()
+            context.saveOrLog()
             if !actions.isEmpty { setActions(actions, for: entry.id) }
         }
 
@@ -521,7 +521,7 @@ enum ChatDeletion {
         let (title, createdAt, updatedAt, projectID) = (thread.title, thread.createdAt, thread.updatedAt, thread.projectID)
         entries.forEach { context.deleteForGood($0) }
         context.deleteForGood(thread)
-        try? context.save()
+        context.saveOrLog()
         let name = title.isEmpty ? String(localized: "Chat") : title
         toast.offer(String(localized: "Deleted “\(name)”"), systemImage: "trash") {
             let back = ChatThread(projectID: projectID)
@@ -537,7 +537,7 @@ enum ChatDeletion {
                 restored.sourcesData = entry.sourcesData
                 context.insert(restored)
             }
-            try? context.save()
+            context.saveOrLog()
         }
     }
 }

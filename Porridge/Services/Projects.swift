@@ -22,7 +22,7 @@ enum Projects {
         guard !name.isEmpty else { return nil }
         let project = NoteFolder(name: name)
         context.insert(project)
-        try? context.save()
+        context.saveOrLog()
         return project
     }
 
@@ -31,7 +31,7 @@ enum Projects {
         guard !name.isEmpty else { return }
         project.name = name
         project.updatedAt = Date()
-        try? context.save()
+        context.saveOrLog()
     }
 
     /// Deletes the project only: its notes stay and just leave it. Appointments filed into it are no longer.
@@ -43,7 +43,7 @@ enum Projects {
             note.updatedAt = Date()
         }
         deleteForGood(project, in: context)
-        try? context.save()
+        context.saveOrLog()
         AppointmentLinks.shared.bowlWasDeleted(id)
     }
 
@@ -68,7 +68,7 @@ enum Projects {
     static func remove(_ project: NoteFolder, from note: Note, in context: ModelContext) {
         note.projectIDs.removeAll { $0 == key(project) }
         note.updatedAt = Date()
-        try? context.save()
+        context.saveOrLog()
     }
 
     /// The bowls a note is in after it is put into `bowl`: that one only. Entries from before (in several) are
@@ -85,6 +85,6 @@ enum Projects {
             note.folderID = nil
             note.updatedAt = Date()
         }
-        try? context.save()
+        context.saveOrLog()
     }
 }

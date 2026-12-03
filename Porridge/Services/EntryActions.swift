@@ -106,7 +106,7 @@ enum EntryActions {
             note.suggestedProjectIDs = []
         }
         note.updatedAt = now
-        try? context.save()
+        context.saveOrLog()
         return Undo(steps: [.restore(before, after: EntrySnapshot(note))])
     }
 
@@ -141,7 +141,7 @@ enum EntryActions {
         case nil: break
         }
         guard !before.matches(note) else { throw Failure.nothingToChange }
-        try? context.save()
+        context.saveOrLog()
         return Undo(steps: [.restore(before, after: EntrySnapshot(note))])
     }
 
@@ -162,7 +162,7 @@ enum EntryActions {
         guard labels != note.labels else { throw Failure.nothingToChange }
         note.labels = labels
         note.updatedAt = now
-        try? context.save()
+        context.saveOrLog()
         return Undo(steps: [.restore(before, after: EntrySnapshot(note))])
     }
 
@@ -210,7 +210,7 @@ enum EntryActions {
             note.filedAt = now
         }
         context.insert(note)
-        try? context.save()
+        context.saveOrLog()
         return (note, Undo(steps: [.removeNote(note.id)]))
     }
 
@@ -245,6 +245,6 @@ enum EntryActions {
                 }
             }
         }
-        try? context.save()
+        context.saveOrLog()
     }
 }

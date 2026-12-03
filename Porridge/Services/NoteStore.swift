@@ -12,7 +12,7 @@ enum NoteStore {
         note.deletedAt = Date()
         note.isPinned = false
         note.updatedAt = Date()
-        try? context.save()
+        context.saveOrLog()
     }
 
     /// Recently Deleted: the deleted entries, the last deleted first (both apps' lists).
@@ -27,7 +27,7 @@ enum NoteStore {
             note.isPinned = pinned
             note.updatedAt = now
         }
-        try? context.save()
+        context.saveOrLog()
     }
 
     /// An audio or video file from outside becomes a meeting that is transcribed. `save: false` leaves saving to
@@ -51,7 +51,7 @@ enum NoteStore {
             note.channelCount = info.channels
         }
         context.insert(note)
-        if save { try? context.save() }
+        if save { context.saveOrLog() }
         // Imported here: this device summarizes it once it is transcribed (`AutoSummary`).
         AutoSummary.markOrigin(note.id)
         processing.enqueue(.transcript(note.id))
@@ -65,7 +65,7 @@ enum NoteStore {
             let exists = ((try? context.fetchCount(FetchDescriptor<NoteFolder>(predicate: #Predicate { $0.id == folderID }))) ?? 0) > 0
             if !exists { note.folderID = nil }
         }
-        try? context.save()
+        context.saveOrLog()
     }
 
     static func deletePermanently(_ note: Note, in context: ModelContext) {

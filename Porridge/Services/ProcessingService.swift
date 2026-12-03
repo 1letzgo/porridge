@@ -852,7 +852,7 @@ final class ProcessingService {
     }
 
     private func save() {
-        try? context.save()
+        context.saveOrLog()
     }
 
     /// Saves and says whether it worked: what deletes a recording afterwards asks.
