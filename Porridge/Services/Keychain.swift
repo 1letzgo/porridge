@@ -1,10 +1,12 @@
 import Foundation
+import os
 import Security
 
 /// Stores secrets in the iCloud Keychain so they are available on all of the user's devices.
 /// A build without iCloud rights (e.g. a local test build on the Mac) falls back to a local keychain item.
 enum Keychain {
     private static let service = "de.letzgo.porridge"
+    private static let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? service, category: "keychain")
 
     /// Where an item can live: synced (iCloud Keychain) or only on this device.
     private enum Store: CaseIterable {
@@ -74,7 +76,22 @@ enum Keychain {
             if store == .synced { item[kSecAttrSynchronizable as String] = true }
             item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
             item[kSecValueData as String] = data
-            if SecItemAdd(item as CFDictionary, nil) == errSecSuccess { return }
+            let status = SecItemAdd(item as CFDictionary, nil)
+            if status == errSecSuccess { return }
+            logFailedAdd(status, to: store)
+        }
+    }
+
+    /// The status only, never the account or the value. A build without iCloud rights always falls back to the local
+    /// keychain (see above): a notice. Any other status is an error: the secret stays on this device, or nowhere.
+    private static func logFailedAdd(_ status: OSStatus, to store: Store) {
+        switch store {
+        case .synced where status == errSecMissingEntitlement:
+            log.notice("no iCloud rights, kept in the local keychain instead: \(status)")
+        case .synced:
+            log.error("not added to the synced keychain, trying the local one: \(status)")
+        case .local:
+            log.error("not added to the local keychain either: \(status)")
         }
     }
 }
