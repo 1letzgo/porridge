@@ -89,7 +89,7 @@ enum TestSeed {
             try? container.mainContext.save()
         }
         // `-seedSharedBowls on|off` (with `-emptyStore YES`): three bowls shown as shared (`BowlSharing.debugShare`),
-        // "Garden" mine, "Book Club" shared with me, "Recipes" shared with me to view only, each with two entries;
+        // "Garden" mine, "Book Club" shared with me, "Cooking" shared with me to view only, each with two entries;
         // `on`/`off` stands for iCloud Sync. Nothing of the real sharing runs.
         if let mode = UserDefaults.standard.string(forKey: "seedSharedBowls"), UserDefaults.standard.bool(forKey: "emptyStore") {
             seedSharedBowls(container.mainContext, available: mode == "on")
@@ -336,7 +336,7 @@ enum TestSeed {
     private static func seedSharedBowls(_ context: ModelContext, available: Bool) {
         var ids: [UUID] = []
         for (name, entries) in [("Garden", ["Plant tulips", "Fix the fence"]), ("Book Club", ["Next book", "Meeting notes"]),
-                                ("Recipes", ["Lentil soup", "Pancakes"])] {
+                                ("Cooking", ["Lentil soup", "Pancakes"])] {
             let bowl = NoteFolder(name: name)
             context.insert(bowl)
             ids.append(bowl.id)

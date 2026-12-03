@@ -21,8 +21,8 @@ enum WhatsNew {
             Item(
                 symbol: "square.grid.2x2", title: String(localized: "Three Places"),
                 text: mac
-                    ? String(localized: "Today, Inbox, Smart and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5).")
-                    : String(localized: "Today, Bowls, Smart and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Today’s bar.")
+                    ? String(localized: "Today, Inbox, Recipes and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5).")
+                    : String(localized: "Today, Bowls, Recipes and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Today’s bar.")
             ),
             Item(
                 symbol: "info.circle", title: String(localized: "Details"),
@@ -57,8 +57,8 @@ enum WhatsNew {
             Item(
                 symbol: "calendar", title: String(localized: "Today Shows What Is Open"),
                 text: mac
-                    ? String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. A bowl’s To-dos lists its to-dos by day; a smart filter in Smart can gather them from every bowl.")
-                    : String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. A bowl’s To-dos lists its to-dos by day; a smart filter in Smart can gather them from every bowl.")
+                    ? String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. A bowl’s To-dos lists its to-dos by day; a recipe can gather them from every bowl.")
+                    : String(localized: "A ticked to-do leaves Today (with Undo) and stays in its bowl. A bowl’s To-dos lists its to-dos by day; a recipe can gather them from every bowl.")
             ),
             Item(
                 symbol: "arrow.triangle.2.circlepath", title: String(localized: "To-dos with Reminders"),
@@ -80,7 +80,7 @@ enum WhatsNew {
     static func places(mac: Bool) -> [Item] {
         let today = Item(symbol: "calendar", title: String(localized: "Today"), text: String(localized: "Appointments and the to-dos that are due."))
         let inbox = Item(symbol: "tray.fill", title: String(localized: "Inbox"), text: String(localized: "Everything new lands here first and stays until it is filed into a bowl."))
-        let smart = Item(symbol: PageKind.smart.symbol, title: String(localized: "Smart"), text: String(localized: "Smart filters: saved searches that gather entries from every bowl, such as open to-dos or a year’s invoices."))
+        let smart = Item(symbol: PageKind.smart.symbol, title: String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl"), text: String(localized: "Recipes gather entries from every bowl, such as open to-dos or a year’s invoices."))
         if mac {
             let bowls = Item(symbol: Places.bowlsSymbol, title: String(localized: "Bowls"),
                              text: String(localized: "One bowl per topic; Archive and Recently Deleted have their own rows."))

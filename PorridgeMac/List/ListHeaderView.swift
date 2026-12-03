@@ -202,8 +202,8 @@ final class ListHeaderView: NSView {
             }
             add.controlSize = .small
             add.bezelStyle = .push
-            add.toolTip = String(localized: "New Smart Filter")
-            add.setAccessibilityLabel(String(localized: "New Smart Filter"))
+            add.toolTip = String(localized: "New Recipe")
+            add.setAccessibilityLabel(String(localized: "New Recipe"))
             add.setAccessibilityIdentifier("NewSmartFilter")
             trailing.addArrangedSubview(add)
         }
@@ -240,14 +240,14 @@ final class ListHeaderView: NSView {
             }
             button.controlSize = .small
             button.bezelStyle = .push
-            button.toolTip = String(localized: "Edit Smart Filter")
+            button.toolTip = String(localized: "Edit Recipe")
             trailing.addArrangedSubview(button)
         } else {
             title.toolTip = page == .today ? TodayDay.fullDate(state.todayShownDay) : nil
         }
         // What was searched for, kept as a smart filter.
         if page == .search, state.hasSearch {
-            let button = ActionButton(title: String(localized: "Save as Smart Filter"), symbol: "line.3.horizontal.decrease.circle") { [weak self] in
+            let button = ActionButton(title: String(localized: "Save as Recipe"), symbol: "line.3.horizontal.decrease.circle") { [weak self] in
                 let kind: SmartFilterKind? = switch state.kindFilter {
                 case .todos?: .openTodos
                 case .meetings?: .meetings

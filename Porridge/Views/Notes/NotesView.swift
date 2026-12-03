@@ -251,7 +251,7 @@ struct NotesView: View {
                     PadNoEntry(title: "Pick a Bowl", message: "Open a bowl to see its entries here.")
                 } else if page == .smart {
                     // Smart lists the smart filters, not entries.
-                    PadNoEntry(title: "Pick a Smart Filter", message: "Open a smart filter to see its entries here.")
+                    PadNoEntry(title: "Pick a Recipe", message: "Open a recipe to see its entries here.")
                 } else {
                     PadNoEntry(title: "No Entry Selected", message: "Pick an entry from the list.")
                 }
@@ -829,7 +829,7 @@ struct NotesView: View {
                 if draft.existing == nil { go(.smartFilter(saved.id)) }
             }
         }
-        .alert("Rename Smart Filter", isPresented: Binding(get: { renamingFilter != nil }, set: { if !$0 { renamingFilter = nil } })) {
+        .alert("Rename Recipe", isPresented: Binding(get: { renamingFilter != nil }, set: { if !$0 { renamingFilter = nil } })) {
             TextField("Name", text: $filterName)
             Button("Cancel", role: .cancel) { renamingFilter = nil }
             Button("Rename") {
@@ -841,14 +841,14 @@ struct NotesView: View {
             "Delete “\(deletingFilter?.name ?? "")”?", isPresented: Binding(get: { deletingFilter != nil }, set: { if !$0 { deletingFilter = nil } }),
             presenting: deletingFilter
         ) { filter in
-            Button("Delete Smart Filter", role: .destructive) {
+            Button("Delete Recipe", role: .destructive) {
                 leave(.smartFilter(filter.id))
                 SmartFilterStore.shared.delete(filter.id)
                 deletingFilter = nil
             }
             Button("Cancel", role: .cancel) { deletingFilter = nil }
         } message: { _ in
-            Text("Only the saved search is deleted. The entries stay where they are.")
+            Text("Only the recipe is deleted. The entries stay where they are.")
         }
     }
 
@@ -1092,7 +1092,7 @@ struct NotesView: View {
                     .id(filter.id)
             } else {
                 // Deleted on another device.
-                EmptyStateView(title: String(localized: "Smart Filter Deleted"), message: String(localized: "This smart filter is gone."), systemImage: "line.3.horizontal.decrease")
+                EmptyStateView(title: String(localized: "Recipe Deleted"), message: String(localized: "This recipe is gone."), systemImage: "line.3.horizontal.decrease")
             }
         case .search:
             searchPage
@@ -1667,9 +1667,9 @@ struct NotesView: View {
                     }
                     smartFilterDraft = .new(from: SmartFilterCriteria.fromSearch(text: search, tags: tagTokens.map(\.name), kind: kind))
                 } label: {
-                    Label("Save as Smart Filter", systemImage: "line.3.horizontal.decrease.circle")
+                    Label("Save as Recipe", systemImage: "line.3.horizontal.decrease.circle")
                 }
-                .help("Save as Smart Filter")
+                .help("Save as Recipe")
                 .accessibilityIdentifier("SaveAsSmartFilter")
             }
         case .smartFilter(let id):
@@ -1683,7 +1683,7 @@ struct NotesView: View {
                     Divider()
                     Button(role: .destructive) { deletingFilter = filter } label: { Label("Delete", systemImage: "trash") }
                 } label: {
-                    Label("Smart Filter", systemImage: "ellipsis")
+                    Label("Recipe", systemImage: "ellipsis")
                 }
                 .menuStyle(.button)
             }
@@ -1691,10 +1691,10 @@ struct NotesView: View {
             // New Smart Filter (owner, 2026-12-03: "New smart filter als Button oben in Navbar statt Listen Eintrag";
             // before, the list's last row): a pill like Today's, the iPad a toolbar item before "+".
             Button { smartFilterDraft = .new(from: SmartFilterCriteria()) } label: {
-                Label("New Smart Filter", systemImage: "plus")
+                Label("New Recipe", systemImage: "plus")
             }
-            .help("New Smart Filter")
-            .accessibilityLabel("New Smart Filter")
+            .help("New Recipe")
+            .accessibilityLabel("New Recipe")
             .accessibilityIdentifier("NewSmartFilter")
         case .archive, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount, .calendars:
             EmptyView()

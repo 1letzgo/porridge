@@ -33,12 +33,12 @@ final class TabBarFlowTests: XCTestCase {
         let app = launch()
         let plus = app.addButton
         XCTAssertTrue(plus.waitForExistence(timeout: 30) && plus.isHittable, "+ is not on screen")
-        let names = ["Today", "Bowls", "Smart", "Search"]
+        let names = ["Today", "Bowls", "Recipes", "Search"]
         let tabs = names.map { app.tab($0) }
         XCTAssertTrue(tabs.allSatisfy(\.exists), "a tab is missing")
         XCTAssertFalse(app.tab("Inbox").exists, "the Inbox is still a tab")
         let order = tabs.map(\.frame.midX)
-        XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Bowls · Smart · Search")
+        XCTAssertEqual(order, order.sorted(), "the tabs are not Today · Bowls · Recipes · Search")
         XCTAssertEqual(tabs.map(\.label), names, "a tab is not named after its place")
         let search = app.tab("Search").frame
         XCTAssertGreaterThanOrEqual(plus.frame.minX, search.maxX + 4, "+ is not right of the bar")
@@ -76,14 +76,14 @@ final class TabBarFlowTests: XCTestCase {
         XCTAssertEqual(badge.count, 3, "Bowls has no three-digit badge: \(badge)")
         XCTAssertTrue(app.buttons["BowlsInbox"].waitForExistence(timeout: 10), "Bowls has no Inbox row")
         XCTAssertTrue(app.buttons["BowlsInbox"].label.contains(badge), "the Inbox row does not count as the badge: \(app.buttons["BowlsInbox"].label)")
-        XCTAssertEqual(app.tab("Smart").value as? String ?? "", "", "Smart has a badge")
+        XCTAssertEqual(app.tab("Recipes").value as? String ?? "", "", "Recipes has a badge")
         XCTAssertEqual(app.tab("Search").value as? String ?? "", "", "Search has a badge")
-        let bowls = app.tab("Bowls").frame, smart = app.tab("Smart").frame
-        XCTAssertLessThanOrEqual(bowls.maxX, smart.minX + 0.5, "Bowls is not left of Smart")
+        let bowls = app.tab("Bowls").frame, smart = app.tab("Recipes").frame
+        XCTAssertLessThanOrEqual(bowls.maxX, smart.minX + 0.5, "Bowls is not left of Recipes")
         XCTAssertTrue(app.addButton.isHittable)
         let folder = shotsFolder(default: "/tmp/porridge-s11-shots")
         let suffix = ProcessInfo.processInfo.environment["SHOTS_SUFFIX"] ?? ""
-        for tab in ["Today", "Bowls", "Smart", "Search"] {
+        for tab in ["Today", "Bowls", "Recipes", "Search"] {
             app.openTab(tab)
             XCTAssertTrue(app.tab(tab).isSelected, "\(tab) is not chosen")
             sleep(1)
@@ -216,12 +216,12 @@ final class TabBarFlowTests: XCTestCase {
     func testSmartTab() {
         let app = launch(["-seedTodos", unique("Card")])
         app.openSmart()
-        XCTAssertTrue(app.tab("Smart").isSelected, "Smart is not chosen")
-        XCTAssertEqual(app.tab("Smart").value as? String ?? "", "", "the Smart tab has a badge")
-        XCTAssertTrue(app.headTitled("Smart"), "the head is not named Smart")
+        XCTAssertTrue(app.tab("Recipes").isSelected, "Recipes is not chosen")
+        XCTAssertEqual(app.tab("Recipes").value as? String ?? "", "", "the Recipes tab has a badge")
+        XCTAssertTrue(app.headTitled("Recipes"), "the head is not named Recipes")
         // New Smart Filter in the bar (owner, 2026-12-03), the round "+" stays Add.
-        XCTAssertTrue(app.buttons["NewSmartFilter"].waitForExistence(timeout: 5), "Smart's bar has no New Smart Filter")
-        XCTAssertTrue(app.buttons["PlaceAdd"].exists, "the round button is not Add on Smart")
+        XCTAssertTrue(app.buttons["NewSmartFilter"].waitForExistence(timeout: 5), "Recipes' bar has no New Recipe")
+        XCTAssertTrue(app.buttons["PlaceAdd"].exists, "the round button is not Add on Recipes")
         screenshot("smart-tab", app)
         app.openTab("Inbox")
         XCTAssertTrue(app.buttons["InboxTriage"].waitForExistence(timeout: 5), "the Inbox has no Triage")
@@ -237,7 +237,7 @@ final class TabBarFlowTests: XCTestCase {
         // Back to Bowls: the Inbox's row is still there.
         app.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(app.buttons["BowlsInbox"].waitForExistence(timeout: 5), "an empty Inbox has no row on Bowls")
-        XCTAssertEqual(app.openSmart().value as? String ?? "", "", "a 0 on Smart")
+        XCTAssertEqual(app.openSmart().value as? String ?? "", "", "a 0 on Recipes")
         app.openTab("Inbox")
         screenshot("inbox-empty", app)
     }

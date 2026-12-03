@@ -6,27 +6,27 @@ import AppKit
 enum SmartFilterSheet {
     /// A new filter from what was searched for; `then` gets it once it is saved.
     static func create(_ criteria: SmartFilterCriteria, in window: NSWindow?, then: @escaping (SmartFilter) -> Void = { _ in }) {
-        show(title: String(localized: "New Smart Filter"), name: "", criteria: criteria, action: String(localized: "Save"), in: window) { name, criteria in
+        show(title: String(localized: "New Recipe"), name: "", criteria: criteria, action: String(localized: "Save"), in: window) { name, criteria in
             then(SmartFilterStore.shared.add(name: name, criteria: criteria))
         }
     }
 
     static func edit(_ filter: SmartFilter, in window: NSWindow?) {
-        show(title: String(localized: "Edit Smart Filter"), name: filter.name, criteria: filter.criteria, action: String(localized: "Save"), in: window) { name, criteria in
+        show(title: String(localized: "Edit Recipe"), name: filter.name, criteria: filter.criteria, action: String(localized: "Save"), in: window) { name, criteria in
             SmartFilterStore.shared.update(filter.id, name: name, criteria: criteria)
         }
     }
 
     static func rename(_ filter: SmartFilter, in window: NSWindow?) {
-        Alerts.ask(String(localized: "Rename Smart Filter"), placeholder: String(localized: "Name"), value: filter.name, action: String(localized: "Rename"), in: window) { name in
+        Alerts.ask(String(localized: "Rename Recipe"), placeholder: String(localized: "Name"), value: filter.name, action: String(localized: "Rename"), in: window) { name in
             SmartFilterStore.shared.rename(filter.id, to: name)
         }
     }
 
     static func confirmDelete(_ filter: SmartFilter, state: WindowState, in window: NSWindow?) {
         Alerts.confirm(
-            String(localized: "Delete “\(filter.name)”?"), message: String(localized: "Only the saved search is deleted. The entries stay where they are."),
-            action: String(localized: "Delete Smart Filter"), in: window
+            String(localized: "Delete “\(filter.name)”?"), message: String(localized: "Only the recipe is deleted. The entries stay where they are."),
+            action: String(localized: "Delete Recipe"), in: window
         ) {
             if state.page == .smartFilter(filter.id) { state.page = .smart }
             SmartFilterStore.shared.delete(filter.id)

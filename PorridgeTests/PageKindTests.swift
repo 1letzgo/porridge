@@ -9,10 +9,10 @@ final class PageKindTests: XCTestCase {
         let expected: [(PageKind, String, String, PageKind.Tint)] = [
             (.today, "Today", "calendar", .navy),
             (.inbox, "Inbox", "tray.fill", .sky),
-            (.smart, "Smart", "line.3.horizontal.decrease.circle", .navy),
+            (.smart, "Recipes", "line.3.horizontal.decrease.circle", .navy),
             (.bowls, "Bowls", Places.bowlsSymbol, .bowl),
             (.project, "Bowl", "folder.fill", .bowl),
-            (.smartFilter, "Smart Filter", "line.3.horizontal.decrease", .navy),
+            (.smartFilter, "Recipe", "line.3.horizontal.decrease", .navy),
             (.search, "Search", "magnifyingglass", .navy),
             (.chat, "Chat", Places.chatSymbol, .navy),
             (.archive, "Archive", "archivebox.fill", .navy),
@@ -38,7 +38,7 @@ final class PageKindTests: XCTestCase {
     }
 
     func testPlacesReadTheirRootPage() {
-        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "Smart", "Bowls", "Search"])
+        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "Recipes", "Bowls", "Search"])
         XCTAssertEqual(Place.allCases.map(\.tabSymbol), ["calendar", "tray.fill", "line.3.horizontal.decrease.circle", Places.bowlsSymbol, "magnifyingglass"])
         XCTAssertEqual(Place.allCases.map(\.root.kind), [.today, .inbox, .smart, .bowls, .search])
         let pages: [ListPage] = [.today, .inbox, .smart, .bowls, .search, .project(UUID()), .smartFilter(UUID()), .archive,

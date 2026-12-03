@@ -628,11 +628,11 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         if clicked >= 0, case .link(.smartFilter(let id))? = dataSource.itemIdentifier(forRow: clicked), let filter = SmartFilterStore.shared.filter(id) {
             let window = view.window
             let state = state
-            menu.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or smart filter; not the state of a to-do"), symbol: "line.3.horizontal.decrease") { state.page = .smartFilter(id) }
+            menu.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or recipe; not the state of a to-do"), symbol: "line.3.horizontal.decrease") { state.page = .smartFilter(id) }
             menu.add(String(localized: "Edit"), symbol: "slider.horizontal.3") { SmartFilterSheet.edit(filter, in: window) }
             menu.add(String(localized: "Rename"), symbol: "pencil") { SmartFilterSheet.rename(filter, in: window) }
             menu.addSeparator()
-            menu.add(String(localized: "Delete Smart Filter"), symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
+            menu.add(String(localized: "Delete Recipe"), symbol: "trash", isDestructive: true) { SmartFilterSheet.confirmDelete(filter, state: state, in: window) }
             return
         }
         // The head of today's card: Move All to Today (Tomorrow), Pick a Day ▸, Hide Until Tomorrow.
@@ -1020,7 +1020,7 @@ final class LinkCellView: NSTableCellView {
             number = filter.map { SmartFilters.count($0.criteria, in: notes) } ?? 0
             let names = Dictionary(library.projects.map { (Projects.key($0), $0.name) }, uniquingKeysWith: { a, _ in a })
             detail = filter.map { SmartFilters.summary(of: $0.criteria) { names[$0] } }
-            set(filter?.name ?? String(localized: "Smart Filter"), symbol: "line.3.horizontal.decrease", tint: .brandNavy)
+            set(filter?.name ?? String(localized: "Recipe", comment: "One saved filter of Recipes; Recipe stays English, like Bowl"), symbol: "line.3.horizontal.decrease", tint: .brandNavy)
         case .logbookRound(let id, let date):
             // The round done: the to-do's title, `repeat` with the time and its bowl (as a done to-do's row names it).
             let note = library.note(id)

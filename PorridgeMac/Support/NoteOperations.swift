@@ -301,7 +301,7 @@ enum BucketActions {
     ) {
         let readOnly = BowlSharing.shared.isReadOnly(project.id)
         if opens {
-            menu.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or smart filter; not the state of a to-do"), symbol: "folder") { state.page = .project(project.id) }
+            menu.add(String(localized: "action.open", defaultValue: "Open", comment: "Verb: open the entry, file, bowl or recipe; not the state of a to-do"), symbol: "folder") { state.page = .project(project.id) }
         }
         // `commandTitle`: the name in Search or Ask, for the rows whose own does not say enough there.
         menu.add(String(localized: "Open in New Window"), symbol: "macwindow.badge.plus", commandTitle: String(localized: "Open Bowl in New Window")) {

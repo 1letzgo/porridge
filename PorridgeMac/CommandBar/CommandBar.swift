@@ -13,7 +13,7 @@ struct CommandItem {
             switch self {
             case .command: String(localized: "Command")
             case .bowl: String(localized: "Bowl")
-            case .smartFilter: String(localized: "Smart Filter")
+            case .smartFilter: String(localized: "Recipe", comment: "One saved filter of Recipes; Recipe stays English, like Bowl")
             case .entry: String(localized: "Entry")
             case .chat: String(localized: "Chat")
             case .recentSearch: String(localized: "Search")
@@ -100,7 +100,7 @@ enum CommandBarItems {
             limit: goToLimit
         )
         if !targets.isEmpty {
-            sections.append(CommandSection(title: String(localized: "Bowls & Smart Filters"), items: targets.map { goToItem($0, query: question, controller: controller) }))
+            sections.append(CommandSection(title: String(localized: "Bowls & Recipes"), items: targets.map { goToItem($0, query: question, controller: controller) }))
         }
         let entries = SearchAsk.entries(library.notes, query: question, indexMatches: NoteIndex.shared.noteIDs(matching: question))
         if !entries.isEmpty {
@@ -203,7 +203,7 @@ enum CommandBarItems {
             },
             go(String(localized: "Go to Today"), String(localized: "Today"), "calendar", .brandNavy, SearchAsk.keywords(.init("show, day, appointments", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .today),
             go(String(localized: "Go to Inbox"), String(localized: "Inbox"), "tray.fill", .brandSky, SearchAsk.keywords(.init("show, new", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .inbox),
-            go(String(localized: "Go to Smart"), String(localized: "Smart", comment: "Page of the smart filters"), PageKind.smart.symbol, .brandNavy, SearchAsk.keywords(.init("show, smart, filters, saved, searches", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .smart),
+            go(String(localized: "Go to Recipes"), String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl"), PageKind.smart.symbol, .brandNavy, SearchAsk.keywords(.init("show, recipes, recipe, smart, filters, saved, searches", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .smart),
             go(String(localized: "Go to Bowls"), String(localized: "Bowls"), Places.bowlsSymbol, .brandProject, SearchAsk.keywords(.init("show, all, bowls", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .bowls),
             go(String(localized: "Go to Chat"), String(localized: "Chat"), "bubble.left.and.bubble.right.fill", .brandNavy, SearchAsk.keywords(.init("show, chats, all, ask", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .chat),
             go(String(localized: "Go to Archive"), String(localized: "Archive", comment: "Noun: the place of the archived bowls"), "archivebox.fill", .brandNavy, SearchAsk.keywords(.init("show, archived", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .archive),

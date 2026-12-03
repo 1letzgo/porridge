@@ -30,12 +30,12 @@ final class Revision6FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["BowlsTrash"].exists, "no trash pill in Bowls")
         XCTAssertTrue(app.reveal(app.buttons["BowlsArchive"]), "no Archive row")
         XCTAssertFalse(app.buttons["NewSmartFilter"].exists, "Bowls still has the smart filters")
-        XCTAssertFalse(app.staticTexts["Smart Filters"].exists, "Bowls still has the smart filters' head")
+        XCTAssertFalse(app.staticTexts["All Recipes"].exists, "Bowls still has the smart filters' head")
 
         app.openSmart()
-        XCTAssertTrue(app.tab("Smart").isSelected, "Smart is not chosen")
-        XCTAssertFalse(app.buttons["BowlSort"].exists, "Sort shows in Smart")
-        XCTAssertFalse(app.buttons["BowlsTrash"].exists, "the trash pill shows in Smart")
+        XCTAssertTrue(app.tab("Recipes").isSelected, "Recipes is not chosen")
+        XCTAssertFalse(app.buttons["BowlSort"].exists, "Sort shows in Recipes")
+        XCTAssertFalse(app.buttons["BowlsTrash"].exists, "the trash pill shows in Recipes")
         app.openTab("Bowls")
 
         // The Archive, a page with a back pill.

@@ -102,12 +102,12 @@ final class PlacesTests: XCTestCase {
     /// page on it. Smart took To-dos' place (owner, 2026-12-02): third tab, ⌘3.
     func testFivePlacesInFourTabs() {
         XCTAssertEqual(Place.allCases, [.today, .inbox, .smart, .bowls, .search])
-        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "Smart", "Bowls", "Search"])
+        XCTAssertEqual(Place.allCases.map(\.tabTitle), ["Today", "Inbox", "Recipes", "Bowls", "Search"])
         XCTAssertEqual(Place.allCases.map(\.tab), [.today, .bowls, .smart, .bowls, .search])
         XCTAssertEqual(Place.allCases.filter(\.isPageOnPhone), [.inbox])
         // The tabs' order: Today · Bowls · Smart · Search; the sidebar keeps `allCases`.
         XCTAssertEqual(Place.tabs, [.today, .bowls, .smart, .search])
-        XCTAssertEqual(Place.tabs.map(\.tabTitle), ["Today", "Bowls", "Smart", "Search"])
+        XCTAssertEqual(Place.tabs.map(\.tabTitle), ["Today", "Bowls", "Recipes", "Search"])
         XCTAssertFalse(Place.tabs.contains(.inbox), "the Inbox is a tab")
         for place in Place.tabs { XCTAssertEqual(place.tab, place, "\(place) is not a tab of its own") }
         XCTAssertEqual(Place.smart.tabSymbol, "line.3.horizontal.decrease.circle", "Smart wears the smart filters' symbol")
@@ -257,15 +257,15 @@ final class PlacesTests: XCTestCase {
         XCTAssertFalse(phone.contains("in the middle"), "+ is still in the middle")
         let mac = WhatsNew.items(mac: true).map(\.text).joined(separator: " ")
         XCTAssertFalse(phone.contains("Weekly Review") || mac.contains("Weekly Review"), "the Weekly Review is still named")
-        XCTAssertTrue(mac.contains("Today, Inbox, Smart and Bowls lead the sidebar (⌘1–4)"), "the Mac's sidebar keys are named")
+        XCTAssertTrue(mac.contains("Today, Inbox, Recipes and Bowls lead the sidebar (⌘1–4)"), "the Mac's sidebar keys are named")
         XCTAssertFalse(phone.contains("Chat tab"), "Chat has no tab of its own any more")
         // The onboarding's last page: the tab bar from left to right.
-        XCTAssertEqual(WhatsNew.places(mac: false).map(\.title), ["Today", "Bowls", "Smart", "Search and Chat", "Add"])
+        XCTAssertEqual(WhatsNew.places(mac: false).map(\.title), ["Today", "Bowls", "Recipes", "Search and Chat", "Add"])
         XCTAssertTrue(WhatsNew.places(mac: false)[1].text.hasPrefix("The Inbox on top"), "Bowls does not name the Inbox on top")
-        XCTAssertTrue(phone.contains("Today, Bowls, Smart and Search are the tabs"), "the tabs are not named in their order")
+        XCTAssertTrue(phone.contains("Today, Bowls, Recipes and Search are the tabs"), "the tabs are not named in their order")
         XCTAssertTrue(phone.contains("The Inbox is the first row of Bowls"), "where the Inbox went is not named")
-        XCTAssertEqual(WhatsNew.places(mac: true).map(\.title), ["Today", "Inbox", "Smart", "Bowls", "Chat", "Search or Ask (⌘K)"])
-        XCTAssertFalse(WhatsNew.places(mac: false)[1].text.contains("mart filter"), "Bowls still names the smart filters")
+        XCTAssertEqual(WhatsNew.places(mac: true).map(\.title), ["Today", "Inbox", "Recipes", "Bowls", "Chat", "Search or Ask (⌘K)"])
+        XCTAssertFalse(WhatsNew.places(mac: false)[1].text.lowercased().contains("recipe"), "Bowls still names the recipes")
         XCTAssertTrue(phone.contains("Swipe"), "the Inbox swipes are named")
         XCTAssertTrue(phone.contains("Move · Done · More"), "the selection bar is named")
         XCTAssertFalse(phone.contains("Later"), "there is no Later any more")

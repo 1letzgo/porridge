@@ -12339,48 +12339,48 @@
         }
       }
     },
-    "A smart filter shows every entry that fits what it looks for, wherever it is filed. Make one with + above." : {
+    "A recipe gathers every entry that fits it, wherever it is filed. Make one with + above." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Smart-Filter zeigt jeden Eintrag, der zu seiner Suche passt, egal wo er abgelegt ist. Erstelle einen mit + oben."
+            "value" : "Ein Recipe sammelt jeden Eintrag, der dazu passt, egal wo er abgelegt ist. Erstelle eines mit + oben."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un filtro Smart muestra todas las entradas que coinciden con lo que busca, estén donde estén. Crea uno con + arriba."
+            "value" : "Un recipe reúne todas las entradas que encajan con él, estén donde estén. Crea uno con + arriba."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un filtre Smart affiche tous les éléments qui correspondent à sa recherche, où qu’ils soient classés. Créez-en un avec + ci-dessus."
+            "value" : "Un recipe rassemble tous les éléments qui lui correspondent, où qu’ils soient classés. Créez-en un avec + ci-dessus."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un filtro Smart mostra ogni elemento che corrisponde a ciò che cerca, ovunque si trovi. Creane uno con + qui sopra."
+            "value" : "Un recipe raccoglie ogni elemento che gli corrisponde, ovunque si trovi. Creane uno con + qui sopra."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een Smart-filter toont elk item dat past bij waar het naar zoekt, waar het ook is gerangschikt. Maak er een met + hierboven."
+            "value" : "Een recipe verzamelt elk item dat erbij past, waar het ook is gerangschikt. Maak er een met + hierboven."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Filtr Smart pokazuje każdy wpis pasujący do wyszukiwania, niezależnie od tego, gdzie się znajduje. Utwórz filtr, używając + powyżej."
+            "value" : "Recipe zbiera każdy pasujący wpis, niezależnie od tego, gdzie się znajduje. Utwórz je, używając + powyżej."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um filtro Smart mostra todos os itens que correspondem ao que ele procura, onde quer que estejam. Crie um com + acima."
+            "value" : "Uma recipe reúne todos os itens que combinam com ela, onde quer que estejam. Crie uma com + acima."
           }
         }
       }
@@ -12431,48 +12431,48 @@
         }
       }
     },
-    "A ticked to-do leaves Today (with Undo) and stays in its bowl. A bowl’s To-dos lists its to-dos by day; a smart filter in Smart can gather them from every bowl." : {
+    "A ticked to-do leaves Today (with Undo) and stays in its bowl. A bowl’s To-dos lists its to-dos by day; a recipe can gather them from every bowl." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein abgehaktes To-do verschwindet aus „Heute“ (mit „Widerrufen“) und bleibt in seiner Bowl. „To-dos“ in einer Bowl zeigt ihre To-dos nach Tagen; ein Smart-Filter unter „Smart“ kann sie aus allen Bowls sammeln."
+            "value" : "Ein abgehaktes To-do verschwindet aus „Heute“ (mit „Widerrufen“) und bleibt in seiner Bowl. „To-dos“ in einer Bowl zeigt ihre To-dos nach Tagen; ein Recipe kann sie aus allen Bowls sammeln."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un to-do marcado sale de Hoy (con Deshacer) y se queda en su bowl. Los to-dos de un bowl se muestran por día; un filtro Smart en Smart puede reunirlos de todos los bowls."
+            "value" : "Un to-do marcado sale de Hoy (con Deshacer) y se queda en su bowl. Los to-dos de un bowl se muestran por día; un recipe puede reunirlos de todos los bowls."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un to-do coché quitte Aujourd’hui (avec Annuler) et reste dans son bowl. La liste To-dos d’un bowl classe ses to-dos par jour ; un filtre Smart dans Smart peut les rassembler depuis tous les bowls."
+            "value" : "Un to-do coché quitte Aujourd’hui (avec Annuler) et reste dans son bowl. La liste To-dos d’un bowl classe ses to-dos par jour ; un recipe peut les rassembler depuis tous les bowls."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un to-do spuntato lascia Oggi (con Annulla) e resta nella sua bowl. I To-do di una bowl elencano i suoi to-do per giorno; un filtro Smart in Smart può raccoglierli da tutte le bowl."
+            "value" : "Un to-do spuntato lascia Oggi (con Annulla) e resta nella sua bowl. I To-do di una bowl elencano i suoi to-do per giorno; un recipe può raccoglierli da tutte le bowl."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Een afgevinkte to-do verdwijnt uit Vandaag (met Herstel) en blijft in zijn bowl. De To-do's van een bowl tonen zijn to-do's per dag; een Smart-filter in Smart kan ze uit alle bowls verzamelen."
+            "value" : "Een afgevinkte to-do verdwijnt uit Vandaag (met Herstel) en blijft in zijn bowl. De To-do's van een bowl tonen zijn to-do's per dag; een recipe kan ze uit alle bowls verzamelen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odhaczone to-do znika z widoku „Dziś” (z możliwością użycia „Cofnij”) i pozostaje w swoim bowlu. Widok „To-do” w bowlu pokazuje jego to-do według dni. Filtr w „Smart” może zebrać je ze wszystkich bowli."
+            "value" : "Odhaczone to-do znika z widoku „Dziś” (z możliwością użycia „Cofnij”) i pozostaje w swoim bowlu. Widok „To-do” w bowlu pokazuje jego to-do według dni. Recipe może zebrać je ze wszystkich bowli."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um to-do marcado sai de Hoje (com Desfazer) e continua na bowl dele. Os To-dos de uma bowl listam seus to-dos por dia; um filtro Smart em Smart pode reuni-los de todas as bowls."
+            "value" : "Um to-do marcado sai de Hoje (com Desfazer) e continua na bowl dele. Os To-dos de uma bowl listam seus to-dos por dia; uma recipe pode reuni-los de todas as bowls."
           }
         }
       }
@@ -15816,6 +15816,53 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todos os Tipos"
+          }
+        }
+      }
+    },
+    "All Recipes" : {
+      "comment" : "Heading over every recipe (saved filter), like All Bowls; Recipes stays English",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Recipes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos los recipes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les recipes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i recipe"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle recipes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie recipes"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as Recipes"
           }
         }
       }
@@ -25724,6 +25771,52 @@
         }
       }
     },
+    "Delete Recipe" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar recipe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer le recipe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina recipe"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder recipe"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń recipe"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar Recipe"
+          }
+        }
+      }
+    },
     "Delete Recording" : {
       "localizations" : {
         "de" : {
@@ -25904,52 +25997,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apagar Linha"
-          }
-        }
-      }
-    },
-    "Delete Smart Filter" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-Filter löschen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eliminar filtro Smart"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer le filtre Smart"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Elimina filtro Smart"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verwijder Smart-filter"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usuń filtr Smart"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apagar Filtro Smart"
           }
         }
       }
@@ -30291,48 +30338,48 @@
         }
       }
     },
-    "Edit Smart Filter" : {
+    "Edit Recipe" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Filter bearbeiten"
+            "value" : "Recipe bearbeiten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar filtro Smart"
+            "value" : "Editar recipe"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier le filtre Smart"
+            "value" : "Modifier le recipe"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifica filtro Smart"
+            "value" : "Modifica recipe"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wijzig Smart-filter"
+            "value" : "Wijzig recipe"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edytuj filtr Smart"
+            "value" : "Edytuj recipe"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar Filtro Smart"
+            "value" : "Editar Recipe"
           }
         }
       }
@@ -46417,48 +46464,48 @@
         }
       }
     },
-    "New Smart Filter" : {
+    "New Recipe" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neuer Smart-Filter"
+            "value" : "Neues Recipe"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuevo filtro Smart"
+            "value" : "Nuevo recipe"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nouveau filtre Smart"
+            "value" : "Nouveau recipe"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuovo filtro Smart"
+            "value" : "Nuovo recipe"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nieuw Smart-filter"
+            "value" : "Nieuw recipe"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nowy filtr Smart"
+            "value" : "Nowe recipe"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Novo Filtro Smart"
+            "value" : "Nova Recipe"
           }
         }
       }
@@ -47797,6 +47844,52 @@
         }
       }
     },
+    "No Recipes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Recipes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin recipes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun recipe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun recipe"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen recipes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak recipes"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem Recipes"
+          }
+        }
+      }
+    },
     "No Reminder" : {
       "localizations" : {
         "de" : {
@@ -47931,52 +48024,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhum Resultado para “%@”"
-          }
-        }
-      }
-    },
-    "No Smart Filters" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Smart-Filter"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sin filtros Smart"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun filtre Smart"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun filtro Smart"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen Smart-filters"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brak filtrów Smart"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhum Filtro Smart"
           }
         }
       }
@@ -48487,48 +48534,48 @@
         }
       }
     },
-    "No entry fits this smart filter right now. Edit it to change what it looks for." : {
+    "No entry fits this recipe right now. Edit it to change what it looks for." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gerade passt kein Eintrag zu diesem Smart-Filter. Bearbeite ihn, um etwas anderes zu suchen."
+            "value" : "Gerade passt kein Eintrag zu diesem Recipe. Bearbeite es, um etwas anderes zu suchen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ninguna entrada cumple este filtro Smart ahora mismo. Edítalo para cambiar lo que busca."
+            "value" : "Ninguna entrada encaja con este recipe ahora mismo. Edítalo para cambiar lo que busca."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun élément ne correspond pour le moment à ce filtre Smart. Modifiez-le pour changer sa recherche."
+            "value" : "Aucun élément ne correspond pour le moment à ce recipe. Modifiez-le pour changer sa recherche."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al momento nessun elemento corrisponde a questo filtro Smart. Modificalo per cambiare ciò che cerca."
+            "value" : "Al momento nessun elemento corrisponde a questo recipe. Modificalo per cambiare ciò che cerca."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Op dit moment past geen item bij dit Smart-filter. Wijzig het om aan te passen waar het naar zoekt."
+            "value" : "Op dit moment past geen item bij dit recipe. Wijzig het om aan te passen waar het naar zoekt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Żaden wpis nie pasuje teraz do tego filtra Smart. Edytuj go, aby zmienić, czego szuka."
+            "value" : "Żaden wpis nie pasuje teraz do tego recipe. Edytuj je, aby zmienić, czego szuka."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum item corresponde a este filtro Smart no momento. Edite-o para mudar o que ele procura."
+            "value" : "Nenhum item corresponde a esta recipe no momento. Edite-a para mudar o que ela procura."
           }
         }
       }
@@ -51846,48 +51893,48 @@
         }
       }
     },
-    "Only the saved search is deleted. The entries stay where they are." : {
+    "Only the recipe is deleted. The entries stay where they are." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nur die gesicherte Suche wird gelöscht. Die Einträge bleiben, wo sie sind."
+            "value" : "Nur das Recipe wird gelöscht. Die Einträge bleiben, wo sie sind."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo se elimina la búsqueda guardada. Las entradas se quedan donde están."
+            "value" : "Solo se elimina el recipe. Las entradas se quedan donde están."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seule la recherche enregistrée est supprimée. Les éléments restent où ils sont."
+            "value" : "Seul le recipe est supprimé. Les éléments restent où ils sont."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Viene eliminata solo la ricerca salvata. Gli elementi restano dove sono."
+            "value" : "Viene eliminato solo il recipe. Gli elementi restano dove sono."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alleen de bewaarde zoekopdracht wordt verwijderd. De items blijven waar ze zijn."
+            "value" : "Alleen het recipe wordt verwijderd. De items blijven waar ze zijn."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usunięte zostanie tylko zachowane wyszukiwanie. Wpisy pozostaną na swoich miejscach."
+            "value" : "Usunięte zostanie tylko recipe. Wpisy pozostaną na swoich miejscach."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Só a busca salva é apagada. Os itens permanecem onde estão."
+            "value" : "Só a recipe é apagada. Os itens permanecem onde estão."
           }
         }
       }
@@ -52674,48 +52721,48 @@
         }
       }
     },
-    "Open a smart filter to see its entries here." : {
+    "Open a recipe to see its entries here." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffne einen Smart-Filter, um seine Einträge hier zu sehen."
+            "value" : "Öffne ein Recipe, um seine Einträge hier zu sehen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre un filtro Smart para ver aquí sus entradas."
+            "value" : "Abre un recipe para ver aquí sus entradas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrez un filtre Smart pour voir ses éléments ici."
+            "value" : "Ouvrez un recipe pour voir ses éléments ici."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri un filtro Smart per vederne qui gli elementi."
+            "value" : "Apri un recipe per vederne qui gli elementi."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open een Smart-filter om de items hier te zien."
+            "value" : "Open een recipe om de items hier te zien."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otwórz filtr Smart, aby zobaczyć tutaj jego wpisy."
+            "value" : "Otwórz recipe, aby zobaczyć tutaj jego wpisy."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra um filtro Smart para ver aqui os itens dele."
+            "value" : "Abra uma recipe para ver aqui os itens dela."
           }
         }
       }
@@ -55166,48 +55213,48 @@
         }
       }
     },
-    "Pick a Smart Filter" : {
+    "Pick a Recipe" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Smart-Filter wählen"
+            "value" : "Recipe wählen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elegir un filtro Smart"
+            "value" : "Elegir un recipe"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisir un filtre Smart"
+            "value" : "Choisir un recipe"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli un filtro Smart"
+            "value" : "Scegli un recipe"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kies een Smart-filter"
+            "value" : "Kies een recipe"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wybierz filtr Smart"
+            "value" : "Wybierz recipe"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolher um Filtro Smart"
+            "value" : "Escolher uma Recipe"
           }
         }
       }
@@ -58300,6 +58347,192 @@
         }
       }
     },
+    "Recipe" : {
+      "comment" : "One saved filter of Recipes; Recipe stays English, like Bowl",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe"
+          }
+        }
+      }
+    },
+    "Recipe Deleted" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe gelöscht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe eliminado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe supprimé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe eliminato"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe verwijderd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunięto recipe"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe Apagada"
+          }
+        }
+      }
+    },
+    "Recipes" : {
+      "comment" : "Page of the recipes (saved filters); Recipes stays English, like Bowl",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes"
+          }
+        }
+      }
+    },
+    "Recipes gather entries from every bowl, such as open to-dos or a year’s invoices." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes sammeln Einträge aus allen Bowls, zum Beispiel offene To-dos oder die Rechnungen eines Jahres."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los recipes reúnen entradas de todos los bowls, como los to-dos abiertos o las facturas de un año."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les recipes rassemblent des éléments de tous les bowls, comme les to-dos ouverts ou les factures d’une année."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I recipe raccolgono elementi da ogni bowl, come to-do aperti o le fatture di un anno."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes verzamelen items uit elke bowl, zoals open to-do's of de facturen van een jaar."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes zbierają wpisy ze wszystkich bowli, na przykład otwarte to-do lub faktury z danego roku."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As recipes reúnem itens de todas as bowls, como to-dos abertos ou as faturas de um ano."
+          }
+        }
+      }
+    },
     "Recognize Known Voices" : {
       "localizations" : {
         "de" : {
@@ -59821,48 +60054,48 @@
         }
       }
     },
-    "Rename Smart Filter" : {
+    "Rename Recipe" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Smart-Filter umbenennen"
+            "value" : "Recipe umbenennen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renombrar filtro Smart"
+            "value" : "Renombrar recipe"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renommer le filtre Smart"
+            "value" : "Renommer le recipe"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rinomina filtro Smart"
+            "value" : "Rinomina recipe"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wijzig naam van Smart-filter"
+            "value" : "Wijzig naam van recipe"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zmień nazwę filtra Smart"
+            "value" : "Zmień nazwę recipe"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renomear Filtro Smart"
+            "value" : "Renomear Recipe"
           }
         }
       }
@@ -61436,48 +61669,48 @@
         }
       }
     },
-    "Save as Smart Filter" : {
+    "Save as Recipe" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Als Smart-Filter sichern"
+            "value" : "Als Recipe sichern"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardar como filtro Smart"
+            "value" : "Guardar como recipe"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrer comme filtre Smart"
+            "value" : "Enregistrer comme recipe"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salva come filtro Smart"
+            "value" : "Salva come recipe"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewaar als Smart-filter"
+            "value" : "Bewaar als recipe"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zachowaj jako filtr Smart"
+            "value" : "Zachowaj jako recipe"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salvar como Filtro Smart"
+            "value" : "Salvar como Recipe"
           }
         }
       }
@@ -64931,237 +65164,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pular"
-          }
-        }
-      }
-    },
-    "Smart" : {
-      "comment" : "Page of the smart filters",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart"
-          }
-        }
-      }
-    },
-    "Smart Filter" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-Filter"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtro Smart"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtre Smart"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtro Smart"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-filter"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtr Smart"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtro Smart"
-          }
-        }
-      }
-    },
-    "Smart Filter Deleted" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-Filter gelöscht"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtro Smart eliminado"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtre Smart supprimé"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtro Smart eliminato"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-filter verwijderd"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usunięto filtr Smart"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtro Smart Apagado"
-          }
-        }
-      }
-    },
-    "Smart Filters" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-Filter"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtros Smart"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtres Smart"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtri Smart"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-filters"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtry Smart"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtros Smart"
-          }
-        }
-      }
-    },
-    "Smart filters: saved searches that gather entries from every bowl, such as open to-dos or a year’s invoices." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-Filter: gesicherte Suchen, die Einträge aus allen Bowls sammeln, zum Beispiel offene To-dos oder die Rechnungen eines Jahres."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtros Smart: búsquedas guardadas que reúnen entradas de todos los bowls, como los to-dos abiertos o las facturas de un año."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtres Smart : des recherches enregistrées qui rassemblent des éléments de tous les bowls, comme les to-dos ouverts ou les factures d’une année."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtri Smart: ricerche salvate che raccolgono elementi da ogni bowl, come to-do aperti o le fatture di un anno."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart-filters: bewaarde zoekopdrachten die items uit elke bowl verzamelen, zoals open to-do's of de facturen van een jaar."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtry Smart: zachowane wyszukiwania, które zbierają wpisy ze wszystkich bowli, na przykład otwarte to-do lub faktury z danego roku."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Filtros Smart: buscas salvas que reúnem itens de todas as bowls, como to-dos abertos ou as faturas de um ano."
           }
         }
       }
@@ -75077,6 +75079,52 @@
         }
       }
     },
+    "This recipe is gone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Recipe ist nicht mehr da."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este recipe ya no existe."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce recipe n’existe plus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo recipe non esiste più."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit recipe bestaat niet meer."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tego recipe już nie ma."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta recipe não existe mais."
+          }
+        }
+      }
+    },
     "This replaces the current summary; your edits to it are lost." : {
       "localizations" : {
         "de" : {
@@ -75119,52 +75167,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Isso substitui o resumo atual; suas edições nele são perdidas."
-          }
-        }
-      }
-    },
-    "This smart filter is gone." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieser Smart-Filter ist nicht mehr da."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este filtro Smart ya no existe."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce filtre Smart n’existe plus."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo filtro Smart non esiste più."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dit Smart-filter bestaat niet meer."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tego filtra Smart już nie ma."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este filtro Smart não existe mais."
           }
         }
       }
@@ -76136,94 +76138,94 @@
         }
       }
     },
-    "Today, Bowls, Smart and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Today’s bar." : {
+    "Today, Bowls, Recipes and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Today’s bar." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Heute“, „Bowls“, „Smart“ und „Suchen“ sind die Tabs, daneben das große „+“ zum Hinzufügen. Die Inbox ist die erste Zeile in „Bowls“; das Zahnrad für die Einstellungen ist oben in „Heute“."
+            "value" : "„Heute“, „Bowls“, „Recipes“ und „Suchen“ sind die Tabs, daneben das große „+“ zum Hinzufügen. Die Inbox ist die erste Zeile in „Bowls“; das Zahnrad für die Einstellungen ist oben in „Heute“."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoy, Bowls, Smart y Buscar son las pestañas, con el “+” grande al lado para añadir lo que quieras. La Inbox es la primera fila de Bowls; el engranaje de Ajustes está en la barra de Hoy."
+            "value" : "Hoy, Bowls, Recipes y Buscar son las pestañas, con el “+” grande al lado para añadir lo que quieras. La Inbox es la primera fila de Bowls; el engranaje de Ajustes está en la barra de Hoy."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aujourd’hui, Bowls, Smart et Recherche sont les onglets, avec le grand « + » à côté pour tout ajouter. L’Inbox est la première ligne de Bowls ; la roue dentée des Réglages se trouve dans la barre d’Aujourd’hui."
+            "value" : "Aujourd’hui, Bowls, Recipes et Recherche sont les onglets, avec le grand « + » à côté pour tout ajouter. L’Inbox est la première ligne de Bowls ; la roue dentée des Réglages se trouve dans la barre d’Aujourd’hui."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oggi, Bowl, Smart e Cerca sono le schede, con il grande “+” accanto per aggiungere qualsiasi cosa. L'Inbox è la prima riga di Bowl; l'ingranaggio per Impostazioni si trova nella barra di Oggi."
+            "value" : "Oggi, Bowl, Recipes e Cerca sono le schede, con il grande “+” accanto per aggiungere qualsiasi cosa. L'Inbox è la prima riga di Bowl; l'ingranaggio per Impostazioni si trova nella barra di Oggi."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vandaag, Bowls, Smart en Zoek zijn de tabbladen, met de grote “+” ernaast om iets toe te voegen. De inbox is de eerste rij van Bowls; het tandwiel voor Instellingen staat in de balk van Vandaag."
+            "value" : "Vandaag, Bowls, Recipes en Zoek zijn de tabbladen, met de grote “+” ernaast om iets toe te voegen. De inbox is de eerste rij van Bowls; het tandwiel voor Instellingen staat in de balk van Vandaag."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Karty to „Dziś”, „Bowle”, „Smart” i „Szukaj”, a obok nich jest duży „+” do dodawania czegokolwiek. Inbox to pierwszy wiersz na karcie „Bowle”. Koło zębate otwierające Ustawienia jest na pasku „Dziś”."
+            "value" : "Karty to „Dziś”, „Bowle”, „Recipes” i „Szukaj”, a obok nich jest duży „+” do dodawania czegokolwiek. Inbox to pierwszy wiersz na karcie „Bowle”. Koło zębate otwierające Ustawienia jest na pasku „Dziś”."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoje, Bowls, Smart e Buscar são as abas, com o grande “+” ao lado para adicionar qualquer coisa. A Inbox é a primeira linha de Bowls; a engrenagem de Ajustes fica na barra de Hoje."
+            "value" : "Hoje, Bowls, Recipes e Buscar são as abas, com o grande “+” ao lado para adicionar qualquer coisa. A Inbox é a primeira linha de Bowls; a engrenagem de Ajustes fica na barra de Hoje."
           }
         }
       }
     },
-    "Today, Inbox, Smart and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5)." : {
+    "Today, Inbox, Recipes and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5)." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Heute“, „Inbox“, „Smart“ und „Bowls“ stehen oben in der Seitenleiste (⌘1–4); „Chat“ hat eine eigene Zeile (⌘5)."
+            "value" : "„Heute“, „Inbox“, „Recipes“ und „Bowls“ stehen oben in der Seitenleiste (⌘1–4); „Chat“ hat eine eigene Zeile (⌘5)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoy, Inbox, Smart y Bowls encabezan la barra lateral (⌘1–4); Chat tiene su propia fila (⌘5)."
+            "value" : "Hoy, Inbox, Recipes y Bowls encabezan la barra lateral (⌘1–4); Chat tiene su propia fila (⌘5)."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aujourd’hui, Inbox, Smart et Bowls ouvrent la barre latérale (⌘1–4) ; Chat a sa propre ligne (⌘5)."
+            "value" : "Aujourd’hui, Inbox, Recipes et Bowls ouvrent la barre latérale (⌘1–4) ; Chat a sa propre ligne (⌘5)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Oggi, Inbox, Smart e Bowl sono in cima alla barra laterale (⌘1–4); la chat ha una riga propria (⌘5)."
+            "value" : "Oggi, Inbox, Recipes e Bowl sono in cima alla barra laterale (⌘1–4); la chat ha una riga propria (⌘5)."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vandaag, Inbox, Smart en Bowls staan bovenaan in de navigatiekolom (⌘1–4); Chat heeft een eigen rij (⌘5)."
+            "value" : "Vandaag, Inbox, Recipes en Bowls staan bovenaan in de navigatiekolom (⌘1–4); Chat heeft een eigen rij (⌘5)."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Dziś”, „Inbox”, „Smart” i „Bowle” są na górze paska bocznego (⌘1–4). „Czat” ma własny wiersz (⌘5)."
+            "value" : "„Dziś”, „Inbox”, „Recipes” i „Bowle” są na górze paska bocznego (⌘1–4). „Czat” ma własny wiersz (⌘5)."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hoje, Inbox, Smart e Bowls abrem a barra lateral (⌘1–4); o Chat tem uma linha própria (⌘5)."
+            "value" : "Hoje, Inbox, Recipes e Bowls abrem a barra lateral (⌘1–4); o Chat tem uma linha própria (⌘5)."
           }
         }
       }
@@ -77148,48 +77150,48 @@
         }
       }
     },
-    "Type to search your entries, go to a place, smart filter or bowl; Ask puts it to Porridge. Tags show up here once you have some." : {
+    "Type to search your entries, go to a place, recipe or bowl; Ask puts it to Porridge. Tags show up here once you have some." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schreibe etwas, um deine Einträge zu durchsuchen oder zu einem Bereich, einem Smart-Filter oder einer Bowl zu gehen; „Fragen“ stellt die Frage an Porridge. Tags erscheinen hier, sobald du welche hast."
+            "value" : "Schreibe etwas, um deine Einträge zu durchsuchen oder zu einem Bereich, einem Recipe oder einer Bowl zu gehen; „Fragen“ stellt die Frage an Porridge. Tags erscheinen hier, sobald du welche hast."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribe para buscar en tus entradas, ir a una sección, un filtro Smart o un bowl; Preguntar se lo plantea a Porridge. Las etiquetas aparecen aquí cuando tengas alguna."
+            "value" : "Escribe para buscar en tus entradas, ir a una sección, un recipe o un bowl; Preguntar se lo plantea a Porridge. Las etiquetas aparecen aquí cuando tengas alguna."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saisissez pour rechercher vos éléments, accéder à un emplacement, un filtre Smart ou un bowl ; Demander interroge Porridge. Les tags apparaissent ici dès que vous en avez."
+            "value" : "Saisissez pour rechercher vos éléments, accéder à un emplacement, un recipe ou un bowl ; Demander interroge Porridge. Les tags apparaissent ici dès que vous en avez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scrivi per cercare tra i tuoi elementi, andare a un luogo, a un filtro Smart o a una bowl; “Chiedi” lo rivolge a Porridge. I tag compaiono qui quando ne hai."
+            "value" : "Scrivi per cercare tra i tuoi elementi, andare a un luogo, a un recipe o a una bowl; “Chiedi” lo rivolge a Porridge. I tag compaiono qui quando ne hai."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Typ om je items te doorzoeken, naar een plek, Smart-filter of bowl te gaan; Vraag legt het voor aan Porridge. Tags verschijnen hier zodra je er hebt."
+            "value" : "Typ om je items te doorzoeken, naar een plek, recipe of bowl te gaan; Vraag legt het voor aan Porridge. Tags verschijnen hier zodra je er hebt."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wpisz tekst, aby przeszukać wpisy albo przejść do miejsca, filtra Smart lub bowla. „Zapytaj” kieruje pytanie do Porridge. Tagi pojawią się tutaj, gdy jakieś dodasz."
+            "value" : "Wpisz tekst, aby przeszukać wpisy albo przejść do miejsca, recipe lub bowla. „Zapytaj” kieruje pytanie do Porridge. Tagi pojawią się tutaj, gdy jakieś dodasz."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digite para buscar seus itens, ir a um lugar, filtro Smart ou bowl; Perguntar leva a pergunta ao Porridge. As tags aparecem aqui quando você tiver algumas."
+            "value" : "Digite para buscar seus itens, ir a um lugar, recipe ou bowl; Perguntar leva a pergunta ao Porridge. As tags aparecem aqui quando você tiver algumas."
           }
         }
       }
@@ -81259,7 +81261,7 @@
       }
     },
     "action.open" : {
-      "comment" : "Verb: open the entry, file, bowl or smart filter; not the state of a to-do",
+      "comment" : "Verb: open the entry, file, bowl or recipe; not the state of a to-do",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "de" : {
@@ -83240,6 +83242,53 @@
         }
       }
     },
+    "recipes, recipe, smart, filters, saved, searches" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipes, Recipe, Smart, Filter, gesichert, gespeichert, Suchen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recipes, recipe, smart, filtros, guardadas, búsquedas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recipes, recipe, smart, filtres, enregistrés, recherches"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recipes, recipe, smart, filtri, salvate, ricerche"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recipes, recipe, smart, filters, bewaard, zoekopdrachten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recipes, recipe, smart, filtry, zachowane, zapisane, wyszukiwania"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "recipes, recipe, smart, filtros, salvos, buscas"
+          }
+        }
+      }
+    },
     "reminder at %@" : {
       "comment" : "After a comma, spoken: Due Today, reminder at 9:00 AM",
       "localizations" : {
@@ -83330,53 +83379,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "repete %@"
-          }
-        }
-      }
-    },
-    "smart, filters, saved, searches" : {
-      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart, Filter, gesichert, gespeichert, Suchen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "smart, filtros, guardadas, búsquedas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "smart, filtres, enregistrés, recherches"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "smart, filtri, salvate, ricerche"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "smart, filters, bewaard, zoekopdrachten"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "smart, filtry, zachowane, zapisane, wyszukiwania"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "smart, filtros, salvos, buscas"
           }
         }
       }

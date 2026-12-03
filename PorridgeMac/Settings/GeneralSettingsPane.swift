@@ -40,7 +40,7 @@ final class GeneralSettingsPane: SettingsPane {
         form.row(String(localized: "Sort Bowls By"), bowlOrder)
 
         form.section(String(localized: "Note Templates"))
-        form.row(String(localized: "Note Templates"), NSButton.push(String(localized: "Edit", comment: "Button and menu item: edits what it stands beside (templates, vocabulary, a smart filter); the menu of the menu bar is menu.edit")) { [weak self] in
+        form.row(String(localized: "Note Templates"), NSButton.push(String(localized: "Edit", comment: "Button and menu item: edits what it stands beside (templates, vocabulary, a recipe); the menu of the menu bar is menu.edit")) { [weak self] in
             self?.presentSheet(NoteTemplatesSheetController())
         })
 

@@ -284,10 +284,10 @@ final class ProofFlowTests: XCTestCase {
         let app = launch(["-seedTodos", prefix, "-seedTodoCount", "0"])
         app.openSmart()
         let smartPlus = app.buttons["PlaceAdd"]
-        XCTAssertTrue(smartPlus.waitForExistence(timeout: 10), "no + on Smart")
+        XCTAssertTrue(smartPlus.waitForExistence(timeout: 10), "no + on Recipes")
         sleep(1)
         shoot("D-smart-dark")
-        let todoInfo = "Smart +: \(smartPlus.label) \(smartPlus.frame)"
+        let todoInfo = "Recipes +: \(smartPlus.label) \(smartPlus.frame)"
         app.openTab("Search")
         let plus = app.buttons["PlaceAdd"]
         XCTAssertTrue(plus.waitForExistence(timeout: 10), "no + on Search")

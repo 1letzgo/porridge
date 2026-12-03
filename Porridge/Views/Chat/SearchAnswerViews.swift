@@ -540,7 +540,7 @@ struct SearchHome<Card: View>: View {
                 ListHeader(title: String(localized: "Try Asking"), tint: .brandNavy, isFirst: !hasCard && !showsRecent)
             }
             if tags.isEmpty {
-                Text("Type to search your entries, go to a place, smart filter or bowl; Ask puts it to Porridge. Tags show up here once you have some.")
+                Text("Type to search your entries, go to a place, recipe or bowl; Ask puts it to Porridge. Tags show up here once you have some.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .listRowInsets(freeRow(top: Space.m, bottom: Space.l))
