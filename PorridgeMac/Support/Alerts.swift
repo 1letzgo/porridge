@@ -15,7 +15,7 @@ enum Alerts {
         alert.informativeText = message
         let button = alert.addButton(withTitle: action)
         button.hasDestructiveAction = isDestructive
-        let cancel = alert.addButton(withTitle: "Cancel")
+        let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
         cancel.keyEquivalent = "\u{1b}"
         if isDestructive {
             // Return does not delete.
@@ -39,7 +39,7 @@ enum Alerts {
         field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
         alert.accessoryView = field
         let ok = alert.addButton(withTitle: action)
-        let cancel = alert.addButton(withTitle: "Cancel")
+        let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
         cancel.keyEquivalent = "\u{1b}"
         let validator = FieldValidator(field: field, button: ok, validate: validate ?? { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
         alert.window.initialFirstResponder = field
@@ -52,7 +52,7 @@ enum Alerts {
     /// A question with two answers and Cancel: `primary` is the default button, `destructive` (red, never the
     /// default) the other. `then` hears true for `destructive`, false for `primary`; Cancel calls `cancelled`.
     static func choose(
-        _ title: String, message: String, primary: String, destructive: String, cancel cancelTitle: String = "Cancel",
+        _ title: String, message: String, primary: String, destructive: String, cancel cancelTitle: String = String(localized: "Cancel"),
         in window: NSWindow?, cancelled: @escaping () -> Void = {}, then: @escaping (_ destructive: Bool) -> Void
     ) {
         let alert = NSAlert()
@@ -85,7 +85,7 @@ enum Alerts {
         alert.informativeText = message
         let button = alert.addButton(withTitle: action)
         button.hasDestructiveAction = isDestructive
-        let cancel = alert.addButton(withTitle: "Cancel")
+        let cancel = alert.addButton(withTitle: String(localized: "Cancel"))
         cancel.keyEquivalent = "\u{1b}"
         if isDestructive { button.keyEquivalent = "" }
         run(alert, in: window) { response in
@@ -98,7 +98,7 @@ enum Alerts {
         alert.alertStyle = .warning
         alert.messageText = title
         alert.informativeText = message
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: String(localized: "OK"))
         run(alert, in: window) { _ in }
     }
 

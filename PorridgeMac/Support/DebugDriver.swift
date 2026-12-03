@@ -233,7 +233,7 @@ enum DebugDriver {
             let path = argument.split(separator: "/").map(String.init)
             var menu = NSApp.mainMenu
             for (index, title) in path.enumerated() {
-                guard let item = menu?.items.first(where: { $0.title == title }) else { log("no menu item \(title)"); return }
+                guard let item = menu?.items.first(where: { isTitled($0, title) }) else { log("no menu item \(title)"); return }
                 if index == path.count - 1 {
                     // Through the window's responder chain, also while the app is in the background.
                     if item.target == nil, let action = item.action, let responder = controller.window?.firstResponder {
@@ -985,7 +985,7 @@ enum DebugDriver {
         case "menu-dump":
             // `menu-dump Entry|AI|File|Format`: the menu bar menu as titles, validated for the open entry (dimmed
             // rows marked "(off)", hidden ones left out), submenus indented.
-            guard let menu = NSApp.mainMenu?.items.first(where: { $0.title == argument })?.submenu else { log("menu-dump: none"); return }
+            guard let menu = NSApp.mainMenu?.items.first(where: { isTitled($0, argument) })?.submenu else { log("menu-dump: none"); return }
             log("== \(argument) ==")
             dumpMenu(menu, controller: controller, indent: "")
             log("--")
@@ -1003,7 +1003,7 @@ enum DebugDriver {
             let bits = argument.split(separator: " ", maxSplits: 1).map(String.init)
             guard bits.count == 2, let note = controller.openNote else { log("toolbar-run: kind and title needed"); return }
             let rows = EntryToolbarMenu.items(bits[0] == "ai" ? .ai : .more, for: note, in: controller)
-            guard let row = rows.first(where: { $0.title == bits[1] }), let action = row.action else { log("toolbar-run: no row \(bits[1])"); return }
+            guard let row = rows.first(where: { isTitled($0, bits[1]) }), let action = row.action else { log("toolbar-run: no row \(bits[1])"); return }
             let enabled = isEnabled(row, controller: controller)
             log("toolbar-run \(bits[1]) enabled=\(enabled)")
             guard enabled else { return }
@@ -1222,6 +1222,11 @@ enum DebugDriver {
     }
 
     /// Writes a menu's rows: dimmed ones "(off)", hidden ones left out, ticks "✓", key equivalents in brackets.
+    /// Whether a menu item is the one the script names: by what it shows, or by the English text in another language.
+    private static func isTitled(_ item: NSMenuItem, _ name: String) -> Bool {
+        item.title == name || item.title == Bundle.main.localizedString(forKey: name, value: name, table: nil)
+    }
+
     private static func dumpMenu(_ menu: NSMenu, controller: MainWindowController, indent: String) {
         menu.delegate?.menuNeedsUpdate?(menu)
         for item in menu.items {

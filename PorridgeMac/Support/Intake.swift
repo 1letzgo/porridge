@@ -51,30 +51,32 @@ enum Intake {
 
         var canImport: Bool { !files.isEmpty || !promises.isEmpty || link != nil || hasImage || text != nil }
 
-        /// "3 files", "a mail", "a picture", "a link", "the text".
-        var summary: String {
+        /// What the drop does, in one sentence: "Add 3 files to Inbox", "Add a mail to Taxes".
+        func addTitle(to target: String) -> String {
             if !files.isEmpty {
-                let audio = files.allSatisfy(Intake.isRecording)
-                let mail = files.allSatisfy(MailNote.isMail)
-                if files.count == 1 { return audio ? "a recording" : mail ? "a mail" : "a file" }
-                return audio ? "\(files.count) recordings" : mail ? "\(files.count) mails" : "\(files.count) files"
+                return Self.addTitle(files.count, audio: files.allSatisfy(Intake.isRecording), mail: files.allSatisfy(MailNote.isMail), to: target)
             }
             if !promises.isEmpty {
                 let types = promises.flatMap(\.fileTypes).compactMap { UTType($0) }
                 let mail = !types.isEmpty && types.allSatisfy { $0.conforms(to: .emailMessage) }
-                if promises.count == 1 { return mail ? "a mail" : "a file" }
-                return mail ? "\(promises.count) mails" : "\(promises.count) files"
+                return Self.addTitle(promises.count, audio: false, mail: mail, to: target)
             }
-            if link != nil { return "a link" }
-            if hasImage { return "a picture" }
-            return "the text"
+            if link != nil { return String(localized: "Add a link to \(target)") }
+            if hasImage { return String(localized: "Add a picture to \(target)") }
+            return String(localized: "Add the text to \(target)")
+        }
+
+        private static func addTitle(_ count: Int, audio: Bool, mail: Bool, to target: String) -> String {
+            if audio { return count == 1 ? String(localized: "Add a recording to \(target)") : String(localized: "Add \(count) recordings to \(target)") }
+            if mail { return count == 1 ? String(localized: "Add a mail to \(target)") : String(localized: "Add \(count) mails to \(target)") }
+            return count == 1 ? String(localized: "Add a file to \(target)") : String(localized: "Add \(count) files to \(target)")
         }
 
         /// Why the skipped ones stay out, for the drop's highlight and the notice after it.
         var skippedNote: String? {
             guard !skipped.isEmpty else { return nil }
             let names = skipped.prefix(3).map { "“\($0.lastPathComponent)”" }.joined(separator: ", ") + (skipped.count > 3 ? " …" : "")
-            return "Folders and packages can't be imported: \(names)"
+            return String(localized: "Folders and packages can't be imported: \(names)")
         }
     }
 
@@ -133,8 +135,8 @@ enum Intake {
 
     /// Where something dropped now would land: the bowl's name, or "Inbox".
     static func destinationName(project: String?) -> String {
-        guard let project else { return "Inbox" }
-        return Library.shared.project(key: project)?.name ?? "Inbox"
+        guard let project else { return String(localized: "Inbox") }
+        return Library.shared.project(key: project)?.name ?? String(localized: "Inbox")
     }
 
     /// Files, links or text from a drop or the clipboard. False when nothing was taken; folders and files that
@@ -149,7 +151,7 @@ enum Intake {
                 imported = addFiles(plan.files, project: project, state: state)
             }
             if let note = plan.skippedNote {
-                inform("Not Imported", message: note + ".", state: state)
+                inform(String(localized: "Not Imported"), message: note + ".", state: state)
             }
             return imported
         }
@@ -197,7 +199,7 @@ enum Intake {
         }
         if !failed.isEmpty {
             let names = failed.prefix(3).map { "“\($0.lastPathComponent)”" }.joined(separator: ", ") + (failed.count > 3 ? " …" : "")
-            inform("Not Imported", message: "These files couldn't be read: \(names).", state: state)
+            inform(String(localized: "Not Imported"), message: String(localized: "These files couldn't be read: \(names)."), state: state)
         }
         guard let first else { return false }
         library.setNeedsReload()

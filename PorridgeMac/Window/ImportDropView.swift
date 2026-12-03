@@ -55,10 +55,10 @@ final class ImportDropView: NSView {
         let target = Intake.destinationName(project: state.projectForNew)
         if plan.canImport {
             operation = .copy
-            showHighlight(title: "Add \(plan.summary) to \(target)", detail: plan.skippedNote, accepted: true)
+            showHighlight(title: plan.addTitle(to: target), detail: plan.skippedNote, accepted: true)
         } else {
             operation = []
-            showHighlight(title: "Can't Import", detail: plan.skippedNote, accepted: false)
+            showHighlight(title: String(localized: "Can't Import"), detail: plan.skippedNote, accepted: false)
         }
         return operation
     }
