@@ -34,8 +34,8 @@ final class OnboardingController: NSViewController {
 
     private let progress = NSStackView.horizontal([], spacing: Space.s)
     private let content = NSView()
-    private lazy var mainButton = NSButton.push("Get Started") { [weak self] in self?.next() }
-    private lazy var laterButton = NSButton.push("Later") { [weak self] in
+    private lazy var mainButton = NSButton.push(String(localized: "Get Started")) { [weak self] in self?.next() }
+    private lazy var laterButton = NSButton.push(String(localized: "Later")) { [weak self] in
         self?.step = self?.lastStep ?? 3
         self?.showStep()
     }
@@ -122,28 +122,28 @@ final class OnboardingController: NSViewController {
         let page: NSView
         switch step {
         case 0:
-            page = makePage(icon: "text.bubble.fill", title: "Welcome to Porridge",
-                            text: "Record meetings and notes. Porridge turns speech into text right on your device, with speaker names.")
+            page = makePage(icon: "text.bubble.fill", title: String(localized: "Welcome to Porridge"),
+                            text: String(localized: "Record meetings and notes. Porridge turns speech into text right on your device, with speaker names."))
         case 1:
             let status = NSStackView.vertical([], spacing: 10, alignment: .centerX)
             micStatus = status
-            page = makePage(icon: "mic.fill", title: "Microphone",
-                            text: "Porridge needs the microphone to record. Audio stays on your device. DJI Mic receivers and other USB microphones work too.",
+            page = makePage(icon: "mic.fill", title: String(localized: "Microphone"),
+                            text: String(localized: "Porridge needs the microphone to record. Audio stays on your device. DJI Mic receivers and other USB microphones work too."),
                             extra: [status])
         case 2:
             var extra: [NSView] = []
             if AppleSpeech.isSupported {
-                extra.append(engineChoice(.parakeet, title: "Parakeet v3", detail: "Most accurate · 25 languages · about 480 MB"))
-                extra.append(engineChoice(.apple, title: "Apple (built in)", detail: "Built into macOS · small language pack"))
+                extra.append(engineChoice(.parakeet, title: "Parakeet v3", detail: String(localized: "Most accurate · 25 languages · about 480 MB")))
+                extra.append(engineChoice(.apple, title: String(localized: "Apple (built in)"), detail: String(localized: "Built into macOS · small language pack")))
             }
-            let speakers = SettingsCheckbox("Detect speakers (about 30 MB)") {
+            let speakers = SettingsCheckbox(String(localized: "Detect speakers (about 30 MB)")) {
                 UserDefaults.standard.set($0, forKey: AppSettings.speakerDetectionKey)
             }
             speakers.isOn = AppSettings.speakerDetectionEnabled
             extra.append(speakers)
             extra.append(modelStatus)
-            page = makePage(icon: "arrow.down.circle.fill", title: "Speech Model",
-                            text: "Choose the model that turns speech into text. It runs completely on your device and is downloaded once, preferably over Wi‑Fi.",
+            page = makePage(icon: "arrow.down.circle.fill", title: String(localized: "Speech Model"),
+                            text: String(localized: "Choose the model that turns speech into text. It runs completely on your device and is downloaded once, preferably over Wi‑Fi."),
                             extra: extra)
         default:
             // The places of the sidebar and what each is for.
@@ -163,8 +163,8 @@ final class OnboardingController: NSViewController {
                 return row
             }
             let list = NSStackView.vertical(rows, spacing: 10)
-            page = makePage(icon: "checkmark.seal.fill", title: "All Set",
-                            text: "Porridge has three places in the sidebar, plus Chat and Search or Ask. Everything can be changed later in Settings.",
+            page = makePage(icon: "checkmark.seal.fill", title: String(localized: "All Set"),
+                            text: String(localized: "Porridge has three places in the sidebar, plus Chat and Search or Ask. Everything can be changed later in Settings."),
                             extra: [list])
         }
         content.addSubview(page)
@@ -224,7 +224,7 @@ final class OnboardingController: NSViewController {
         for (index, bar) in progress.arrangedSubviews.enumerated() {
             (bar as? NSBox)?.fillColor = index <= step ? .brandSky : .separatorColor
         }
-        progress.setAccessibilityLabel("Step \(step + 1) of \(lastStep + 1)")
+        progress.setAccessibilityLabel(String(localized: "Step \(step + 1) of \(lastStep + 1)"))
 
         mainButton.title = buttonTitle(state)
         mainButton.isEnabled = !isDownloading
@@ -235,7 +235,7 @@ final class OnboardingController: NSViewController {
             micStatus.arrangedSubviews.forEach { $0.removeFromSuperview() }
             if let micGranted {
                 let label = NSTextField.label(
-                    micGranted ? "Access granted" : "Access denied – you can change this in Settings.",
+                    micGranted ? String(localized: "Access granted") : String(localized: "Access denied – you can change this in Settings."),
                     font: .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold),
                     color: micGranted ? .brandSkyText : .brandLinkText
                 )
@@ -243,7 +243,7 @@ final class OnboardingController: NSViewController {
                 icon.contentTintColor = label.textColor
                 micStatus.addArrangedSubview(NSStackView.horizontal([icon, label], spacing: 6))
                 if !micGranted {
-                    micStatus.addArrangedSubview(NSButton.push("Open Settings") {
+                    micStatus.addArrangedSubview(NSButton.push(String(localized: "Open Settings")) {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
                             NSWorkspace.shared.open(url)
                         }
@@ -269,7 +269,7 @@ final class OnboardingController: NSViewController {
                 bar.widthAnchor.constraint(equalToConstant: 320).isActive = true
                 modelStatus.addArrangedSubview(bar)
                 modelStatus.addArrangedSubview(NSTextField.label(
-                    "Downloading… \(Int(value * 100)) %", font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor
+                    String(localized: "Downloading… \(Int(value * 100)) %"), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor
                 ))
             case .loading:
                 let spinner = NSProgressIndicator()
@@ -277,10 +277,10 @@ final class OnboardingController: NSViewController {
                 spinner.controlSize = .small
                 spinner.startAnimation(nil)
                 modelStatus.addArrangedSubview(NSStackView.horizontal([
-                    spinner, NSTextField.label("Preparing…", font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor),
+                    spinner, NSTextField.label(String(localized: "Preparing…"), font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor),
                 ]))
             case .ready, .installed:
-                modelStatus.addArrangedSubview(statusLine("Model is on your device", symbol: "checkmark.circle.fill", color: .brandSkyText))
+                modelStatus.addArrangedSubview(statusLine(String(localized: "Model is on your device"), symbol: "checkmark.circle.fill", color: .brandSkyText))
             case .failed(let message):
                 modelStatus.addArrangedSubview(statusLine(message, symbol: "exclamationmark.triangle.fill", color: .brandDangerText))
             case .notInstalled:
@@ -299,14 +299,14 @@ final class OnboardingController: NSViewController {
 
     private func buttonTitle(_ state: ModelManager.State) -> String {
         switch step {
-        case 0: return "Get Started"
-        case 1: return micGranted == nil ? "Allow Microphone" : "Continue"
+        case 0: return String(localized: "Get Started")
+        case 1: return micGranted == nil ? String(localized: "Allow Microphone") : String(localized: "Continue")
         case 2:
-            if isDownloading { return "Downloading…" }
-            if case .failed = state { return "Try Again" }
-            if state == .ready || state == .installed { return "Continue" }
-            return "Download & Continue"
-        default: return "Done"
+            if isDownloading { return String(localized: "Downloading…") }
+            if case .failed = state { return String(localized: "Try Again") }
+            if state == .ready || state == .installed { return String(localized: "Continue") }
+            return String(localized: "Download & Continue")
+        default: return String(localized: "Done")
         }
     }
 
