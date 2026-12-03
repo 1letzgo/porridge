@@ -33,7 +33,6 @@ struct VocabularyView: View {
                         if Vocabulary.isOverLimit(text) {
                             SettingsFootnote("Only the first \(Vocabulary.maxTerms) terms are kept.", isError: true)
                         }
-                        SettingsFootnote("Names and terms Porridge should spell this way in transcripts and summaries. The people invited to a meeting and the voices Porridge knows are added by themselves.")
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)

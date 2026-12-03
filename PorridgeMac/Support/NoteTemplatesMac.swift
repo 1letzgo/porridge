@@ -259,7 +259,7 @@ final class NoteTemplateEditorController: NSViewController, NSTextViewDelegate {
         form.separator()
         form.row(String(localized: "Title"), titleField)
         form.row(String(localized: "Text"), bodyScroll, top: true)
-        let help = form.note(String(localized: "Placeholders: \(NoteTemplates.placeholderHelp). {{title}} is asked for when the entry is made."))
+        let help = form.note(String(localized: "Placeholders: \(NoteTemplates.placeholderHelp)."))
         help.label.preferredMaxLayoutWidth = width
         todoRows = [
             form.separator(),
@@ -270,7 +270,6 @@ final class NoteTemplateEditorController: NSViewController, NSTextViewDelegate {
         ]
         form.separator()
         form.row(String(localized: "Bowl"), bowl)
-        form.note(String(localized: "Without a bowl the entry goes into the bowl you are in, or the Inbox.")).label.preferredMaxLayoutWidth = width
 
         let cancel = SettingsSheet.cancelButton { [weak self] in self?.dismiss(nil) }
         saveButton = SettingsSheet.defaultButton(String(localized: "Save")) { [weak self] in self?.save() }

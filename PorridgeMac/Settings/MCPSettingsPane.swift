@@ -23,26 +23,22 @@ final class MCPSettingsPane: SettingsPane {
         form.section("Server")
         form.row("", enabled)
         form.row("Status", status)
-        form.note("Lets Claude Desktop, Claude Code and other MCP clients on this Mac search and read your notes. The server only listens on this Mac. What a client reads goes to its AI model.")
+        form.note("What a client reads goes to its AI model.")
 
         form.section("Allowed Changes")
         form.row("", allowCreate)
         form.row("", allowMove)
-        form.note("New notes land in the Inbox or in the bowl the client names. Nothing can be deleted.")
 
         form.section("Clients")
         form.row("Claude Desktop", NSButton.push("Copy Configuration") { MCPService.copy(MCPService.desktopConfig) })
         form.row("", desktopSnippet)
-        form.note("In Claude Desktop, open Settings › Developer › Edit Config, add this to claude_desktop_config.json and restart Claude Desktop.")
         form.row("Claude Code", NSButton.push("Copy Command") { MCPService.copy(MCPService.claudeCodeCommand) })
         form.row("", codeSnippet)
-        form.note("Run it once in Terminal.")
         form.row("Other Clients", NSStackView.horizontal([
             NSButton.push("Copy URL and Token") { MCPService.copy(MCPService.httpCommand(token: MCPService.token)) },
             NSButton.push("New Token…") { [weak self] in self?.resetToken() },
         ], spacing: Space.s))
         form.row("", httpSnippet)
-        form.note("For clients that speak Streamable HTTP. Every request needs the token.")
     }
 
     override func render() {

@@ -153,7 +153,6 @@ private struct TemplateEditor: View {
                             .padding(.horizontal, Space.s)
                             .padding(.vertical, Space.xs)
                             .background(Color.appSecondaryBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        SettingsFootnote("Told to the model in your words, for example “Note every price that is mentioned”.")
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)

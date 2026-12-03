@@ -39,7 +39,7 @@ final class VocabularySheetController: NSViewController, NSTextViewDelegate {
         ])
 
         form.row("Names and Terms", scroll, top: true)
-        form.note("One name or term per line. Porridge spells them this way in transcripts and summaries. The people invited to a meeting and the voices Porridge knows are added by themselves.")
+        form.note("One name or term per line.")
             .label.preferredMaxLayoutWidth = fieldWidth
         // Said only when the list is too long; the line keeps its place so the sheet does not change its height.
         let limit = form.note(" ", color: .brandDangerText).label

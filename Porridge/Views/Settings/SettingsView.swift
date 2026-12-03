@@ -258,7 +258,6 @@ struct SettingsView: View {
                 .textContentType(.name)
                 .autocorrectionDisabled()
                 .brandField()
-            SettingsFootnote("Summaries call you by this name.")
         }
     }
 
@@ -311,7 +310,6 @@ struct SettingsView: View {
                 Button("Edit") { showVocabulary = true }
                     .accessibilityIdentifier("EditVocabulary")
             }
-            SettingsFootnote("Names and terms Porridge should spell this way.")
         }
     }
 
@@ -462,7 +460,7 @@ struct SettingsView: View {
                 }
             }
             CardDivider()
-            SettingsActionRow(title: "Add Model", subtitle: "On this device or from a cloud service") {
+            SettingsActionRow(title: "Add Model") {
                 Button("Add") { showAddModel = true }
             }
         }
@@ -577,8 +575,6 @@ struct TodoRemindersCard: View {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
                 }
                 .buttonStyle(PillButtonStyle())
-            } else {
-                SettingsFootnote("A notification at the time you chose with Remind Me, with Mark as Done and Tomorrow.")
             }
             CardDivider()
             MenuRow(
@@ -588,7 +584,6 @@ struct TodoRemindersCard: View {
             )
             CardDivider()
             SettingsToggle("Evening Review", isOn: Binding(get: { eveningReview }, set: { TodaySettings.setEveningReview($0) }))
-            SettingsFootnote("Two hours before the day ends, Today shows what is still open with Move to Tomorrow. On this device.")
         }
         .task { await scheduler.refresh() }
     }
@@ -605,7 +600,6 @@ private struct BowlsCard: View {
                 selection: $order,
                 options: HomeList.BowlOrder.allCases.map { (value: $0, title: $0.title) }
             )
-            SettingsFootnote("Pinned bowls are always shown first.")
         }
     }
 }
@@ -617,7 +611,6 @@ private struct HintCard: View {
     var body: some View {
         SettingsCard(title: "Hints") {
             SettingsToggle("Daily Hint in Today", isOn: $enabled)
-            SettingsFootnote("At most one a day, across your devices. Hints you leave alone go quiet for a while.")
         }
     }
 }

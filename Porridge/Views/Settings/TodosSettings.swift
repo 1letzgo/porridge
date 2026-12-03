@@ -36,7 +36,6 @@ struct CalendarsTodosCards: View {
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("SettingsCalendars-\(model.accountName)")
             }
-            SettingsFootnote("Choose which calendars show in Today, bowls, widgets and meeting alerts.")
         }
         SettingsCard(title: "To-do Lists") {
             SettingsLinkRow(title: "Reminders", value: apple.accountSummary) { openListPage(.calendarAccount) }
@@ -54,7 +53,6 @@ struct CalendarsTodosCards: View {
             SettingsLinkRow(title: "Add CalDAV Account…") { adding = true }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("AddCalDAVAccount")
-            SettingsFootnote("Choose which list goes into which bowl. CalDAV accounts are servers such as Nextcloud or Fastmail; their calendars show under Calendars.")
         }
         TodoRemindersCard()
             // Again on coming back from an account's page: what was switched there shows in the rows' values.
@@ -138,7 +136,6 @@ struct AddCalDAVAccountSheet: View {
                             .textContentType(.username)
                         CardDivider()
                         LabeledField(title: "App Password", text: $password, placeholder: "Required", identifier: "CalDAVPassword", secure: true)
-                        SettingsFootnote("Use an app password from your server’s security settings. It is kept only in the keychain. Only HTTPS addresses with a valid certificate work.")
                     }
                     SettingsCard(title: "Name") {
                         LabeledField(title: "Name", text: $name, placeholder: "Optional", identifier: "CalDAVName")
@@ -377,7 +374,8 @@ struct TodoAccountView: View {
         ScrollView {
             VStack(spacing: Space.xxxl) {
                 if model.isApple {
-                    remindersCard
+                    // With access the section would hold nothing: the lists follow at once.
+                    if model.remindersAccess != .granted { remindersCard }
                     if model.remindersAccess == .granted { listsCard }
                 } else {
                     caldavCard
@@ -473,7 +471,6 @@ struct TodoAccountView: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .accessibilityIdentifier("CalDAVRemove")
-            SettingsFootnote("Its lists stop syncing; the tasks on the server and the to-dos in Porridge both stay.")
         }
     }
 
@@ -484,9 +481,9 @@ struct TodoAccountView: View {
         SettingsCard(title: "Reminders") {
             switch model.remindersAccess {
             case .granted:
-                SettingsFootnote("To-dos of a bowl stay in step with the list you choose for it, both ways. Lists left on Not Synced stay as they are.")
+                EmptyView()
             case .notDetermined:
-                SettingsActionRow(title: "Access to Reminders", subtitle: "Needed to sync to-dos with your lists") {
+                SettingsActionRow(title: "Access to Reminders") {
                     Button("Allow Access…") { Task { await model.allowReminders() } }
                         .accessibilityIdentifier("AllowRemindersAccess")
                 }

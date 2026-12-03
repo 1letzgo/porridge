@@ -22,7 +22,6 @@ struct AcknowledgementsView: View {
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.xxxl) {
-                    SettingsFootnote("Porridge is built with these open source packages and models. Thank you to everyone who made them.")
                     ForEach(list.sections) { section in
                         sectionView(section)
                     }

@@ -136,10 +136,7 @@ struct ExportCard: View {
 
     var body: some View {
         SettingsCard(title: "Export") {
-            SettingsActionRow(
-                title: "Export Everything",
-                subtitle: "A Markdown file for each entry with its attachments and recordings, and all data as JSON, in one .zip."
-            ) {
+            SettingsActionRow(title: "Export Everything") {
                 Button("Export…") {
                     ExportPresenter.shared.export(.everything, title: String(localized: "Export Everything"), context: context)
                 }

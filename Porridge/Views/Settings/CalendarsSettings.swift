@@ -70,11 +70,8 @@ private struct CalendarSwitches: View {
                 .frame(minHeight: 44)
                 .accessibilityLabel(Text("Show \(calendar.title)"))
             }
-            if !model.calendars.isEmpty {
-                SettingsFootnote("Appointments of calendars turned off are not shown in Today, bowls, widgets and meeting alerts.")
-            }
         case .notDetermined:
-            SettingsActionRow(title: "Access to Calendars", subtitle: "Needed to show appointments in Today") {
+            SettingsActionRow(title: "Access to Calendars") {
                 Button("Allow Access…") { Task { await model.allowCalendars() } }
             }
         case .denied:

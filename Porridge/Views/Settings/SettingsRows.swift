@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The building blocks of the settings (iOS): one section look, one look per kind of row, one footnote. DESIGN.md
+// The building blocks of the settings (iOS): one section look, one look per kind of row, one footnote for states. DESIGN.md
 // › Settings has the rules; the sheets and pages that settings open use the same blocks.
 
 /// A section of the settings in the look of the list's section heads (`ListHeader`): a bold title over a hairline,
@@ -216,8 +216,8 @@ struct SettingsActionRow<Control: View>: View {
     }
 }
 
-/// The quiet line under a control: what it does (at most one such per section, its last line), or how it went
-/// (a status; an error in red).
+/// The quiet line under a control: a state, a warning or what is wrong (an error in red); never what the control does
+/// (owner, 2026-12-03: "Verzichte in den kompletten Settings auf die erklärtexte"; DESIGN.md › Settings).
 struct SettingsFootnote: View {
     let text: String
     var isError = false

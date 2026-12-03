@@ -128,7 +128,6 @@ final class RecordingSettingsPane: SettingsPane {
         form.row("Microphone", microphoneLabel)
         form.row("", recordsNewNotes)
         form.row("Vocabulary", NSStackView.horizontal([vocabularyCount, vocabularyButton], spacing: Space.m))
-        form.note("Names and terms Porridge should spell this way.")
 
         form.section("Audio")
         form.row("", keepAudio)
@@ -144,12 +143,10 @@ final class RecordingSettingsPane: SettingsPane {
 
         form.section("Meeting Alerts")
         form.row("", meetingAlerts)
-        form.note("A small window a minute before an appointment with other people or a video call, with Record and Join. Porridge only reads your calendars.")
         meetingRows.append(form.row("Calendars", calendarList, top: true))
         meetingRows.append(form.row("", countdown))
         accessRow = form.row("", calendarAccessOff)
         form.row("", callOffer)
-        form.note("A small window when Zoom, Teams, FaceTime or another call app starts using the microphone, and again when the call seems to have ended. Porridge never starts or stops a recording by itself.")
 
         libraryToken = Library.shared.observe { [weak self] in self?.setNeedsRender() }
         // Counted again after a clean-up, and shown as running meanwhile.

@@ -11,12 +11,11 @@ struct NoteTemplatesCard: View {
 
     var body: some View {
         SettingsCard(title: "Note Templates") {
-            // The section says what they are; the row says how many.
+            // The row says how many.
             SettingsActionRow(title: "Your Templates", subtitle: settingsTemplateCount(store.templates.count)) {
                 Button("Edit") { showList = true }
                     .accessibilityIdentifier("EditNoteTemplates")
             }
-            SettingsFootnote("Start notes and to-dos from a template with “+”, or insert one into a note.")
         }
         .sheet(isPresented: $showList) { NoteTemplatesView() }
     }
@@ -190,7 +189,7 @@ struct NoteTemplateEditor: View {
                             .accessibilityIdentifier("NoteTemplateTitle")
                         textArea($template.body, placeholder: "Text in Markdown: # Heading, - [ ] Checklist, tables…")
                             .accessibilityIdentifier("NoteTemplateBody")
-                        SettingsFootnote("Placeholders: \(NoteTemplates.placeholderHelp). {{title}} is asked for when the entry is made.")
+                        SettingsFootnote("Placeholders: \(NoteTemplates.placeholderHelp).")
                     }
                     if template.isTodo {
                         SettingsCard(title: "To-do") {
@@ -213,7 +212,6 @@ struct NoteTemplateEditor: View {
                     }
                     SettingsCard(title: "Bowl") {
                         MenuRow(title: "Goes Into", selection: $template.bowl, options: bowlChoices)
-                        SettingsFootnote("Without a bowl the entry goes into the bowl you are in, or the Inbox.")
                     }
                 }
                 .padding(.horizontal, Space.pageMargin)

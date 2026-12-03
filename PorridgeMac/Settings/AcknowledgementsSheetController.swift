@@ -9,11 +9,8 @@ final class AcknowledgementsSheetController: NSViewController {
     override func loadView() {
         let (scroll, stack) = SettingsSheet.scrollingStack(spacing: 14)
         let width = SettingsSheet.contentWidth(Self.width)
-        stack.addArrangedSubview(SettingsForm.footnote(
-            "Porridge is built with these open source packages and models. Thank you to everyone who made them.", width: width
-        ))
         for section in list.sections {
-            stack.setCustomSpacing(28, after: stack.arrangedSubviews.last ?? stack)
+            if let last = stack.arrangedSubviews.last { stack.setCustomSpacing(28, after: last) }
             stack.addArrangedSubview(SettingsSheet.sectionHead(section.title, width: width))
             for (index, entry) in section.entries.enumerated() {
                 if index > 0 { stack.addArrangedSubview(SettingsSheet.hairline(width: width)) }

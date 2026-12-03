@@ -21,6 +21,8 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     private var shownCalDAVCalendars: [String]?
 
     private let remindersAccess = NSStackView.vertical([], spacing: 6)
+    /// Hidden with access: the row would hold nothing, the lists follow at once.
+    private var remindersAccessRow: NSGridRow?
     private let listStack = NSStackView.vertical([], spacing: Space.s)
     private var listsRow: NSGridRow?
     private var shownLists: [TodoListRow] = []
@@ -72,10 +74,9 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         form.row("Calendars", calendarStack, top: true)
         caldavCalendarsRow = form.row("CalDAV", caldavCalendarStack, top: true)
         caldavCalendarsRow?.isHidden = true
-        form.note("Appointments of calendars turned off are not shown in Today, bowls, widgets and meeting alerts.")
 
         form.section("Reminders")
-        form.row("", remindersAccess, top: true)
+        remindersAccessRow = form.row("", remindersAccess, top: true)
         listsRow = form.row("To-do Lists", listStack, top: true)
         syncStatus = form.note()
         heldNote = form.note()
@@ -85,7 +86,6 @@ final class CalendarsTodosSettingsPane: SettingsPane {
 
         form.section("CalDAV Accounts")
         form.row("Accounts", caldavStack, top: true)
-        form.note("Servers such as Nextcloud or Fastmail; their calendars show under Calendars. Only HTTPS addresses with a valid certificate work.")
 
         form.section("To-dos")
         form.row("", todoReminders)
@@ -93,7 +93,6 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         todoRemindersNote = form.note()
         form.row("Day Ends At", dayEndsAt)
         form.row("", eveningReview)
-        form.note("Two hours before the day ends, Today shows what is still open with Move to Tomorrow. On this Mac.")
     }
 
     override func viewWillAppear() {
@@ -201,11 +200,10 @@ final class CalendarsTodosSettingsPane: SettingsPane {
         shownReminderAccess = access
         switch access {
         case .granted:
-            remindersAccess.setViews([SettingsForm.footnote(String(localized: "To-dos of a bowl stay in step with the list you choose for it, both ways. Lists left on Not Synced stay as they are."))], in: .leading)
+            remindersAccess.setViews([], in: .leading)
         case .notDetermined:
             remindersAccess.setViews([
                 NSButton.push("Allow Access…") { [weak self] in Task { @MainActor in await self?.model.allowReminders() } },
-                SettingsForm.footnote(String(localized: "Needed to sync to-dos with your lists.")),
             ], in: .leading)
         case .denied:
             remindersAccess.setViews([
@@ -216,6 +214,7 @@ final class CalendarsTodosSettingsPane: SettingsPane {
             ], in: .leading)
         }
         listsRow?.isHidden = access != .granted
+        remindersAccessRow?.isHidden = access == .granted
         return true
     }
 
@@ -494,12 +493,13 @@ final class CalendarsTodosSettingsPane: SettingsPane {
     private func renderTodos() -> Bool {
         todoReminders.isOn = TodoReminders.isEnabled
         let denied = TodoReminders.isEnabled && TodoReminderScheduler.shared.permission == .denied
-        let reminderLine = denied ? String(localized: "Notifications are off for Porridge. Allow them in System Settings to be reminded.")
-            : String(localized: "A notification at the time you chose with Remind Me, with Mark as Done and Tomorrow.")
+        // Only while notifications are off: the line says so, in red.
+        let reminderLine = denied ? String(localized: "Notifications are off for Porridge. Allow them in System Settings to be reminded.") : ""
         var changed = false
-        if todoRemindersNote?.label.stringValue != reminderLine || openNotificationsRow?.isHidden == denied {
+        if todoRemindersNote?.label.stringValue != reminderLine || openNotificationsRow?.isHidden == denied || todoRemindersNote?.row.isHidden == denied {
             todoRemindersNote?.label.stringValue = reminderLine
-            todoRemindersNote?.label.textColor = denied ? .brandDangerText : .secondaryLabelColor
+            todoRemindersNote?.label.textColor = .brandDangerText
+            todoRemindersNote?.row.isHidden = !denied
             openNotificationsRow?.isHidden = !denied
             changed = true
         }

@@ -28,7 +28,6 @@ final class GeneralSettingsPane: SettingsPane {
         // Hints, Export, About.
         form.section("You")
         form.row("Your Name", nameField)
-        form.note("Summaries call you by this name.")
 
         form.section("Sync")
         form.row("", iCloudSync)
@@ -39,23 +38,19 @@ final class GeneralSettingsPane: SettingsPane {
 
         form.section("Bowls")
         form.row("Sort Bowls By", bowlOrder)
-        form.note("Pinned bowls are always shown first.")
 
         form.section("Note Templates")
         form.row("Note Templates", NSButton.push("Edit…") { [weak self] in
             self?.presentSheet(NoteTemplatesSheetController())
         })
-        form.note("Start notes and to-dos from a template, or insert one into a note.")
 
         form.section("Hints")
         form.row("", dailyHint)
-        form.note("At most one a day, across your devices. Hints you leave alone go quiet for a while.")
 
         form.section("Export")
         form.row("Export Everything", NSButton.push("Export…") { [weak self] in
             ExportSheetController.export(.everything, title: String(localized: "Export Everything"), in: self?.view.window)
         })
-        form.note("A Markdown file for each entry with its attachments and recordings next to it, and all data as JSON, in a folder.")
 
         form.section("About")
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"

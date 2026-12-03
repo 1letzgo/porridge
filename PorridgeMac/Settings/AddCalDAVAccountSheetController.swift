@@ -35,7 +35,6 @@ final class AddCalDAVAccountSheetController: NSViewController {
         form.row("Server", serverField)
         form.row("User Name", userField)
         form.row("Password", passwordField)
-        form.note("Use an app password from your server’s security settings. It is kept only in the keychain. Only HTTPS addresses with a valid certificate work.")
         form.row("Name", nameField)
         let check = NSButton.push("Check Connection") { [weak self] in self?.check() }
         checkButton = check

@@ -17,6 +17,7 @@ final class KeyboardSettingsPane: SettingsPane {
     }
     private lazy var recorder = ShortcutRecorderControl { [weak self] in self?.render() }
     private var hint = NSTextField()
+    private var hintRow: NSGridRow?
     private lazy var modePopUp = SettingsPopUp { index in
         let modes = DictationMode.allCases
         guard index >= 0, index < modes.count else { return }
@@ -34,7 +35,7 @@ final class KeyboardSettingsPane: SettingsPane {
     private var accessibilityHintRow: NSGridRow?
     /// The other system-wide shortcuts (dictation's is above).
     private var shortcutRecorders: [GlobalShortcutAction: ShortcutRecorderControl] = [:]
-    private var shortcutNotes: [GlobalShortcutAction: NSTextField] = [:]
+    private var shortcutNotes: [GlobalShortcutAction: (row: NSGridRow, label: NSTextField)] = [:]
     private var clearButtons: [GlobalShortcutAction: NSButton] = [:]
     private static let otherShortcuts = GlobalShortcutAction.allCases.filter { $0 != .dictation }
     private var timer: Timer?
@@ -44,7 +45,9 @@ final class KeyboardSettingsPane: SettingsPane {
         form.section("Dictation")
         form.row("", enabled)
         form.row("Shortcut", recorder)
-        hint = form.note().label
+        let hintNote = form.note()
+        hint = hintNote.label
+        hintRow = hintNote.row
         form.row("Mode", modePopUp)
         form.row("", sounds)
         form.row("", keepClipboard)
@@ -69,7 +72,7 @@ final class KeyboardSettingsPane: SettingsPane {
             clear.controlSize = .small
             clearButtons[action] = clear
             form.row(action.title, NSStackView.horizontal([recorder, clear], spacing: Space.s))
-            shortcutNotes[action] = form.note().label
+            shortcutNotes[action] = form.note()
         }
 
         microphone.onAllow = { [weak self] in
@@ -140,8 +143,13 @@ final class KeyboardSettingsPane: SettingsPane {
             hint.stringValue = "A modifier key on its own needs the Accessibility permission (below)."
             hint.textColor = .secondaryLabelColor
         } else {
-            hint.stringValue = "Click, then press a key combination or a single right-hand modifier key."
-            hint.textColor = .secondaryLabelColor
+            hint.stringValue = ""
+        }
+        // The line shows only while there is something wrong to say.
+        let hidesHint = hint.stringValue.isEmpty
+        if hintRow?.isHidden != hidesHint {
+            hintRow?.isHidden = hidesHint
+            contentChanged()
         }
 
         let mode = DictationSettings.mode
@@ -161,25 +169,26 @@ final class KeyboardSettingsPane: SettingsPane {
 
     private func renderShortcuts() {
         let shortcuts = GlobalShortcuts.shared
+        var changed = false
         for action in Self.otherShortcuts {
             shortcutRecorders[action]?.refresh()
             clearButtons[action]?.isEnabled = action.key != nil
-            guard let note = shortcutNotes[action] else { continue }
+            guard let (row, note) = shortcutNotes[action] else { continue }
+            // A line under the shortcut only for a problem.
             if let problem = shortcutRecorders[action]?.problem {
                 note.stringValue = problem
-                note.textColor = .brandDangerText
             } else if action.key != nil, shortcuts.unavailable.contains(action) {
                 note.stringValue = String(localized: "Another app already uses this shortcut. Choose a different one.")
-                note.textColor = .brandDangerText
             } else {
-                note.stringValue = switch action {
-                case .dictation: ""
-                case .recordMeeting: String(localized: "Starts recording a meeting at once, from any app. It lands in the Inbox.")
-                case .commandBar: String(localized: "Opens Search or Ask from any app. While Porridge is in front, ⌘K does too.")
-                }
-                note.textColor = .secondaryLabelColor
+                note.stringValue = ""
+            }
+            note.textColor = .brandDangerText
+            if row.isHidden != note.stringValue.isEmpty {
+                row.isHidden = note.stringValue.isEmpty
+                changed = true
             }
         }
+        if changed { contentChanged() }
     }
 
     static func openPrivacy(_ pane: String) {

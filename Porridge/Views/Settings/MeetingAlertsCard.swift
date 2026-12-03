@@ -10,7 +10,6 @@ struct MeetingAlertsCard: View {
     var body: some View {
         SettingsCard(title: "Meeting Alerts") {
             SettingsToggle("Alert Before Meetings", isOn: Binding(get: { enabled }, set: { switchTo($0) }))
-            SettingsFootnote("A notification a minute before an appointment with other people or a video call, with Record. Porridge only reads your calendars.")
             if enabled {
                 switch access {
                 case .granted:
