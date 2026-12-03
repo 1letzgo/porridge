@@ -133,7 +133,7 @@ final class RecordingWindow: NSWindowController, NSWindowDelegate {
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered, defer: false
         )
-        window.title = recording.meetingTitle.map { "Recording · \($0)" } ?? "Recording"
+        window.title = recording.meetingTitle.map { String(localized: "Recording · \($0)") } ?? String(localized: "Recording")
         window.minSize = NSSize(width: 360, height: 520)
         window.tabbingMode = .disallowed
         window.isRestorable = false
@@ -210,7 +210,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         Self.nextReplayFile = nil
         #endif
         super.init(nibName: nil, bundle: nil)
-        self.title = title.map { "Recording · \($0)" } ?? "Recording"
+        self.title = title.map { String(localized: "Recording · \($0)") } ?? String(localized: "Recording")
         // Meetings only: the Mac's sound on the right channel, the microphone (the user) on the left.
         #if DEBUG
         if replayFile != nil {
@@ -252,7 +252,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         hint.lineBreakMode = .byWordWrapping
         heading.alignment = .center
         clock.alignment = .center
-        clock.setAccessibilityLabel("Elapsed Time")
+        clock.setAccessibilityLabel(String(localized: "Elapsed Time"))
 
         stereo.orientation = .vertical
         stereo.spacing = 8
@@ -266,8 +266,8 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
             dot.heightAnchor.constraint(equalToConstant: 12).isActive = true
             let field = nameFields[index]
             field.font = .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .semibold)
-            field.placeholderString = "Name"
-            field.setAccessibilityLabel("Name of Speaker \(index + 1)")
+            field.placeholderString = String(localized: "Name")
+            field.setAccessibilityLabel(String(localized: "Name of Speaker \(index + 1)"))
             let meter = stereoMeters[index]
             meter.widthAnchor.constraint(equalToConstant: 120).isActive = true
             stereo.addArrangedSubview(NSStackView.horizontal([dot, field, meter], spacing: 10))
@@ -281,15 +281,15 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         notesList.orientation = .vertical
         notesList.alignment = .trailing
         notesList.spacing = 6
-        noteField.placeholderString = "Add a note"
+        noteField.placeholderString = String(localized: "Add a note")
         noteField.delegate = self
         noteField.target = self
         noteField.action = #selector(addNote)
-        noteField.setAccessibilityLabel("Note")
-        let addButton = NSButton(image: .symbol("arrow.up.circle.fill", size: 20, weight: .semibold, label: "Add Note"), target: self, action: #selector(addNote))
+        noteField.setAccessibilityLabel(String(localized: "Note", comment: "Kind of entry"))
+        let addButton = NSButton(image: .symbol("arrow.up.circle.fill", size: 20, weight: .semibold, label: String(localized: "Add Note")), target: self, action: #selector(addNote))
         addButton.isBordered = false
         addButton.contentTintColor = .brandSky
-        addButton.toolTip = "Add Note"
+        addButton.toolTip = String(localized: "Add Note")
         let noteRow = NSStackView.horizontal([noteField, addButton], spacing: Space.s)
 
         pauseButton.bezelStyle = .circular
@@ -299,14 +299,14 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         pauseButton.contentTintColor = .controlAccentColor
         stopButton.bezelStyle = .push
         stopButton.controlSize = .large
-        stopButton.title = "Stop"
+        stopButton.title = String(localized: "Stop")
         stopButton.image = .symbol("stop.fill", size: 13, weight: .bold)
         stopButton.imagePosition = .imageLeading
         stopButton.contentTintColor = .systemRed
         stopButton.target = self
         stopButton.action = #selector(stop)
-        stopButton.setAccessibilityLabel("Stop Recording")
-        let discard = ActionButton(title: "Discard") { [weak self] in self?.confirmDiscard() }
+        stopButton.setAccessibilityLabel(String(localized: "Stop Recording"))
+        let discard = ActionButton(title: String(localized: "Discard")) { [weak self] in self?.confirmDiscard() }
         let buttons = NSStackView.horizontal([discard, NSView(), pauseButton, stopButton], spacing: Space.m)
 
         let stack = NSStackView.vertical([heading, inputLabel, clock, meter, stereo, transcriptScroll, notesList, noteRow, hint, buttons], spacing: 14, alignment: .centerX)
@@ -333,7 +333,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
 
     func begin() async {
         guard await AudioRecorder.requestPermission() else {
-            fail("Please allow microphone access in System Settings, under Privacy & Security.")
+            fail(String(localized: "Please allow microphone access in System Settings, under Privacy & Security."))
             return
         }
         guard !recorder.isRecording, !finished else { return }
@@ -366,7 +366,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
             journal.setUnfinishedFile(recorder.fileName)
             journal.setInput(name: recorder.inputName, isSplitStereo: recorder.isSplitStereo, includesSystemAudio: recorder.includesSystemAudio)
             if recorder.isSplitStereo { journal.setSpeakerNames(speakerNames) }
-            LiveRecording.start(kind: .meeting, title: "Meeting", onTogglePause: { [weak self] in self?.togglePause() }) { [weak self] in self?.stop() }
+            LiveRecording.start(kind: .meeting, title: String(localized: "Meeting"), onTogglePause: { [weak self] in self?.togglePause() }) { [weak self] in self?.stop() }
             observers.append(Observing { [weak self] in self?.render() })
             observers.append(Observing { [weak self] in
                 guard let self else { return }
@@ -389,9 +389,9 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         finished = true
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Can't Record"
+        alert.messageText = String(localized: "Can't Record")
         alert.informativeText = message
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: String(localized: "OK"))
         if let window = view.window {
             alert.beginSheetModal(for: window) { [weak self] _ in self?.onClose?() }
         } else {
@@ -411,24 +411,24 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
 
     private func render() {
         let name = RecordingInput.display(recorder.inputName.isEmpty ? RecordingInput.microphone : recorder.inputName)
-        let input = !recorder.inputName.isEmpty && recorder.isSplitStereo && !recorder.includesSystemAudio ? "\(name) · 2 channels" : name
-        inputLabel.stringValue = recorder.isPausedForCall ? "Paused for Call" : recorder.isPaused ? "Paused" : input
+        let input = !recorder.inputName.isEmpty && recorder.isSplitStereo && !recorder.includesSystemAudio ? String(localized: "\(name) · 2 channels") : name
+        inputLabel.stringValue = recorder.isPausedForCall ? String(localized: "Paused for Call") : recorder.isPaused ? String(localized: "Paused") : input
         stereo.isHidden = !recorder.isSplitStereo
         meter.isHidden = recorder.isSplitStereo
         if recorder.includesSystemAudio {
-            hint.stringValue = "Your microphone is you, the Mac's sound is the others. If their bar stays still while they talk, allow Porridge in System Settings under Privacy & Security, Screen & System Audio Recording."
+            hint.stringValue = String(localized: "Your microphone is you, the Mac's sound is the others. If their bar stays still while they talk, allow Porridge in System Settings under Privacy & Security, Screen & System Audio Recording.")
         } else if let error = recorder.secondChannelError {
-            hint.stringValue = "\(error) Recording the microphone only."
+            hint.stringValue = String(localized: "\(error) Recording the microphone only.")
         } else if recorder.isSplitStereo {
-            hint.stringValue = "Each microphone is assigned to one speaker. You can rename them now or later."
+            hint.stringValue = String(localized: "Each microphone is assigned to one speaker. You can rename them now or later.")
         } else if recorder.isExternal, recorder.inputName.localizedCaseInsensitiveContains("DJI") {
-            hint.stringValue = "Tip: switch your DJI receiver to stereo to separate speakers per microphone."
+            hint.stringValue = String(localized: "Tip: switch your DJI receiver to stereo to separate speakers per microphone.")
         } else {
             hint.stringValue = ""
         }
         hint.isHidden = hint.stringValue.isEmpty
-        pauseButton.image = .symbol(recorder.isPaused ? "play.fill" : "pause.fill", size: 15, weight: .bold, label: recorder.isPaused ? "Resume Recording" : "Pause Recording")
-        pauseButton.toolTip = recorder.isPaused ? "Resume Recording" : "Pause Recording"
+        pauseButton.image = .symbol(recorder.isPaused ? "play.fill" : "pause.fill", size: 15, weight: .bold, label: recorder.isPaused ? String(localized: "Resume Recording") : String(localized: "Pause Recording"))
+        pauseButton.toolTip = recorder.isPaused ? String(localized: "Resume Recording") : String(localized: "Pause Recording")
         pauseButton.isEnabled = recorder.isRecording && !recorder.isPausedForCall
         stopButton.isEnabled = recorder.isRecording
         renderTranscript()
@@ -525,7 +525,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
         bubble.layer?.cornerRadius = 10
         bubble.identifier = .init(note.id.uuidString)
         let menu = NSMenu()
-        menu.add("Delete", symbol: "trash", isDestructive: true) { [weak self, weak bubble] in
+        menu.add(String(localized: "Delete"), symbol: "trash", isDestructive: true) { [weak self, weak bubble] in
             self?.notes.removeAll { $0.id == note.id }
             if let self { self.journal?.setNotes(self.notes) }
             bubble?.removeFromSuperview()
@@ -554,7 +554,7 @@ final class RecordingViewController: NSViewController, NSTextFieldDelegate {
 
     func confirmDiscard() {
         guard !finished else { onClose?(); return }
-        Alerts.confirm("Discard Recording?", message: "The recording and the notes written during it are deleted.", action: "Discard", in: view.window) { [weak self] in
+        Alerts.confirm(String(localized: "Discard Recording?"), message: String(localized: "The recording and the notes written during it are deleted."), action: String(localized: "Discard"), in: view.window) { [weak self] in
             self?.discard()
         }
     }

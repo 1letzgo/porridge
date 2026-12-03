@@ -8,7 +8,7 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
     private var appointments: [CalendarAppointment] = []
     private let table = NSTableView()
     private let message = NSTextField.label(color: .secondaryLabelColor, lines: 0)
-    private let openSettings = ActionButton(title: "Open Privacy Settings") {
+    private let openSettings = ActionButton(title: String(localized: "Open Privacy Settings")) {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
             NSWorkspace.shared.open(url)
         }
@@ -20,18 +20,18 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
         self.onStart = onStart
         self.onCancel = onCancel
         super.init(nibName: nil, bundle: nil)
-        title = "Record Meeting"
+        title = String(localized: "Record Meeting")
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
     override func loadView() {
-        let heading = NSTextField.label("Record Meeting", font: MacType.font(.title2, weight: .bold))
-        let newMeeting = PillButton(title: "New Meeting", symbol: "mic.fill", tint: .brandSky, target: self, action: #selector(startNew))
+        let heading = NSTextField.label(String(localized: "Record Meeting"), font: MacType.font(.title2, weight: .bold))
+        let newMeeting = PillButton(title: String(localized: "New Meeting"), symbol: "mic.fill", tint: .brandSky, target: self, action: #selector(startNew))
         newMeeting.isFilled = true
-        newMeeting.setAccessibilityLabel("New Meeting")
-        let today = NSTextField.label("Today", font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .bold), color: .brandSkyText)
+        newMeeting.setAccessibilityLabel(String(localized: "New Meeting"))
+        let today = NSTextField.label(String(localized: "Today"), font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .bold), color: .brandSkyText)
 
         let column = NSTableColumn(identifier: .init("appointment"))
         table.addTableColumn(column)
@@ -42,7 +42,7 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
         table.delegate = self
         table.target = self
         table.doubleAction = #selector(startPicked)
-        table.setAccessibilityLabel("Today's Appointments")
+        table.setAccessibilityLabel(String(localized: "Today's Appointments"))
         let scroll = NSScrollView()
         scroll.documentView = table
         scroll.hasVerticalScroller = true
@@ -55,17 +55,17 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
         openSettings.isHidden = true
 
         // The other side of the call, from the Mac's sound; remembered for the next meeting.
-        let systemAudio = SettingsCheckbox("Include system audio") { MeetingAudio.includesSystemAudio = $0 }
+        let systemAudio = SettingsCheckbox(String(localized: "Include system audio")) { MeetingAudio.includesSystemAudio = $0 }
         systemAudio.isOn = MeetingAudio.includesSystemAudio
-        systemAudio.toolTip = "Records what your Mac plays, such as the other side of a Zoom, Meet or Teams call, next to your microphone. Works with headphones too."
+        systemAudio.toolTip = String(localized: "Records what your Mac plays, such as the other side of a Zoom, Meet or Teams call, next to your microphone. Works with headphones too.")
         let systemAudioNote = NSTextField.label(
-            "Your microphone is you, your Mac's sound is the others.",
+            String(localized: "Your microphone is you, your Mac's sound is the others."),
             font: .systemFont(ofSize: NSFont.smallSystemFontSize), color: .secondaryLabelColor, lines: 0)
 
         // Wrapped over several lines in the narrow column.
         for label in [systemAudioNote, message] { label.lineBreakMode = .byWordWrapping }
-        let cancel = ActionButton(title: "Cancel") { [weak self] in self?.onCancel() }
-        let record = ActionButton(title: "Record") { [weak self] in self?.startPicked() }
+        let cancel = ActionButton(title: String(localized: "Cancel")) { [weak self] in self?.onCancel() }
+        let record = ActionButton(title: String(localized: "Record", comment: "Verb: start a recording")) { [weak self] in self?.startPicked() }
         let buttons = NSStackView.horizontal([cancel, NSView(), record], spacing: Space.s)
 
         let stack = NSStackView.vertical([heading, newMeeting, today, scroll, message, spinner, openSettings, systemAudio, systemAudioNote, buttons], spacing: Space.m)
@@ -108,10 +108,10 @@ final class RecordMeetingViewController: NSViewController, NSTableViewDataSource
         case .granted:
             appointments = CalendarAccess.todaysAppointments()
             table.reloadData()
-            message.stringValue = appointments.isEmpty ? "No appointments in your calendars today." : ""
+            message.stringValue = appointments.isEmpty ? String(localized: "No appointments in your calendars today.") : ""
             message.isHidden = !appointments.isEmpty
         case .denied:
-            message.stringValue = "Calendar access is off. Allow Porridge to read your calendars to see today's appointments here."
+            message.stringValue = String(localized: "Calendar access is off. Allow Porridge to read your calendars to see today's appointments here.")
             openSettings.isHidden = false
         case .notDetermined:
             break

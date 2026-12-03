@@ -58,7 +58,7 @@ final class LiveBubblesView: NSView {
         ])
         setAccessibilityElement(true)
         setAccessibilityRole(.list)
-        setAccessibilityLabel("Live Transcript")
+        setAccessibilityLabel(String(localized: "Live Transcript"))
     }
 
     @available(*, unavailable)

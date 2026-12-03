@@ -18,8 +18,8 @@ enum SystemAudioError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .coreAudio(let step, let status): "The Mac's sound can't be recorded (\(step), error \(status))."
-        case .format: "The Mac's sound has a format that can't be recorded."
+        case .coreAudio(let step, let status): String(localized: "The Mac's sound can't be recorded (\(step), error \(String(status))).")
+        case .format: String(localized: "The Mac's sound has a format that can't be recorded.")
         }
     }
 }
