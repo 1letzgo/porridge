@@ -1,0 +1,149 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Add a to-do in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Add a to-do in ${applicationName}",
+              "Add a to-do to ${applicationName}",
+              "New to-do in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Add to ${applicationName} inbox" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Add to ${applicationName} inbox",
+              "Add to my ${applicationName} inbox",
+              "Capture in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Get open to-dos from ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Get open to-dos from ${applicationName}",
+              "What are my to-dos in ${applicationName}",
+              "Show my ${applicationName} to-dos"
+            ]
+          }
+        }
+      }
+    },
+    "New note in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "New note in ${applicationName}",
+              "Write a note in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Open ${applicationName} bowls" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Open ${applicationName} bowls",
+              "Open my bowls in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Open ${applicationName} chat" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Open ${applicationName} chat",
+              "Ask ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Open ${applicationName} inbox" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Open ${applicationName} inbox",
+              "Open my inbox in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Open ${applicationName} today" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Open ${applicationName} today",
+              "Open Today in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Search ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Search ${applicationName}",
+              "Search in ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Start a meeting in ${applicationName}" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "new",
+            "values" : [
+              "Start a meeting in ${applicationName}",
+              "Record a meeting with ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

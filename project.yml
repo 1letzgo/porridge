@@ -30,6 +30,15 @@ settings:
     TESTFLIGHT_MARKETING_VERSION: "1.0"
     IOS_BUILD_NUMBER: 153
     CODE_SIGN_STYLE: Automatic
+settingGroups:
+  # Targets with visible text: the compiler writes the texts it finds into .stringsdata files, from which
+  # scripts/update-string-catalogs.py fills the string catalogs.
+  Localized:
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    # Only English ships. Other languages can grow in the catalogs without reaching the app; xcodegen lists them in
+    # knownRegions by itself. To switch a finished language on, add it here ("en de").
+    XCSTRINGS_LANGUAGES_TO_COMPILE: en
 targets:
   Porridge:
     type: application
@@ -121,6 +130,7 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
     settings:
+      groups: [Localized]
       base:
         MARKETING_VERSION: $(TESTFLIGHT_MARKETING_VERSION)
         CURRENT_PROJECT_VERSION: $(IOS_BUILD_NUMBER)
@@ -146,6 +156,8 @@ targets:
           - Views
           - Design/Theme.swift
           - Design/BrandMenuLabel.swift
+          # The iPhone's and iPad's string catalogs; the Mac has its own in PorridgeMac/Localization.
+          - Localization
           - Info.plist
           - Porridge.entitlements
       - path: Shared
@@ -219,6 +231,7 @@ targets:
               - com.apple.mail.email
               - public.email-message
     settings:
+      groups: [Localized]
       base:
         PRODUCT_BUNDLE_IDENTIFIER: de.letzgo.porridge
         PRODUCT_NAME: Porridge
@@ -275,6 +288,7 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
+      groups: [Localized]
       base:
         MARKETING_VERSION: $(TESTFLIGHT_MARKETING_VERSION)
         CURRENT_PROJECT_VERSION: $(IOS_BUILD_NUMBER)
@@ -330,6 +344,7 @@ targets:
               || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.zip-archive"
               ).@count >= 1).@count >= 1
     settings:
+      groups: [Localized]
       base:
         MARKETING_VERSION: $(TESTFLIGHT_MARKETING_VERSION)
         CURRENT_PROJECT_VERSION: $(IOS_BUILD_NUMBER)
@@ -342,6 +357,9 @@ schemes:
       targets:
         Porridge: all
     test:
+      # The tests compare English texts; the region is the one they were written with. Only the test action.
+      language: en
+      region: DE
       targets:
         - PorridgeTests
         - PorridgeUITests

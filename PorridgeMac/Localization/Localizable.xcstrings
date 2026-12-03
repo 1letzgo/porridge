@@ -1,0 +1,2795 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    "%@ (Me)" : {
+
+    },
+    "%@ Bowl" : {
+
+    },
+    "%@ Copy" : {
+
+    },
+    "%@ Priority" : {
+
+    },
+    "%@ and %lld more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$lld more"
+          }
+        }
+      }
+    },
+    "%@ call started" : {
+
+    },
+    "%@ did not accept the password." : {
+
+    },
+    "%@ is already the shortcut for %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is already the shortcut for %2$@."
+          }
+        }
+      }
+    },
+    "%@ is used by %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is used by %2$@."
+          }
+        }
+      }
+    },
+    "%@ is…" : {
+
+    },
+    "%@ syncs your lists now; this device takes over when it does not for a while." : {
+
+    },
+    "%@ without spaces" : {
+
+    },
+    "%@ · with %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · with %2$@"
+          }
+        }
+      }
+    },
+    "%@, %lld to-dos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld to-dos"
+          }
+        }
+      }
+    },
+    "%@, 1 to-do" : {
+
+    },
+    "%lld Entries Selected" : {
+
+    },
+    "%lld Lists" : {
+
+    },
+    "%lld Mentions" : {
+
+    },
+    "%lld Sources" : {
+
+    },
+    "%lld Speakers" : {
+
+    },
+    "%lld appointments" : {
+
+    },
+    "%lld bowls" : {
+
+    },
+    "%lld days" : {
+
+    },
+    "%lld days before" : {
+
+    },
+    "%lld days left" : {
+
+    },
+    "%lld entries" : {
+
+    },
+    "%lld entries for “%@”?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld entries for “%2$@”?"
+          }
+        }
+      }
+    },
+    "%lld entries in the Inbox" : {
+
+    },
+    "%lld entries match" : {
+
+    },
+    "%lld entries · deleted after %lld days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld entries · deleted after %2$lld days"
+          }
+        }
+      }
+    },
+    "%lld hours before" : {
+
+    },
+    "%lld linked entries" : {
+
+    },
+    "%lld links to entries were removed." : {
+
+    },
+    "%lld lists" : {
+
+    },
+    "%lld min read" : {
+
+    },
+    "%lld minutes before" : {
+
+    },
+    "%lld months" : {
+
+    },
+    "%lld more" : {
+
+    },
+    "%lld more entries" : {
+
+    },
+    "%lld of %lld Shown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld Shown"
+          }
+        }
+      }
+    },
+    "%lld of %lld done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld done"
+          }
+        }
+      }
+    },
+    "%lld of %lld subtasks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld subtasks"
+          }
+        }
+      }
+    },
+    "%lld of %lld subtasks done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld subtasks done"
+          }
+        }
+      }
+    },
+    "%lld open to-dos go to the list" : {
+
+    },
+    "%lld overdue" : {
+
+    },
+    "%lld pages" : {
+
+    },
+    "%lld reminders come in as to-dos" : {
+
+    },
+    "%lld speakers" : {
+
+    },
+    "%lld subtasks" : {
+
+    },
+    "%lld tasks come in as to-dos" : {
+
+    },
+    "%lld terms" : {
+
+    },
+    "%lld to-dos" : {
+
+    },
+    "%lld to-dos are linked to their reminders" : {
+
+    },
+    "%lld to-dos are linked to their tasks" : {
+
+    },
+    "%lld to-dos are overdue" : {
+
+    },
+    "%lld to-dos done" : {
+
+    },
+    "%lld to-dos due" : {
+
+    },
+    "%lld to-dos made" : {
+
+    },
+    "%lld to-dos not done" : {
+
+    },
+    "%lld unnamed" : {
+
+    },
+    "%lld voices are named %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld voices are named %2$@"
+          }
+        }
+      }
+    },
+    "%lld weeks" : {
+
+    },
+    "1 List" : {
+
+    },
+    "1 Mention" : {
+
+    },
+    "1 Source" : {
+
+    },
+    "1 Speaker" : {
+
+    },
+    "1 appointment" : {
+
+    },
+    "1 bowl" : {
+
+    },
+    "1 day" : {
+
+    },
+    "1 day before" : {
+
+    },
+    "1 entry" : {
+
+    },
+    "1 entry matches" : {
+
+    },
+    "1 entry · deleted after %lld days" : {
+
+    },
+    "1 hour before" : {
+
+    },
+    "1 link to an entry was removed." : {
+
+    },
+    "1 linked entry" : {
+
+    },
+    "1 list" : {
+
+    },
+    "1 minute before" : {
+
+    },
+    "1 more entry" : {
+
+    },
+    "1 open to-do goes to the list" : {
+
+    },
+    "1 page" : {
+
+    },
+    "1 reminder comes in as a to-do" : {
+
+    },
+    "1 subtask" : {
+
+    },
+    "1 task comes in as a to-do" : {
+
+    },
+    "1 term" : {
+
+    },
+    "1 to-do" : {
+
+    },
+    "1 to-do due" : {
+
+    },
+    "1 to-do is linked to its reminder" : {
+
+    },
+    "1 to-do is linked to its task" : {
+
+    },
+    "1 to-do is overdue" : {
+
+    },
+    "<1 min read" : {
+
+    },
+    "A link asked Porridge to record a meeting." : {
+
+    },
+    "A list of %@ is gone." : {
+
+    },
+    "A template starts a note or a to-do with your headings, checklists and tables. Make one with “New Template”." : {
+
+    },
+    "A ticked to-do leaves Today (with Undo) and stays in its bowl. A bowl’s To-dos lists its to-dos by day; a smart filter in Smart can gather them from every bowl." : {
+
+    },
+    "Activity" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add Column" : {
+
+    },
+    "Add Link" : {
+
+    },
+    "Add Row" : {
+
+    },
+    "Add Subtask" : {
+
+    },
+    "Add Tag" : {
+
+    },
+    "Added “%@” to %@, due %@ at %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Added “%1$@” to %2$@, due %3$@ at %4$@."
+          }
+        }
+      }
+    },
+    "Added “%@” to %@, due %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Added “%1$@” to %2$@, due %3$@."
+          }
+        }
+      }
+    },
+    "Added “%@” to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Added “%1$@” to %2$@."
+          }
+        }
+      }
+    },
+    "Added “%@” to your inbox." : {
+
+    },
+    "Added “%@”, due %@ at %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Added “%1$@”, due %2$@ at %3$@."
+          }
+        }
+      }
+    },
+    "Added “%@”, due %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Added “%1$@”, due %2$@."
+          }
+        }
+      }
+    },
+    "After" : {
+
+    },
+    "Alert:" : {
+
+    },
+    "Alignment" : {
+
+    },
+    "All Bowls" : {
+
+    },
+    "All Chats" : {
+
+    },
+    "All Day" : {
+
+    },
+    "All Future Events" : {
+
+    },
+    "All Kinds" : {
+
+    },
+    "All Shown" : {
+
+    },
+    "All day" : {
+
+    },
+    "All-day" : {
+
+    },
+    "Allow Porridge in System Settings under Privacy & Security, Calendars, to see your appointments here." : {
+
+    },
+    "Allow notifications for Porridge in System Settings to be reminded." : {
+
+    },
+    "Amount" : {
+
+    },
+    "And %lld More" : {
+
+    },
+    "Another Device" : {
+
+    },
+    "Another app already uses this shortcut. Choose a different one." : {
+
+    },
+    "Answer" : {
+
+    },
+    "Answers with sources" : {
+
+    },
+    "Any" : {
+
+    },
+    "Any Time" : {
+
+    },
+    "Appointment" : {
+
+    },
+    "Appointment Actions" : {
+
+    },
+    "Appointments" : {
+
+    },
+    "Appointments and the to-dos that are due." : {
+
+    },
+    "Archive" : {
+
+    },
+    "Archived Bowl" : {
+
+    },
+    "Ask About This Bowl" : {
+
+    },
+    "Ask Porridge: “%@”" : {
+
+    },
+    "Ask a follow-up" : {
+
+    },
+    "Ask about your notes; answers name their sources." : {
+
+    },
+    "Ask in Search" : {
+
+    },
+    "Asks a new question in Search or Ask (⌘K)" : {
+
+    },
+    "Asks the next question (⌘Return) in this chat" : {
+
+    },
+    "Asks the next question in this chat through Search or Ask (⌘K)" : {
+
+    },
+    "At time of event" : {
+
+    },
+    "Before" : {
+
+    },
+    "Bold" : {
+
+    },
+    "Bowl" : {
+
+    },
+    "Bowl, due date, tags, appointment and speakers are in Details: tap the line under an entry’s title." : {
+
+    },
+    "Bowl, due date, tags, appointment and speakers are in the inspector (⌥⌘I)." : {
+
+    },
+    "Bowl:" : {
+
+    },
+    "Bowls" : {
+
+    },
+    "Bowls & Smart Filters" : {
+
+    },
+    "Briefing" : {
+
+    },
+    "Briefing Options" : {
+
+    },
+    "Briefing: %@" : {
+
+    },
+    "By Mail" : {
+
+    },
+    "Calendar:" : {
+
+    },
+    "Call Alert" : {
+
+    },
+    "Call detected" : {
+
+    },
+    "Callout" : {
+
+    },
+    "Came In" : {
+
+    },
+    "Came In As:" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Captured Today" : {
+
+    },
+    "Captured on This Day" : {
+
+    },
+    "Caution" : {
+
+    },
+    "Center" : {
+
+    },
+    "Certificate" : {
+
+    },
+    "Change Appointment" : {
+
+    },
+    "Change Instruction" : {
+
+    },
+    "Changed by %@" : {
+
+    },
+    "Character" : {
+
+    },
+    "Chat" : {
+
+    },
+    "Check Item" : {
+
+    },
+    "Check that this Mac is signed in to iCloud." : {
+
+    },
+    "Checking…" : {
+
+    },
+    "Checklist" : {
+
+    },
+    "Choose Day" : {
+
+    },
+    "Choose Day (← and → page a day)" : {
+
+    },
+    "Choose a calendar." : {
+
+    },
+    "Choose a different one." : {
+
+    },
+    "Choose what the rail shows" : {
+
+    },
+    "Choose where the export folder goes." : {
+
+    },
+    "Choosing Several" : {
+
+    },
+    "Clear Document Details" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close Answer" : {
+
+    },
+    "Close Hint" : {
+
+    },
+    "Close What’s New" : {
+
+    },
+    "Code" : {
+
+    },
+    "Code Block" : {
+
+    },
+    "Column %lld" : {
+
+    },
+    "Command" : {
+
+    },
+    "Commands" : {
+
+    },
+    "Connected, but no to-do lists were found." : {
+
+    },
+    "Connected." : {
+
+    },
+    "Connected: %lld to-do lists." : {
+
+    },
+    "Connected: 1 to-do list." : {
+
+    },
+    "Connections" : {
+
+    },
+    "Continue Recording" : {
+
+    },
+    "Contract" : {
+
+    },
+    "Convert to Note" : {
+
+    },
+    "Convert to To-do" : {
+
+    },
+    "Copy" : {
+
+    },
+    "Copy Link" : {
+
+    },
+    "Copy Transcript" : {
+
+    },
+    "Copy as Markdown" : {
+
+    },
+    "Could Not Delete" : {
+
+    },
+    "Could Not Save" : {
+
+    },
+    "Couldn’t reach %@." : {
+
+    },
+    "Create" : {
+
+    },
+    "Created" : {
+
+    },
+    "Created with %@" : {
+
+    },
+    "Daily" : {
+
+    },
+    "Date:" : {
+
+    },
+    "Dated" : {
+
+    },
+    "Day" : {
+
+    },
+    "Default" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete %@" : {
+
+    },
+    "Delete %lld" : {
+
+    },
+    "Delete Appointment" : {
+
+    },
+    "Delete Column" : {
+
+    },
+    "Delete Now" : {
+
+    },
+    "Delete Preset" : {
+
+    },
+    "Delete Recording" : {
+
+    },
+    "Delete Row" : {
+
+    },
+    "Delete Smart Filter" : {
+
+    },
+    "Delete Table" : {
+
+    },
+    "Delete This Appointment?" : {
+
+    },
+    "Delete This Repeating Appointment?" : {
+
+    },
+    "Deleted %lld entries" : {
+
+    },
+    "Deleted Bowl" : {
+
+    },
+    "Deleted in Porridge, these reminders would be deleted:" : {
+
+    },
+    "Deleted in Reminders, these to-dos would go to Recently Deleted:" : {
+
+    },
+    "Deleted tomorrow" : {
+
+    },
+    "Deleted “%@”" : {
+
+    },
+    "Describe the change" : {
+
+    },
+    "Details" : {
+
+    },
+    "Details (⌥⌘I)" : {
+
+    },
+    "Details of the Entry" : {
+
+    },
+    "Dictation" : {
+
+    },
+    "Dismiss" : {
+
+    },
+    "Divider" : {
+
+    },
+    "Document" : {
+
+    },
+    "Document Kind" : {
+
+    },
+    "Document Kind:" : {
+
+    },
+    "Document info cleared" : {
+
+    },
+    "Documents" : {
+
+    },
+    "Done" : {
+
+    },
+    "Done Today" : {
+
+    },
+    "Done on This Day" : {
+
+    },
+    "Done: “%@”" : {
+
+    },
+    "Downloading speech model (one time)… %lld %%" : {
+
+    },
+    "Drop Suggestion" : {
+
+    },
+    "Due" : {
+
+    },
+    "Due %@" : {
+
+    },
+    "Due %@ at %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Due %1$@ at %2$@"
+          }
+        }
+      }
+    },
+    "Due Date" : {
+
+    },
+    "Due Today" : {
+
+    },
+    "Due Tomorrow" : {
+
+    },
+    "Due date cleared for %lld to-dos" : {
+
+    },
+    "Due date set for %lld to-dos" : {
+
+    },
+    "Due in %lld Days" : {
+
+    },
+    "Due in 1 Week" : {
+
+    },
+    "Due in 2 Weeks" : {
+
+    },
+    "Duplicate %@" : {
+
+    },
+    "Edit" : {
+
+    },
+    "Edit %@" : {
+
+    },
+    "Edit Appointment" : {
+
+    },
+    "Edit Document Details" : {
+
+    },
+    "Edit Link" : {
+
+    },
+    "Edit Pages" : {
+
+    },
+    "Edit Smart Filter" : {
+
+    },
+    "Edit Table" : {
+
+    },
+    "Edit Template" : {
+
+    },
+    "Edit Templates" : {
+
+    },
+    "Empty" : {
+
+    },
+    "End Triage" : {
+
+    },
+    "Ends" : {
+
+    },
+    "Ends:" : {
+
+    },
+    "Enhance with AI" : {
+
+    },
+    "Enhanced “%@”" : {
+
+    },
+    "Enter Password" : {
+
+    },
+    "Enter its password under CalDAV Accounts to show its calendars on this Mac." : {
+
+    },
+    "Enter the password of %@ on this device to sync it here." : {
+
+    },
+    "Entries" : {
+
+    },
+    "Entry" : {
+
+    },
+    "Escape" : {
+
+    },
+    "Every %lld Days" : {
+
+    },
+    "Every %lld Months" : {
+
+    },
+    "Every %lld Weeks" : {
+
+    },
+    "Every %lld Years" : {
+
+    },
+    "Every To-do Has a Day" : {
+
+    },
+    "Everything" : {
+
+    },
+    "Everything new lands here first and stays until it is filed into a bowl." : {
+
+    },
+    "Everywhere" : {
+
+    },
+    "Export Everything" : {
+
+    },
+    "Export Here" : {
+
+    },
+    "Export cancelled." : {
+
+    },
+    "Export “%@”" : {
+
+    },
+    "Exported %lld entries." : {
+
+    },
+    "Exported %lld entries. %lld files were not on this device and are only listed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Exported %1$lld entries. %2$lld files were not on this device and are only listed."
+          }
+        }
+      }
+    },
+    "Exporting %lld entries…" : {
+
+    },
+    "File" : {
+
+    },
+    "File into %@" : {
+
+    },
+    "File into “%@”" : {
+
+    },
+    "Files" : {
+
+    },
+    "Filing" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Find any entry or go to a bowl; “✦ Ask” in its field asks about your notes, with sources." : {
+
+    },
+    "Find any entry, go to a bowl, or ask Porridge." : {
+
+    },
+    "Find in Note" : {
+
+    },
+    "Follow-up" : {
+
+    },
+    "Follow-up in Search" : {
+
+    },
+    "Follow-ups: %@" : {
+
+    },
+    "Following Up" : {
+
+    },
+    "Format" : {
+
+    },
+    "From" : {
+
+    },
+    "From %@" : {
+
+    },
+    "From Yesterday" : {
+
+    },
+    "From last %@" : {
+
+    },
+    "From then on, changes go both ways." : {
+
+    },
+    "General · Recording · AI" : {
+
+    },
+    "Go through the Inbox one entry at a time: F files, J skips, ⌫ deletes." : {
+
+    },
+    "Go through the Inbox with the keyboard" : {
+
+    },
+    "Go to " : {
+
+    },
+    "Go to Archive" : {
+
+    },
+    "Go to Bowls" : {
+
+    },
+    "Go to Chat" : {
+
+    },
+    "Go to Inbox" : {
+
+    },
+    "Go to Recently Deleted" : {
+
+    },
+    "Go to Smart" : {
+
+    },
+    "Go to Today" : {
+
+    },
+    "Got It" : {
+
+    },
+    "Header" : {
+
+    },
+    "Heading" : {
+
+    },
+    "Hide" : {
+
+    },
+    "Hide Until Tomorrow" : {
+
+    },
+    "High" : {
+
+    },
+    "High priority" : {
+
+    },
+    "Highlight" : {
+
+    },
+    "Image" : {
+
+    },
+    "Image from Files" : {
+
+    },
+    "Images" : {
+
+    },
+    "Import Audio" : {
+
+    },
+    "Import Photo or File" : {
+
+    },
+    "Important" : {
+
+    },
+    "Imported" : {
+
+    },
+    "Imported Audio" : {
+
+    },
+    "In Bowl %@" : {
+
+    },
+    "In shared bowls the names others gave stay." : {
+
+    },
+    "Inbox" : {
+
+    },
+    "Inbox Empty" : {
+
+    },
+    "Inbox Rail" : {
+
+    },
+    "Inbox Rail (⌥⌘B)" : {
+
+    },
+    "Inbox Swipes" : {
+
+    },
+    "Indent" : {
+
+    },
+    "Insert Below" : {
+
+    },
+    "Insert Callout" : {
+
+    },
+    "Insert Code Block" : {
+
+    },
+    "Insert Column After" : {
+
+    },
+    "Insert Column Before" : {
+
+    },
+    "Insert Divider" : {
+
+    },
+    "Insert Image" : {
+
+    },
+    "Insert Link" : {
+
+    },
+    "Insert Math Block" : {
+
+    },
+    "Insert Row Above" : {
+
+    },
+    "Insert Row Below" : {
+
+    },
+    "Insert Table" : {
+
+    },
+    "Insert Template" : {
+
+    },
+    "Inspector" : {
+
+    },
+    "Insurance" : {
+
+    },
+    "Invited" : {
+
+    },
+    "Invoice" : {
+
+    },
+    "It is deleted from your calendar. The entries linked to it stay." : {
+
+    },
+    "Italic" : {
+
+    },
+    "Its lists stop syncing. The tasks on the server and the to-dos in Porridge both stay as they are." : {
+
+    },
+    "J / K  Next, Previous   ·   F  File   ·   D  Done   ·   ⌫  Delete   ·   Esc  End" : {
+
+    },
+    "Join" : {
+
+    },
+    "Keep All" : {
+
+    },
+    "Keep Recording" : {
+
+    },
+    "Key" : {
+
+    },
+    "Kind" : {
+
+    },
+    "Kind removed" : {
+
+    },
+    "Kind set to %@" : {
+
+    },
+    "Kind:" : {
+
+    },
+    "Known Voices" : {
+
+    },
+    "Last Change" : {
+
+    },
+    "Later" : {
+
+    },
+    "Latest Entries" : {
+
+    },
+    "Leave Bowl" : {
+
+    },
+    "Leave “%@”?" : {
+
+    },
+    "Leaving…" : {
+
+    },
+    "Left" : {
+
+    },
+    "Let AI prepare a briefing for this appointment from its linked entries." : {
+
+    },
+    "Letter" : {
+
+    },
+    "Link" : {
+
+    },
+    "Link %@" : {
+
+    },
+    "Link Appointment" : {
+
+    },
+    "Link Copied" : {
+
+    },
+    "Link Entry" : {
+
+    },
+    "Link Entry to “%@”" : {
+
+    },
+    "Link to Entry" : {
+
+    },
+    "Link to Entry [[" : {
+
+    },
+    "Linked" : {
+
+    },
+    "Linked Entries" : {
+
+    },
+    "Linked From" : {
+
+    },
+    "Linked from “%@”" : {
+
+    },
+    "Links" : {
+
+    },
+    "Listening…" : {
+
+    },
+    "Lists every entry that fits, wherever it is. Nothing is moved: entries stay in their bowl or the Inbox." : {
+
+    },
+    "Live transcription unavailable. The transcript is created after recording." : {
+
+    },
+    "Load Page Again" : {
+
+    },
+    "Loading model…" : {
+
+    },
+    "Location" : {
+
+    },
+    "Location:" : {
+
+    },
+    "Low" : {
+
+    },
+    "Low priority" : {
+
+    },
+    "Make %lld Separate To-dos" : {
+
+    },
+    "Make %lld To-dos" : {
+
+    },
+    "Make Heading" : {
+
+    },
+    "Make Separate To-do" : {
+
+    },
+    "Make To-do" : {
+
+    },
+    "Make the Name a Link" : {
+
+    },
+    "Manage Sharing" : {
+
+    },
+    "Mark as Done" : {
+
+    },
+    "Mark as Not Done" : {
+
+    },
+    "Medium" : {
+
+    },
+    "Medium priority" : {
+
+    },
+    "Meeting" : {
+
+    },
+    "Meeting Alert" : {
+
+    },
+    "Meeting Notes" : {
+
+    },
+    "Meeting at %@" : {
+
+    },
+    "Meetings" : {
+
+    },
+    "Mentions" : {
+
+    },
+    "Mentions %@" : {
+
+    },
+    "Merge %lld PDFs" : {
+
+    },
+    "Merge with" : {
+
+    },
+    "Merge “%@” With" : {
+
+    },
+    "Merges %@ into %@. Recordings that name %@ will show %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Merges %1$@ into %2$@. Recordings that name %3$@ will show %4$@."
+          }
+        }
+      }
+    },
+    "Microphone" : {
+
+    },
+    "Model: %@" : {
+
+    },
+    "Monthly" : {
+
+    },
+    "Move All to Today" : {
+
+    },
+    "Move All to Tomorrow" : {
+
+    },
+    "Move Line" : {
+
+    },
+    "Move to %@" : {
+
+    },
+    "Move to Inbox" : {
+
+    },
+    "Move to Today" : {
+
+    },
+    "Move to Tomorrow" : {
+
+    },
+    "Moved %lld entries to “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$lld entries to “%2$@”"
+          }
+        }
+      }
+    },
+    "Moved %lld to-dos to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$lld to-dos to %2$@"
+          }
+        }
+      }
+    },
+    "Moved %lld to-dos to today" : {
+
+    },
+    "Moved %lld to-dos to tomorrow" : {
+
+    },
+    "Moved to “%@”" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name %@" : {
+
+    },
+    "Name:" : {
+
+    },
+    "Never" : {
+
+    },
+    "New Appointment" : {
+
+    },
+    "New Bowl" : {
+
+    },
+    "New Chat" : {
+
+    },
+    "New Line in Item" : {
+
+    },
+    "New Note" : {
+
+    },
+    "New Note in %@" : {
+
+    },
+    "New Smart Filter" : {
+
+    },
+    "New Table" : {
+
+    },
+    "New Template" : {
+
+    },
+    "New To-do" : {
+
+    },
+    "New To-do in %@" : {
+
+    },
+    "New bowl “%@” for %lld entries?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New bowl “%1$@” for %2$lld entries?"
+          }
+        }
+      }
+    },
+    "New from %@" : {
+
+    },
+    "New from Template" : {
+
+    },
+    "New from Template: %@" : {
+
+    },
+    "New in %@" : {
+
+    },
+    "New since your last visit" : {
+
+    },
+    "New to-dos in “%@” go to" : {
+
+    },
+    "Next Meeting · %@" : {
+
+    },
+    "Next Week" : {
+
+    },
+    "No %@ Here" : {
+
+    },
+    "No Access" : {
+
+    },
+    "No Appointments" : {
+
+    },
+    "No Bowls" : {
+
+    },
+    "No CalDAV calendars were found at this address." : {
+
+    },
+    "No Date" : {
+
+    },
+    "No Due Date" : {
+
+    },
+    "No Entry Selected" : {
+
+    },
+    "No Note Templates" : {
+
+    },
+    "No Reminder" : {
+
+    },
+    "No Smart Filters" : {
+
+    },
+    "No bowls yet. A bowl holds everything about one topic." : {
+
+    },
+    "No calendars found." : {
+
+    },
+    "No entries found" : {
+
+    },
+    "No entries yet" : {
+
+    },
+    "No lists found in Reminders." : {
+
+    },
+    "No to-do lists found on the server." : {
+
+    },
+    "None" : {
+
+    },
+    "None Shown" : {
+
+    },
+    "None added" : {
+
+    },
+    "Not Done" : {
+
+    },
+    "Not Set" : {
+
+    },
+    "Not Synced" : {
+
+    },
+    "Not Syncing" : {
+
+    },
+    "Not done: “%@”" : {
+
+    },
+    "Not readable: " : {
+
+    },
+    "Not shared" : {
+
+    },
+    "Not synced yet." : {
+
+    },
+    "Note" : {
+
+    },
+    "Note Templates" : {
+
+    },
+    "Notes" : {
+
+    },
+    "Notes:" : {
+
+    },
+    "Nothing Captured Today" : {
+
+    },
+    "Nothing Here" : {
+
+    },
+    "Nothing Here Yet" : {
+
+    },
+    "Nothing linked yet" : {
+
+    },
+    "Nothing of these can be changed here." : {
+
+    },
+    "Nothing to Do" : {
+
+    },
+    "Nothing to bring over yet." : {
+
+    },
+    "Notifications are off for Porridge. Allow them in System Settings to be reminded." : {
+
+    },
+    "Notifications are off." : {
+
+    },
+    "Now · until %@" : {
+
+    },
+    "Official Notice" : {
+
+    },
+    "One bowl per topic; Archive and Recently Deleted have their own rows." : {
+
+    },
+    "One field (⌘K) searches, goes to a bowl or runs a command; ⌘↩ asks Porridge, the answer stands above the results." : {
+
+    },
+    "One field searches and goes to a bowl or place; Ask puts it to Porridge, the answer stands above the results." : {
+
+    },
+    "One per line." : {
+
+    },
+    "Only This Line" : {
+
+    },
+    "Only people invited to the bowl can open it." : {
+
+    },
+    "Only the saved search is deleted. The entries stay where they are." : {
+
+    },
+    "Only to-dos get a day" : {
+
+    },
+    "Open" : {
+
+    },
+    "Open %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Open Chat" : {
+
+    },
+    "Open Link" : {
+
+    },
+    "Open System Settings" : {
+
+    },
+    "Open To-dos" : {
+
+    },
+    "Open in Browser" : {
+
+    },
+    "Open in New Window" : {
+
+    },
+    "Organize" : {
+
+    },
+    "Other" : {
+
+    },
+    "Other Day" : {
+
+    },
+    "Other Days" : {
+
+    },
+    "Other Name" : {
+
+    },
+    "Outdent" : {
+
+    },
+    "Overdue" : {
+
+    },
+    "Owner: %@" : {
+
+    },
+    "PDF" : {
+
+    },
+    "Packing List" : {
+
+    },
+    "Packing the archive…" : {
+
+    },
+    "Page %lld" : {
+
+    },
+    "Pages %@" : {
+
+    },
+    "Pages %@, … (%lld pages)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pages %1$@, … (%2$lld pages)"
+          }
+        }
+      }
+    },
+    "Pages %lld–%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Pages %1$lld–%2$lld"
+          }
+        }
+      }
+    },
+    "Paste" : {
+
+    },
+    "Paused" : {
+
+    },
+    "Paused: %lld to-dos would be deleted in “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Paused: %1$lld to-dos would be deleted in “%2$@”."
+          }
+        }
+      }
+    },
+    "Paused: 1 to-do would be deleted in “%@”." : {
+
+    },
+    "Payslip" : {
+
+    },
+    "People invited to this appointment may see its notes, and so this briefing." : {
+
+    },
+    "Photo" : {
+
+    },
+    "Photo %@" : {
+
+    },
+    "Pick Date" : {
+
+    },
+    "Pick a Day" : {
+
+    },
+    "Pin" : {
+
+    },
+    "Pinned" : {
+
+    },
+    "Place" : {
+
+    },
+    "Placeholders: %@." : {
+
+    },
+    "Porridge" : {
+
+    },
+    "Porridge Dictation, next meeting %@" : {
+
+    },
+    "Porridge cannot change appointments of this account yet." : {
+
+    },
+    "Porridge could not reach iCloud to leave the bowl (%@). Until it does, you stay in it. It tries again by itself." : {
+
+    },
+    "Porridge could not reach iCloud to stop sharing (%@). Until it does, the people you shared the bowl with keep their access. It tries again by itself." : {
+
+    },
+    "Porridge has no access to Reminders, so nothing syncs." : {
+
+    },
+    "Porridge has no access to Reminders. Allow it in System Settings › Privacy & Security › Reminders." : {
+
+    },
+    "Porridge has no access to your calendars. Allow it in System Settings." : {
+
+    },
+    "Porridge may not read your calendars" : {
+
+    },
+    "Prepare Briefing" : {
+
+    },
+    "Previous 30 Days" : {
+
+    },
+    "Previous 7 Days" : {
+
+    },
+    "Previous Week" : {
+
+    },
+    "Priority" : {
+
+    },
+    "Priority cleared for %lld to-dos" : {
+
+    },
+    "Priority set for %lld to-dos" : {
+
+    },
+    "Priority: %@" : {
+
+    },
+    "Quote" : {
+
+    },
+    "Rail" : {
+
+    },
+    "Rail shows %@" : {
+
+    },
+    "Range" : {
+
+    },
+    "Receipt" : {
+
+    },
+    "Recent" : {
+
+    },
+    "Recently Deleted" : {
+
+    },
+    "Record" : {
+
+    },
+    "Record Meeting" : {
+
+    },
+    "Record Meeting (⌥⌘R)" : {
+
+    },
+    "Record Meeting Now" : {
+
+    },
+    "Recorded" : {
+
+    },
+    "Recording" : {
+
+    },
+    "Recording a Meeting" : {
+
+    },
+    "Recording a Meeting · %@" : {
+
+    },
+    "Recordings Stay Here" : {
+
+    },
+    "Recordings are no longer synced with iCloud and are deleted once they are transcribed; transcript, speakers and summary stay on all your devices. Older recordings in iCloud go only when you say so. Settings › Recording › Keep Audio keeps them on this device." : {
+
+    },
+    "Recover" : {
+
+    },
+    "Remind Me" : {
+
+    },
+    "Remind Me: %@" : {
+
+    },
+    "Reminders" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove Appointment" : {
+
+    },
+    "Remove Link" : {
+
+    },
+    "Remove Tag %@" : {
+
+    },
+    "Remove “%@”?" : {
+
+    },
+    "Removed #%@" : {
+
+    },
+    "Removed from “%@”" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename %@" : {
+
+    },
+    "Rename Smart Filter" : {
+
+    },
+    "Repeat" : {
+
+    },
+    "Repeats" : {
+
+    },
+    "Repeats · done at %@" : {
+
+    },
+    "Replace" : {
+
+    },
+    "Replace All" : {
+
+    },
+    "Results" : {
+
+    },
+    "Return adds a note, ⌘Return a to-do" : {
+
+    },
+    "Rewrite" : {
+
+    },
+    "Rewrite Selection" : {
+
+    },
+    "Rewrite with AI" : {
+
+    },
+    "Rewrite with AI (⌘J)" : {
+
+    },
+    "Right" : {
+
+    },
+    "Row %lld" : {
+
+    },
+    "Same" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save as Note" : {
+
+    },
+    "Save as Preset" : {
+
+    },
+    "Save as Smart Filter" : {
+
+    },
+    "Save as Template" : {
+
+    },
+    "Save the Briefing to the Appointment?" : {
+
+    },
+    "Save the changes for this event only, or for all future events?" : {
+
+    },
+    "Save to Appointment" : {
+
+    },
+    "Saved" : {
+
+    },
+    "Saved as a note linked to this appointment" : {
+
+    },
+    "Saved in the appointment's notes" : {
+
+    },
+    "Scan %@" : {
+
+    },
+    "Scan More Pages" : {
+
+    },
+    "Search" : {
+
+    },
+    "Search Entries" : {
+
+    },
+    "Search and Chat" : {
+
+    },
+    "Search or Ask" : {
+
+    },
+    "Search or Ask (⌘K)" : {
+
+    },
+    "Select Text to Rewrite" : {
+
+    },
+    "Select several entries and the inspector changes what they have in common." : {
+
+    },
+    "Select the words or lines to rewrite, then click ✦ again or press ⌘J." : {
+
+    },
+    "Select turns the tab bar into Move · Done · More." : {
+
+    },
+    "Selected text: %@" : {
+
+    },
+    "Sender" : {
+
+    },
+    "Sender of a document" : {
+
+    },
+    "Sender removed" : {
+
+    },
+    "Sender set" : {
+
+    },
+    "Sender:" : {
+
+    },
+    "Set Sender of %lld" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Settings › Calendars & To-dos: choose a list of Reminders or of a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways. A CalDAV account’s calendars show in Today too, and any calendar can be hidden there." : {
+
+    },
+    "Several" : {
+
+    },
+    "Several items of “%@” were deleted at once, so the sync stopped before deleting their counterparts." : {
+
+    },
+    "Share" : {
+
+    },
+    "Share Bowl" : {
+
+    },
+    "Shared" : {
+
+    },
+    "Shared Bowl" : {
+
+    },
+    "Shared by %@" : {
+
+    },
+    "Shared by %@, view only" : {
+
+    },
+    "Shared with %@" : {
+
+    },
+    "Shared with you" : {
+
+    },
+    "Shared with you to view only" : {
+
+    },
+    "Shared with you, view only" : {
+
+    },
+    "Shared, waiting for others to join" : {
+
+    },
+    "Sharing" : {
+
+    },
+    "Sharing & Activity" : {
+
+    },
+    "Sharing Could Not Be Stopped" : {
+
+    },
+    "Sharing Is Not Available" : {
+
+    },
+    "Sharing needs iCloud Sync. Turn it on in Settings › General." : {
+
+    },
+    "Sharing of this bowl is still being stopped. Try again in a moment." : {
+
+    },
+    "Show" : {
+
+    },
+    "Show %@" : {
+
+    },
+    "Show All %lld" : {
+
+    },
+    "Show All Results for “%@”" : {
+
+    },
+    "Show All in Details" : {
+
+    },
+    "Show Appointments" : {
+
+    },
+    "Show in Details" : {
+
+    },
+    "Show in Finder" : {
+
+    },
+    "Show the Recording" : {
+
+    },
+    "Shows all results again" : {
+
+    },
+    "Shows only the entries this answer comes from" : {
+
+    },
+    "Shows the whole conversation" : {
+
+    },
+    "Similar" : {
+
+    },
+    "Smart" : {
+
+    },
+    "Smart Filter" : {
+
+    },
+    "Smart Filters" : {
+
+    },
+    "Smart filters: saved searches that gather entries from every bowl, such as open to-dos or a year’s invoices." : {
+
+    },
+    "Someone" : {
+
+    },
+    "Sort Bowls By" : {
+
+    },
+    "Sources" : {
+
+    },
+    "Sources: " : {
+
+    },
+    "Speaker %@" : {
+
+    },
+    "Speakers" : {
+
+    },
+    "Split into Bowl" : {
+
+    },
+    "Start Dictation" : {
+
+    },
+    "Start Recording" : {
+
+    },
+    "Start Recording?" : {
+
+    },
+    "Starting live transcription…" : {
+
+    },
+    "Starts" : {
+
+    },
+    "Starts:" : {
+
+    },
+    "Statement" : {
+
+    },
+    "Still Open" : {
+
+    },
+    "Still Open Today" : {
+
+    },
+    "Still Open from Earlier" : {
+
+    },
+    "Stop Dictation" : {
+
+    },
+    "Stop Recording" : {
+
+    },
+    "Stop Sharing" : {
+
+    },
+    "Stop Sharing “%@”?" : {
+
+    },
+    "Stopping sharing…" : {
+
+    },
+    "Strikethrough" : {
+
+    },
+    "Subscript" : {
+
+    },
+    "Subtasks" : {
+
+    },
+    "Suggest To-dos" : {
+
+    },
+    "Suggested" : {
+
+    },
+    "Suggested bowl" : {
+
+    },
+    "Summarize" : {
+
+    },
+    "Summarize Again" : {
+
+    },
+    "Superscript" : {
+
+    },
+    "Swipe right to file into the suggested bowl, left to delete." : {
+
+    },
+    "Sync" : {
+
+    },
+    "Sync “%@” with “%@”?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sync “%1$@” with “%2$@”?"
+          }
+        }
+      }
+    },
+    "Synced %@ · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Synced %1$@ · %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "Syncing…" : {
+
+    },
+    "Syncs on %@" : {
+
+    },
+    "Table" : {
+
+    },
+    "Tag" : {
+
+    },
+    "Tag %@" : {
+
+    },
+    "Tags" : {
+
+    },
+    "Tags, separated by commas" : {
+
+    },
+    "Tags:" : {
+
+    },
+    "Template" : {
+
+    },
+    "Text" : {
+
+    },
+    "Text to show" : {
+
+    },
+    "The %lld voices named %@ become one. Merge them only if they are the same person." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The %1$lld voices named %2$@ become one. Merge them only if they are the same person."
+          }
+        }
+      }
+    },
+    "The Bowl Could Not Be Left" : {
+
+    },
+    "The Bowl Could Not Be Shared" : {
+
+    },
+    "The Inbox on top: everything new lands there until it is filed. Then one bowl per topic and the Archive." : {
+
+    },
+    "The People of This Bowl Could Not Be Loaded" : {
+
+    },
+    "The Share Could Not Be Saved" : {
+
+    },
+    "The address must start with https://. Porridge connects only over HTTPS." : {
+
+    },
+    "The address was not found on the server." : {
+
+    },
+    "The appointment could not be saved. Nothing was changed. (%@)" : {
+
+    },
+    "The appointment ends before it starts." : {
+
+    },
+    "The appointment is no longer in your calendar." : {
+
+    },
+    "The appointment is not in your calendar any more, so the briefing cannot be saved to it." : {
+
+    },
+    "The appointment needs a title." : {
+
+    },
+    "The big “+” right of the tabs adds a note, to-do, meeting, link or file where you are." : {
+
+    },
+    "The bolt in the Inbox goes through new entries one at a time: File, Skip, Delete." : {
+
+    },
+    "The bowl and its entries are removed from your devices. The owner keeps them." : {
+
+    },
+    "The bowl opens as soon as iCloud is ready." : {
+
+    },
+    "The call seems to have ended." : {
+
+    },
+    "The export failed. %@" : {
+
+    },
+    "The link could not be loaded. %@" : {
+
+    },
+    "The link was accepted, but it does not lead to a bowl (%@)." : {
+
+    },
+    "The model stopped before the briefing was finished. Try again or choose another model." : {
+
+    },
+    "The people you shared it with lose access. Its entries stay with you." : {
+
+    },
+    "The selected text changed in the meantime, so the note was left as it is." : {
+
+    },
+    "The server answered with an error (%lld)." : {
+
+    },
+    "The server could not be reached. Check the address and your connection." : {
+
+    },
+    "The server reported a conflict. Try again." : {
+
+    },
+    "The server’s answer could not be read." : {
+
+    },
+    "The server’s certificate is not valid, so Porridge did not connect." : {
+
+    },
+    "The shared bowl could not be opened. %@" : {
+
+    },
+    "The to-do becomes due on this day." : {
+
+    },
+    "The user name or password was not accepted. Use an app password where the server asks for one." : {
+
+    },
+    "Thinking…" : {
+
+    },
+    "This Event Only" : {
+
+    },
+    "This Is a Repeating Appointment" : {
+
+    },
+    "This Mac has no password for %@. Enter the app password to sync it here." : {
+
+    },
+    "This Weekend" : {
+
+    },
+    "This appointment cannot be changed in Porridge." : {
+
+    },
+    "This appointment's calendar cannot be changed, so the briefing cannot be saved to it." : {
+
+    },
+    "This bowl is not shared any more." : {
+
+    },
+    "This link is not for Porridge (%@)." : {
+
+    },
+    "Three Places" : {
+
+    },
+    "Tip" : {
+
+    },
+    "Title" : {
+
+    },
+    "Title matches" : {
+
+    },
+    "Title, e.g. {{title}} · {{date}}" : {
+
+    },
+    "Title:" : {
+
+    },
+    "To" : {
+
+    },
+    "To open bowls others share with you, turn on iCloud Sync in Settings › General." : {
+
+    },
+    "To-do" : {
+
+    },
+    "To-do Reminders are off in Settings." : {
+
+    },
+    "To-do made" : {
+
+    },
+    "To-dos" : {
+
+    },
+    "To-dos with Reminders" : {
+
+    },
+    "Today" : {
+
+    },
+    "Today %@" : {
+
+    },
+    "Today Shows What Is Open" : {
+
+    },
+    "Today, Bowls, Smart and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Today’s bar." : {
+
+    },
+    "Today, Inbox, Smart and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5)." : {
+
+    },
+    "Tomorrow" : {
+
+    },
+    "Transcribe Again" : {
+
+    },
+    "Triage" : {
+
+    },
+    "Triage Inbox" : {
+
+    },
+    "Try Again" : {
+
+    },
+    "Type" : {
+
+    },
+    "Typing" : {
+
+    },
+    "URL" : {
+
+    },
+    "Unavailable Bowl" : {
+
+    },
+    "Uncheck Item" : {
+
+    },
+    "Underline" : {
+
+    },
+    "Undo" : {
+
+    },
+    "Undo (⌘Z)" : {
+
+    },
+    "Undo Enhance" : {
+
+    },
+    "Undo takes the change back." : {
+
+    },
+    "Unpin" : {
+
+    },
+    "Untitled" : {
+
+    },
+    "Upcoming" : {
+
+    },
+    "Update Briefing" : {
+
+    },
+    "View" : {
+
+    },
+    "Warning" : {
+
+    },
+    "Week" : {
+
+    },
+    "Weekly" : {
+
+    },
+    "What is it about?" : {
+
+    },
+    "What’s New in Porridge" : {
+
+    },
+    "With %@" : {
+
+    },
+    "Without choosing an appointment" : {
+
+    },
+    "Words" : {
+
+    },
+    "Words in the entry" : {
+
+    },
+    "Words:" : {
+
+    },
+    "Writing a briefing for “%@” from %lld linked entries." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Writing a briefing for “%1$@” from %2$lld linked entries."
+          }
+        }
+      }
+    },
+    "Writing a briefing for “%@” from 1 linked entry." : {
+
+    },
+    "Writing…" : {
+
+    },
+    "Year" : {
+
+    },
+    "Yearly" : {
+
+    },
+    "Yesterday" : {
+
+    },
+    "Yesterday %@" : {
+
+    },
+    "Yesterday's meeting “%@” has %lld possible to-dos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Yesterday's meeting “%1$@” has %2$lld possible to-dos"
+          }
+        }
+      }
+    },
+    "Yesterday's meeting “%@” has 1 possible to-do" : {
+
+    },
+    "You were invited to this appointment; only its organizer can change its notes." : {
+
+    },
+    "by %@" : {
+
+    },
+    "example.com" : {
+
+    },
+    "from %@" : {
+
+    },
+    "iCloud Sync is off: changes in this shared bowl are not sent to the others, and theirs do not arrive. Turn it on in Settings › General." : {
+
+    },
+    "just now" : {
+
+    },
+    "today" : {
+
+    },
+    "“%@” is in your bowls already." : {
+
+    },
+    "“%@” is your own bowl, it is in your list already. To try the invitation, open the link with another Apple Account." : {
+
+    },
+    "“%@” removed" : {
+
+    },
+    "“%@” was accepted, but the bowl has not arrived from iCloud yet. Open the link again in a moment." : {
+
+    },
+    "“%@” was added to your bowls." : {
+
+    },
+    "“✦ Bowl” after an Inbox entry files it into the suggested bowl in one click." : {
+
+    }
+  },
+  "version" : "1.0"
+}

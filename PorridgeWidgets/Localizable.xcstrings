@@ -1,0 +1,211 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld in Inbox" : {
+
+    },
+    "%lld more" : {
+
+    },
+    "%lld open" : {
+
+    },
+    "%lld open to-dos" : {
+
+    },
+    "%lld open · %lld overdue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld open · %2$lld overdue"
+          }
+        }
+      }
+    },
+    "%lld overdue" : {
+
+    },
+    "%lld to do" : {
+
+    },
+    "%lld waiting" : {
+
+    },
+    "1 to do" : {
+
+    },
+    "All Day" : {
+
+    },
+    "All filed. New notes wait here." : {
+
+    },
+    "Complete To-do" : {
+
+    },
+    "Dictating note" : {
+
+    },
+    "Due Day" : {
+
+    },
+    "High priority" : {
+
+    },
+    "How many to-dos are open, and how many overdue." : {
+
+    },
+    "How much waits in your inbox." : {
+
+    },
+    "Inbox" : {
+
+    },
+    "Inbox, %lld waiting" : {
+
+    },
+    "Low priority" : {
+
+    },
+    "Mark %@ as Done" : {
+
+    },
+    "Medium priority" : {
+
+    },
+    "Meeting" : {
+
+    },
+    "Meeting & Note" : {
+
+    },
+    "New Note" : {
+
+    },
+    "Note" : {
+
+    },
+    "Nothing due today." : {
+
+    },
+    "Nothing open" : {
+
+    },
+    "Nothing waiting" : {
+
+    },
+    "Now" : {
+
+    },
+    "Now · until %@" : {
+
+    },
+    "Open Porridge once to see your inbox." : {
+
+    },
+    "Open Porridge once to see your to-dos." : {
+
+    },
+    "Open To-dos" : {
+
+    },
+    "Opens Porridge and starts recording a meeting." : {
+
+    },
+    "Opens Porridge with a new note." : {
+
+    },
+    "Pause Recording" : {
+
+    },
+    "Pause or Resume Recording" : {
+
+    },
+    "Paused" : {
+
+    },
+    "Recording" : {
+
+    },
+    "Reminder at %@" : {
+
+    },
+    "Resume Recording" : {
+
+    },
+    "Saving" : {
+
+    },
+    "Start Meeting" : {
+
+    },
+    "Start a meeting or write a new note." : {
+
+    },
+    "Stop" : {
+
+    },
+    "Stop Recording" : {
+
+    },
+    "To-do" : {
+
+    },
+    "To-dos" : {
+
+    },
+    "Today" : {
+
+    },
+    "Today's appointments and your to-dos due today or overdue. Tick them off right here." : {
+
+    },
+    "Tomorrow" : {
+
+    },
+    "View only" : {
+
+    },
+    "What waits in your inbox, and a new note in one tap." : {
+
+    },
+    "Yesterday" : {
+
+    }
+  },
+  "version" : "1.0"
+}
