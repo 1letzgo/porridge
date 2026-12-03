@@ -489,8 +489,9 @@ struct SearchHome<Card: View>: View {
         List {
             if hasCard {
                 Section {
+                    // Right under the chips' gap (`Look.headerGap`), no air of its own above it.
                     card
-                        .listRowInsets(freeRow(top: Space.s, bottom: Space.s))
+                        .listRowInsets(freeRow(top: 0, bottom: Space.s))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }

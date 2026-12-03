@@ -1468,8 +1468,9 @@ struct NotesView: View {
         return List {
             if let card {
                 Section {
+                    // Right under the chips' gap (`Look.headerGap`), no air of its own above it.
                     answerCard(card)
-                        .listRowInsets(EdgeInsets(top: Space.s, leading: Space.pageMargin, bottom: Space.s, trailing: Space.pageMargin))
+                        .listRowInsets(EdgeInsets(top: 0, leading: Space.pageMargin, bottom: Space.s, trailing: Space.pageMargin))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }

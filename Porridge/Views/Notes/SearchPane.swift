@@ -171,7 +171,9 @@ struct SearchPane<Content: View>: View {
                         .padding(.vertical, -Space.chipTapInset)
                     }
                 }
-                .padding(.bottom, Space.s)
+                // Below the chips the page's gap, as under a bowl's kinds and the settings' areas: the first heading
+                // (or the answer card) starts right there (owner, 2026-12-03: "padding search ... sollte im standard sein").
+                .padding(.bottom, Look.headerGap)
                 .emptyStateBar()
             }
     }
