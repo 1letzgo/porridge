@@ -158,62 +158,62 @@ enum CommandBarItems {
             }
         }
         var items: [CommandItem] = [
-            CommandItem(kind: .command, title: String(localized: "New Note"), symbol: "square.and.pencil", tint: .brandSky, keywords: "create add write", isSuggested: true) { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "New Note"), symbol: "square.and.pencil", tint: .brandSky, keywords: SearchAsk.keywords(.init("create, add, write", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), isSuggested: true) { [weak controller] in
                 controller?.newNote(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "New To-do"), symbol: "checklist", tint: .brandTask, keywords: "create add task") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "New To-do"), symbol: "checklist", tint: .brandTask, keywords: SearchAsk.keywords(.init("create, add, task", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.newTodo(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Record Meeting"), symbol: "mic.fill", tint: .brandNavy, keywords: "start recording calendar appointment", isSuggested: true) { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Record Meeting"), symbol: "mic.fill", tint: .brandNavy, keywords: SearchAsk.keywords(.init("start, recording, calendar, appointment", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), isSuggested: true) { [weak controller] in
                 controller?.recordMeeting(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Record Meeting Now"), subtitle: String(localized: "Without choosing an appointment"), symbol: "record.circle", tint: .brandNavy, keywords: "start recording") {
+            CommandItem(kind: .command, title: String(localized: "Record Meeting Now"), subtitle: String(localized: "Without choosing an appointment"), symbol: "record.circle", tint: .brandNavy, keywords: SearchAsk.keywords(.init("start, recording", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) {
                 GlobalShortcuts.recordMeetingNow()
             },
             CommandItem(
                 kind: .command, title: DictationController.shared.isRecording ? String(localized: "Stop Dictation") : String(localized: "Start Dictation"),
-                symbol: "mic", tint: .brandSky, keywords: "dictate speak voice"
+                symbol: "mic", tint: .brandSky, keywords: SearchAsk.keywords(.init("dictate, speak, voice", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))
             ) {
                 DictationController.shared.toggleFromMenu()
             },
-            CommandItem(kind: .command, title: String(localized: "Add Link"), symbol: "link", tint: .brandLink, keywords: "url web page") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Add Link"), symbol: "link", tint: .brandLink, keywords: SearchAsk.keywords(.init("url, web, page", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.addLink(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "New Bowl"), symbol: "folder.badge.plus", tint: .brandProject, keywords: "create") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "New Bowl"), symbol: "folder.badge.plus", tint: .brandProject, keywords: SearchAsk.keywords(.init("create, bowl", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.newBucket(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "New Chat"), symbol: "bubble.left.and.bubble.right", tint: .brandNavy, keywords: "ask question chat") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "New Chat"), symbol: "bubble.left.and.bubble.right", tint: .brandNavy, keywords: SearchAsk.keywords(.init("ask, question, chat", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.newChat(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Import Photo or File"), symbol: "paperclip", tint: .brandNavy, keywords: "import add pdf scan image document") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Import Photo or File"), symbol: "paperclip", tint: .brandNavy, keywords: SearchAsk.keywords(.init("import, add, pdf, scan, image, document", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.importFile(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Import Audio"), symbol: "waveform", tint: .brandNavy, keywords: "import recording transcribe") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Import Audio"), symbol: "waveform", tint: .brandNavy, keywords: SearchAsk.keywords(.init("import, recording, transcribe", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.importAudio(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Export Everything"), symbol: "square.and.arrow.up", tint: .brandNavy, keywords: "backup markdown") { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Export Everything"), symbol: "square.and.arrow.up", tint: .brandNavy, keywords: SearchAsk.keywords(.init("backup, markdown", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.exportEverything(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Triage Inbox"), symbol: "keyboard", tint: .brandSky, keywords: "inbox file sort", onlyGoes: true) { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Triage Inbox"), symbol: "keyboard", tint: .brandSky, keywords: SearchAsk.keywords(.init("inbox, file, sort", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), onlyGoes: true) { [weak controller] in
                 controller?.triageInbox(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Settings"), symbol: "gearshape", tint: .systemGray, keywords: "open preferences options models", isSuggested: true, onlyGoes: true) {
+            CommandItem(kind: .command, title: String(localized: "Settings"), symbol: "gearshape", tint: .systemGray, keywords: SearchAsk.keywords(.init("open, preferences, options, models", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), isSuggested: true, onlyGoes: true) {
                 NSApp.activate()
                 SettingsWindowController.shared.show(tab: nil)
             },
-            go(String(localized: "Go to Today"), String(localized: "Today"), "calendar", .brandNavy, "show day appointments", .today),
-            go(String(localized: "Go to Inbox"), String(localized: "Inbox"), "tray.fill", .brandSky, "show new", .inbox),
-            go(String(localized: "Go to Smart"), String(localized: "Smart", comment: "Page of the smart filters"), PageKind.smart.symbol, .brandNavy, "show smart filters saved searches", .smart),
-            go(String(localized: "Go to Bowls"), String(localized: "Bowls"), Places.bowlsSymbol, .brandProject, "show all bowls", .bowls),
-            go(String(localized: "Go to Chat"), String(localized: "Chat"), "bubble.left.and.bubble.right.fill", .brandNavy, "show chats all chats ask", .chat),
-            go(String(localized: "Go to Archive"), String(localized: "Archive", comment: "Noun: the place of the archived bowls"), "archivebox.fill", .brandNavy, "show archived", .archive),
-            go(String(localized: "Go to Recently Deleted"), String(localized: "Recently Deleted"), "trash.fill", .systemRed, "show trash bin", .trash),
+            go(String(localized: "Go to Today"), String(localized: "Today"), "calendar", .brandNavy, SearchAsk.keywords(.init("show, day, appointments", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .today),
+            go(String(localized: "Go to Inbox"), String(localized: "Inbox"), "tray.fill", .brandSky, SearchAsk.keywords(.init("show, new", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .inbox),
+            go(String(localized: "Go to Smart"), String(localized: "Smart", comment: "Page of the smart filters"), PageKind.smart.symbol, .brandNavy, SearchAsk.keywords(.init("show, smart, filters, saved, searches", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .smart),
+            go(String(localized: "Go to Bowls"), String(localized: "Bowls"), Places.bowlsSymbol, .brandProject, SearchAsk.keywords(.init("show, all, bowls", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .bowls),
+            go(String(localized: "Go to Chat"), String(localized: "Chat"), "bubble.left.and.bubble.right.fill", .brandNavy, SearchAsk.keywords(.init("show, chats, all, ask", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .chat),
+            go(String(localized: "Go to Archive"), String(localized: "Archive", comment: "Noun: the place of the archived bowls"), "archivebox.fill", .brandNavy, SearchAsk.keywords(.init("show, archived", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .archive),
+            go(String(localized: "Go to Recently Deleted"), String(localized: "Recently Deleted"), "trash.fill", .systemRed, SearchAsk.keywords(.init("show, trash, bin", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .trash),
         ]
         // A note or to-do from each note template.
         for template in NoteTemplateStore.shared.templates {
             items.append(CommandItem(
                 kind: .command, title: String(localized: "New from Template: \(template.name)"), subtitle: template.kind.title,
-                symbol: "doc.on.doc", tint: template.isTodo ? .brandTask : .brandSky, keywords: "create add template"
+                symbol: "doc.on.doc", tint: template.isTodo ? .brandTask : .brandSky, keywords: SearchAsk.keywords(.init("create, add, template", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))
             ) { [weak controller] in
                 controller?.newFromTemplate(template)
             })
@@ -222,7 +222,7 @@ enum CommandBarItems {
         if let id = controller.state.page.projectID, let project = Library.shared.project(id) {
             let menu = NSMenu()
             BucketActions.addItems(for: project, to: menu, state: controller.state, window: controller.window, opens: false)
-            items.append(CommandItem(kind: .command, title: String(localized: "New Note in \(project.name)"), symbol: "square.and.pencil", tint: .brandSky, keywords: "create add bowl") { [weak controller] in
+            items.append(CommandItem(kind: .command, title: String(localized: "New Note in \(project.name)"), symbol: "square.and.pencil", tint: .brandSky, keywords: SearchAsk.keywords(.init("create, add, bowl", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.newNote(nil)
             })
             for case let item as ActionMenuItem in menu.items where item.isEnabled {
@@ -238,14 +238,14 @@ enum CommandBarItems {
             let what = selected.count == 1 ? "“\(selected[0].displayTitle)”" : String(localized: "\(selected.count) entries")
             let context = Library.shared.context
             if !selected.allSatisfy(\.isInInbox) {
-                items.append(CommandItem(kind: .command, title: String(localized: "Move to Inbox"), subtitle: what, symbol: "tray", tint: .brandSky, keywords: "bowl file") {
+                items.append(CommandItem(kind: .command, title: String(localized: "Move to Inbox"), subtitle: what, symbol: "tray", tint: .brandSky, keywords: SearchAsk.keywords(.init("bowl, file", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) {
                     Undoable.move(selected, toBowl: nil, named: nil, in: context)
                 })
             }
             for project in Library.shared.activeProjects where !BowlSharing.shared.isReadOnly(project.id) {
                 let key = Projects.key(project)
                 guard !selected.allSatisfy({ $0.projectIDs == [key] }) else { continue }
-                items.append(CommandItem(kind: .command, title: String(localized: "Move to \(project.name)"), subtitle: what, symbol: "folder", tint: .brandProject, keywords: "bowl file") {
+                items.append(CommandItem(kind: .command, title: String(localized: "Move to \(project.name)"), subtitle: what, symbol: "folder", tint: .brandProject, keywords: SearchAsk.keywords(.init("bowl, file", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) {
                     Undoable.move(selected, toBowl: key, named: project.name, in: context)
                 })
             }

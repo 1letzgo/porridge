@@ -26,6 +26,17 @@ final class SearchAskTests: XCTestCase {
 
     // MARK: Rows
 
+    /// The words of the app's language find a place, and the English ones in every language; in English nothing is twice.
+    func testWordsOfTheAppsLanguage() throws {
+        if Bundle.main.preferredLocalizations.first == "en" { XCTAssertEqual(SearchAsk.keywords("trash, bin"), "trash bin") }
+        let german = try XCTUnwrap(Bundle(url: try XCTUnwrap(Bundle.main.url(forResource: "de", withExtension: "lproj"))))
+        let words = SearchAsk.keywords(LocalizedStringResource("trash, bin", bundle: .atURL(german.bundleURL)))
+        for query in ["Papierkorb", "papier", "trash", "bin"] {
+            XCTAssertNotNil(SearchAsk.score(query, title: "Zuletzt gelöscht", keywords: words), query)
+        }
+        XCTAssertNil(SearchAsk.score("korb", title: "Zuletzt gelöscht", keywords: words), "only at the start of a word")
+    }
+
     func testGoToThenEntriesByDateAndNoAskRow() {
         let bills = bowl("House & Bills")
         let filter = SmartFilter(name: "Unpaid Invoices", criteria: SmartFilterCriteria())

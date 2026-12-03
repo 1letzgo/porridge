@@ -113,21 +113,28 @@ enum SearchAsk {
         }
     }
 
+    /// The words a place or command is found by: those of the app's language and the English ones in every language.
+    /// The text is the English words separated by commas (its key), the translation those of the language.
+    static func keywords(_ words: LocalizedStringResource) -> String {
+        let shown = String(localized: words)
+        return (shown == words.key ? words.key : shown + ", " + words.key).replacingOccurrences(of: ", ", with: " ")
+    }
+
     /// The places and fixed views (iPhone: Go To rows; the Mac has them as commands): Today, Inbox, Smart (owner,
     /// 2026-12-02: the smart filters' place where To-dos was), Bowls, Triage Inbox (a command), Archive, Recently
     /// Deleted, Settings, All Chats. "to-dos" finds Today, where the open to-dos are.
     static func places() -> [Target] {
         let place = String(localized: "Place"), view = String(localized: "View")
         return [
-            Target(destination: .today, title: String(localized: "Today"), subtitle: place, symbol: "calendar", keywords: "day due appointments to-dos todos tasks"),
-            Target(destination: .inbox, title: String(localized: "Inbox"), subtitle: place, symbol: "tray.fill", keywords: "new unfiled"),
-            Target(destination: .smart, title: String(localized: "Smart"), subtitle: place, symbol: PageKind.smart.symbol, keywords: "smart filters saved searches"),
-            Target(destination: .bowls, title: String(localized: "Bowls"), subtitle: place, symbol: Places.bowlsSymbol, keywords: "all"),
-            Target(destination: .triage, title: String(localized: "Triage Inbox"), subtitle: String(localized: "Command"), symbol: "bolt.fill", keywords: "file sort one by one"),
-            Target(destination: .archive, title: String(localized: "Archive"), subtitle: view, symbol: "archivebox.fill", keywords: "archived bowls"),
-            Target(destination: .trash, title: String(localized: "Recently Deleted"), subtitle: view, symbol: "trash.fill", keywords: "trash bin"),
-            Target(destination: .settings, title: String(localized: "Settings"), subtitle: String(localized: "General · Recording · AI"), symbol: "gearshape.fill", keywords: "preferences options models name sync"),
-            Target(destination: .allChats, title: String(localized: "All Chats"), subtitle: view, symbol: "bubble.left.and.bubble.right.fill", keywords: "chat questions"),
+            Target(destination: .today, title: String(localized: "Today"), subtitle: place, symbol: "calendar", keywords: keywords(.init("day, due, appointments, to-dos, todos, tasks", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .inbox, title: String(localized: "Inbox"), subtitle: place, symbol: "tray.fill", keywords: keywords(.init("new, unfiled", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .smart, title: String(localized: "Smart"), subtitle: place, symbol: PageKind.smart.symbol, keywords: keywords(.init("smart, filters, saved, searches", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .bowls, title: String(localized: "Bowls"), subtitle: place, symbol: Places.bowlsSymbol, keywords: keywords(.init("all, bowls", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .triage, title: String(localized: "Triage Inbox"), subtitle: String(localized: "Command"), symbol: "bolt.fill", keywords: keywords(.init("file, sort, one by one", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .archive, title: String(localized: "Archive"), subtitle: view, symbol: "archivebox.fill", keywords: keywords(.init("archived, bowls", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .trash, title: String(localized: "Recently Deleted"), subtitle: view, symbol: "trash.fill", keywords: keywords(.init("trash, bin", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .settings, title: String(localized: "Settings"), subtitle: String(localized: "General · Recording · AI"), symbol: "gearshape.fill", keywords: keywords(.init("preferences, options, models, name, sync", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
+            Target(destination: .allChats, title: String(localized: "All Chats"), subtitle: view, symbol: "bubble.left.and.bubble.right.fill", keywords: keywords(.init("chat, questions", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))),
         ]
     }
 
