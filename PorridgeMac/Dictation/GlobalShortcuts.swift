@@ -77,6 +77,8 @@ final class GlobalShortcuts {
         DictationController.shared.reloadShortcut()
         suspendOwn()
         unavailable = []
+        // A test run registers no shortcut: they belong to the real app (`TestDefaults`).
+        guard !TestDefaults.isActive else { return }
         for action in GlobalShortcutAction.allCases where action != .dictation {
             guard let key = action.key else { continue }
             let hotKey = GlobalHotKey()
@@ -108,7 +110,7 @@ final class GlobalShortcuts {
         case .recordMeeting:
             Self.recordMeetingNow()
         case .commandBar:
-            NSApp.activate()
+            NSApp.activateUnlessTesting()
             CommandBarController.show(for: MainWindowController.front)
         }
     }
@@ -116,7 +118,7 @@ final class GlobalShortcuts {
     /// A meeting starts recording at once, without the calendar sheet; it lands in the Inbox. A recording that runs
     /// already comes to the front instead.
     static func recordMeetingNow() {
-        NSApp.activate()
+        NSApp.activateUnlessTesting()
         let state = WindowState()
         Capture.startRecording(for: nil, state: state)
     }

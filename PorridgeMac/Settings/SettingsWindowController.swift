@@ -38,7 +38,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         super.showWindow(nil)
         tabs.fitWindow(animated: false)
         window?.makeKeyAndOrderFront(nil)
-        NSApp.activate()
+        NSApp.activateUnlessTesting()
         tabs.fitWindow(animated: false)
     }
 

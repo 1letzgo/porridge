@@ -19,6 +19,15 @@ struct Acknowledgements: Decodable {
         let entries: [Entry]
 
         var id: String { title }
+
+        /// The title in the app's language; the file keeps the English one.
+        var shownTitle: String {
+            switch title {
+            case "Libraries": String(localized: "acknowledgements.libraries", defaultValue: "Libraries", comment: "Heading in Acknowledgements: the software packages the app uses")
+            case "Models": String(localized: "acknowledgements.models", defaultValue: "Models", comment: "Heading in Acknowledgements: the AI models the app uses")
+            default: title
+            }
+        }
     }
 
     let licenses: [String: String]

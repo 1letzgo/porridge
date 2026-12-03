@@ -42,7 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if MainWindowController.all.isEmpty {
             MainWindowController.open()
         }
-        statusItem = StatusItemController()
+        // A test run puts nothing into the menu bar (`TestDefaults`).
+        if !TestDefaults.isActive { statusItem = StatusItemController() }
         // The alert a minute before a meeting, and the countdown in the menu bar.
         MeetingAlertController.shared.onTick = { [weak self] in self?.statusItem?.refreshCountdown() }
         MeetingAlertController.shared.start()
@@ -78,8 +79,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             TaskSyncCoordinator.shared.start(context: Library.shared.context)
             // The calendars of CalDAV accounts, read into this Mac's cache (`CalendarHub`).
             if TaskSyncCoordinator.shared.environment.isEnabled { CalendarHub.shared.start() }
-            // Loading the speech model takes a moment; do it before the first dictation.
-            if TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {
+            // Loading the speech model takes a moment; do it before the first dictation. Not in a test run, which
+            // leaves the models alone (`DataLocation.keepsOffModels`).
+            if !DataLocation.keepsOffModels, TranscriptionEngine.asrInstalled || AppSettings.speechEngine == .apple {
                 try? await ModelManager.shared.ensureASR()
             }
         }
@@ -141,6 +143,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Files dropped on the Dock icon or opened with Porridge come in as notes.
     func application(_ application: NSApplication, open urls: [URL]) {
+        // A test run takes nothing from other apps: a `porridge://` link or a file meant for the real app is not its.
+        if TestDefaults.isActive {
+            print("[test] ignored \(urls.count) link(s) or file(s) opened from outside")
+            return
+        }
         let controller = MainWindowController.front
         let files = urls.filter(\.isFileURL)
         if !files.isEmpty { Intake.addFiles(files, project: controller.state.projectForNew, state: controller.state) }
@@ -153,7 +160,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Shows the entry an entry link asked for, when this Mac has it.
     static func openRequestedEntry() {
         guard let id = EntryLinkRouter.take(), let note = Library.shared.note(id) else { return }
-        NSApp.activate()
+        NSApp.activateUnlessTesting()
         let controller = MainWindowController.front
         controller.window?.makeKeyAndOrderFront(nil)
         controller.state.reveal(note)
@@ -162,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A `porridge://` link other than an entry (made for the iPhone's widgets, but they mean the same here).
     static func runQuickAction() {
         guard let (action, fromLink) = QuickActionCenter.takeRequest() else { return }
-        NSApp.activate()
+        NSApp.activateUnlessTesting()
         let controller = MainWindowController.front
         controller.window?.makeKeyAndOrderFront(nil)
         switch action {
@@ -220,13 +227,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Commands
 
     @objc func showSettings(_ sender: Any?) {
-        NSApp.activate()
+        NSApp.activateUnlessTesting()
         SettingsWindowController.shared.showWindow(nil)
         SettingsWindowController.shared.window?.makeKeyAndOrderFront(nil)
     }
 
     @objc func showMainWindow(_ sender: Any?) {
-        NSApp.activate()
+        NSApp.activateUnlessTesting()
         let controller = MainWindowController.front
         controller.window?.makeKeyAndOrderFront(nil)
     }

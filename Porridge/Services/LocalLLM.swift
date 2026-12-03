@@ -129,7 +129,9 @@ actor LocalLLM {
     }
 
     private static var root: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        // A test run's models are its own, in the test folder (`DataLocation.keepsOffModels`).
+        let base = DataLocation.keepsOffModels
+            ? DataLocation.applicationSupport : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let directory = base.appendingPathComponent("Models/LLM", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
@@ -151,7 +153,7 @@ actor LocalLLM {
     /// Before there were two models, the first one's files lay directly in the folder.
     private static func migrateLegacyFilesIfNeeded() {
         let defaults = UserDefaults.standard
-        guard defaults.bool(forKey: "localLLMInstalled") else { return }
+        guard !DataLocation.keepsOffModels, defaults.bool(forKey: "localLLMInstalled") else { return }
         defaults.removeObject(forKey: "localLLMInstalled")
         let target = root.appendingPathComponent(LocalModel.qwen3.rawValue, isDirectory: true)
         try? FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
@@ -264,10 +266,11 @@ actor LocalLLM {
     }
 
     /// The failures of the models, the newest last, in `Library/Caches/porridge-llm-errors.txt` (the same name in
-    /// the user's Caches for a Mac build without sandbox). The system may delete it; nothing in the app reads it.
+    /// the user's Caches for a Mac build without sandbox; a test run's in its test folder, `DataLocation.logFolder`).
+    /// The system may delete it; nothing in the app reads it.
     private static func logFailure(_ message: String) {
         print("[llm] failed: \(message)")
-        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        guard let caches = DataLocation.logFolder else { return }
         let url = caches.appendingPathComponent("porridge-llm-errors.txt")
         let line = "\(Date().formatted(.iso8601)) \(message)\n"
         try? failureLog((try? Data(contentsOf: url)) ?? Data(), adding: line).write(to: url, options: .atomic)
@@ -315,6 +318,7 @@ actor LocalLLM {
 
     /// Deletes the downloaded files of a model.
     func delete(_ model: LocalModel) {
+        if DataLocation.keepsOffModels { return }
         if loadedModel == model || loadingModel == model {
             loading?.cancel()
             loading = nil
@@ -346,6 +350,8 @@ private struct HubBridge: MLXLMCommon.Downloader {
         ) {
             return local
         }
+        // A test run never downloads (`DataLocation.keepsOffModels`).
+        if DataLocation.keepsOffModels { throw TestRunRefusal() }
         return try await upstream.downloadSnapshot(
             of: repoID,
             revision: revision ?? "main",

@@ -23,7 +23,7 @@ struct BowlPickerSheet: View {
         NavigationStack {
             List {
                 if !suggested.isEmpty {
-                    Section("Suggested") {
+                    Section(EntryDetails.suggestedBowls) {
                         ForEach(suggested) { row($0, isSuggested: true) }
                     }
                 }

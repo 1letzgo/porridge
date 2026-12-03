@@ -54,6 +54,23 @@ enum EntryDetails {
         String(localized: "value.noneFeminine", defaultValue: "None", comment: "Value of a row, and choice of a menu: no priority or no due date (feminine in some languages)")
     }
 
+    /// No bowl, as the first choice of a bowl menu: "None" in English and German, in the gender of "bowl" elsewhere
+    /// (masculine in French and Spanish, feminine in Italian and Portuguese).
+    static var noneBowl: String {
+        String(localized: "value.noneBowl", defaultValue: "None", comment: "Choice of a bowl menu: no bowl (in the gender of “bowl”)")
+    }
+
+    /// No currency, the first choice of a document's currency: "None" in English and German, feminine in French,
+    /// Spanish, Italian and Portuguese.
+    static var noneCurrency: String {
+        String(localized: "value.noneCurrency", defaultValue: "None", comment: "Choice of a document’s currency: no currency (in the gender of “currency”)")
+    }
+
+    /// Over the bowls suggested for an entry, in a list of bowls to file it into (plural, in the gender of “bowl”).
+    static var suggestedBowls: String {
+        String(localized: "heading.suggestedBowls", defaultValue: "Suggested", comment: "Heading over the bowls suggested for an entry in the list of bowls to file it into; not the entries suggested for an appointment")
+    }
+
     /// The value of a row that lists entries, tags or calendars when there are none ("Keine"); a single empty value is
     /// "None" ("Ohne").
     static var noneListed: String {

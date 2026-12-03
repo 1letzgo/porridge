@@ -29,6 +29,11 @@ actor TextEmbedder {
             return nil
         }
         if !model.hasAvailableAssets {
+            // A test run asks the system for nothing (`DataLocation.keepsOffModels`): words only.
+            if DataLocation.keepsOffModels {
+                unavailable = true
+                return nil
+            }
             if !assetsRequested {
                 assetsRequested = true
                 model.requestAssets { result, _ in

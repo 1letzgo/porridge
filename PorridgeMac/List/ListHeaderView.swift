@@ -190,6 +190,8 @@ final class ListHeaderView: NSView {
             sort.toolTip = String(localized: "Sort Bowls By")
             sort.setAccessibilityLabel(String(localized: "Sort Bowls By"))
             sort.setAccessibilityIdentifier("BowlSort")
+            // A long order ("Dernière modification") shortens before the title "Bowls" does.
+            sort.setContentCompressionResistancePriority(.defaultLow - 1, for: .horizontal)
             trailing.addArrangedSubview(sort)
         }
         // Smart: New Smart Filter as a button of the head (owner, 2026-12-03: "New smart filter als Button oben in Navbar

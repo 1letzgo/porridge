@@ -65,6 +65,7 @@ final class ModelManager {
         if asr == .ready { return }
         // A model that is on the device is only loaded into memory: that is no download, whatever progress it reports.
         let isInstalled = TranscriptionEngine.asrInstalled
+        if DataLocation.keepsOffModels, !isInstalled { throw TestRunRefusal() }
         asr = isInstalled ? .loading : .downloading(0)
         do {
             _ = try await TranscriptionEngine.shared.loadASR { progress in
@@ -85,7 +86,7 @@ final class ModelManager {
 
     /// Fetches Parakeet without making it the default (the default's own download is `ensureLocalASR`).
     func downloadSpareParakeet() async {
-        if spareParakeet.isBusy || TranscriptionEngine.asrInstalled { return }
+        if spareParakeet.isBusy || TranscriptionEngine.asrInstalled || DataLocation.keepsOffModels { return }
         spareParakeet = .downloading(0)
         do {
             _ = try await TranscriptionEngine.shared.loadASR { progress in
@@ -147,6 +148,7 @@ final class ModelManager {
         }
         // As with the speech model: loading what is on the device is no download.
         let isInstalled = model.isInstalled
+        if DataLocation.keepsOffModels, !isInstalled { throw TestRunRefusal() }
         llm[model] = isInstalled ? .loading : .downloading(0)
         do {
             #if os(iOS)
@@ -266,6 +268,7 @@ final class ModelManager {
     }
 
     func deleteLLM(_ model: LocalModel) async {
+        if DataLocation.keepsOffModels { return }
         #if os(iOS)
         await ModelBackgroundDownloads.shared.cancel(group: model.rawValue)
         #endif
@@ -275,6 +278,7 @@ final class ModelManager {
 
     /// Deletes the downloaded Parakeet model (the system's Apple Speech cannot be deleted here).
     func deleteASR() async {
+        if DataLocation.keepsOffModels { return }
         await TranscriptionEngine.shared.deleteASR()
         spareParakeet = .notInstalled
         await refreshASR()
@@ -282,12 +286,14 @@ final class ModelManager {
     }
 
     func deleteDiarizer() async {
+        if DataLocation.keepsOffModels { return }
         await TranscriptionEngine.shared.deleteDiarizer()
         diarizer = .notInstalled
     }
 
     func ensureDiarizer() async throws {
         if diarizer == .ready { return }
+        if DataLocation.keepsOffModels, !TranscriptionEngine.diarizerInstalled { throw TestRunRefusal() }
         diarizer = TranscriptionEngine.diarizerInstalled ? .loading : .downloading(0)
         do {
             try await TranscriptionEngine.shared.loadDiarizer()

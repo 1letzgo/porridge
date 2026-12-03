@@ -33,6 +33,7 @@ enum DebugDriver {
     static let commandFile = folder.appendingPathComponent("porridge-debug-commands")
     static let outputFile = folder.appendingPathComponent("porridge-debug-output")
     private static var timer: Timer?
+    private static var activity: NSObjectProtocol?
 
     static func start() {
         guard ProcessInfo.processInfo.environment["PORRIDGE_DEBUG_DRIVER"] != nil else { return }
@@ -48,6 +49,8 @@ enum DebugDriver {
         // closes them), instead of waiting until someone clicks it away.
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        // A test run stays in the background (`TestDefaults`), where App Nap would hold the timer back for minutes.
+        activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .latencyCritical], reason: "Debug driver")
         // `-seedAppointmentPlan YES` at launch (as on iOS): `seed-plan` once the window is up; only on test data.
         if UserDefaults.standard.bool(forKey: "seedAppointmentPlan"), DataLocation.testFolder != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
@@ -250,7 +253,10 @@ enum DebugDriver {
                 }
             }
         case "key":
+            // Asked for on purpose: also in a test run (`TestDefaults.allowsActivation`).
+            TestDefaults.allowsActivation = true
             NSApp.activate()
+            TestDefaults.allowsActivation = false
             NSApp.windows.first { $0.title == argument }?.makeKeyAndOrderFront(nil)
         case "title":
             controller.split.detail.noteDetail?.debugType(title: argument)
@@ -260,7 +266,10 @@ enum DebugDriver {
             if let raw = Int(argument), let command = NoteCommand(rawValue: raw) { controller.split.detail.noteDetail?.perform(command) }
         case "action":
             // Sends an action up the responder chain without asking whether it is enabled.
-            if !NSApp.sendAction(Selector(argument), to: nil, from: nil) { _ = controller.perform(Selector(argument), with: nil) }
+            // Never to an object that lacks it: the exception would stop the driver's timer for good.
+            if !NSApp.sendAction(Selector(argument), to: nil, from: nil) {
+                if controller.responds(to: Selector(argument)) { _ = controller.perform(Selector(argument), with: nil) } else { log("action: nobody answers \(argument)") }
+            }
         case "suggest":
             controller.split.detail.noteDetail?.debugSuggestions(argument)
         case "events":
@@ -357,6 +366,13 @@ enum DebugDriver {
         case "bucket-archive":
             // Archives the bowl of that name (test data for the Bowls place and the archive).
             for project in library.projects where project.name == argument { Archive.set(true, project, in: library.context) }
+        case "smart-filter-sheet":
+            // The sheet of a new smart filter, as the "+" in the head of Smart opens it.
+            SmartFilterSheet.create(SmartFilterCriteria(), in: controller.window) { state.page = .smartFilter($0.id) }
+        case "onboarding-step":
+            // `onboarding-step <n>`: the onboarding sheet (a run with `-onboardingDone NO`) at that step.
+            guard let onboarding = controller.window?.attachedSheet?.contentViewController as? OnboardingController else { log("onboarding-step: no onboarding"); return }
+            onboarding.debugShow(step: Int(argument) ?? 0)
         case "smart-filter":
             // `smart-filter <name>`: a smart filter for meetings, named so.
             _ = SmartFilterStore.shared.add(name: argument, criteria: SmartFilterCriteria(kind: .meetings))

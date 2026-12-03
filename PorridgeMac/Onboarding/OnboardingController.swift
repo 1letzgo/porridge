@@ -80,7 +80,8 @@ final class OnboardingController: NSViewController {
         }
         NSLayoutConstraint.activate([
             root.widthAnchor.constraint(equalToConstant: 520),
-            root.heightAnchor.constraint(equalToConstant: 600),
+            // At least this tall; a step with more text (the places of the last one, in German say) makes it taller.
+            root.heightAnchor.constraint(greaterThanOrEqualToConstant: 600),
             progress.topAnchor.constraint(equalTo: root.topAnchor, constant: Space.xl),
             progress.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Space.xxl),
             progress.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -Space.xxl),
@@ -113,6 +114,14 @@ final class OnboardingController: NSViewController {
     override func cancelOperation(_ sender: Any?) {}
 
     // MARK: - Steps
+
+    #if DEBUG
+    /// The debug driver's `onboarding-step <n>`: that step as it shows, without asking for or downloading anything.
+    func debugShow(step: Int) {
+        self.step = min(max(step, 0), lastStep)
+        showStep()
+    }
+    #endif
 
     private func showStep() {
         content.subviews.forEach { $0.removeFromSuperview() }
@@ -173,6 +182,7 @@ final class OnboardingController: NSViewController {
             page.leadingAnchor.constraint(equalTo: content.leadingAnchor),
             page.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             page.topAnchor.constraint(greaterThanOrEqualTo: content.topAnchor),
+            page.bottomAnchor.constraint(lessThanOrEqualTo: content.bottomAnchor),
         ])
         render()
         NSAccessibility.post(element: page, notification: .layoutChanged)

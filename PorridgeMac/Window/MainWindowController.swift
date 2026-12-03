@@ -60,7 +60,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         window.tabbingMode = .automatic
         window.tabbingIdentifier = "PorridgeMain"
         window.identifier = .init("main")
-        window.isRestorable = true
+        // A test run saves no window state (`TestDefaults`).
+        window.isRestorable = !TestDefaults.isActive
         window.restorationClass = MainWindowRestoration.self
         super.init(window: window)
         window.delegate = self

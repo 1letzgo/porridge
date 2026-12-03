@@ -68,6 +68,8 @@ final class SystemAudioTap: SecondChannelSource, @unchecked Sendable {
     )
 
     func start(sampleRate: Double) throws {
+        // A test run records no sound of the Mac and asks for no permission (`TestDefaults`).
+        if TestDefaults.isActive { throw SystemAudioError.format }
         lock.lock()
         defer { lock.unlock() }
         stopLocked()

@@ -14,7 +14,8 @@ MainActor.assumeIsolated {
     let app = NSApplication.shared
     let delegate = AppDelegate()
     app.delegate = delegate
-    app.setActivationPolicy(.regular)
+    // A test run has no Dock icon and never takes the menu bar (`TestDefaults`).
+    app.setActivationPolicy(TestDefaults.isActive ? .accessory : .regular)
     withExtendedLifetime(delegate) {
         app.run()
     }

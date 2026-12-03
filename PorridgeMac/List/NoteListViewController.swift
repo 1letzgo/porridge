@@ -1068,6 +1068,11 @@ final class BucketCellView: NSTableCellView {
         identifier = Self.identifier
         icon.symbol = "folder.fill"
         icon.tint = .brandProject
+        // A long name or summary (German, a bowl named at length) ends in "…" inside the row instead of running past it.
+        for label in [name, summary] {
+            label.lineBreakMode = .byTruncatingTail
+            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        }
         let text = NSStackView.vertical([name, summary], spacing: 3)
         let row = NSStackView.horizontal([icon, text], spacing: Space.m, alignment: .top)
         addSubview(row)

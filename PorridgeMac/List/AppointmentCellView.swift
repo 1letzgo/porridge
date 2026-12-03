@@ -350,7 +350,7 @@ enum AppointmentActions {
     static func bowlMenu(for appointment: CalendarAppointment) -> NSMenu {
         let bowls = NSMenu()
         let current = AppointmentLinks.shared.bowl(for: appointment)
-        let none = ActionMenuItem(String(localized: "None")) {
+        let none = ActionMenuItem(EntryDetails.noneBowl) {
             AppointmentLinks.shared.setBowl(nil, for: appointment, notes: Library.shared.notes, in: Library.shared.context)
         }
         none.state = current == nil ? .on : .off

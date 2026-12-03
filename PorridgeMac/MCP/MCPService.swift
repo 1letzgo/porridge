@@ -37,6 +37,8 @@ final class MCPService {
 
     private func start() {
         stop()
+        // A test run serves nothing: the port and the clients belong to the real app (`TestDefaults`).
+        guard !TestDefaults.isActive else { return }
         let library = Library.shared
         let toolbox = MCPToolbox(
             context: library.context,

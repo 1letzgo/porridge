@@ -57,6 +57,11 @@ enum AppleSpeech {
         guard #available(iOS 26, macOS 26, *) else { throw AppleSpeechError.unavailable }
         let locale = try await supportedLocale(for: language)
         let transcriber = SpeechTranscriber(locale: locale, preset: .transcription)
+        // A test run asks the system for no language pack (`DataLocation.keepsOffModels`).
+        if DataLocation.keepsOffModels {
+            guard await isInstalled(language: language) else { throw TestRunRefusal() }
+            return
+        }
         if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
             let observation = request.progress.observe(\.fractionCompleted, options: [.new]) { p, _ in
                 progress(p.fractionCompleted)

@@ -198,7 +198,7 @@ enum CommandBarItems {
                 controller?.triageInbox(nil)
             },
             CommandItem(kind: .command, title: String(localized: "Settings"), symbol: "gearshape", tint: .systemGray, keywords: SearchAsk.keywords(.init("open, preferences, options, models", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), isSuggested: true, onlyGoes: true) {
-                NSApp.activate()
+                NSApp.activateUnlessTesting()
                 SettingsWindowController.shared.show(tab: nil)
             },
             go(String(localized: "Go to Today"), String(localized: "Today"), "calendar", .brandNavy, SearchAsk.keywords(.init("show, day, appointments", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too")), .today),

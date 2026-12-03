@@ -220,7 +220,10 @@ enum DebugEditorDriver {
             guard let textView = editorTextView(controller), let window = textView.window else { done(); return }
             // As a click with the mouse finds it: the app in front and the window key and laid out (a click into a
             // window in the background only brings it forward; it may move and lay out as it comes forward).
+            // Asked for on purpose: also in a test run (`TestDefaults.allowsActivation`).
+            TestDefaults.allowsActivation = true
             NSApp.activate()
+            TestDefaults.allowsActivation = false
             window.makeKeyAndOrderFront(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 click(command, argument, textView: textView, window: window, controller: controller, then: done)
