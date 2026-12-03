@@ -380,7 +380,9 @@ enum DebugDriver {
                     }
                 }
             }
-            log("list \(state.page): " + (rows.isEmpty ? "empty – \(built.emptyTitle)" : rows.joined(separator: " | ")))
+            // The head's buttons at its right end (Smart: NewSmartFilter).
+            let head = controller.split.content.notes.headerView.trailingIdentifiers
+            log("list \(state.page): " + (rows.isEmpty ? "empty – \(built.emptyTitle)" : rows.joined(separator: " | ")) + (head.isEmpty ? "" : " · head " + head.joined(separator: ", ")))
         case "plus-menu":
             // The toolbar's "+" menu as titles.
             guard let item = controller.window?.toolbar?.items.first(where: { $0.itemIdentifier.rawValue == "new" }) as? NSMenuToolbarItem else { log("plus-menu: none"); return }

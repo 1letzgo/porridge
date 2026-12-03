@@ -37,8 +37,8 @@ final class RecordingCleanupFlowTests: XCTestCase {
         let app = launch()
         // A sheet before the question is due (25 s after launch here).
         app.openSmart()
-        let newFilter = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["NewSmartFilter", "SmartEmptyNewSmartFilter"])).firstMatch
-        XCTAssertTrue(app.reveal(newFilter), "Smart offers no New Smart Filter")
+        let newFilter = app.buttons["NewSmartFilter"].firstMatch
+        XCTAssertTrue(newFilter.waitForExistence(timeout: 10), "Smart's bar has no New Smart Filter")
         newFilter.tap()
         XCTAssertTrue(app.textFields["SmartFilterName"].waitForExistence(timeout: 10), "the smart filter's sheet did not open")
 

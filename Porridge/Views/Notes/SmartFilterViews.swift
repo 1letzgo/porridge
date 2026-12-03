@@ -5,12 +5,12 @@ import SwiftUI
 
 /// Smart, a place where To-dos was (owner, 2026-12-02: "Statt To-dos eigenen Tab zu geben, entferne diese. Stattdessen
 /// sollen die Smart Filters aus Buckets in eine eigene View 'Smart' wandern und den Platz einnehmen."): the smart
-/// filters, each with what it asks for and how many entries fit, then "New Smart Filter". A filter opens on Smart's
-/// stack (`SmartFilterPage`). Only views: nothing is moved into them. Without a filter the page invites to make one.
+/// filters, each with what it asks for and how many entries fit. "New Smart Filter" is the "+" pill of the page's bar
+/// (owner, 2026-12-03; before, the list's last row). A filter opens on Smart's stack (`SmartFilterPage`). Only views:
+/// nothing is moved into them. Without a filter the page is empty as every other (no button of its own).
 struct SmartPlace: View {
     let notes: [Note]
     var onOpen: (SmartFilter) -> Void
-    var onNew: () -> Void
     var onEdit: (SmartFilter) -> Void
     var onRename: (SmartFilter) -> Void
     var onDelete: (SmartFilter) -> Void
@@ -18,15 +18,13 @@ struct SmartPlace: View {
     var body: some View {
         let filters = SmartFilterStore.shared.filters
         if filters.isEmpty {
+            // As every empty page: no button of its own (owner, 2026-12-03: "Nein keinen Knopf new smart filter wenn
+            // keine existiert. Leere Seite soll aussehen wie alle leeren Seiten"); "+" in the bar makes one.
             EmptyStateView(
                 title: String(localized: "No Smart Filters"),
-                message: String(localized: "A smart filter shows every entry that fits what it looks for, wherever it is filed: open to-dos of a bowl, the invoices of a year, everything with a tag."),
+                message: String(localized: "A smart filter shows every entry that fits what it looks for, wherever it is filed. Make one with + above."),
                 systemImage: "line.3.horizontal.decrease"
-            ) {
-                Button(action: onNew) { Text("New Smart Filter") }
-                    .buttonStyle(ChunkyButtonStyle())
-                    .accessibilityIdentifier("SmartEmptyNewSmartFilter")
-            }
+            )
         } else {
             List {
                 CardSection {
@@ -36,10 +34,8 @@ struct SmartPlace: View {
                             onOpen: { onOpen(filter) }, onEdit: { onEdit(filter) },
                             onRename: { onRename(filter) }, onDelete: { onDelete(filter) }
                         )
+                        .lastInSection(filter.id == filters.last?.id)
                     }
-                    PlaceLinkRow(title: String(localized: "New Smart Filter"), systemImage: "plus", tint: .brandNavy, showsChevron: false, action: onNew)
-                        .lastInSection(true)
-                        .accessibilityIdentifier("NewSmartFilter")
                 } header: {
                     ListHeader(title: String(localized: "Smart Filters"), count: filters.count, tint: .brandNavy, isFirst: true)
                 }

@@ -149,7 +149,7 @@ struct InboxBowlRow: View {
     }
 }
 
-/// A fixed row that leads somewhere (Archive, New Smart Filter): a
+/// A fixed row that leads somewhere (Archive): a
 /// symbol in its color, the name, a line about what is there and how many.
 struct PlaceLinkRow: View {
     let title: String

@@ -209,8 +209,8 @@ final class NotesFlowTests: XCTestCase {
         // The smart filters are a tab of their own (owner, 2026-12-02; before, a section of Bowls).
         app.openSmart()
         XCTAssertTrue(app.tab("Smart").waitForExistence(timeout: 5) && app.tab("Smart").isSelected, "Smart is not chosen")
-        let newFilter = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["NewSmartFilter", "SmartEmptyNewSmartFilter"])).firstMatch
-        XCTAssertTrue(app.reveal(newFilter), "New Smart Filter missing on Smart")
+        // New Smart Filter is a button of Smart's bar (owner, 2026-12-03; before, the list's last row).
+        XCTAssertTrue(app.buttons["NewSmartFilter"].waitForExistence(timeout: 5), "New Smart Filter missing in Smart's bar")
         // Bowls comes back where it was left, on the Inbox; Back (or its tab once more) is Bowls itself.
         app.openTab("Bowls")
         XCTAssertTrue(app.buttons["InboxTriage"].waitForExistence(timeout: 5), "Bowls did not come back on the Inbox")

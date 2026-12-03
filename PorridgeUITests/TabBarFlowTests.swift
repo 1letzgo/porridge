@@ -211,16 +211,17 @@ final class TabBarFlowTests: XCTestCase {
     }
 
     /// The Smart tab lists the smart filters (owner, 2026-12-02: "Statt To-dos eigenen Tab zu geben, entferne diese.
-    /// Stattdessen sollen die Smart Filters aus Buckets in eine eigene View 'Smart' wandern"), no badge; with none yet it
-    /// offers New Smart Filter.
+    /// Stattdessen sollen die Smart Filters aus Buckets in eine eigene View 'Smart' wandern"), no badge; its bar offers
+    /// New Smart Filter.
     func testSmartTab() {
         let app = launch(["-seedTodos", unique("Card")])
         app.openSmart()
         XCTAssertTrue(app.tab("Smart").isSelected, "Smart is not chosen")
         XCTAssertEqual(app.tab("Smart").value as? String ?? "", "", "the Smart tab has a badge")
         XCTAssertTrue(app.headTitled("Smart"), "the head is not named Smart")
-        let newFilter = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["NewSmartFilter", "SmartEmptyNewSmartFilter"])).firstMatch
-        XCTAssertTrue(app.reveal(newFilter), "Smart offers no New Smart Filter")
+        // New Smart Filter in the bar (owner, 2026-12-03), the round "+" stays Add.
+        XCTAssertTrue(app.buttons["NewSmartFilter"].waitForExistence(timeout: 5), "Smart's bar has no New Smart Filter")
+        XCTAssertTrue(app.buttons["PlaceAdd"].exists, "the round button is not Add on Smart")
         screenshot("smart-tab", app)
         app.openTab("Inbox")
         XCTAssertTrue(app.buttons["InboxTriage"].waitForExistence(timeout: 5), "the Inbox has no Triage")

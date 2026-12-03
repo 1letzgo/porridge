@@ -1141,7 +1141,6 @@ struct NotesView: View {
         SmartPlace(
             notes: notes,
             onOpen: { go(.smartFilter($0.id)) },
-            onNew: { smartFilterDraft = .new(from: SmartFilterCriteria()) },
             onEdit: { smartFilterDraft = .edit($0) },
             onRename: { filter in
                 filterName = filter.name
@@ -1682,7 +1681,16 @@ struct NotesView: View {
                 }
                 .menuStyle(.button)
             }
-        case .smart, .archive, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount:
+        case .smart:
+            // New Smart Filter (owner, 2026-12-03: "New smart filter als Button oben in Navbar statt Listen Eintrag";
+            // before, the list's last row): a pill like Today's, the iPad a toolbar item before "+".
+            Button { smartFilterDraft = .new(from: SmartFilterCriteria()) } label: {
+                Label("New Smart Filter", systemImage: "plus")
+            }
+            .help("New Smart Filter")
+            .accessibilityLabel("New Smart Filter")
+            .accessibilityIdentifier("NewSmartFilter")
+        case .archive, .settings, .voices, .acknowledgements, .calendarAccount, .taskAccount:
             EmptyView()
         }
     }

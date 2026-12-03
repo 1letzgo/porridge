@@ -28,8 +28,15 @@ final class SmartPlaceFlowTests: XCTestCase {
         app.openSmart()
         XCTAssertTrue(app.headTitled("Smart"), "the head is not named Smart")
         // The filters are kept on the device (not in the store): there may be some from earlier runs.
-        let newFilter = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["NewSmartFilter", "SmartEmptyNewSmartFilter"])).firstMatch
-        XCTAssertTrue(app.reveal(newFilter), "Smart offers no New Smart Filter")
+        // New Smart Filter is a button of the page's bar (owner, 2026-12-03), also on the empty page, which has no button
+        // of its own ("Leere Seite soll aussehen wie alle leeren Seiten").
+        let newFilter = app.buttons["NewSmartFilter"].firstMatch
+        if app.staticTexts["No Smart Filters"].waitForExistence(timeout: 3) {
+            XCTAssertFalse(app.buttons["SmartEmptyNewSmartFilter"].exists, "the empty page still has a button of its own")
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label == 'New Smart Filter'")).count > 1, "New Smart Filter twice on the empty page")
+        }
+        XCTAssertTrue(newFilter.waitForExistence(timeout: 10) && newFilter.isHittable, "Smart's bar has no New Smart Filter")
+        XCTAssertEqual(newFilter.label, "New Smart Filter", "the bar's button is not named New Smart Filter")
         newFilter.tap()
 
         // A filter for the seeded to-dos' words.
@@ -61,11 +68,15 @@ final class SmartPlaceFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["\(prefix) long overdue"].firstMatch.waitForExistence(timeout: 10), "the filter does not open from its row")
         app.goBack()
         XCTAssertTrue(row.waitForExistence(timeout: 5), "back did not return to Smart")
-        // The list's last row is named without dots (owner, 2026-12-03).
-        let newRow = app.buttons["NewSmartFilter"]
-        XCTAssertTrue(app.reveal(newRow), "Smart has no row New Smart Filter")
-        XCTAssertTrue(newRow.label.hasPrefix("New Smart Filter"), "the row is not named New Smart Filter: \(newRow.label)")
-        XCTAssertFalse(newRow.label.contains("…") || newRow.label.contains("..."), "the row still ends in dots: \(newRow.label)")
+        // New Smart Filter is no row of the list any more but the bar's button above it (owner, 2026-12-03: "New smart
+        // filter als Button oben in Navbar statt Listen Eintrag"), and not the round "+" (Add).
+        let headButton = app.buttons.matching(identifier: "NewSmartFilter")
+        XCTAssertEqual(headButton.count, 1, "New Smart Filter is there more than once")
+        XCTAssertTrue(headButton.firstMatch.isHittable, "Smart's bar has no New Smart Filter")
+        XCTAssertEqual(headButton.firstMatch.label, "New Smart Filter", "the button is not named New Smart Filter")
+        XCTAssertLessThan(headButton.firstMatch.frame.maxY, row.frame.minY, "New Smart Filter is not above the list")
+        XCTAssertFalse(app.cells.buttons["NewSmartFilter"].exists, "the list still has a row New Smart Filter")
+        XCTAssertNotEqual(headButton.firstMatch.frame, app.buttons["PlaceAdd"].firstMatch.frame, "New Smart Filter is the Add button")
 
         // Bowls has no smart filters any more.
         app.openTab("Bowls")

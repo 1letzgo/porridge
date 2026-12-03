@@ -192,6 +192,19 @@ final class ListHeaderView: NSView {
             sort.setAccessibilityIdentifier("BowlSort")
             trailing.addArrangedSubview(sort)
         }
+        // Smart: New Smart Filter as a button of the head (owner, 2026-12-03: "New smart filter als Button oben in Navbar
+        // statt Listen Eintrag"; before, the list's last row). The sidebar keeps its row under Smart.
+        if page == .smart {
+            let add = ActionButton(title: "", symbol: "plus") { [weak self] in
+                SmartFilterSheet.create(SmartFilterCriteria(), in: self?.window) { state.page = .smartFilter($0.id) }
+            }
+            add.controlSize = .small
+            add.bezelStyle = .push
+            add.toolTip = String(localized: "New Smart Filter")
+            add.setAccessibilityLabel(String(localized: "New Smart Filter"))
+            add.setAccessibilityIdentifier("NewSmartFilter")
+            trailing.addArrangedSubview(add)
+        }
         // No segment (owner revision 13); the Inbox has its triage.
         if page == .inbox {
             let waiting = Inbox.notes(library.notes).count
@@ -387,6 +400,11 @@ final class ListHeaderView: NSView {
         case 1: onToday?()
         default: break
         }
+    }
+
+    /// The buttons at the head's right end by their identifiers, for the debug driver.
+    var trailingIdentifiers: [String] {
+        trailing.arrangedSubviews.map { $0.accessibilityIdentifier().isEmpty ? String(describing: type(of: $0)) : $0.accessibilityIdentifier() }
     }
 
     /// A press on Today: the strip shows the week of the day shown again (`WindowState.returnToToday`).

@@ -45,7 +45,7 @@ struct AgendaSlot: Hashable {
 
 /// Where a fixed row of the list leads.
 enum ListLink: Hashable {
-    case archive, trash, newSmartFilter, newBowl
+    case archive, trash, newBowl
     case smartFilter(UUID)
     /// A round done of a repeating to-do in Today's "Done Today" (`TodoDoneLog`): the to-do and when. A click opens the
     /// to-do; the round itself cannot be changed.
@@ -374,17 +374,20 @@ enum NoteListContent {
         return Built(sections: sections, emptyTitle: "", emptyMessage: "", emptySymbol: Places.bowlsSymbol)
     }
 
-    /// The Smart place (⌘3, owner, 2026-12-02: where To-dos was): the smart filters, each with how many entries fit,
-    /// and "New Smart Filter" (the rows the Bowls place had). Without a filter "New Smart Filter" alone, with a line
-    /// about what one is, as the Bowls place's "New Bowl…". Never empty.
+    /// The Smart place (⌘3, owner, 2026-12-02: where To-dos was): the smart filters, each with how many entries fit.
+    /// New Smart Filter is the "+" button of the list's head (owner, 2026-12-03: "New smart filter als Button oben in
+    /// Navbar statt Listen Eintrag"; before, the list's last row). Without a filter the list says so, with a line about
+    /// what one is, and points at that button.
     static func smart() -> Built {
         let filters = SmartFilterStore.shared.filters
         return Built(
-            sections: [(
-                ListSection(id: "smart-filters", title: String(localized: "Smart Filters"), tint: .navy, count: filters.isEmpty ? nil : filters.count),
-                filters.map { .link(.smartFilter($0.id)) } + [.link(.newSmartFilter)]
+            sections: filters.isEmpty ? [] : [(
+                ListSection(id: "smart-filters", title: String(localized: "Smart Filters"), tint: .navy, count: filters.count),
+                filters.map { .link(.smartFilter($0.id)) }
             )],
-            emptyTitle: "", emptyMessage: "", emptySymbol: PageKind.smart.symbol
+            emptyTitle: "No Smart Filters",
+            emptyMessage: "A smart filter shows every entry that fits what it looks for, wherever it is filed. Make one with + above.",
+            emptySymbol: PageKind.smart.symbol
         )
     }
 
