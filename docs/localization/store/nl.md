@@ -12,7 +12,7 @@ Notities, meetings, dicteren
 
 Neem een meeting op en krijg een transcriptie met sprekers en een samenvatting. Dicteer notities, bewaar links, orden alles in bowls. Spraakherkenning op je apparaat.
 
-## Description · 2226/4000
+## Description · 2264/4000
 
 Porridge neemt op wat er in een meeting wordt gezegd, schrijft het uit met de namen van de sprekers en maakt er een samenvatting van. Notities, links, scans en to-do's staan in één rustige lijst, geordend in bowls.
 
@@ -23,10 +23,10 @@ NOTITIES EN DICTEREN
 Schrijf met koppen, lijsten en checklists. Dicteer in elke notitie; op de Mac typt een globale toetscombinatie in elke app. Deel een webpagina met Porridge om die te bewaren en samen te vatten. Scan documenten met de camera en lees de tekst op je apparaat.
 
 ORDE
-Een bowl houdt de notities, meetings en links over één onderwerp bij elkaar. Alles wat nieuw is, komt in de inbox terecht tot je het rangschikt. Smart-filters bewaren een zoekopdracht. “Vandaag” toont je agenda en to-do's, en Porridge kan je vóór een meeting een melding geven, zodat je hem kunt opnemen. Zoeken vindt notities, transcripties en samenvattingen, en “Vraag” beantwoordt een vraag op basis van je notities.
+Een bowl houdt de notities, meetings en links over één onderwerp bij elkaar. Alles wat nieuw is, komt in de inbox terecht tot je het rangschikt. Recipes bewaren een zoekopdracht. “Vandaag” toont je agenda en to-do's, en Porridge kan je vóór een meeting een melding geven, zodat je hem kunt opnemen. Zoeken vindt notities, transcripties en samenvattingen, en “Vraag” beantwoordt een vraag op basis van je notities.
 
 JE GEGEVENS
-• Spraakherkenning en sprekerherkenning gebeuren op je apparaat. De modellen worden één keer geladen.
+• Spraakherkenning en sprekerherkenning gebeuren op je apparaat; je kiest Apple-spraak, Parakeet of Whisper. De modellen worden één keer geladen.
 • Opnamen worden verwijderd zodra ze zijn getranscribeerd, tenzij je “Bewaar audio” inschakelt. Ze worden nooit via iCloud gesynchroniseerd.
 • Met iCloud-synchronisatie aan staan je notities, bowls, bijlagen en chats in je eigen iCloud-account en komen ze op je andere apparaten. In Instellingen kun je dit uitschakelen.
 • Samenvattingen komen van modellen op je apparaat of van Apple Intelligence.
@@ -47,14 +47,14 @@ Porridge is nu beschikbaar in acht talen: Nederlands, Duits, Engels, Frans, Spaa
 
 Porridge neemt meetings op, schrijft ze uit met de namen van de sprekers en maakt er samenvattingen van. Ook ordent het notities, links, gescande documenten en to-do's in bowls. Spraakherkenning gebeurt op je apparaat; iCloud-synchronisatie staat standaard aan en kun je in Instellingen uitschakelen. Deze bèta is beschikbaar voor iPhone, iPad en Mac in het Nederlands, Duits, Engels, Frans, Spaans, Italiaans, Portugees en Pools.
 
-## TestFlight what to test · 916/4000
+## TestFlight what to test · 910/4000
 
 Probeer een paar van deze punten en laat ons weten wat er niet klopt, onduidelijk is of ontbreekt.
 
 1. Neem een korte meeting op (een minuut is genoeg) en controleer de transcriptie, de sprekers en de samenvatting.
 2. Dicteer in een notitie en probeer op de Mac de globale toetscombinatie voor dicteren.
 3. Deel een webpagina met Porridge en scan een document met de camera.
-4. Zet items in bowls, maak een Smart-filter en gebruik Zoeken en “Vraag”.
+4. Zet items in bowls, maak een recipe en gebruik Zoeken en “Vraag”.
 5. Gebruik je meer dan één apparaat? Schakel dan iCloud-synchronisatie in en controleer of notities op het andere aankomen.
 
 Talen: zet de taal van je apparaat op een van de acht (Instellingen › Algemeen › Taal en regio op iPhone en iPad, Systeeminstellingen › Algemeen › Taal en regio op de Mac) en bekijk de app. Meld teksten die afgekapt, onjuist of onnatuurlijk zijn en noem het scherm.

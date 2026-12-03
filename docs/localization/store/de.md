@@ -12,7 +12,7 @@ Notizen, Meetings, Diktat
 
 Nimm Meetings auf: Transkript mit Sprechern und Zusammenfassung. Diktiere Notizen, sichere Links und ordne alles in Bowls. Die Spracherkennung läuft auf deinem Gerät.
 
-## Description · 2309/4000
+## Description · 2364/4000
 
 Porridge nimmt auf, was in einem Meeting gesagt wird, schreibt es mit den Namen der Sprecher auf und macht daraus eine Zusammenfassung. Notizen, Links, Scans und To-dos stehen in einer ruhigen Liste, sortiert in Bowls.
 
@@ -23,10 +23,10 @@ NOTIZEN UND DIKTAT
 Schreibe mit Überschriften, Listen und Checklisten. Diktiere in jede Notiz; auf dem Mac tippt ein globaler Kurzbefehl in jede App. Teile eine Webseite mit Porridge, um sie zu sichern und zusammenzufassen. Scanne Dokumente mit der Kamera und lies ihren Text auf dem Gerät.
 
 ORDNUNG
-Eine Bowl hält die Notizen, Meetings und Links zu einem Thema zusammen. Alles Neue landet in der Inbox, bis du es ablegst. Smart-Filter sichern eine Suche. „Heute“ zeigt Kalender und To-dos, und Porridge weist dich vor einem Meeting darauf hin, damit du es aufnehmen kannst. Die Suche findet Notizen, Transkripte und Zusammenfassungen, und mit „Fragen“ beantwortet Porridge eine Frage aus deinen Notizen.
+Eine Bowl hält die Notizen, Meetings und Links zu einem Thema zusammen. Alles Neue landet in der Inbox, bis du es ablegst. Recipes sichern eine Suche. „Heute“ zeigt Kalender und To-dos, und Porridge weist dich vor einem Meeting darauf hin, damit du es aufnehmen kannst. Die Suche findet Notizen, Transkripte und Zusammenfassungen, und mit „Fragen“ beantwortet Porridge eine Frage aus deinen Notizen.
 
 DEINE DATEN
-• Spracherkennung und Sprechererkennung laufen auf deinem Gerät. Die Modelle werden einmal geladen.
+• Spracherkennung und Sprechererkennung laufen auf deinem Gerät; du wählst die Apple-Spracherkennung, Parakeet oder Whisper. Die Modelle werden einmal geladen.
 • Aufnahmen werden gelöscht, sobald sie transkribiert sind, außer du schaltest „Audio behalten“ ein. Sie werden nie über iCloud synchronisiert.
 • Mit eingeschaltetem iCloud-Sync liegen Notizen, Bowls, Anhänge und Chats in deinem eigenen iCloud-Account und kommen auf deine anderen Geräte. In den Einstellungen lässt sich das ausschalten.
 • Zusammenfassungen entstehen mit Modellen auf deinem Gerät oder mit Apple Intelligence.
@@ -47,14 +47,14 @@ Porridge gibt es jetzt in acht Sprachen: Deutsch, Englisch, Französisch, Spanis
 
 Porridge nimmt Meetings auf, schreibt sie mit den Namen der Sprecher auf und macht Zusammenfassungen daraus. Außerdem ordnet es Notizen, Links, gescannte Dokumente und To-dos in Bowls. Die Spracherkennung läuft auf deinem Gerät; der iCloud-Sync ist standardmäßig an und lässt sich in den Einstellungen ausschalten. Diese Beta gibt es für iPhone, iPad und Mac auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Niederländisch, Portugiesisch und Polnisch.
 
-## TestFlight what to test · 945/4000
+## TestFlight what to test · 937/4000
 
 Probiere ein paar dieser Punkte aus und sag uns, was falsch, unklar oder nicht vorhanden ist.
 
 1. Nimm ein kurzes Meeting auf (eine Minute genügt) und prüfe Transkript, Sprecher und Zusammenfassung.
 2. Diktiere in eine Notiz, und probiere auf dem Mac den globalen Diktier-Kurzbefehl.
 3. Teile eine Webseite mit Porridge und scanne ein Dokument mit der Kamera.
-4. Lege Einträge in Bowls ab, erstelle einen Smart-Filter und nutze Suche und „Fragen“.
+4. Lege Einträge in Bowls ab, erstelle ein Recipe und nutze Suche und „Fragen“.
 5. Wenn du mehrere Geräte hast, schalte den iCloud-Sync ein und prüfe, ob Notizen auf dem anderen ankommen.
 
 Sprachen: Stelle die Sprache deines Geräts auf eine der acht um (Einstellungen › Allgemein › Sprache & Region auf iPhone und iPad, Systemeinstellungen › Allgemein › Sprache & Region auf dem Mac) und sieh dir die App an. Melde Texte, die abgeschnitten, falsch oder unnatürlich sind, und nenne den Bildschirm.
