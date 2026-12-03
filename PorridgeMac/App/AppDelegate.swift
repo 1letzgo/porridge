@@ -21,8 +21,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The store is opened before windows are restored.
         _ = Library.shared
         // The to-dos' reminders: the one delegate of the notifications is set before launching ends, so Mark as Done
-        // and Tomorrow reach the app when a notification started it (`AppNotifications`).
-        AppNotifications.register()
+        // and Tomorrow reach the app when a notification started it (`AppNotifications`). Never with test data: the
+        // notifications are those of the real app.
+        if DataLocation.testFolder == nil { AppNotifications.register() }
         TodoReminderScheduler.shared.attach(Library.shared.context)
         // Links between entries show the current title of the entry they point to.
         EntryLinks.install { Library.shared.note($0) }
@@ -101,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if !GlobalShortcuts.shared.unavailable.isEmpty { GlobalShortcuts.shared.reload() }
         // "Back from Later" notifications planned before "Later" was taken away do not ring.
-        InboxSnooze.removePlannedNotifications()
+        if DataLocation.testFolder == nil { InboxSnooze.removePlannedNotifications() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

@@ -29,10 +29,12 @@ enum StoreMaintenance {
         await breather()
         // Only bowls are archived now: notes archived by earlier versions come back.
         diagnostics.step("maintenance_clear_archived_notes") { Archive.clearArchivedNotes(in: context) }
-        // Reminders are gone: what was planned for them is taken back once.
-        let center = UNUserNotificationCenter.current()
-        let planned = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("remind-") }
-        if !planned.isEmpty { center.removePendingNotificationRequests(withIdentifiers: planned) }
+        // Reminders are gone: what was planned for them is taken back once. Never with test data.
+        if DataLocation.testFolder == nil {
+            let center = UNUserNotificationCenter.current()
+            let planned = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("remind-") }
+            if !planned.isEmpty { center.removePendingNotificationRequests(withIdentifiers: planned) }
+        }
         diagnostics.step("maintenance_nextcloud_leftovers") { removeNextcloudLeftovers() }
         // The Weekly Review is gone (owner, 2026-12-01): the Mac's saved frame of its window goes too.
         UserDefaults.standard.removeObject(forKey: weeklyReviewFrameKey)

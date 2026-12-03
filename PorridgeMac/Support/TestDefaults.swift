@@ -7,7 +7,7 @@ import ObjectiveC
 /// `~/Library/Preferences/de.letzgo.porridge.plist`: recent searches, window frames, the default model, the MCP token.
 /// With test data, `UserDefaults.standard` (and with it `@AppStorage` and AppKit's own autosaves) is a suite stored in the test folder (`<folder>/Preferences.plist`), new for every new folder. Launch arguments
 /// (`-key value`) still win as before. Secrets stay in memory (`Keychain`), so no cloud model has a key and none is
-/// asked. Normal runs are unchanged.
+/// asked. The app group's share inbox is a folder of the test folder too (`<folder>/Group`). Normal runs are unchanged.
 enum TestDefaults {
     #if DEBUG
     nonisolated(unsafe) private(set) static var suite: UserDefaults?
@@ -25,6 +25,12 @@ enum TestDefaults {
     /// Called first thing in `main`, before anything reads a default.
     static func install() {
         #if DEBUG
+        // The share inbox and the bowls the share sheet offers: never the real app group's.
+        if let folder = DataLocation.testFolder {
+            let group = folder.appendingPathComponent("Group", isDirectory: true)
+            try? FileManager.default.createDirectory(at: group, withIntermediateDirectories: true)
+            ShareInbox.rootOverride = group
+        }
         guard suite == nil, let folder = DataLocation.testFolder,
               let defaults = UserDefaults(suiteName: folder.appendingPathComponent("Preferences").path) else { return }
         // A new test folder starts past the onboarding (a test of it passes `-onboardingDone NO`) and on the device's
