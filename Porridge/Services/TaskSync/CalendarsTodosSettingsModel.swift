@@ -375,6 +375,16 @@ final class CalendarsTodosSettingsModel {
         return status?.line()
     }
 
+    /// Like `statusLine`, but only what is wrong: no access, a missing password, a failed run. Success ("Synced ..."),
+    /// "Syncing..." and "Syncs on ..." are not in it (iPhone and iPad's Reminders row shows only this, so it does not jump).
+    var problemLine: String? {
+        guard !sync.syncedLists(account: account).isEmpty else { return nil }
+        if isApple, remindersAccess == .denied { return String(localized: "Porridge has no access to Reminders, so nothing syncs.") }
+        if needsPassword { return String(localized: "Enter the password of \(accountName) on this device to sync it here.") }
+        if status?.isRunning != true, case .failed(let error) = status?.outcome { return Self.problem(error, name: accountName) }
+        return nil
+    }
+
     /// Another device syncs Reminders now.
     var heldNote: String? {
         status?.heldBy.map { String(localized: "\($0) syncs your lists now; this device takes over when it does not for a while.") }

@@ -144,6 +144,8 @@ final class CalendarsTodosSettingsModelTests: XCTestCase {
         XCTAssertEqual(row?.toTrash.count, 6)
         XCTAssertEqual(row?.toDelete.count, 0)
         XCTAssertEqual(model.statusLine, "Synced just now · 1 list · 6 to-dos")
+        // The Reminders row on the iPhone shows only problems, never the "Synced ..." line.
+        XCTAssertNil(model.problemLine)
         model.keepPaused(row!)
         XCTAssertTrue(model.pauseRows.isEmpty)
     }

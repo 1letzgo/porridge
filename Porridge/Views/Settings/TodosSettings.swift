@@ -41,7 +41,7 @@ struct CalendarsTodosCards: View {
             SettingsLinkRow(title: String(localized: "Reminders"), value: apple.accountSummary) { openListPage(.calendarAccount) }
                 .frame(minHeight: 44)
                 .accessibilityIdentifier("SettingsRemindersAccount")
-            syncStatus(apple)
+            syncStatus(apple, problemsOnly: true)
             ForEach(caldavModels, id: \.account) { model in
                 CardDivider()
                 SettingsLinkRow(title: model.accountName, value: model.accountSummary) { openListPage(.taskAccount(model.account)) }
@@ -70,11 +70,12 @@ struct CalendarsTodosCards: View {
     }
 
     /// Under an account's row while its lists sync: how the last run went, another device syncing them, and the lists
-    /// whose deletions wait for Review.
+    /// whose deletions wait for Review. `problemsOnly` (Reminders; owner, 2026-12-03: "hinweis zeile unter Reminder:
+    /// Synced now entfernen"): only what is wrong, no "Synced ..." or "Syncing..." line that comes and goes.
     @ViewBuilder
-    private func syncStatus(_ model: CalendarsTodosSettingsModel) -> some View {
+    private func syncStatus(_ model: CalendarsTodosSettingsModel, problemsOnly: Bool = false) -> some View {
         if !model.sync.syncedLists(account: model.account).isEmpty {
-            if let line = model.statusLine {
+            if let line = problemsOnly ? model.problemLine : model.statusLine {
                 SettingsFootnote(line, isError: model.status.map { if case .failed = $0.outcome { true } else { false } } ?? false)
                     .accessibilityIdentifier("TaskSyncStatus")
             }
