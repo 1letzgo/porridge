@@ -32,9 +32,6 @@
     "%@ Copy" : {
 
     },
-    "%@ Priority" : {
-
-    },
     "%@ Recording the microphone only." : {
 
     },
@@ -51,12 +48,6 @@
     "%@ call started" : {
 
     },
-    "%@ character" : {
-
-    },
-    "%@ characters" : {
-
-    },
     "%@ did not accept the API key. Check it in Settings, under AI." : {
 
     },
@@ -69,17 +60,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ has a problem right now (%2$lld). Try again later."
-          }
-        }
-      }
-    },
-    "%@ in %@" : {
-      "comment" : "Create Note in Bowl “Taxes”",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ in %2$@"
           }
         }
       }
@@ -122,12 +102,6 @@
     "%@ without spaces" : {
 
     },
-    "%@ word" : {
-
-    },
-    "%@ words" : {
-
-    },
     "%@ · 2 channels" : {
 
     },
@@ -154,90 +128,420 @@
     "%@, %lld to-dos" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$lld to-dos"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$@, %2$lld to-dos"
+                }
+              }
+            }
           }
         }
       }
     },
-    "%@, 1 to-do" : {
-
-    },
-    "%@, due %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, due %2$@"
-          }
-        }
-      }
-    },
-    "%@, no due day" : {
-
+    "%@. From then on, changes go both ways." : {
+      "comment" : "Before it what the sync brings: “2 to-dos are linked to their reminders, 1 open to-do goes to the list”"
     },
     "%lld Entries Selected" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Entry Selected"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Entries Selected"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld Lists" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld List"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Lists"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld Mentions" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Mention"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Mentions"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld Sources" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Source"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sources"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld Speakers" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Speaker"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Speakers"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld appointments" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld appointment"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld appointments"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld appointments added" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld appointment added"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld appointments added"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld bowls" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bowl"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld bowls"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld changes made" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld change made"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld changes made"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld characters" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld days" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld days before" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day before"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days before"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld days left" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days left"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld entries" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld entries for “%@”?" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld entries for “%2$@”?"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld entry for “%2$@”?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld entries for “%2$@”?"
+                }
+              }
+            }
           }
         }
       }
     },
     "%lld entries in the Inbox" : {
-
-    },
-    "%lld entries match" : {
-
-    },
-    "%lld entries · deleted after %lld days" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld entries · deleted after %2$lld days"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry in the Inbox"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries in the Inbox"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld entries match" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entry matches"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld entries match"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld files were not on this device and are only listed." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file was not on this device and is only listed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files were not on this device and are only listed."
+                }
+              }
+            }
           }
         }
       }
@@ -253,16 +557,92 @@
       }
     },
     "%lld hours before" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hour before"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld hours before"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld linked entries" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld linked entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld linked entries"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld links to entries were removed." : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld link to an entry was removed."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld links to entries were removed."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld lists" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld list"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld lists"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld min" : {
 
@@ -271,16 +651,73 @@
 
     },
     "%lld minutes before" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute before"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes before"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld months" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld months"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld more" : {
 
     },
     "%lld more entries" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more entries"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld of %lld Shown" : {
       "localizations" : {
@@ -323,61 +760,384 @@
       }
     },
     "%lld open to-dos go to the list" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open to-do goes to the list"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open to-dos go to the list"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld overdue" : {
 
     },
     "%lld pages" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld page"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld pages"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld possible to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld possible to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld possible to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld reminders come in as to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reminder comes in as a to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reminders come in as to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld sec" : {
 
     },
     "%lld speakers" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld speaker"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld speakers"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld subtasks" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subtask"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld subtasks"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld suggested to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld suggested to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld suggested to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld tasks come in as to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld task comes in as a to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tasks come in as to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld terms" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld term"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld terms"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to-dos are linked to their reminders" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-do is linked to its reminder"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-dos are linked to their reminders"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to-dos are linked to their tasks" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-do is linked to its task"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-dos are linked to their tasks"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to-dos are overdue" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-do is overdue"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-dos are overdue"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to-dos done" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-do done"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-dos done"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to-dos due" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-do due"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-dos due"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to-dos made" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-do made"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-dos made"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld to-dos not done" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-do not done"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld to-dos not done"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lld transcribed" : {
 
@@ -388,117 +1148,71 @@
     "%lld voices are named %@" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld voices are named %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld voice is named %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%1$lld voices are named %2$@"
+                }
+              }
+            }
           }
         }
       }
     },
     "%lld weeks" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld week"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld weeks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "%lldm" : {
       "comment" : "Minutes until a meeting, very short, in the menu bar"
-    },
-    ", reminder at %@" : {
-
-    },
-    ", repeats %@" : {
-
-    },
-    "1 List" : {
-
-    },
-    "1 Mention" : {
-
-    },
-    "1 Source" : {
-
-    },
-    "1 Speaker" : {
-
-    },
-    "1 appointment" : {
-
-    },
-    "1 appointment added" : {
-
-    },
-    "1 bowl" : {
-
-    },
-    "1 day" : {
-
-    },
-    "1 day before" : {
-
-    },
-    "1 entry" : {
-
-    },
-    "1 entry matches" : {
-
-    },
-    "1 entry · deleted after %lld days" : {
-
-    },
-    "1 hour before" : {
-
-    },
-    "1 link to an entry was removed." : {
-
-    },
-    "1 linked entry" : {
-
-    },
-    "1 list" : {
-
-    },
-    "1 minute before" : {
-
-    },
-    "1 more entry" : {
-
-    },
-    "1 open to-do goes to the list" : {
-
-    },
-    "1 page" : {
-
-    },
-    "1 possible to-do" : {
-
-    },
-    "1 reminder comes in as a to-do" : {
-
-    },
-    "1 subtask" : {
-
-    },
-    "1 suggested to-do" : {
-
-    },
-    "1 task comes in as a to-do" : {
-
-    },
-    "1 term" : {
-
-    },
-    "1 to-do" : {
-
-    },
-    "1 to-do due" : {
-
-    },
-    "1 to-do is linked to its reminder" : {
-
-    },
-    "1 to-do is linked to its task" : {
-
-    },
-    "1 to-do is overdue" : {
-
     },
     "<1 min read" : {
 
@@ -549,7 +1263,7 @@
 
     },
     "About Porridge" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Access denied – you can change this in Settings." : {
 
@@ -576,14 +1290,45 @@
       "comment" : "Add tags to an entry"
     },
     "Add %lld To-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld To-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %lld To-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Add %lld files to %@" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add %1$lld files to %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %1$lld file to %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %1$lld files to %2$@"
+                }
+              }
+            }
           }
         }
       }
@@ -591,9 +1336,21 @@
     "Add %lld mails to %@" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add %1$lld mails to %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %1$lld mail to %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %1$lld mails to %2$@"
+                }
+              }
+            }
           }
         }
       }
@@ -601,15 +1358,24 @@
     "Add %lld recordings to %@" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Add %1$lld recordings to %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %1$lld recording to %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add %1$lld recordings to %2$@"
+                }
+              }
+            }
           }
         }
       }
-    },
-    "Add 1 To-do" : {
-
     },
     "Add All to Calendar" : {
 
@@ -663,7 +1429,26 @@
 
     },
     "Add as %lld Subtasks" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add as %lld Subtask"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Add as %lld Subtasks"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Add as One To-do with Subtasks" : {
 
@@ -878,7 +1663,7 @@
 
     },
     "Archive" : {
-      "comment" : "Noun: the place of the archived bowls\nPage title"
+      "comment" : "Noun: the place of the archived bowls"
     },
     "Archive Bowl" : {
 
@@ -944,7 +1729,7 @@
       "comment" : "Text style"
     },
     "Bold" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Bowl" : {
 
@@ -968,9 +1753,6 @@
     "Bowl of %lld" : {
 
     },
-    "Bowl “%@”" : {
-
-    },
     "Bowl “%@” already exists." : {
 
     },
@@ -980,19 +1762,21 @@
     "Bowl “%@” made with %lld entries" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Bowl “%1$@” made with %2$lld entries"
-          }
-        }
-      }
-    },
-    "Bowl “%@” made with %lld entry" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Bowl “%1$@” made with %2$lld entry"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bowl “%1$@” made with %2$lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bowl “%1$@” made with %2$lld entries"
+                }
+              }
+            }
           }
         }
       }
@@ -1000,19 +1784,21 @@
     "Bowl “%@” made: %lld entries" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Bowl “%1$@” made: %2$lld entries"
-          }
-        }
-      }
-    },
-    "Bowl “%@” made: %lld entry" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Bowl “%1$@” made: %2$lld entry"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bowl “%1$@” made: %2$lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Bowl “%1$@” made: %2$lld entries"
+                }
+              }
+            }
           }
         }
       }
@@ -1045,7 +1831,7 @@
 
     },
     "Bring All to Front" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Built into macOS · small language pack" : {
 
@@ -1174,13 +1960,13 @@
 
     },
     "Check Document Now" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Check Item" : {
 
     },
     "Check Spelling While Typing" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Check that this Mac is signed in to iCloud." : {
 
@@ -1246,7 +2032,7 @@
 
     },
     "Close" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Close Answer" : {
 
@@ -1309,10 +2095,26 @@
 
     },
     "Connected: %lld to-do lists." : {
-
-    },
-    "Connected: 1 to-do list." : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Connected: %lld to-do list."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Connected: %lld to-do lists."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Connections" : {
 
@@ -1339,7 +2141,7 @@
 
     },
     "Copy" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Copy Bowl Link" : {
 
@@ -1395,6 +2197,9 @@
     "Could not reach %@. Check the internet connection and try again." : {
 
     },
+    "Could not reach your server. Check the internet connection and try again." : {
+
+    },
     "Couldn’t reach %@." : {
 
     },
@@ -1402,10 +2207,26 @@
 
     },
     "Create %lld Entries" : {
-
-    },
-    "Create %lld Entry" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Create %lld Entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Create %lld Entries"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Create Bowl “%@”" : {
 
@@ -1413,11 +2234,46 @@
     "Create Note" : {
 
     },
+    "Create Note in Bowl “%@”" : {
+
+    },
+    "Create Note in new Bowl “%@”" : {
+
+    },
     "Create Notes" : {
 
     },
     "Create To-do" : {
 
+    },
+    "Create To-do in Bowl “%@”" : {
+
+    },
+    "Create To-do in new Bowl “%@”" : {
+
+    },
+    "Create To-do, due %@" : {
+
+    },
+    "Create To-do, due %@ in Bowl “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Create To-do, due %1$@ in Bowl “%2$@”"
+          }
+        }
+      }
+    },
+    "Create To-do, due %@ in new Bowl “%@”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Create To-do, due %1$@ in new Bowl “%2$@”"
+          }
+        }
+      }
     },
     "Created" : {
 
@@ -1435,10 +2291,10 @@
 
     },
     "Customize Toolbar" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Cut" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Daily" : {
 
@@ -1483,10 +2339,48 @@
 
     },
     "Delete %lld Notes" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Note"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Notes"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Delete %lld Notes Now?" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Note Now?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Delete %lld Notes Now?"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Delete All" : {
 
@@ -1564,7 +2458,26 @@
 
     },
     "Deleted %lld entries" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted %lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted %lld entries"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Deleted Bowl" : {
 
@@ -1576,7 +2489,26 @@
 
     },
     "Deleted notes stay here for %lld days." : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted notes stay here for %lld day."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Deleted notes stay here for %lld days."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Deleted tomorrow" : {
 
@@ -1627,7 +2559,26 @@
 
     },
     "Did you add the %lld appointments to your calendar?" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Did you add the %lld appointment to your calendar?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Did you add the %lld appointments to your calendar?"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Did you add the appointment to your calendar?" : {
 
@@ -1642,7 +2593,26 @@
 
     },
     "Dismiss %lld Appointments?" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dismiss %lld Appointment?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Dismiss %lld Appointments?"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Dismiss All" : {
 
@@ -1760,13 +2730,70 @@
 
     },
     "Due date cleared for %lld to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Due date cleared for %lld to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Due date cleared for %lld to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Due date set for %lld to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Due date set for %lld to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Due date set for %lld to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Due in %lld Days" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Due in %lld Day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Due in %lld Days"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Due in 1 Week" : {
 
@@ -1859,7 +2886,7 @@
 
     },
     "Enter Full Screen" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Enter Password" : {
 
@@ -1886,16 +2913,92 @@
 
     },
     "Every %lld Days" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld Day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld Days"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Every %lld Months" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld Month"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld Months"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Every %lld Weeks" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld Week"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld Weeks"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Every %lld Years" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld Year"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Every %lld Years"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Every N Days" : {
 
@@ -1916,7 +3019,7 @@
 
     },
     "Export" : {
-
+      "comment" : "Noun: the title of the section or sheet"
     },
     "Export Bowl" : {
 
@@ -1937,26 +3040,54 @@
 
     },
     "Exported %lld entries." : {
-
-    },
-    "Exported %lld entries. %lld files were not on this device and are only listed." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Exported %1$lld entries. %2$lld files were not on this device and are only listed."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Exported %lld entry."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Exported %lld entries."
+                }
+              }
+            }
           }
         }
       }
     },
     "Exporting %lld entries…" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Exporting %lld entry…"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Exporting %lld entries…"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Failed" : {
       "comment" : "State of an entry: its transcription or page failed"
     },
     "File" : {
-      "comment" : "Kind of entry\nNoun: the File menu of the menu bar"
+      "comment" : "Kind of entry"
     },
     "File into %@" : {
 
@@ -1974,13 +3105,13 @@
 
     },
     "Find" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Find Next" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Find Previous" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Find any entry or go to a bowl; “✦ Ask” in its field asks about your notes, with sources." : {
 
@@ -2001,6 +3132,9 @@
 
     },
     "Folders and packages can't be imported: %@" : {
+
+    },
+    "Folders and packages can't be imported: %@." : {
 
     },
     "Follow-up" : {
@@ -2025,7 +3159,7 @@
 
     },
     "Format" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "French" : {
 
@@ -2046,9 +3180,6 @@
 
     },
     "From last %@" : {
-
-    },
-    "From then on, changes go both ways." : {
 
     },
     "General" : {
@@ -2112,16 +3243,16 @@
 
     },
     "Help" : {
-      "comment" : "The Help menu of the menu bar"
+      "comment" : "The Help menu of the menu bar: Apple’s standard term"
     },
     "Hide" : {
 
     },
     "Hide Others" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Hide Porridge" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Hide Until Tomorrow" : {
 
@@ -2130,6 +3261,9 @@
 
     },
     "High" : {
+
+    },
+    "High Priority" : {
 
     },
     "High priority" : {
@@ -2294,19 +3428,21 @@
     "Into bowl “%@” with %lld entries" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Into bowl “%1$@” with %2$lld entries"
-          }
-        }
-      }
-    },
-    "Into bowl “%@” with %lld entry" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Into bowl “%1$@” with %2$lld entry"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Into bowl “%1$@” with %2$lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Into bowl “%1$@” with %2$lld entries"
+                }
+              }
+            }
           }
         }
       }
@@ -2314,19 +3450,21 @@
     "Into bowl “%@”: %lld entries" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Into bowl “%1$@”: %2$lld entries"
-          }
-        }
-      }
-    },
-    "Into bowl “%@”: %lld entry" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Into bowl “%1$@”: %2$lld entry"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Into bowl “%1$@”: %2$lld entry"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Into bowl “%1$@”: %2$lld entries"
+                }
+              }
+            }
           }
         }
       }
@@ -2350,7 +3488,7 @@
 
     },
     "Italic" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Its lists stop syncing. The tasks on the server and the to-dos in Porridge both stay as they are." : {
 
@@ -2547,6 +3685,9 @@
     "Low" : {
 
     },
+    "Low Priority" : {
+
+    },
     "Low priority" : {
 
     },
@@ -2560,10 +3701,48 @@
 
     },
     "Make %lld Separate To-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Make %lld Separate To-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Make %lld Separate To-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Make %lld To-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Make %lld To-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Make %lld To-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Make Heading" : {
 
@@ -2575,12 +3754,40 @@
 
     },
     "Make To-do with %lld Subtasks" : {
-
-    },
-    "Make To-do with 1 Subtask" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Make To-do with %lld Subtask"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Make To-do with %lld Subtasks"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Make To-do, Done" : {
+
+    },
+    "Make To-do, Done, due %@" : {
+
+    },
+    "Make To-do, Done, no due day" : {
+
+    },
+    "Make To-do, due %@" : {
+
+    },
+    "Make To-do, no due day" : {
 
     },
     "Make a List" : {
@@ -2598,7 +3805,19 @@
     "Mark Done" : {
 
     },
+    "Mark Done, due %@" : {
+
+    },
+    "Mark Done, no due day" : {
+
+    },
     "Mark Open" : {
+
+    },
+    "Mark Open, due %@" : {
+
+    },
+    "Mark Open, no due day" : {
 
     },
     "Mark as Added" : {
@@ -2617,6 +3836,9 @@
 
     },
     "Medium" : {
+
+    },
+    "Medium Priority" : {
 
     },
     "Medium priority" : {
@@ -2650,10 +3872,48 @@
 
     },
     "Merge %lld PDFs" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Merge %lld PDF"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Merge %lld PDFs"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Merge %lld Recordings" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Merge %lld Recording"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Merge %lld Recordings"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Merge Failed" : {
 
@@ -2696,7 +3956,7 @@
 
     },
     "Minimize" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Mode" : {
 
@@ -2770,6 +4030,9 @@
     "Move to %@" : {
 
     },
+    "Move to Bowl “%@”" : {
+
+    },
     "Move to Inbox" : {
 
     },
@@ -2779,12 +4042,27 @@
     "Move to Tomorrow" : {
 
     },
+    "Move to new Bowl “%@”" : {
+
+    },
     "Moved %lld entries to “%@”" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Moved %1$lld entries to “%2$@”"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %1$lld entry to “%2$@”"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %1$lld entries to “%2$@”"
+                }
+              }
+            }
           }
         }
       }
@@ -2792,24 +4070,74 @@
     "Moved %lld to-dos to %@" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Moved %1$lld to-dos to %2$@"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %1$lld to-do to %2$@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %1$lld to-dos to %2$@"
+                }
+              }
+            }
           }
         }
       }
     },
     "Moved %lld to-dos to today" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %lld to-do to today"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %lld to-dos to today"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Moved %lld to-dos to tomorrow" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %lld to-do to tomorrow"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Moved %lld to-dos to tomorrow"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Moved to “%@”" : {
 
     },
     "Name" : {
-      "comment" : "Beside a speaker without a name: asks for one\nNoun: the name of an account"
+      "comment" : "Noun: the name of an account"
     },
     "Name %@" : {
 
@@ -2889,9 +4217,21 @@
     "New bowl “%@” for %lld entries?" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "New bowl “%1$@” for %2$lld entries?"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "New bowl “%1$@” for %2$lld entry?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "New bowl “%1$@” for %2$lld entries?"
+                }
+              }
+            }
           }
         }
       }
@@ -2920,9 +4260,6 @@
     "Next Week" : {
 
     },
-    "No %@ Here" : {
-
-    },
     "No Access" : {
 
     },
@@ -2941,13 +4278,34 @@
     "No Date" : {
 
     },
+    "No Documents Here" : {
+
+    },
     "No Due Date" : {
 
     },
     "No Entry Selected" : {
 
     },
+    "No Files Here" : {
+
+    },
+    "No Images Here" : {
+
+    },
+    "No Links Here" : {
+
+    },
+    "No Meetings Here" : {
+
+    },
     "No Note Templates" : {
+
+    },
+    "No Notes Here" : {
+
+    },
+    "No Open To-dos Here" : {
 
     },
     "No Reminder" : {
@@ -2960,6 +4318,9 @@
 
     },
     "No Templates" : {
+
+    },
+    "No To-dos Here" : {
 
     },
     "No Voices" : {
@@ -3058,7 +4419,7 @@
     "Not done: “%@”" : {
 
     },
-    "Not readable: " : {
+    "Not readable: %@" : {
 
     },
     "Not running: %@" : {
@@ -3083,7 +4444,26 @@
 
     },
     "Notes are deleted after %lld days." : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Notes are deleted after %lld day."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Notes are deleted after %lld days."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Notes:" : {
 
@@ -3124,7 +4504,7 @@
     "Nothing to Merge" : {
 
     },
-    "Nothing to bring over yet." : {
+    "Nothing to bring over yet. From then on, changes go both ways." : {
 
     },
     "Nothing to change: it already is that way." : {
@@ -3206,7 +4586,26 @@
 
     },
     "Only the first %lld terms are kept." : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only the first %lld term is kept."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Only the first %lld terms are kept."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Only the live transcript is here: the recording was not transcribed." : {
 
@@ -3217,21 +4616,8 @@
     "Only to-dos get a day" : {
 
     },
-    "Open" : {
-      "comment" : "Verb: open the entry; not the state of a to-do\nVerb: open the file; not the state of a to-do\nVerb: open the smart filter; not the state of a to-do"
-    },
     "Open %@" : {
 
-    },
-    "Open %@: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Open %1$@: %2$@"
-          }
-        }
-      }
     },
     "Open Bowl in New Window" : {
 
@@ -3239,7 +4625,25 @@
     "Open Chat" : {
 
     },
+    "Open File: %@" : {
+
+    },
+    "Open Image: %@" : {
+
+    },
     "Open Link" : {
+
+    },
+    "Open Link: %@" : {
+
+    },
+    "Open Meeting: %@" : {
+
+    },
+    "Open Note: %@" : {
+
+    },
+    "Open PDF: %@" : {
 
     },
     "Open Porridge" : {
@@ -3252,6 +4656,9 @@
 
     },
     "Open System Settings" : {
+
+    },
+    "Open To-do: %@" : {
 
     },
     "Open To-dos" : {
@@ -3279,9 +4686,6 @@
 
     },
     "Organize" : {
-
-    },
-    "Other" : {
 
     },
     "Other Clients" : {
@@ -3338,9 +4742,21 @@
     "Pages %@, … (%lld pages)" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Pages %1$@, … (%2$lld pages)"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pages %1$@, … (%2$lld page)"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Pages %1$@, … (%2$lld pages)"
+                }
+              }
+            }
           }
         }
       }
@@ -3362,10 +4778,10 @@
 
     },
     "Paste" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Paste and Match Style" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Paste as New Note" : {
 
@@ -3385,15 +4801,24 @@
     "Paused: %lld to-dos would be deleted in “%@”." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Paused: %1$lld to-dos would be deleted in “%2$@”."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Paused: %1$lld to-do would be deleted in “%2$@”."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Paused: %1$lld to-dos would be deleted in “%2$@”."
+                }
+              }
+            }
           }
         }
       }
-    },
-    "Paused: 1 to-do would be deleted in “%@”." : {
-
     },
     "Payslip" : {
 
@@ -3519,7 +4944,26 @@
 
     },
     "Porridge no longer keeps recordings once they are transcribed. Delete the %lld transcribed recordings from this device and from iCloud? They are removed from all your devices and cannot be restored. Transcripts, speakers and summaries stay." : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Porridge no longer keeps recordings once they are transcribed. Delete the %lld transcribed recording from this device and from iCloud? It is removed from all your devices and cannot be restored. Transcripts, speakers and summaries stay."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Porridge no longer keeps recordings once they are transcribed. Delete the %lld transcribed recordings from this device and from iCloud? They are removed from all your devices and cannot be restored. Transcripts, speakers and summaries stay."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Porridge no longer keeps recordings once they are transcribed. Delete the transcribed recording from this device and from iCloud? It is removed from all your devices and cannot be restored. Transcripts, speakers and summaries stay." : {
 
@@ -3570,10 +5014,48 @@
 
     },
     "Priority cleared for %lld to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Priority cleared for %lld to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Priority cleared for %lld to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Priority set for %lld to-dos" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Priority set for %lld to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Priority set for %lld to-dos"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Priority: %@" : {
 
@@ -3594,7 +5076,7 @@
 
     },
     "Quit Porridge" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Quitting stops the recording. What was recorded so far is kept." : {
 
@@ -3697,7 +5179,7 @@
 
     },
     "Redo" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Remind Me" : {
 
@@ -3916,7 +5398,7 @@
 
     },
     "Select All" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Select Text to Rewrite" : {
 
@@ -3961,7 +5443,7 @@
 
     },
     "Services" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Set" : {
       "comment" : "Verb: the button that sets the sender"
@@ -3976,7 +5458,7 @@
 
     },
     "Settings" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Settings › Calendars & To-dos: choose a list of Reminders or of a CalDAV server (Nextcloud, Fastmail…) for a bowl or the Inbox, and its to-dos stay in step both ways. A CalDAV account’s calendars show in Today too, and any calendar can be hidden there." : {
 
@@ -4060,7 +5542,7 @@
 
     },
     "Show All" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Show All %lld" : {
 
@@ -4084,13 +5566,13 @@
 
     },
     "Show Sidebar" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Show Spelling and Grammar" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Show Toolbar" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Show in Details" : {
 
@@ -4123,7 +5605,7 @@
       "comment" : "Page of the smart filters"
     },
     "Smart Dashes" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Smart Filter" : {
 
@@ -4135,7 +5617,7 @@
 
     },
     "Smart Quotes" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Smart filters: saved searches that gather entries from every bowl, such as open to-dos or a year’s invoices." : {
 
@@ -4152,7 +5634,7 @@
     "Sources" : {
 
     },
-    "Sources: " : {
+    "Sources: %@" : {
 
     },
     "Space" : {
@@ -4177,19 +5659,38 @@
 
     },
     "Speaker detection found no speech (%lld segments)." : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Speaker detection found no speech (%lld segment)."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Speaker detection found no speech (%lld segments)."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Speakers" : {
 
     },
     "Speech" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Speech Model" : {
 
     },
     "Spelling and Grammar" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Split" : {
       "comment" : "Verb: split the PDF into documents"
@@ -4207,7 +5708,26 @@
 
     },
     "Split into %lld Documents" : {
-
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Split into %lld Document"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Split into %lld Documents"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Split into Bowl" : {
 
@@ -4222,7 +5742,7 @@
 
     },
     "Start Speaking" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Start typing or dictate" : {
 
@@ -4283,7 +5803,7 @@
 
     },
     "Stop Speaking" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Stopping sharing…" : {
 
@@ -4298,7 +5818,7 @@
 
     },
     "Substitutions" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Subtasks" : {
 
@@ -4432,7 +5952,7 @@
       "comment" : "File format: plain text\nNoun, a tab: the text read out of the note’s images and PDFs"
     },
     "Text Replacement" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Text to show" : {
 
@@ -4440,9 +5960,21 @@
     "The %lld voices named %@ become one. Merge them only if they are the same person." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "The %1$lld voices named %2$@ become one. Merge them only if they are the same person."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The %1$lld voice named %2$@ becomes one. Merge them only if they are the same person."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "The %1$lld voices named %2$@ become one. Merge them only if they are the same person."
+                }
+              }
+            }
           }
         }
       }
@@ -4592,6 +6124,9 @@
     "The note goes to %@." : {
 
     },
+    "The note goes to your server." : {
+
+    },
     "The note is empty." : {
 
     },
@@ -4613,6 +6148,9 @@
     "The page goes to %@." : {
 
     },
+    "The page goes to your server." : {
+
+    },
     "The page is saved as a note and summarized." : {
 
     },
@@ -4622,10 +6160,10 @@
     "The people you shared it with lose access. Its entries stay with you." : {
 
     },
-    "The question and excerpts of your notes goes to %@." : {
+    "The question and excerpts of your notes go to %@." : {
 
     },
-    "The question and excerpts of your notes goes to your server." : {
+    "The question and excerpts of your notes go to your server." : {
 
     },
     "The question was cancelled." : {
@@ -4703,6 +6241,9 @@
     "The transcript goes to %@." : {
 
     },
+    "The transcript goes to your server." : {
+
+    },
     "The transcript is empty." : {
 
     },
@@ -4715,9 +6256,21 @@
     "There are %lld bowls named “%@”. Which one do you mean?" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "There are %1$lld bowls named “%2$@”. Which one do you mean?"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "There is %1$lld bowl named “%2$@”. Which one do you mean?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "There are %1$lld bowls named “%2$@”. Which one do you mean?"
+                }
+              }
+            }
           }
         }
       }
@@ -4966,10 +6519,10 @@
 
     },
     "Underline" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Undo" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "Undo (⌘Z)" : {
 
@@ -4999,7 +6552,7 @@
 
     },
     "Use Selection for Find" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "User Name" : {
 
@@ -5081,7 +6634,7 @@
       }
     },
     "Window" : {
-      "comment" : "The Window menu of the menu bar"
+      "comment" : "The Window menu of the menu bar: Apple’s standard term"
     },
     "With %@" : {
 
@@ -5101,15 +6654,24 @@
     "Writing a briefing for “%@” from %lld linked entries." : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Writing a briefing for “%1$@” from %2$lld linked entries."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Writing a briefing for “%1$@” from %2$lld linked entry."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Writing a briefing for “%1$@” from %2$lld linked entries."
+                }
+              }
+            }
           }
         }
       }
-    },
-    "Writing a briefing for “%@” from 1 linked entry." : {
-
     },
     "Writing it down…" : {
 
@@ -5135,15 +6697,24 @@
     "Yesterday's meeting “%@” has %lld possible to-dos" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Yesterday's meeting “%1$@” has %2$lld possible to-dos"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Yesterday's meeting “%1$@” has %2$lld possible to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Yesterday's meeting “%1$@” has %2$lld possible to-dos"
+                }
+              }
+            }
           }
         }
       }
-    },
-    "Yesterday's meeting “%@” has 1 possible to-do" : {
-
     },
     "You" : {
 
@@ -5181,11 +6752,23 @@
     "Your own templates tell the summary what to look at, for example “Note every price that is mentioned”." : {
 
     },
-    "Your server" : {
-      "comment" : "Starts a sentence: Your server has a problem"
+    "Your server did not accept the API key. Check it in Settings, under AI." : {
+
+    },
+    "Your server has a problem right now (%lld). Try again later." : {
+
+    },
+    "Your server is busy or your usage limit is reached. Try again later." : {
+
+    },
+    "Your server took too long to answer. Try again in a moment." : {
+
+    },
+    "Your server: %@" : {
+
     },
     "Zoom" : {
-
+      "comment" : "Apple’s standard term in the menu bar"
     },
     "action.archive" : {
       "comment" : "Verb: archive the bowl; not the place",
@@ -5195,6 +6778,18 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Archive"
+          }
+        }
+      }
+    },
+    "action.export" : {
+      "comment" : "Verb: the menu item or button that exports; not the title of the section or sheet",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Export"
           }
         }
       }
@@ -5223,6 +6818,42 @@
         }
       }
     },
+    "action.name" : {
+      "comment" : "Verb, beside a speaker without a name: asks for one; not the noun",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "action.open" : {
+      "comment" : "Verb: open the entry, file, bowl or smart filter; not the state of a to-do",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Open"
+          }
+        }
+      }
+    },
+    "action.sync" : {
+      "comment" : "Verb: the button that starts syncing a list; not the section",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sync"
+          }
+        }
+      }
+    },
     "approx. 1 GB" : {
 
     },
@@ -5238,17 +6869,109 @@
     "built into the system" : {
 
     },
-    "by %@" : {
+    "by Created" : {
 
+    },
+    "by Last Change" : {
+
+    },
+    "by Name" : {
+
+    },
+    "callout.note" : {
+      "comment" : "Heading of a callout in a text: a remark; not an entry",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Note"
+          }
+        }
+      }
     },
     "dated %@" : {
 
     },
+    "deleted after %lld days" : {
+      "comment" : "Recently Deleted, after the number of entries",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "deleted after %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "deleted after %lld days"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "document.other" : {
+      "comment" : "Kind of document: none of the others",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Other"
+          }
+        }
+      }
+    },
+    "document.quote" : {
+      "comment" : "Kind of document: an offer with prices; not a quotation",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quote"
+          }
+        }
+      }
+    },
     "example.com" : {
 
     },
+    "format.text" : {
+      "comment" : "File format: plain text",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Text"
+          }
+        }
+      }
+    },
     "from %@" : {
       "comment" : "The sender of a document"
+    },
+    "from Import" : {
+
+    },
+    "from Link" : {
+
+    },
+    "from Meeting" : {
+
+    },
+    "from Note" : {
+
+    },
+    "from Shared" : {
+
     },
     "iCloud Sync" : {
 
@@ -5274,11 +6997,62 @@
         }
       }
     },
-    "new Bowl “%@”" : {
-      "comment" : "Inside a sentence: Move to new Bowl “Taxes”"
+    "menu.edit" : {
+      "comment" : "The Edit menu of the menu bar: Apple’s standard term; not the button that edits",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
+    "menu.file" : {
+      "comment" : "The File menu of the menu bar: Apple’s standard term",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "menu.view" : {
+      "comment" : "The View menu of the menu bar: Apple’s standard term",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "View"
+          }
+        }
+      }
     },
     "pyannote · on this device · approx. 30 MB" : {
 
+    },
+    "reminder at %@" : {
+      "comment" : "After a comma, spoken: Due Today, reminder at 9:00 AM"
+    },
+    "repeats %@" : {
+      "comment" : "After a comma, spoken: Due Today, repeats Daily"
+    },
+    "source.shared" : {
+      "comment" : "How an entry came in: shared from another app; not a shared bowl",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Shared"
+          }
+        }
+      }
     },
     "state.done" : {
       "comment" : "State of a to-do or a change, and the button that marks a to-do as done; not the button that closes a sheet",
@@ -5292,11 +7066,32 @@
         }
       }
     },
+    "style.title" : {
+      "comment" : "Text style: the largest heading; not the title of an entry",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Title"
+          }
+        }
+      }
+    },
+    "tab.text" : {
+      "comment" : "Noun, a tab: the text read out of the note’s images and PDFs",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Text"
+          }
+        }
+      }
+    },
     "today" : {
 
-    },
-    "your server" : {
-      "comment" : "Inside a sentence: Could not reach your server\nWhere a text goes: “The note goes to your server.”"
     },
     "{{date}}, {{time}}, {{weekday}}, {{title}}, {{cursor}}; a format as in {{date:yyyy-MM-dd}}" : {
       "comment" : "The placeholders in double braces stay as they are"

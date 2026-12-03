@@ -41,7 +41,7 @@ struct TodayCardHead: View {
         // Today's list keeps no 44 pt rows of its own (free time is lower, `TimelineGapRow`): 44 pt with its insets, as before.
         .frame(minHeight: 28)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(card.notes.count == 1 ? String(localized: "\(card.title), 1 to-do") : String(localized: "\(card.title), \(card.notes.count) to-dos"))
+        .accessibilityLabel(String(localized: "\(card.title), \(card.notes.count) to-dos"))
         .accessibilityAddTraits(.isHeader)
         .accessibilityAction(named: Text(card.mainTitle), onMain)
         .accessibilityAction(named: Text("Hide"), onHide)

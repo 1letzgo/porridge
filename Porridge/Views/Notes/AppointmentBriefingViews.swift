@@ -73,9 +73,7 @@ struct AppointmentBriefingSection: View {
     }
 
     private var writingMessage: String {
-        sourceCount == 1
-            ? String(localized: "Writing a briefing for “\(appointment.title)” from 1 linked entry.")
-            : String(localized: "Writing a briefing for “\(appointment.title)” from \(sourceCount) linked entries.")
+        String(localized: "Writing a briefing for “\(appointment.title)” from \(sourceCount) linked entries.")
     }
 
     /// As a note's Summary tab before its first summary.

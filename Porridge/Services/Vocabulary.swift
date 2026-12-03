@@ -39,11 +39,7 @@ enum Vocabulary {
 
     /// The list as the settings show it: "None added", "1 term", "12 terms".
     static func countText(_ count: Int) -> String {
-        switch count {
-        case 0: String(localized: "None added")
-        case 1: String(localized: "1 term")
-        default: String(localized: "\(count) terms")
-        }
+        count == 0 ? String(localized: "None added") : String(localized: "\(count) terms")
     }
 
     // MARK: - The terms of one recording

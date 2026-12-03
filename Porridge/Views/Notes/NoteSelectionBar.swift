@@ -141,7 +141,7 @@ struct NoteSelectionBar: View {
                 Button(role: .destructive) {
                     withAnimation(.snappy) { Undoable.trash(picked, in: context) }
                 } label: {
-                    Label(picked.count == 1 ? "Delete 1 Entry" : "Delete \(picked.count) Entries", systemImage: "trash")
+                    Label("Delete \(picked.count) Entries", systemImage: "trash")
                 }
                 .disabled(picked.isEmpty)
             } label: {

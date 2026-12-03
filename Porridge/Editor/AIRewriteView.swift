@@ -238,7 +238,7 @@ struct AIRewriteView: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.04)))
         let removedLinks = changes(of: text).removedLinks
         if removedLinks > 0 {
-            Text(removedLinks == 1 ? "1 link to an entry was removed." : "\(removedLinks) links to entries were removed.")
+            Text("\(removedLinks) links to entries were removed.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

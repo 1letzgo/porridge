@@ -51,7 +51,7 @@ final class TodayCardHeadCellView: NSTableCellView {
         icon.image = .symbol(card.systemImage, size: 13, weight: .semibold)
         title.stringValue = card.title
         count.stringValue = "\(card.notes.count)"
-        setAccessibilityLabel(card.notes.count == 1 ? String(localized: "\(card.title), 1 to-do") : String(localized: "\(card.title), \(card.notes.count) to-dos"))
+        setAccessibilityLabel(String(localized: "\(card.title), \(card.notes.count) to-dos"))
     }
 }
 

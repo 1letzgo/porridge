@@ -50,10 +50,8 @@ struct NoteTextStats: Equatable {
 
     /// "1,234 words · 7,890 characters · 6 min read" (the reading time only with words).
     func summary(locale: Locale = .current) -> String {
-        let wordCount = words.formatted(.number.locale(locale))
-        let characterCount = characters.formatted(.number.locale(locale))
-        var parts = [words == 1 ? String(localized: "\(wordCount) word") : String(localized: "\(wordCount) words"),
-                     characters == 1 ? String(localized: "\(characterCount) character") : String(localized: "\(characterCount) characters")]
+        var parts = [String(localized: "\(words) words", locale: locale),
+                     String(localized: "\(characters) characters", locale: locale)]
         if let readingTime { parts.append(readingTime) }
         return parts.joined(separator: " · ")
     }

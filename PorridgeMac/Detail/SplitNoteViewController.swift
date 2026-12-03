@@ -157,7 +157,7 @@ final class SplitNoteViewController: SheetViewController {
         let name = nameField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         createButton.isEnabled = !isAsking && !name.isEmpty && (!proposal.included.isEmpty || moveSource.state == .on)
         let count = proposal.included.count
-        createButton.title = count == 0 ? String(localized: "Create") : count == 1 ? String(localized: "Create \(count) Entry") : String(localized: "Create \(count) Entries")
+        createButton.title = count == 0 ? String(localized: "Create") : String(localized: "Create \(count) Entries")
         let exists = Library.shared.projects.contains { !$0.isArchived && !BowlSharing.shared.isReadOnly($0.id) && $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
         var lines: [String] = []
         if exists { lines.append(String(localized: "A bowl of this name exists: the entries go into it.")) }

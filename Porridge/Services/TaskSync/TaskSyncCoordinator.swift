@@ -57,8 +57,8 @@ struct TaskSyncStatus: Equatable, Sendable {
         let when = now.timeIntervalSince(lastSync) < 60
             ? String(localized: "just now")
             : lastSync.formatted(.relative(presentation: .named))
-        let lists = lists == 1 ? String(localized: "1 list") : String(localized: "\(lists) lists")
-        let todos = todos == 1 ? String(localized: "1 to-do") : String(localized: "\(todos) to-dos")
+        let lists = String(localized: "\(lists) lists")
+        let todos = String(localized: "\(todos) to-dos")
         return String(localized: "Synced \(when) · \(lists) · \(todos)")
     }
 }

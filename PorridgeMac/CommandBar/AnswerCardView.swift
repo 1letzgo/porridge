@@ -124,7 +124,7 @@ final class AnswerCardView: NSView {
             var buttons: [NSView] = [followUp]
             if !sources.isEmpty {
                 let count = sources.count
-                let filter = PillButton(title: count == 1 ? String(localized: "1 Source") : String(localized: "\(count) Sources"),
+                let filter = PillButton(title: String(localized: "\(count) Sources"),
                                         symbol: "line.3.horizontal.decrease", tint: .brandNavy, target: self, action: #selector(sourcesTapped))
                 filter.isFilled = sourcesOnly
                 filter.toolTip = sourcesOnly ? String(localized: "Shows all results again") : String(localized: "Shows only the entries this answer comes from")

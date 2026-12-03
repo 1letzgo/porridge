@@ -200,7 +200,7 @@ final class PDFPageEditorController: NSViewController, NSTableViewDataSource, NS
         split.isEnabled = pages.count > 1 && loadedFrom != nil && !isBusy
         add.isEnabled = loadedFrom != nil && !isBusy
         save.isEnabled = changed && loadedFrom != nil && !isBusy
-        if !pages.isEmpty { status.stringValue = pages.count == 1 ? String(localized: "1 page") : String(localized: "\(pages.count) pages") }
+        if !pages.isEmpty { status.stringValue = String(localized: "\(pages.count) pages") }
     }
 
     @objc private func turnLeft() { turn(-90) }

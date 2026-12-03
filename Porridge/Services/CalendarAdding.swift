@@ -60,7 +60,7 @@ enum CalendarAdding {
 
         /// "3 added", "3 added, 2 already in your calendar".
         var message: String {
-            let addedText = added.count == 1 ? String(localized: "1 appointment added") : String(localized: "\(added.count) appointments added")
+            let addedText = String(localized: "\(added.count) appointments added")
             guard !alreadyThere.isEmpty else { return addedText }
             return String(localized: "\(addedText), \(alreadyThere.count) already in your calendar")
         }

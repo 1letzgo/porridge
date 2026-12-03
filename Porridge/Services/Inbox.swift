@@ -18,8 +18,7 @@ enum Inbox {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: calendar.startOfDay(for: now)).day ?? 0
         switch days {
         case ..<1: return nil
-        case 1: return String(localized: "1 day")
-        case 2..<14: return String(localized: "\(days) days")
+        case 1..<14: return String(localized: "\(days) days")
         case 14..<60: return String(localized: "\(days / 7) weeks")
         default: return String(localized: "\(days / 30) months")
         }

@@ -175,7 +175,7 @@ final class AppointmentCellView: NSTableCellView {
         let linked = linked ?? TodayTodos.shown(AppointmentLinks.shared.notes(for: appointment, among: notes)).count
         linksText.stringValue = ""
         if linked > 0 {
-            let words = linked == 1 ? String(localized: "1 linked entry") : String(localized: "\(linked) linked entries")
+            let words = String(localized: "\(linked) linked entries")
             parts.append(words)
             linksText.stringValue = " · " + words
         }

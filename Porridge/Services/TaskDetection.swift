@@ -206,7 +206,7 @@ enum TaskDetection {
 
     /// "2 possible to-dos".
     static func label(count: Int) -> String {
-        count == 1 ? String(localized: "1 possible to-do") : String(localized: "\(count) possible to-dos")
+        String(localized: "\(count) possible to-dos")
     }
 }
 

@@ -45,7 +45,7 @@ struct AddAllEventsSheet: View {
                     Text(chosen.count == events.count ? "All \(events.count) Appointments" : "\(chosen.count) of \(events.count) Appointments")
                 }
             }
-            .navigationTitle(chosen.count == 1 ? "Add 1 Appointment" : "Add \(chosen.count) Appointments")
+            .navigationTitle("Add \(chosen.count) Appointments")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

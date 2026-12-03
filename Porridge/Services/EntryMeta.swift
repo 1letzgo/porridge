@@ -55,7 +55,7 @@ enum EntryMeta {
         var parts = [kindWord(for: note), dateText(note.createdAt, now: context.now)]
         if note.isRecording, note.duration > 0 { parts.append(note.duration.durationText) }
         if let pages = context.pageCount, pages > 0 {
-            parts.append(pages == 1 ? String(localized: "1 page") : String(localized: "\(pages) pages"))
+            parts.append(String(localized: "\(pages) pages"))
         }
         let progress = note.todoProgress
         if progress.total > 0 { parts.append(String(localized: "\(progress.done) of \(progress.total) subtasks")) }
@@ -161,7 +161,7 @@ enum EntryMeta {
 
     /// "4 Speakers · 1 unnamed", "1 Speaker".
     static func speakersText(_ speakers: [Speaker]) -> String {
-        let count = speakers.count == 1 ? String(localized: "1 Speaker") : String(localized: "\(speakers.count) Speakers")
+        let count = String(localized: "\(speakers.count) Speakers")
         let unnamed = speakers.filter { VoiceProfiles.isUnnamed($0) }.count
         return unnamed == 0 ? count : count + " · " + String(localized: "\(unnamed) unnamed")
     }

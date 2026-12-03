@@ -173,7 +173,7 @@ struct AppointmentRow: View {
             Label("\(linked)", systemImage: "link")
                 .labelStyle(.tight)
                 .fixedSize()
-                .accessibilityLabel(linked == 1 ? String(localized: "1 linked entry") : String(localized: "\(linked) linked entries"))
+                .accessibilityLabel(String(localized: "\(linked) linked entries"))
         }
     }
 

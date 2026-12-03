@@ -299,7 +299,7 @@ struct SmartFilterEditor: View {
                 }
 
                 Section {
-                    Text(count == 1 ? String(localized: "1 entry matches") : String(localized: "\(count) entries match"))
+                    Text(String(localized: "\(count) entries match"))
                         .foregroundStyle(.secondary)
                 }
             }

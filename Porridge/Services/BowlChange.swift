@@ -23,22 +23,14 @@ extension BowlChange {
         let movedCount = moved.count
         if createdBowl {
             if made > 0 {
-                return made == 1
-                    ? String(localized: "Bowl “\(bowlName)” made with \(made) entry")
-                    : String(localized: "Bowl “\(bowlName)” made with \(made) entries")
+                return String(localized: "Bowl “\(bowlName)” made with \(made) entries")
             }
-            return movedCount == 1
-                ? String(localized: "Bowl “\(bowlName)” made: \(movedCount) entry")
-                : String(localized: "Bowl “\(bowlName)” made: \(movedCount) entries")
+            return String(localized: "Bowl “\(bowlName)” made: \(movedCount) entries")
         }
         if made > 0 {
-            return made == 1
-                ? String(localized: "Into bowl “\(bowlName)” with \(made) entry")
-                : String(localized: "Into bowl “\(bowlName)” with \(made) entries")
+            return String(localized: "Into bowl “\(bowlName)” with \(made) entries")
         }
-        return movedCount == 1
-            ? String(localized: "Into bowl “\(bowlName)”: \(movedCount) entry")
-            : String(localized: "Into bowl “\(bowlName)”: \(movedCount) entries")
+        return String(localized: "Into bowl “\(bowlName)”: \(movedCount) entries")
     }
 }
 

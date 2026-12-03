@@ -715,9 +715,8 @@ final class ExportRun {
         case .running: String(localized: "Exporting \(entryCount) entries…")
         case .packing: String(localized: "Packing the archive…")
         case .finished:
-            missingFiles == 0
-                ? String(localized: "Exported \(entryCount) entries.")
-                : String(localized: "Exported \(entryCount) entries. \(missingFiles) files were not on this device and are only listed.")
+            String(localized: "Exported \(entryCount) entries.")
+                + (missingFiles == 0 ? "" : " " + String(localized: "\(missingFiles) files were not on this device and are only listed."))
         case .failed(let message): String(localized: "The export failed. \(message)")
         case .cancelled: String(localized: "Export cancelled.")
         }

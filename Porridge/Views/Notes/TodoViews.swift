@@ -631,7 +631,7 @@ struct SuggestedTodosCard: View {
                         Label("Add as One To-do with Subtasks", systemImage: "checklist")
                     }
                 } label: {
-                    Text(picked.count == 1 ? "Add 1 To-do" : "Add \(picked.count) To-dos")
+                    Text("Add \(picked.count) To-dos")
                         .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Space.s)

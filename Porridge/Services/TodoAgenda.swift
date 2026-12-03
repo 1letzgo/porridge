@@ -65,7 +65,7 @@ extension Todos {
 
     /// "1 to-do", "3 to-dos".
     static func countText(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 to-do") : String(localized: "\(count) to-dos")
+        String(localized: "\(count) to-dos")
     }
 
     /// The to-dos (not deleted) in the blocks of the agenda, empty blocks left out, each in the order of `byDue` (due

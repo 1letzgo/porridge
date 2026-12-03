@@ -305,7 +305,7 @@ struct SearchAnswerCard: View {
     @ViewBuilder
     private func sourcesButton(_ count: Int) -> some View {
         if count > 0 {
-            footButton(count == 1 ? String(localized: "1 Source") : String(localized: "\(count) Sources"),
+            footButton(String(localized: "\(count) Sources"),
                        symbol: "line.3.horizontal.decrease", on: sourcesOnly, id: "AnswerSources", action: onSources)
                 .accessibilityHint(sourcesOnly ? "Shows all results again" : "Shows only the entries this answer comes from")
         }

@@ -327,7 +327,7 @@ enum NoteTemplates {
             if let offset = template.dueOffset { parts.append(dueTitle(offset)) }
             if let rule = template.repeats { parts.append(rule.title) }
             if !template.subtasks.isEmpty {
-                parts.append(template.subtasks.count == 1 ? String(localized: "1 subtask") : String(localized: "\(template.subtasks.count) subtasks"))
+                parts.append(String(localized: "\(template.subtasks.count) subtasks"))
             }
         }
         if let bowl = template.bowl { parts.append(bowlName(bowl) ?? String(localized: "Deleted Bowl")) }

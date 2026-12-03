@@ -154,7 +154,7 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
     }
 
     private func updateButton() {
-        addButton.title = picked.count == 1 ? String(localized: "Add 1 To-do") : String(localized: "Add \(picked.count) To-dos")
+        addButton.title = String(localized: "Add \(picked.count) To-dos")
         addButton.isEnabled = !picked.isEmpty
         addMenu.isEnabled = !picked.isEmpty
     }

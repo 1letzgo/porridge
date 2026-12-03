@@ -449,15 +449,15 @@ struct ProjectContent {
 
     var summary: String {
         let open = todos.filter { !$0.isDone }.count
-        let parts = [
-            (open, String(localized: "Open To-do"), String(localized: "Open To-dos")),
-            (meetings.count, String(localized: "Meeting"), String(localized: "Meetings")),
-            (notes.count, String(localized: "Note"), String(localized: "Notes")),
-            (links.count, String(localized: "Link"), String(localized: "Links")),
-            (images.count, String(localized: "Image"), String(localized: "Images")),
-            (files.count, String(localized: "File"), String(localized: "Files")),
-        ].filter { $0.0 > 0 }.map { "\($0.0) \($0.0 == 1 ? $0.1 : $0.2)" }
-        let all = (appointments > 0 ? [appointments == 1 ? String(localized: "1 Appointment") : String(localized: "\(appointments) Appointments")] : []) + parts
+        let all = [
+            (appointments, String(localized: "\(appointments) Appointments")),
+            (open, String(localized: "\(open) Open To-dos")),
+            (meetings.count, String(localized: "\(meetings.count) Meetings")),
+            (notes.count, String(localized: "\(notes.count) Notes")),
+            (links.count, String(localized: "\(links.count) Links")),
+            (images.count, String(localized: "\(images.count) Images")),
+            (files.count, String(localized: "\(files.count) Files")),
+        ].filter { $0.0 > 0 }.map(\.1)
         return all.isEmpty ? String(localized: "Empty") : all.joined(separator: " · ")
     }
 }

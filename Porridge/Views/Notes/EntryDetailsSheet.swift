@@ -359,7 +359,7 @@ struct EntryDetailsSheet: View {
                     Text("None").foregroundStyle(Color.secondary)
                 } else {
                     NavigationLink(value: Page.sameAppointment) {
-                        Text(others.count == 1 ? String(localized: "1 more entry") : String(localized: "\(others.count) more entries"))
+                        Text(String(localized: "\(others.count) more entries"))
                     }
                 }
             }
@@ -447,7 +447,7 @@ struct EntryDetailsSheet: View {
                     Text("None").foregroundStyle(Color.secondary)
                 } else {
                     NavigationLink(value: Page.similar) {
-                        Text(similar.stillStored.count == 1 ? String(localized: "1 entry") : String(localized: "\(similar.stillStored.count) entries"))
+                        Text(String(localized: "\(similar.stillStored.count) entries"))
                     }
                 }
             }
@@ -485,7 +485,7 @@ struct EntryDetailsSheet: View {
     private var linkedText: String {
         var parts: [String] = []
         if !linkedFrom.isEmpty { parts.append("\(linkedFrom.count)") }
-        if !mentions.isEmpty { parts.append(mentions.count == 1 ? String(localized: "1 Mention") : String(localized: "\(mentions.count) Mentions")) }
+        if !mentions.isEmpty { parts.append(String(localized: "\(mentions.count) Mentions")) }
         return parts.joined(separator: " · ")
     }
 

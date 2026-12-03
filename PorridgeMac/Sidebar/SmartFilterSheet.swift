@@ -211,7 +211,7 @@ enum SmartFilterSheet {
             to.isEnabled = mode == 2 && hasTo.state == .on
             let current = criteria
             let found = SmartFilters.results(current, in: library.notes).count
-            count.stringValue = found == 1 ? String(localized: "1 entry matches") : String(localized: "\(found) entries match")
+            count.stringValue = String(localized: "\(found) entries match")
             name.placeholderString = SmartFilters.suggestedName(for: current, bowlName: bowlName)
             saveButton?.isEnabled = !current.isEmpty
         }

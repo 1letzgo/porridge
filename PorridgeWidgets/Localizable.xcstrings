@@ -44,14 +44,23 @@
 
     },
     "%lld open to-dos" : {
-
-    },
-    "%lld open · %lld overdue" : {
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld open · %2$lld overdue"
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open to-do"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld open to-dos"
+                }
+              }
+            }
           }
         }
       }
@@ -63,9 +72,6 @@
 
     },
     "%lld waiting" : {
-
-    },
-    "1 to do" : {
 
     },
     "All Day" : {

@@ -1008,12 +1008,11 @@ final class LinkCellView: NSTableCellView {
         switch link {
         case .archive:
             number = HomeList.archivedProjects(library.projects).count
-            detail = number == 0 ? String(localized: "Empty") : number == 1 ? String(localized: "1 bowl") : String(localized: "\(number) bowls")
+            detail = number == 0 ? String(localized: "Empty") : String(localized: "\(number) bowls")
             set(String(localized: "Archive", comment: "Noun: the place of the archived bowls"), symbol: "archivebox.fill", tint: .brandNavy)
         case .trash:
             number = notes.lazy.filter(\.isDeleted).count
             detail = number == 0 ? String(localized: "Empty")
-                : number == 1 ? String(localized: "1 entry · deleted after \(NoteStore.trashDays) days")
                 : String(localized: "\(number) entries · deleted after \(NoteStore.trashDays) days")
             set(String(localized: "Recently Deleted"), symbol: "trash.fill", tint: .systemRed)
         case .smartFilter(let id):
@@ -1088,7 +1087,7 @@ final class BucketCellView: NSTableCellView {
         name.stringValue = project.name
         let key = Projects.key(project)
         let count = notes.lazy.filter { !$0.isDeleted && $0.projectIDs.contains(key) }.count
-        let entries = count == 0 ? nil : count == 1 ? String(localized: "1 entry") : String(localized: "\(count) entries")
+        let entries = count == 0 ? nil : String(localized: "\(count) entries")
         let parts = [entries, BowlAppointments.phrase(appointments)].compactMap { $0 }
         summary.stringValue = parts.isEmpty ? String(localized: "Empty") : parts.joined(separator: " · ")
         icon.isPinned = project.isPinned

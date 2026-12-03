@@ -210,9 +210,9 @@ enum DayStrip {
         var parts = [formatter(sameYear ? "EEEEdMMMM" : "EEEEdMMMMy", calendar: calendar, locale: locale).string(from: day.date)]
         if TodayDay.isToday(day.date, now: now, calendar: calendar) { parts.append(String(localized: "today")) }
         if day.appointments > 0 {
-            parts.append(day.appointments == 1 ? String(localized: "1 appointment") : String(localized: "\(day.appointments) appointments"))
+            parts.append(String(localized: "\(day.appointments) appointments"))
         }
-        if day.due > 0 { parts.append(day.due == 1 ? String(localized: "1 to-do due") : String(localized: "\(day.due) to-dos due")) }
+        if day.due > 0 { parts.append(String(localized: "\(day.due) to-dos due")) }
         if day.overdue > 0 { parts.append(String(localized: "\(day.overdue) overdue")) }
         if let progress = day.progress { parts.append(String(localized: "\(progress.done) of \(progress.total) done")) }
         return parts.joined(separator: ", ")

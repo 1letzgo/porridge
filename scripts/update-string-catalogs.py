@@ -11,12 +11,16 @@ Every target has its own catalogs. Localizable and AppShortcuts come from the co
 `xcstringstool sync`: new texts are added, texts no longer in the code are removed, or marked stale when they have
 a translation. Translations stay. InfoPlist comes from the Info.plist files xcodegen writes.
 
+Texts with a number ("%lld entries") have their English plural variants ("%lld entry") written by hand in the catalog,
+in every catalog that has the key; the sync keeps them. The report names texts that look as if they lack them.
+
 DerivedData defaults to build/string-catalogs (ignored by git, kept for the next run). Use a folder no other build uses.
 """
 import glob
 import json
 import os
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -100,12 +104,26 @@ def update_code(derived):
         subprocess.run(["xcrun", "xcstringstool", "sync", *paths, *arguments], check=True)
 
 
+def english_plural(entry):
+    return entry.get("localizations", {}).get("en", {}).get("variations", {}).get("plural")
+
+
+def lacks_plural(key, entry):
+    """One number and soon after it a word in the plural, without variants. A guess, only for the report."""
+    return (key.count("lld") == 1 and re.search(r"%(\d\$)?lld( [\w-]+){0,2} ([\w-]{3,}s|entries)\b", key) is not None
+            and not english_plural(entry))
+
+
 def report():
     for path in sorted(glob.glob(os.path.join(ROOT, "Porridge*/**/*.xcstrings"), recursive=True)):
         with open(path, encoding="utf-8") as f:
             strings = json.load(f)["strings"]
         stale = sum(1 for e in strings.values() if e.get("extractionState") == "stale")
-        print(f"{len(strings):5}  {os.path.relpath(path, ROOT)}" + (f"  ({stale} stale)" if stale else ""))
+        plural = sum(1 for e in strings.values() if english_plural(e))
+        print(f"{len(strings):5}  {os.path.relpath(path, ROOT)}" + (f"  ({plural} plural)" if plural else "")
+              + (f"  ({stale} stale)" if stale else ""))
+        for key in sorted(k for k, e in strings.items() if lacks_plural(k, e)):
+            print(f"       no plural variants: {key}")
 
 
 def main():

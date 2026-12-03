@@ -155,7 +155,7 @@ enum BowlAppointments {
 
     /// "1 appointment", "3 appointments"; nil for none.
     static func phrase(_ count: Int) -> String? {
-        count == 0 ? nil : count == 1 ? String(localized: "1 appointment") : String(localized: "\(count) appointments")
+        count == 0 ? nil : String(localized: "\(count) appointments")
     }
 }
 

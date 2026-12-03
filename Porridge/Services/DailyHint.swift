@@ -53,9 +53,7 @@ struct DailyHint: Equatable, Identifiable {
             if let (meeting, count) = meetings.first {
                 hints.append(DailyHint(
                     kind: .meetingTodos,
-                    message: count == 1
-                        ? String(localized: "Yesterday's meeting “\(meeting.displayTitle)” has 1 possible to-do")
-                        : String(localized: "Yesterday's meeting “\(meeting.displayTitle)” has \(count) possible to-dos"),
+                    message: String(localized: "Yesterday's meeting “\(meeting.displayTitle)” has \(count) possible to-dos"),
                     systemImage: "checklist", noteID: meeting.id
                 ))
             }
@@ -64,7 +62,7 @@ struct DailyHint: Equatable, Identifiable {
         if overdue > 0 {
             hints.append(DailyHint(
                 kind: .overdue,
-                message: overdue == 1 ? String(localized: "1 to-do is overdue") : String(localized: "\(overdue) to-dos are overdue"),
+                message: String(localized: "\(overdue) to-dos are overdue"),
                 systemImage: "calendar.badge.exclamationmark"
             ))
         }

@@ -80,7 +80,7 @@ final class TaskDetectionBarView: NSView {
             menu.add(count == 1 ? String(localized: "Add as Subtask") : String(localized: "Add as \(count) Subtasks"), symbol: "plus.circle") { [weak self] in self?.addAsSubtasks() }
         } else {
             if note.canBeTodo {
-                menu.add(count == 1 ? String(localized: "Make To-do with 1 Subtask") : String(localized: "Make To-do with \(count) Subtasks"), symbol: "checklist") { [weak self] in self?.makeTodo() }
+                menu.add(String(localized: "Make To-do with \(count) Subtasks"), symbol: "checklist") { [weak self] in self?.makeTodo() }
             }
             menu.add(String(localized: "Add as Subtasks"), symbol: "checkmark.square") { [weak self] in self?.addAsSubtasks() }
         }

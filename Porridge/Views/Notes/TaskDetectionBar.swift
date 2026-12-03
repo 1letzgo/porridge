@@ -49,7 +49,7 @@ struct TaskDetectionBar: View {
                         Button(tasks.count == 1 ? "Add as Subtask" : "Add as \(tasks.count) Subtasks") { addAsSubtasks() }
                     } else {
                         if note.canBeTodo {
-                            Button(tasks.count == 1 ? "Make To-do with 1 Subtask" : "Make To-do with \(tasks.count) Subtasks") { makeTodo() }
+                            Button("Make To-do with \(tasks.count) Subtasks") { makeTodo() }
                         }
                         Button("Add as Subtasks") { addAsSubtasks() }
                     }

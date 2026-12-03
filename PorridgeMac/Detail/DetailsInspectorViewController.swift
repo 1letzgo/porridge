@@ -394,7 +394,7 @@ final class DetailsInspectorViewController: NSViewController {
             return [Self.row(label, button)]
         case .sameAppointment:
             let others = AppointmentLinks.shared.others(linkedWith: note, among: library.notes)
-            return [Self.row(label, entriesValue(others, word: others.count == 1 ? String(localized: "1 more entry") : String(localized: "\(others.count) more entries")))]
+            return [Self.row(label, entriesValue(others, word: String(localized: "\(others.count) more entries")))]
         case .documentKind:
             let info = note.documentInfo ?? DocumentInfo()
             let title = info.kind?.title ?? String(localized: "None")
@@ -447,14 +447,14 @@ final class DetailsInspectorViewController: NSViewController {
         case .linkedFrom:
             var words: [String] = []
             if !linkedFrom.isEmpty { words.append("\(linkedFrom.count)") }
-            if !mentions.isEmpty { words.append(mentions.count == 1 ? String(localized: "1 Mention") : String(localized: "\(mentions.count) Mentions")) }
+            if !mentions.isEmpty { words.append(String(localized: "\(mentions.count) Mentions")) }
             guard !words.isEmpty else { return [Self.row(label, Self.value(String(localized: "None"), color: .secondaryLabelColor))] }
             let button = MenuValueButton(title: words.joined(separator: " · "), symbol: nil, color: .labelColor) { [weak self] in
                 self?.linksMenu(for: note) ?? NSMenu()
             }
             return [Self.row(label, button)]
         case .similar:
-            return [Self.row(label, entriesValue(similar, word: similar.count == 1 ? String(localized: "1 entry") : String(localized: "\(similar.count) entries")))]
+            return [Self.row(label, entriesValue(similar, word: String(localized: "\(similar.count) entries")))]
         case .sharing:
             return [Self.row(label, Self.value(EntryDetails.sharingText(for: note), lines: 3), alignment: .firstBaseline)]
         case .activity:

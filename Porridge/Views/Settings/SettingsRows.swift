@@ -349,9 +349,5 @@ extension View {
 
 /// "3 templates", or "None added" without any: the counter of a templates row.
 func settingsTemplateCount(_ count: Int) -> String {
-    switch count {
-    case 0: String(localized: "None added")
-    case 1: String(localized: "1 template")
-    default: String(localized: "\(count) templates")
-    }
+    count == 0 ? String(localized: "None added") : String(localized: "\(count) templates")
 }

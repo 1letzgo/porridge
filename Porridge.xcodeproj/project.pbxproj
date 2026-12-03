@@ -320,6 +320,7 @@
 		65B28506A6CD76E403FD9E6E /* PDFToolsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F451F8F127B225A94C03CC4B /* PDFToolsTests.swift */; };
 		6600163B8EF3A3D51C08C51C /* TaskSyncStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FEB634986EA7583F3F71CA2 /* TaskSyncStorage.swift */; };
 		665F0670DC679D2DCE8734E4 /* CalDAVClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9855BE33CC5E6C45DB80406B /* CalDAVClient.swift */; };
+		6661B83A122000ADE6821204 /* PluralTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C230DF77497507D0FE2582AB /* PluralTextTests.swift */; };
 		66CA505264BF136DDD1881D5 /* SearchAsk.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCCA51EB466CBD98B77E8DB2 /* SearchAsk.swift */; };
 		66E9FD83F84D8A2479BABEC7 /* CalendarsSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 125A6C028C3D4E5C205E6A07 /* CalendarsSettings.swift */; };
 		6747E96851FBAE192CBE030C /* TodayStripViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 189992ED1E9AE45272E50549 /* TodayStripViews.swift */; };
@@ -1251,6 +1252,7 @@
 		C0A1C06C07F6D96593435734 /* LiveSpeakerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSpeakerTests.swift; sourceTree = "<group>"; };
 		C0B123E76727B15DD91E560D /* CalDAVSettingsFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalDAVSettingsFlowTests.swift; sourceTree = "<group>"; };
 		C0DCF18AABDDE83AC18E1E34 /* SummaryEventsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryEventsTests.swift; sourceTree = "<group>"; };
+		C230DF77497507D0FE2582AB /* PluralTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluralTextTests.swift; sourceTree = "<group>"; };
 		C3197A9B7198182A33C9D730 /* SmartFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmartFilters.swift; sourceTree = "<group>"; };
 		C36232F7C84C19CEFA4A602F /* AddPopoverHeightTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddPopoverHeightTests.swift; sourceTree = "<group>"; };
 		C37FFE73F5C948CDAB6D9317 /* CalendarsTodosSettingsPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarsTodosSettingsPane.swift; sourceTree = "<group>"; };
@@ -1795,6 +1797,7 @@
 				8AC68A8720E7D8FE02CE4473 /* PageKindTests.swift */,
 				F451F8F127B225A94C03CC4B /* PDFToolsTests.swift */,
 				14DE21B0E86B1E226FF1A344 /* PlacesTests.swift */,
+				C230DF77497507D0FE2582AB /* PluralTextTests.swift */,
 				0AD0D880B770EA9F20337E25 /* ProjectOrderTests.swift */,
 				F7F97490635E1C13C68C2132 /* RecordingJournalTests.swift */,
 				511BF546D859A5399A67C495 /* RecordStoreConfigurationTests.swift */,
@@ -3320,6 +3323,7 @@
 				65B28506A6CD76E403FD9E6E /* PDFToolsTests.swift in Sources */,
 				BAD18DA698CC05F7CECCF2D6 /* PageKindTests.swift in Sources */,
 				1E0ACC97A8B1B0D0B7711154 /* PlacesTests.swift in Sources */,
+				6661B83A122000ADE6821204 /* PluralTextTests.swift in Sources */,
 				201C217F8E32741DCEE322B9 /* ProjectOrderTests.swift in Sources */,
 				2B19CBB9693541C3260B98EB /* RecordStoreConfigurationTests.swift in Sources */,
 				1AF05C7AC033D7B5BDF35065 /* RecordingJournalTests.swift in Sources */,

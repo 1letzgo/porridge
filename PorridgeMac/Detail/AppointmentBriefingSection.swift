@@ -105,9 +105,7 @@ final class AppointmentBriefingSectionView: NSStackView {
     }
 
     private func writing(status: String?, model: SummaryModel) -> NSStackView {
-        let message = NSTextField.label(sourceCount == 1
-            ? String(localized: "Writing a briefing for “\(appointment.title)” from 1 linked entry.")
-            : String(localized: "Writing a briefing for “\(appointment.title)” from \(sourceCount) linked entries."),
+        let message = NSTextField.label(String(localized: "Writing a briefing for “\(appointment.title)” from \(sourceCount) linked entries."),
             color: .secondaryLabelColor, lines: 0)
         let spinner = NSProgressIndicator()
         spinner.style = .spinning

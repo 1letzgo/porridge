@@ -230,7 +230,7 @@ struct EntryRowModel: Equatable {
                 ? Badge(kind: .waiting, text: String(localized: "Waiting for transcription"), symbol: Badge.Symbol.waitingHere)
                 : Badge(kind: .waiting, text: String(localized: "Processing on another device"), symbol: Badge.Symbol.waitingElsewhere)
         } else if suggestedTodos > 0 {
-            badge = Badge(kind: .suggestedTodos, text: suggestedTodos == 1 ? String(localized: "1 suggested to-do") : String(localized: "\(suggestedTodos) suggested to-dos"),
+            badge = Badge(kind: .suggestedTodos, text: String(localized: "\(suggestedTodos) suggested to-dos"),
                           symbol: Badge.Symbol.suggestedTodos, count: suggestedTodos)
         } else if note.summary != nil {
             badge = Badge(kind: .summarized, text: String(localized: "Summarized"), symbol: Badge.Symbol.summarized)

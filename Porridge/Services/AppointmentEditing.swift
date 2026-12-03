@@ -17,10 +17,6 @@ enum AppointmentAlert {
         let minutes = Int((-offset / 60).rounded())
         switch minutes {
         case ..<1: return String(localized: "At time of event")
-        case 1: return String(localized: "1 minute before")
-        case 2..<60: return String(localized: "\(minutes) minutes before")
-        case 60: return String(localized: "1 hour before")
-        case 1440: return String(localized: "1 day before")
         default:
             if minutes % 1440 == 0 { return String(localized: "\(minutes / 1440) days before") }
             if minutes % 60 == 0 { return String(localized: "\(minutes / 60) hours before") }

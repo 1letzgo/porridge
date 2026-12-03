@@ -157,7 +157,7 @@ enum SearchAsk {
     }
 
     static func entriesText(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 entry") : String(localized: "\(count) entries")
+        String(localized: "\(count) entries")
     }
 
     /// The targets that fit the query, best first: by how well the name fits (`FuzzyMatch`; a match in the name beats

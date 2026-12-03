@@ -325,7 +325,7 @@ private struct TodosWidgetView: View {
 
     private func detail(due: Int, overdue: Int) -> Text {
         if due == 0 { return Text("\(entry.snapshot.openTodoCount) open") }
-        let today = Text(due == 1 ? "1 to do" : "\(due) to do")
+        let today = Text("\(due) to do")
         guard overdue > 0 else { return today }
         return Text("\(today) · \(Text("\(overdue) overdue").foregroundStyle(Palette.danger).fontWeight(.semibold))")
     }

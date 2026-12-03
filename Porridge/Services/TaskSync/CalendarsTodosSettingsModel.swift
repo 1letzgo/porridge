@@ -62,9 +62,7 @@ struct PauseRow: Hashable, Sendable {
     /// "Paused: 6 to-dos would be deleted in “Work”."
     var text: String {
         let count = pause.toTrash + pause.toDelete
-        return count == 1
-            ? String(localized: "Paused: 1 to-do would be deleted in “\(listTitle)”.")
-            : String(localized: "Paused: \(count) to-dos would be deleted in “\(listTitle)”.")
+        return String(localized: "Paused: \(count) to-dos would be deleted in “\(listTitle)”.")
     }
 
     /// The to-dos that would go into Recently Deleted (their reminders were deleted).
@@ -90,17 +88,16 @@ struct PendingListChoice: Hashable, Sendable {
         var parts: [String] = []
         if preview.link > 0 {
             parts.append(isApple
-                ? (preview.link == 1 ? String(localized: "1 to-do is linked to its reminder") : String(localized: "\(preview.link) to-dos are linked to their reminders"))
-                : (preview.link == 1 ? String(localized: "1 to-do is linked to its task") : String(localized: "\(preview.link) to-dos are linked to their tasks")))
+                ? String(localized: "\(preview.link) to-dos are linked to their reminders")
+                : String(localized: "\(preview.link) to-dos are linked to their tasks"))
         }
         if preview.importing > 0 {
             parts.append(isApple
-                ? (preview.importing == 1 ? String(localized: "1 reminder comes in as a to-do") : String(localized: "\(preview.importing) reminders come in as to-dos"))
-                : (preview.importing == 1 ? String(localized: "1 task comes in as a to-do") : String(localized: "\(preview.importing) tasks come in as to-dos")))
+                ? String(localized: "\(preview.importing) reminders come in as to-dos")
+                : String(localized: "\(preview.importing) tasks come in as to-dos"))
         }
         if preview.export > 0 {
-            parts.append(preview.export == 1 ? String(localized: "1 open to-do goes to the list")
-                         : String(localized: "\(preview.export) open to-dos go to the list"))
+            parts.append(String(localized: "\(preview.export) open to-dos go to the list"))
         }
         let what = parts.isEmpty ? String(localized: "Nothing to bring over yet.") : parts.joined(separator: ", ") + "."
         return what + " " + String(localized: "From then on, changes go both ways.")
@@ -207,7 +204,7 @@ final class CalendarsTodosSettingsModel {
         await reload()
         if case .failed(let error) = status?.outcome, lists.isEmpty { return Self.problem(error, name: accountName) }
         return lists.isEmpty ? String(localized: "Connected, but no to-do lists were found.")
-            : (lists.count == 1 ? String(localized: "Connected: 1 to-do list.") : String(localized: "Connected: \(lists.count) to-do lists."))
+            : String(localized: "Connected: \(lists.count) to-do lists.")
     }
 
     /// "Remove Account": the lists stop syncing, links end; tasks and to-dos stay.
@@ -248,11 +245,7 @@ final class CalendarsTodosSettingsModel {
         if isApple, remindersAccess == .denied { return String(localized: "No Access") }
         if needsPassword { return String(localized: "Enter Password") }
         let count = sync.syncedLists(account: account).count
-        switch count {
-        case 0: return String(localized: "Not Synced")
-        case 1: return String(localized: "1 List")
-        default: return String(localized: "\(count) Lists")
-        }
+        return count == 0 ? String(localized: "Not Synced") : String(localized: "\(count) Lists")
     }
 
     /// The calendars row's value: "All Shown", "2 of 3 Shown", "None Shown", "None", "No Access", "Enter Password".
