@@ -35,6 +35,10 @@ struct DayStripView: View, Equatable {
     @Environment(\.usesSystemBars) private var usesSystemBars
     /// The UIKit strip, for the drop (the day under the finger).
     @State private var handle = DayStripHandle()
+    /// The strip's height: the week and its grabber, more while the month opens (set by the UIKit strip as it moves,
+    /// owner, 2026-12-04: "Today, kalenderleiste soll zur monatsandicht herunter gezogen werden können"). Not kept: the
+    /// strip starts as the week at every launch.
+    @State private var height = DayStripUIView.collapsedHeight
 
     var body: some View {
         // Read here so a to-do dragged over a day lights it up (only changes while a to-do is dragged).
@@ -44,8 +48,8 @@ struct DayStripView: View, Equatable {
             targetedKey: targeted.flatMap { $0.hasPrefix("strip-") ? String($0.dropFirst(6)) : nil },
             reportsDropPlaces: usesSystemBars
         )
-        DayStripRepresentable(model: model, handle: handle, onPick: onPick)
-            .frame(height: DayStripUIView.height)
+        DayStripRepresentable(model: model, handle: handle, height: $height, onPick: onPick)
+            .frame(height: height)
             // A to-do dragged onto a day gets it as its due day (woday stage 5). iPhone: the strip above the list takes
             // it; iPad: the list's catcher lies over it and asks the strip where its days are.
             .onDrop(of: [.porridgeNoteIDs], delegate: DayStripDropDelegate(handle: handle, context: context))
@@ -61,6 +65,7 @@ final class DayStripHandle {
 private struct DayStripRepresentable: UIViewRepresentable {
     let model: DayStripModel
     let handle: DayStripHandle
+    @Binding var height: CGFloat
     var onPick: (Date) -> Void
 
     func makeUIView(context: Context) -> DayStripUIView {
@@ -72,12 +77,20 @@ private struct DayStripRepresentable: UIViewRepresentable {
     func updateUIView(_ view: DayStripUIView, context: Context) {
         handle.view = view
         view.onPick = onPick
+        // Every frame of an opening: the new height without an animation of SwiftUI's own (the strip moves itself).
+        let height = $height
+        view.onHeight = { new in
+            guard abs(new - height.wrappedValue) > 0.01 else { return }
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) { height.wrappedValue = new }
+        }
         StripDiagnostics.shared.measure(.stripUpdate) { view.apply(model) }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: DayStripUIView, context: Context) -> CGSize? {
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 375
-        return CGSize(width: width, height: DayStripUIView.height)
+        return CGSize(width: width, height: uiView.currentHeight)
     }
 }
 
