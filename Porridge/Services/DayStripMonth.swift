@@ -1,13 +1,23 @@
 import Foundation
 
 /// The month view of Today's week strip (owner, 2026-12-04: "Today, kalenderleiste soll zur monatsandicht herunter
-/// gezogen werden können"; iPhone and iPad): pulled down, the week grows into the month that holds it, six rows of
-/// seven days from the calendar's first weekday, the days of the months before and after dimmed. Free of views, so it
+/// gezogen werden können"; iPhone and iPad): pulled down, the week grows into the month that holds it, its weeks from
+/// the calendar's first weekday (4 to 6 rows, owner, 2026-12-04: "Es wird eine Woche zu viel angezeigt"), the days of
+/// the months before and after in its first and last week dimmed. Free of views, so it
 /// can be tested; nothing is stored (the month is open only until the strip is pushed up again or the app ends).
 extension DayStrip {
-    /// Rows of the month view: always six, so paging months never changes the strip's height (a month of four or five
-    /// weeks shows the first days of the next month in the rows left, dimmed).
+    /// The most rows a month view has (a month of 31 days starting late in the week); the cells are built for these.
     static let monthRows = 6
+
+    /// The rows of the month of `month`: the weeks holding at least one of its days (4 to 6), never a week of the next
+    /// month's days alone (owner, 2026-12-04: "Es wird eine Woche zu viel angezeigt").
+    static func rowCount(ofMonthOf month: Date, calendar: Calendar = .current) -> Int {
+        let start = monthStart(of: month, calendar: calendar)
+        guard let firstRow = week(containing: start, calendar: calendar).first,
+              let days = calendar.range(of: .day, in: .month, for: start)?.count else { return monthRows }
+        let lead = calendar.dateComponents([.day], from: firstRow, to: start).day ?? 0
+        return min(max((lead + days + 6) / 7, 4), monthRows)
+    }
 
     /// The month pages the month view can be paged through, as months from the month it opened on: two years each way,
     /// as the week pages (`pages`).
@@ -42,16 +52,16 @@ extension DayStrip {
         calendar.isDate(day, equalTo: month, toGranularity: .month)
     }
 
-    /// The 42 days of the month view of the month holding `day`: six weeks from the week of its first day (the
-    /// calendar's first weekday), each as its start; the days before the first and after the last belong to the months
-    /// around it.
+    /// The days of the month view of the month holding `day`: its weeks (`rowCount`) from the week of its first day
+    /// (the calendar's first weekday), each day as its start; the days before the first and after the last belong to
+    /// the months around it.
     static func monthGrid(for day: Date, calendar: Calendar = .current) -> [Date] {
         let first = week(containing: monthStart(of: day, calendar: calendar), calendar: calendar).first
             ?? calendar.startOfDay(for: day)
-        return (0..<(monthRows * 7)).map { TodayDay.step(first, by: $0, calendar: calendar) }
+        return (0..<(rowCount(ofMonthOf: day, calendar: calendar) * 7)).map { TodayDay.step(first, by: $0, calendar: calendar) }
     }
 
-    /// The row (0 to 5) of the month view of `month` that holds the week of `day`; nil when that week is not in it.
+    /// The row (from 0) of the month view of `month` that holds the week of `day`; nil when that week is not in it.
     static func row(ofWeekOf day: Date, inMonthOf month: Date, calendar: Calendar = .current) -> Int? {
         let grid = monthGrid(for: month, calendar: calendar)
         guard let weekStart = week(containing: day, calendar: calendar).first,

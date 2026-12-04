@@ -27,11 +27,12 @@ final class DayStripMonthTests: XCTestCase {
         let monday = berlin(firstWeekday: 2)
         // December 2026 begins on a Tuesday: Monday 30 November comes first.
         let grid = DayStrip.monthGrid(for: date(2026, 12, 17, 15), calendar: monday)
-        XCTAssertEqual(grid.count, 42)
+        XCTAssertEqual(grid.count, 35)
         XCTAssertEqual(keys(Array(grid.prefix(7)), monday),
                        ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"])
-        // Six rows: what is left after 31 December belongs to January, dimmed in the view.
-        XCTAssertEqual(Todos.dueKey(grid.last!, calendar: monday), "2027-01-10")
+        // Five rows: the last week ends with three days of January (dimmed in the view); no week of January's days alone
+        // (owner, 2026-12-04: "Es wird eine Woche zu viel angezeigt").
+        XCTAssertEqual(Todos.dueKey(grid.last!, calendar: monday), "2027-01-03")
         XCTAssertFalse(DayStrip.isDay(grid[0], inMonthOf: date(2026, 12, 1), calendar: monday))
         XCTAssertTrue(DayStrip.isDay(grid[1], inMonthOf: date(2026, 12, 1), calendar: monday))
         XCTAssertTrue(grid.allSatisfy { monday.component(.hour, from: $0) == 0 })
@@ -39,23 +40,53 @@ final class DayStripMonthTests: XCTestCase {
         let sunday = berlin(firstWeekday: 1)
         let us = DayStrip.monthGrid(for: date(2026, 12, 17), calendar: sunday)
         XCTAssertEqual(Todos.dueKey(us[0], calendar: sunday), "2026-11-29")
-        XCTAssertEqual(Todos.dueKey(us[41], calendar: sunday), "2027-01-09")
+        XCTAssertEqual(Todos.dueKey(us.last!, calendar: sunday), "2027-01-02")
     }
 
     func testAMonthStartingOnTheFirstWeekdayHasNoDaysBefore() {
         let calendar = berlin()
-        // 1 February 2027 is a Monday: the grid starts on it, and two weeks of March fill the rows left.
+        // 1 February 2027 is a Monday: four weeks, February alone.
         let grid = DayStrip.monthGrid(for: date(2027, 2, 14), calendar: calendar)
+        XCTAssertEqual(grid.count, 28)
         XCTAssertEqual(Todos.dueKey(grid[0], calendar: calendar), "2027-02-01")
-        XCTAssertEqual(Todos.dueKey(grid[28], calendar: calendar), "2027-03-01")
-        XCTAssertEqual(Todos.dueKey(grid[41], calendar: calendar), "2027-03-14")
+        XCTAssertEqual(Todos.dueKey(grid.last!, calendar: calendar), "2027-02-28")
+    }
+
+    func testAMonthHasTheWeeksThatHoldItsDays() {
+        let monday = berlin(firstWeekday: 2)
+        let sunday = berlin(firstWeekday: 1)
+        func rows(_ year: Int, _ month: Int, _ calendar: Calendar) -> Int {
+            DayStrip.rowCount(ofMonthOf: date(year, month, 10), calendar: calendar)
+        }
+        // February 2027 begins on a Monday: four weeks with Monday first, five with Sunday first.
+        XCTAssertEqual(rows(2027, 2, monday), 4)
+        XCTAssertEqual(rows(2027, 2, sunday), 5)
+        // December 2026 (Tuesday the 1st): five either way.
+        XCTAssertEqual(rows(2026, 12, monday), 5)
+        XCTAssertEqual(rows(2026, 12, sunday), 5)
+        // August 2026 begins on a Saturday and has 31 days: six with Monday first, six with Sunday first too.
+        XCTAssertEqual(rows(2026, 8, monday), 6)
+        XCTAssertEqual(rows(2026, 8, sunday), 6)
+        // November 2026 begins on a Sunday: six with Monday first, five with Sunday first.
+        XCTAssertEqual(rows(2026, 11, monday), 6)
+        XCTAssertEqual(rows(2026, 11, sunday), 5)
+        // February 2026 begins on a Sunday: four with Sunday first.
+        XCTAssertEqual(rows(2026, 2, sunday), 4)
+        // The grid has the rows, and its last row always holds a day of the month.
+        for month in 1...12 {
+            for calendar in [monday, sunday] {
+                let grid = DayStrip.monthGrid(for: date(2027, month, 1), calendar: calendar)
+                XCTAssertEqual(grid.count, rows(2027, month, calendar) * 7)
+                XCTAssertTrue(grid.suffix(7).contains { DayStrip.isDay($0, inMonthOf: date(2027, month, 1), calendar: calendar) })
+            }
+        }
     }
 
     func testTheGridKeepsWholeDaysAcrossTheClockChange() {
         let calendar = berlin()
         // 25 October 2026 has 25 hours.
         let grid = DayStrip.monthGrid(for: date(2026, 10, 10), calendar: calendar)
-        XCTAssertEqual(Set(keys(grid, calendar)).count, 42)
+        XCTAssertEqual(Set(keys(grid, calendar)).count, 35)
         XCTAssertTrue(grid.allSatisfy { calendar.component(.hour, from: $0) == 0 })
         XCTAssertTrue(keys(grid, calendar).contains("2026-10-25"))
         XCTAssertTrue(keys(grid, calendar).contains("2026-10-26"))
@@ -70,8 +101,9 @@ final class DayStripMonthTests: XCTestCase {
         XCTAssertEqual(DayStrip.row(ofWeekOf: date(2026, 12, 4, 12), inMonthOf: december, calendar: calendar), 0)
         XCTAssertEqual(DayStrip.row(ofWeekOf: date(2026, 12, 7), inMonthOf: december, calendar: calendar), 1)
         XCTAssertEqual(DayStrip.row(ofWeekOf: date(2026, 12, 31), inMonthOf: december, calendar: calendar), 4)
-        XCTAssertEqual(DayStrip.row(ofWeekOf: date(2027, 1, 6), inMonthOf: december, calendar: calendar), 5)
-        XCTAssertNil(DayStrip.row(ofWeekOf: date(2027, 1, 20), inMonthOf: december, calendar: calendar))
+        XCTAssertEqual(DayStrip.row(ofWeekOf: date(2027, 1, 3), inMonthOf: december, calendar: calendar), 4)
+        // The week of January's days alone is no row of December.
+        XCTAssertNil(DayStrip.row(ofWeekOf: date(2027, 1, 6), inMonthOf: december, calendar: calendar))
         // With Sunday first the same day can sit in another row.
         XCTAssertEqual(DayStrip.row(ofWeekOf: date(2026, 12, 6), inMonthOf: december, calendar: berlin(firstWeekday: 1)), 1)
         XCTAssertEqual(DayStrip.row(ofWeekOf: date(2026, 12, 6), inMonthOf: december, calendar: calendar), 0)
@@ -136,9 +168,12 @@ final class DayStripMonthTests: XCTestCase {
 
     func testTheWeeksRowLinesUpWithTheMonthsRow() {
         // The month is taller than the week, and its numbers sit in the middle of each row's mark.
-        XCTAssertGreaterThan(DayStripUIView.monthHeight, DayStripUIView.height)
-        XCTAssertEqual(DayStripUIView.height(at: 0), DayStripUIView.collapsedHeight)
-        XCTAssertEqual(DayStripUIView.height(at: 1), DayStripUIView.monthHeight + DayStripUIView.grabberHeight)
+        XCTAssertGreaterThan(DayStripUIView.monthHeight(rows: 4), DayStripUIView.height)
+        XCTAssertEqual(DayStripUIView.height(at: 0, rows: 5), DayStripUIView.collapsedHeight)
+        XCTAssertEqual(DayStripUIView.height(at: 1, rows: 5), DayStripUIView.monthHeight(rows: 5) + DayStripUIView.grabberHeight)
+        // A month of four weeks is a row lower than one of five.
+        XCTAssertEqual(DayStripUIView.monthHeight(rows: 5) - DayStripUIView.monthHeight(rows: 4), DayStripUIView.monthRowHeight)
+        XCTAssertEqual(DayStripUIView.monthHeight, DayStripUIView.monthHeight(rows: 6))
         let row = DayStripDayView.markRect(in: CGRect(x: 0, y: 0, width: 50, height: DayStripUIView.monthRowHeight), style: .month)
         XCTAssertEqual(DayStripDayView.numberCenter(height: DayStripUIView.monthRowHeight, style: .month), row.midY, accuracy: 1)
         let ringAndDots = row.maxY + DayStripDayView.ringOutset + 3 + 5

@@ -84,6 +84,9 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     private var openedWeek: Date?
     /// The month's row that the week's row becomes while it opens or closes.
     private var unfoldRow = 0
+    /// The rows of the month in sight, between two months' while it is paged (the open strip's height follows them,
+    /// owner, 2026-12-04: "Es wird eine Woche zu viel angezeigt").
+    private var monthRowsInSight = CGFloat(DayStrip.monthRows)
     private var panStartExpansion: CGFloat = 0
     private var spring: DayStripSpring?
 
@@ -171,21 +174,24 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     /// A week of the month: the number's mark, its ring and the dots.
     static let monthRowHeight: CGFloat = 50
 
-    /// The month view as high as its head, six weeks and 4 pt below them.
-    static var monthHeight: CGFloat {
-        monthTitleHeight + monthWeekdaysHeight + CGFloat(DayStrip.monthRows) * monthRowHeight + 4
+    /// The month view as high as its head, its weeks (4 to 6, between two counts while paged) and 4 pt below them.
+    static func monthHeight(rows: CGFloat) -> CGFloat {
+        monthTitleHeight + monthWeekdaysHeight + rows * monthRowHeight + 4
     }
+
+    /// The month view of the most weeks (the month pages are this high; the strip shows as much of it as the month has).
+    static var monthHeight: CGFloat { monthHeight(rows: CGFloat(DayStrip.monthRows)) }
 
     /// The strip with the week and the grabber, as it starts.
     static var collapsedHeight: CGFloat { height + grabberHeight }
 
-    /// The strip's height at an opening of `expansion` (0: the week, 1: the month), the grabber included.
-    static func height(at expansion: CGFloat) -> CGFloat {
-        height + (monthHeight - height) * expansion + grabberHeight
+    /// The strip's height at an opening of `expansion` (0: the week, 1: the month of `rows` weeks), the grabber included.
+    static func height(at expansion: CGFloat, rows: CGFloat) -> CGFloat {
+        height + (monthHeight(rows: rows) - height) * expansion + grabberHeight
     }
 
     /// The strip's height now.
-    var currentHeight: CGFloat { Self.height(at: expansion) }
+    var currentHeight: CGFloat { Self.height(at: expansion, rows: monthRowsInSight) }
 
     /// The middle of the numbers of a month's row, from the top of the month view.
     static func monthNumberCenter(row: Int) -> CGFloat {
@@ -282,6 +288,18 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     }
 
     // MARK: Layout
+
+    /// The grabber's touch reaches 30 pt up into the strip (44 pt in all), but there a day's mark and its ring still
+    /// take the tap: only the room under the marks (the dots, the gaps) opens or closes.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        guard hit === grabber, point.y < grabber.frame.minY else { return hit }
+        let content: UIView = monthClip.isUserInteractionEnabled && !monthClip.isHidden ? monthClip : collectionView
+        guard let day = content.hitTest(convert(point, to: content), with: event) as? DayStripDayView else { return hit }
+        let mark = DayStripDayView.markRect(in: day.bounds, style: day.style)
+            .insetBy(dx: -DayStripDayView.ringOutset, dy: -DayStripDayView.ringOutset)
+        return mark.contains(day.convert(point, from: self)) ? day : hit
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -507,7 +525,9 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         let pager = makeMonthPager()
         monthAnchor = DayStrip.monthStart(of: day)
         monthRestPage = 0
+        monthRowsInSight = CGFloat(DayStrip.rowCount(ofMonthOf: monthAnchor))
         layoutExpansion()
+        if expansion > 0 { onHeight(currentHeight) }
         pager.reloadData()
         pager.layoutIfNeeded()
         pager.setContentOffset(monthOffset(for: 0), animated: false)
@@ -554,7 +574,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         let width = bounds.width
         guard width > 0 else { return }
         let progress = min(max(expansion, 0), 1)
-        let visible = Self.height(at: progress) - Self.grabberHeight
+        let visible = Self.height(at: progress, rows: monthRowsInSight) - Self.grabberHeight
         let rowCenter = Self.monthNumberCenter(row: unfoldRow)
         let monthTop = (Self.weekNumberCenter - rowCenter) * (1 - progress)
         monthClip.frame = CGRect(x: 0, y: 0, width: width, height: visible)
@@ -649,7 +669,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     }
 
     @objc private func panned(_ pan: UIPanGestureRecognizer) {
-        let travel = Self.monthHeight - Self.height
+        let travel = Self.monthHeight(rows: monthRowsInSight) - Self.height
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
         switch pan.state {
         case .began:
@@ -772,6 +792,25 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         if scrollView.isDragging { StripDiagnostics.shared.dragMoved() }
+        if scrollView === monthPager { followMonthRows() }
+    }
+
+    /// Paging between months of different weeks: the open strip's height goes from one count to the other with the
+    /// page's offset (the finger's or the slide's), the grabber and the list below with it.
+    private func followMonthRows() {
+        guard let monthPager, monthPager.bounds.width > 0 else { return }
+        let position = monthPager.contentOffset.x / monthPager.bounds.width + CGFloat(DayStrip.monthPages.first ?? 0)
+        let lower = DayStrip.clampedMonthPage(Int(position.rounded(.down)))
+        let upper = DayStrip.clampedMonthPage(lower + 1)
+        let fraction = min(max(position - CGFloat(lower), 0), 1)
+        let from = CGFloat(DayStrip.rowCount(ofMonthOf: month(onPage: lower)))
+        let to = CGFloat(DayStrip.rowCount(ofMonthOf: month(onPage: upper)))
+        let rows = from + (to - from) * fraction
+        guard abs(rows - monthRowsInSight) > 0.001 else { return }
+        monthRowsInSight = rows
+        guard expansion > 0 else { return }
+        layoutExpansion()
+        onHeight(currentHeight)
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
@@ -965,17 +1004,24 @@ private final class DayStripSpring: NSObject {
     }
 }
 
-/// The grabber under the week or the month: a short bar; a tap opens or closes the month, a drag on it as on the strip.
+/// The grabber under the week or the month: a fine short line in the hairline's language (owner, 2026-12-04: "Den
+/// trennstrich zwischen kalender und termine dünner in appoptip darstellen"; before the system's 5 pt sheet grabber); a tap opens or closes the month, a drag on it as on the strip.
 /// Its touch reaches 10 pt up into the strip (the room under the days), so it is easier to hit than it looks.
 private final class DayStripGrabber: UIControl {
     static let width: CGFloat = 88
+    /// The line: 28 pt long, 1.5 pt thick with round ends, the label color at a quarter (the headers' hairline is a
+    /// tenth at 0.5 pt; a control needs a little more to be found), in light and dark alike.
+    static let lineWidth: CGFloat = 28
+    static let lineThickness: CGFloat = 1.5
+    /// Its touch: the 14 pt band and 30 pt up into the strip (`DayStripUIView.hitTest` lets the days' marks keep theirs).
+    static let reachUp: CGFloat = 30
     private let bar = UIView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         bar.isUserInteractionEnabled = false
-        bar.backgroundColor = .tertiaryLabel
-        bar.layer.cornerRadius = 2.5
+        bar.backgroundColor = UIColor.label.withAlphaComponent(0.25)
+        bar.layer.cornerRadius = Self.lineThickness / 2
         addSubview(bar)
         isAccessibilityElement = true
         accessibilityTraits = .button
@@ -986,7 +1032,8 @@ private final class DayStripGrabber: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        bar.frame = CGRect(x: (bounds.width - 36) / 2, y: (bounds.height - 5) / 2, width: 36, height: 5)
+        bar.frame = CGRect(x: (bounds.width - Self.lineWidth) / 2, y: (bounds.height - Self.lineThickness) / 2,
+                           width: Self.lineWidth, height: Self.lineThickness)
     }
 
     override var isHighlighted: Bool {
@@ -994,7 +1041,7 @@ private final class DayStripGrabber: UIControl {
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.inset(by: UIEdgeInsets(top: -10, left: 0, bottom: 0, right: 0)).contains(point)
+        bounds.inset(by: UIEdgeInsets(top: -Self.reachUp, left: 0, bottom: 0, right: 0)).contains(point)
     }
 
     override func accessibilityActivate() -> Bool {
@@ -1069,7 +1116,7 @@ final class DayStripWeekCell: UICollectionViewCell {
 // MARK: - A month
 
 /// A month page of the month view: the month and year ("December 2026", the date formatter's words), the weekdays as
-/// the strip writes them, then six weeks of seven days (`DayStrip.monthGrid`), each day marked as in the strip (the day
+/// the strip writes them, then its weeks of seven days (4 to 6, `DayStrip.monthGrid`), each day marked as in the strip (the day
 /// shown filled, today outlined, today's ring, the dots), the days of the months before and after dimmed. The columns
 /// are the week's: 10 pt in from either edge.
 final class DayStripMonthCell: UICollectionViewCell {
@@ -1116,7 +1163,10 @@ final class DayStripMonthCell: UICollectionViewCell {
             label.attributedText = NSAttributedString(string: text, attributes: [.font: DayStripDayView.weekdayFont, .kern: 0.2])
         }
         let calendar = Calendar.current
+        // The weeks of this month only (4 to 6): the views of the rows it does not have stay hidden.
+        for view in dayViews.dropFirst(days.count) { view.isHidden = true }
         for (view, day) in zip(dayViews, days) {
+            view.isHidden = false
             let key = Todos.dueKey(day.date)
             view.show(day, key: key, weekday: "", isToday: TodayDay.isToday(day.date, now: now), isShown: key == shownKey,
                       isTargeted: key == targetedKey, now: now,
