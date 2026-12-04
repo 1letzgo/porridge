@@ -177,14 +177,16 @@ enum SummaryService {
         // How names and terms are spelled: in the header, so every part of a long transcript and every model reads it.
         // A recording names the people invited and the known voices too, anything else only the user's list.
         let spelling = Vocabulary.promptLine(hasTranscript ? Vocabulary.terms(for: note, in: note.modelContext) : VocabularyStore.shared.terms)
+        // A long meeting gets a fuller summary and the room to write it; a short one stays as it was.
+        let length = hasTranscript ? SummaryLength(material: material, isRoomLimited: chosen.isRoomLimited) : .short
         let answer = try await run(
             model: chosen,
             header: (hasTranscript ? header(for: note)
                 : "Date: \(note.createdAt.modelText(date: .long, time: .shortened))" + (note.url.map { "\nSource: \($0)" } ?? "")) + spelling,
             material: material, language: language,
-            system: (hasTranscript ? systemPrompt(language, template: template) : notePrompt(language, isLink: note.isSaved || note.isBriefing, isDocument: !note.isLink && !note.isBriefing))
+            system: (hasTranscript ? systemPrompt(language, template: template, length: length) : notePrompt(language, isLink: note.isSaved || note.isBriefing, isDocument: !note.isLink && !note.isBriefing))
                 + Inbox.promptLine(buckets) + (isDocument ? DocumentLine.prompt : ""),
-            noun: hasTranscript ? "meeting" : "note", focus: hasTranscript ? template.focus : "", progress: progress
+            noun: hasTranscript ? "meeting" : "note", focus: hasTranscript ? template.focus : "", length: length, progress: progress
         )
 
         // Deleted for good while the model was working (trash emptied, removed by sync): there is nothing to write to.
@@ -246,10 +248,10 @@ enum SummaryService {
     static var modelLabel: String { SummaryModel.current.label }
 
     /// Runs the model, on this device or with the user's own key.
-    private static func run(model: SummaryModel, header: String, material: String, language: SummaryLanguage, system: String, noun: String, focus: String, progress: @escaping (String) -> Void) async throws -> String {
+    private static func run(model: SummaryModel, header: String, material: String, language: SummaryLanguage, system: String, noun: String, focus: String, length: SummaryLength, progress: @escaping (String) -> Void) async throws -> String {
         switch model {
         case .local(let local):
-            return try await summarizeLocally(local, header: header, material: material, language: language, system: system, noun: noun, focus: focus, progress: progress)
+            return try await summarizeLocally(local, header: header, material: material, language: language, system: system, noun: noun, focus: focus, length: length, progress: progress)
         case .cloud(let provider, let id):
             let key = provider.apiKey
             if provider.requiresKey, key.isEmpty { throw SummaryError.missingAPIKey(provider.label) }
@@ -272,13 +274,21 @@ enum SummaryService {
 
     private static let maxArticleLength = 24_000
 
+    /// The output limit of the final on-device pass: the Apple model keeps 1,500 (its window is about 4,000 tokens
+    /// in all), the downloaded ones 3,000 as before, up to 5,000 for a long meeting, whose fuller summary (up to 30
+    /// key points, in German about 1.5 tokens a word) would otherwise be cut before its tasks, appointments and tags.
+    /// The cloud keeps its limits: Anthropic's 4,096 holds such a summary, the others write up to their model's own.
+    static func localOutputTokens(_ local: LocalModel, length: SummaryLength) -> Int {
+        local == .apple ? 1_500 : length.outputTokens(base: 3_000, cap: 5_000)
+    }
+
     /// A transcript up to this many characters is summarized in one go (roughly 5,000 tokens; the Apple model has
     /// room for about 4,000 in all, its instructions and answer included).
-    private static func singlePassLimit(_ model: LocalModel) -> Int { model == .apple ? 5_000 : 14_000 }
+    static func singlePassLimit(_ model: LocalModel) -> Int { model == .apple ? 5_000 : 14_000 }
     /// Longer transcripts are cut into parts of about this size; each part is condensed into notes first.
-    private static func partSize(_ model: LocalModel) -> Int { model == .apple ? 4_000 : 11_000 }
+    static func partSize(_ model: LocalModel) -> Int { model == .apple ? 4_000 : 11_000 }
 
-    private static func summarizeLocally(_ local: LocalModel, header: String, material: String, language: SummaryLanguage, system: String, noun: String, focus: String, progress: @escaping (String) -> Void) async throws -> String {
+    private static func summarizeLocally(_ local: LocalModel, header: String, material: String, language: SummaryLanguage, system: String, noun: String, focus: String, length: SummaryLength, progress: @escaping (String) -> Void) async throws -> String {
         let models = ModelManager.shared
         models.beginLLMUse()
         defer { models.endLLMUse() }
@@ -288,36 +298,66 @@ enum SummaryService {
             // Loading an installed model reports progress too: only a missing one is downloaded.
             progress(!installed && fraction < 1 ? String(localized: "Downloading model … \(Int(fraction * 100)) %") : String(localized: "Loading model…"))
         }
-        return try await condenseAndWrite(local, header: header, transcript: material, language: language, system: system, noun: noun, focus: focus, progress: progress)
+        return try await condenseAndWrite(local, header: header, transcript: material, language: language, system: system, noun: noun, focus: focus, length: length, progress: progress)
     }
 
-    private static func condenseAndWrite(_ local: LocalModel, header: String, transcript: String, language: SummaryLanguage, system: String, noun: String, focus: String, progress: @escaping (String) -> Void) async throws -> String {
+    private static func condenseAndWrite(_ local: LocalModel, header: String, transcript: String, language: SummaryLanguage, system: String, noun: String, focus: String, length: SummaryLength, progress: @escaping (String) -> Void) async throws -> String {
+        let limit = singlePassLimit(local)
         var material = transcript
         var isNotes = false
 
-        // Long meetings: condense every part into notes, repeat until everything fits in one pass.
-        while material.count > singlePassLimit(local) {
+        // A long text: every part is condensed into notes, each part getting its share of what the final pass can
+        // read, so the notes of the whole meeting reach it side by side. (Before, the notes were condensed again and
+        // again until a few thousand characters were left, and a long meeting came out as short as a short one.)
+        if material.count > limit {
             let parts = partPrompts(of: material, header: header, size: partSize(local))
+            let tokens = SummaryLength.noteTokens(parts: parts.count, finalLimit: limit)
             var notes: [String] = []
             for (index, part) in parts.enumerated() {
                 progress(String(localized: "Reading part \(index + 1) of \(parts.count)…"))
                 notes.append(try await LocalLLM.shared.generate(
                     model: local,
-                    system: notesPrompt(language, noun: noun, focus: focus),
+                    system: notesPrompt(language, noun: noun, focus: focus, tokens: tokens),
                     user: part,
-                    maxTokens: 700
+                    maxTokens: tokens
                 ))
+            }
+            // Still too much for one pass (the Apple model, a very long meeting): neighbouring notes are merged, every
+            // task, decision, appointment and topic kept, until they fit.
+            var round = 0
+            while notes.count > 1, notes.joined(separator: "\n\n").count > limit, round < 6 {
+                round += 1
+                let groups = SummaryLength.groups(of: notes, size: partSize(local))
+                let tokens = SummaryLength.noteTokens(parts: groups.count, finalLimit: limit)
+                var merged: [String] = []
+                var first = 1
+                for (index, group) in groups.enumerated() {
+                    progress(String(localized: "Reading part \(index + 1) of \(groups.count)…"))
+                    merged.append(try await LocalLLM.shared.generate(
+                        model: local,
+                        system: mergePrompt(language, noun: noun, focus: focus, tokens: tokens),
+                        user: mergeInput(group, header: header, first: first, total: notes.count),
+                        maxTokens: tokens
+                    ))
+                    first += group.count
+                }
+                notes = merged
             }
             material = notes.joined(separator: "\n\n")
             isNotes = true
-            if parts.count == 1 { break }
         }
 
         progress(String(localized: "Writing summary…"))
         let intro = isNotes ? "Notes on the \(noun), in order:" : (noun == "meeting" ? "Transcript:" : "Note:")
         let user = "\(header)\n\n\(intro)\n\(material)\n\n\(languageReminder(language))"
-        // Room for a long list of appointments (a date plan); the Apple model has about 4,000 tokens in all.
-        return try await LocalLLM.shared.generate(model: local, system: system, user: user, maxTokens: local == .apple ? 1500 : 3000)
+        // Room for a long list of appointments (a date plan) and for the fuller summary of a long meeting.
+        return try await LocalLLM.shared.generate(model: local, system: system, user: user, maxTokens: localOutputTokens(local, length: length))
+    }
+
+    /// What a merge reads: the notes of consecutive parts in order, numbered as the notes before the merge.
+    static func mergeInput(_ group: [String], header: String, first: Int, total: Int) -> String {
+        let last = first + group.count - 1
+        return "\(header)\n\nNotes \(first)–\(last) of \(total), in order:\n\n" + group.joined(separator: "\n\n")
     }
 
     /// What the model reads of each part: who and when, so a part makes sense on its own, and the end of the part
@@ -365,13 +405,31 @@ enum SummaryService {
         "Write your answer in \(language.name)."
     }
 
-    static func notesPrompt(_ language: SummaryLanguage, noun: String, focus: String = "") -> String {
+    /// `tokens`: the room of the notes. Below the most a part ever had (700) the model is told how many words fit, so
+    /// the notes end before the limit cuts them off.
+    static func notesPrompt(_ language: SummaryLanguage, noun: String, focus: String = "", tokens: Int = SummaryLength.noteTokenRange.upperBound) -> String {
         """
         You take notes on one part of a \(noun == "meeting" ? "meeting transcript" : "long note"). The text may come from automatic speech recognition and contain errors.
         Write concise bullet notes in \(language.name): topics, decisions, action items with the responsible person, names, numbers and dates. Keep every appointment with its full date, time and place, start it with "APPOINTMENT:".\(noun == "meeting" ? " Start every decision with \"DECISION:\" and every task with \"TASK:\", then the responsible person and the due date if they are named." : "")
         Only use what is in the text. No introduction and no conclusion.
-        The text is in \(language.sourceName); write the notes in \(language.name) only.\(focus.isEmpty ? "" : "\n" + focus)
+        The text is in \(language.sourceName); write the notes in \(language.name) only.\(focus.isEmpty ? "" : "\n" + focus)\(wordLimitLine(tokens))
         """
+    }
+
+    /// Merges the notes on consecutive parts of a long meeting (or note) into fewer notes without losing its detail:
+    /// the marked tasks, decisions and appointments word for word, every topic in its order.
+    static func mergePrompt(_ language: SummaryLanguage, noun: String, focus: String = "", tokens: Int = SummaryLength.noteTokenRange.upperBound) -> String {
+        """
+        You combine the notes on consecutive parts of a long \(noun == "meeting" ? "meeting" : "note") into one set of bullet notes in \(language.name).
+        Keep every line that starts with "TASK:", "DECISION:" or "APPOINTMENT:" word for word, with its person, date, time and place.
+        Keep every topic, in the order it came up, with its facts, names, numbers and dates; shorten only the discussion around them. Do not turn the notes into a short summary, and do not drop the later topics.
+        Only use what is in the notes. No introduction and no conclusion.
+        Write the notes in \(language.name) only.\(focus.isEmpty ? "" : "\n" + focus)\(wordLimitLine(tokens))
+        """
+    }
+
+    private static func wordLimitLine(_ tokens: Int) -> String {
+        tokens < SummaryLength.noteTokenRange.upperBound ? "\nKeep the notes under about \(SummaryLength.words(forTokens: tokens)) words." : ""
     }
 
     /// A saved page is only summarized: a page never gives the user tasks (`isLink`).
@@ -403,10 +461,21 @@ enum SummaryService {
         """
     }
 
-    static func systemPrompt(_ language: SummaryLanguage, template: SummaryTemplate = .general) -> String {
-        let sections = template.sections.map { $0.map { "## <\"\($0)\" in \(language.name)>\n- … (omit if nothing fits)" }.joined(separator: "\n\n") } ?? """
+    /// `length`: how much was said. A short meeting (the default) gets the prompt it always had; a longer one asks
+    /// for more sentences and points that cover the whole meeting, in the same sections.
+    static func systemPrompt(_ language: SummaryLanguage, template: SummaryTemplate = .general, length: SummaryLength = .short) -> String {
+        let long = !length.isShort
+        let sentences = length.summarySentences
+        let keyPoints = length.keyPoints.map {
+            "- <\($0.lowerBound)–\($0.upperBound) points in all: every topic of the meeting from beginning to end, in the order it came up, each with what was said or found and its figures, names and dates; begin each point with its topic in **bold**>"
+        } ?? "- …"
+        let sectionHint = long ? "omit if nothing fits; otherwise every point that fits, from the whole meeting" : "omit if nothing fits"
+        let lengthLine = long
+            ? "\nThis meeting is long (about \(length.minutes) minutes of talk), so its summary is longer than that of a short one: cover the whole meeting from beginning to end, not only its start, and leave out no decision and no task."
+            : ""
+        let sections = template.sections.map { $0.map { "## <\"\($0)\" in \(language.name)>\n- … (\(sectionHint))" }.joined(separator: "\n\n") } ?? """
         ## \(language.headings.keyPoints)
-        - …
+        \(keyPoints)
 
         ## \(language.headings.decisions)
         - <what was decided or agreed, one line each> (keep this heading; if nothing was decided, write one line saying so)
@@ -415,13 +484,13 @@ enum SummaryService {
         You summarize meeting transcripts. The meeting was held in \(language.sourceName). Write the whole summary in \(language.name) and in no other language, even though these instructions are in English.
         The transcript comes from automatic speech recognition and may contain errors; silently fix obvious recognition mistakes.
         Only use what is in the transcript; never invent tasks, owners, dates or decisions. A task is something a person committed to or was asked to do, not an idea or a topic. Resolve relative dates like "next Friday" from the meeting's "Date".
-        If you are given notes, every line marked TASK:, DECISION: or APPOINTMENT: belongs in the matching section, without that mark.\(template.focus.isEmpty ? "" : "\n" + template.focus)
+        If you are given notes, every line marked TASK:, DECISION: or APPOINTMENT: belongs in the matching section, without that mark.\(template.focus.isEmpty ? "" : "\n" + template.focus)\(lengthLine)
 
         Reply in exactly this format (Markdown). Keep the word "TITLE:" as written, everything after it and all headings are in \(language.name):
         TITLE: <short, concise title, at most 6 words>
 
         ## \(language.headings.summary)
-        <2–4 sentences>
+        <\(sentences.lowerBound)–\(sentences.upperBound) sentences\(long ? ": what the meeting was for, its main topics in the order they came up, and what came out of it" : "")>
 
         \(sections)
 
