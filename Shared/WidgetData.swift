@@ -114,6 +114,15 @@ struct WidgetSnapshot: Codable, Equatable {
         return copy
     }
 
+    /// What the Today widget's head counts after the weekday: exactly the to-dos its list shows (`dueToday`), and the
+    /// late ones among them; nil when nothing is due, so the head never counts open to-dos of later days (until
+    /// 2026-12-04 it said "3 open" above "Nothing due today.").
+    func todayHeadCount(now: Date = Date(), calendar: Calendar = .current) -> (due: Int, overdue: Int)? {
+        let due = dueToday(now: now, calendar: calendar).count
+        guard due > 0 else { return nil }
+        return (due, overdueCount(now: now, calendar: calendar))
+    }
+
     /// The to-dos for today: the overdue ones first (earliest first), then those due today.
     func dueToday(now: Date = Date(), calendar: Calendar = .current) -> [Todo] {
         let today = Self.dayKey(now, calendar: calendar)

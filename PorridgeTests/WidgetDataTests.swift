@@ -207,6 +207,31 @@ final class WidgetDataTests: XCTestCase {
         XCTAssertEqual(snapshot.timelineDates(now: now, calendar: berlin, limit: 3).count, 3)
     }
 
+    func testTheTodayWidgetsHeadCountsOnlyWhatItsListShows() {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let now = berlin.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 10))!
+        // Three open to-dos, none due today or late: the list says "Nothing due today.", so the head counts nothing
+        // (it said "3 open" before).
+        var later = WidgetSnapshot(openTodoCount: 3, todos: [
+            .init(id: "a", title: "Tomorrow", due: "2026-12-05"),
+            .init(id: "b", title: "Next week", due: "2026-12-11"),
+            .init(id: "c", title: "Someday", due: nil),
+        ])
+        XCTAssertTrue(later.dueToday(now: now, calendar: berlin).isEmpty)
+        XCTAssertNil(later.todayHeadCount(now: now, calendar: berlin))
+        // One late, one due today, one tomorrow: the head counts the two rows the list shows, one of them late.
+        later.todos = [
+            .init(id: "a", title: "Late", due: "2026-12-03"),
+            .init(id: "b", title: "Today", due: "2026-12-04"),
+            .init(id: "c", title: "Tomorrow", due: "2026-12-05"),
+        ]
+        let count = later.todayHeadCount(now: now, calendar: berlin)
+        XCTAssertEqual(count?.due, later.dueToday(now: now, calendar: berlin).count)
+        XCTAssertEqual(count?.due, 2)
+        XCTAssertEqual(count?.overdue, 1)
+    }
+
     func testTheTodayWidgetShowsTheDateAndTurnsOverAtMidnight() {
         var berlin = Calendar(identifier: .gregorian)
         berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!

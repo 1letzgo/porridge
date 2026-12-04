@@ -280,15 +280,17 @@ private struct TodosWidgetView: View {
         }
     }
 
-    /// "Friday · 3 to do · 1 overdue" (the small widget: "Friday · 3", red with something overdue).
+    /// "Friday · 3 to do · 1 overdue" (the small widget: "Friday · 3", red with something overdue). Only what the list
+    /// shows is counted: with nothing due the weekday stands alone (until 2026-12-04 it said "3 open", every open to-do
+    /// with a later day or none, above "Nothing due today.").
     private func firstLine(weekday: String, todos: [WidgetSnapshot.Todo], overdue: Int) -> Text {
         let day = Text(weekday).foregroundStyle(Palette.skyText)
+        guard let count = entry.snapshot.todayHeadCount(now: entry.date) else { return day }
         if family == .systemSmall {
-            guard !todos.isEmpty else { return day }
-            let count = Text("\(todos.count)").foregroundStyle(overdue > 0 ? Palette.danger : .secondary)
-            return Text("\(day) · \(count)")
+            let number = Text("\(count.due)").foregroundStyle(count.overdue > 0 ? Palette.danger : .secondary)
+            return Text("\(day) · \(number)")
         }
-        return Text("\(day) · \(detail(due: todos.count, overdue: overdue).foregroundStyle(.secondary))")
+        return Text("\(day) · \(detail(due: count.due, overdue: count.overdue).foregroundStyle(.secondary))")
     }
 
     /// Appointments on top (the one on now first, then those to come), the to-dos under them; what does not fit is
@@ -329,15 +331,16 @@ private struct TodosWidgetView: View {
                     TodoRow(todo: todo, now: entry.date, isCompact: family == .systemSmall)
                 }
             }
-            Spacer(minLength: 0)
             if hidden > 0, showsMore {
+                Spacer(minLength: 0)
                 Text("\(hidden) more")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.secondary)
             } else if todos.isEmpty, family == .systemLarge {
-                Text("Nothing due today.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                // In the middle of the room the appointments leave, as without appointments.
+                emptyState
+            } else {
+                Spacer(minLength: 0)
             }
         }
     }
@@ -346,16 +349,7 @@ private struct TodosWidgetView: View {
         VStack(alignment: .leading, spacing: Space.s) {
             header(todos: todos, overdue: overdue)
             if todos.isEmpty {
-                Spacer(minLength: 0)
-                HStack(spacing: Space.s) {
-                    Image(systemName: "checkmark.circle")
-                        .foregroundStyle(Palette.taskText)
-                        .widgetAccentable()
-                    Text(entry.isEmptyStore ? "Open Porridge once to see your to-dos." : "Nothing due today.")
-                        .foregroundStyle(.secondary)
-                }
-                .font(.footnote)
-                Spacer(minLength: 0)
+                emptyState
             } else {
                 // As many rows as fit (see `withAppointments`).
                 ViewThatFits(in: .vertical) {
@@ -368,6 +362,24 @@ private struct TodosWidgetView: View {
         .containerBackground(for: .widget) { Color(.systemBackground) }
         // On Today, where the to-dos due are.
         .widgetURL(QuickAction.openToday.url)
+    }
+
+    /// Nothing due (owner, 2026-12-04: "Heute nichts fällig sollte anders platziert sein"; before, it stood at the top
+    /// left under the head): quiet, the check over the text, in the middle of the room under the head, every size.
+    private var emptyState: some View {
+        VStack(spacing: Space.xs) {
+            Image(systemName: "checkmark.circle")
+                .font(.title3)
+                .widgetAccentable()
+            Text(entry.isEmptyStore ? "Open Porridge once to see your to-dos." : "Nothing due today.")
+                .font(.footnote)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+                .minimumScaleFactor(0.8)
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
 
     private func todoRows(_ todos: [WidgetSnapshot.Todo], shown: Int) -> some View {
@@ -387,7 +399,6 @@ private struct TodosWidgetView: View {
     }
 
     private func detail(due: Int, overdue: Int) -> Text {
-        if due == 0 { return Text("\(entry.snapshot.openTodoCount) open") }
         let today = Text("\(due) to do")
         guard overdue > 0 else { return today }
         return Text("\(today) · \(Text("\(overdue) overdue").foregroundStyle(Palette.danger).fontWeight(.semibold))")
