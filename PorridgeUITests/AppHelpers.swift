@@ -405,7 +405,7 @@ extension XCUIApplication {
             buttons["Back"].firstMatch.tap()
             _ = buttons["PlaceRecord"].waitForNonExistence(timeout: 5)
         }
-        // It may be Record Meeting (Today during an appointment): the Inbox always has "+".
+        // Every place has "+" (Today too, owner 2026-12-04); should it not be hittable, the Inbox always has it.
         var plus = addButton
         if !(plus.waitForExistence(timeout: 5) && plus.isHittable) {
             openTab("Inbox")
@@ -459,15 +459,15 @@ extension XCUIApplication {
     func goBack() {
         buttons["Back"].firstMatch.tap()
         // The list is back once the entry's title is gone and the round button is the place's own again (on the entry
-        // it is Record): "+", on To-dos New To-do, on Today Record Meeting while one is near.
+        // it is Record): "+".
         _ = titleField.waitForNonExistence(timeout: 10)
         XCTAssertTrue(placeButton.waitForExistence(timeout: 10), "list missing after going back")
     }
 
-    /// The round button right of the tab bar as a place shows it (`TabBarAction`): "+" (`PlaceAdd`, on Search too),
-    /// or Record Meeting on Today; not the note's Record.
+    /// The round button right of the tab bar as a place shows it (`TabBarAction`): "+" (`PlaceAdd`, on every place, Today
+    /// and Search included); not the note's Record.
     var placeButton: XCUIElement {
-        buttons.matching(NSPredicate(format: "identifier IN %@", ["PlaceAdd", "PlaceRecordMeeting"])).firstMatch
+        buttons["PlaceAdd"].firstMatch
     }
 
     /// Earlier runs leave notes behind, so a new row can be below the fold.

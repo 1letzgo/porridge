@@ -5,7 +5,7 @@ import SwiftUI
 /// exactly as tall as the bar and level with it (same top and bottom edge), in a deeper sky with a navy symbol as large
 /// as the tabs' symbols. What it does depends on where one is (`TabBarAction`, owner
 /// 2026-11-28): mostly "+", a tap opens the Add sheet for where one is (in a bowl "Into: <bowl>", else the Inbox) and a long press makes a note at
-/// once; on Today during an appointment Record Meeting; on a note being
+/// once (Today too: owner, 2026-12-04); on a note being
 /// edited it is the record button (the note's dictation; red with stop while it runs). Its size
 /// does not follow the text size, like the tab bar's symbols; with the largest text sizes a long press shows it in the
 /// large content viewer.

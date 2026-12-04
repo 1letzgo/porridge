@@ -144,9 +144,6 @@ struct NotesView: View {
     @State private var keyboardShown = false
     /// The open note's dictation, offered to the tab bar's round button while its page is in front (`TabBarAction`).
     @State private var recordSlot = TabBarRecordSlot()
-    /// The time Today's round button goes by (`TabBarMeeting`): set again when an appointment's lead, start or end
-    /// comes, so the button turns into Record Meeting and back by itself.
-    @State private var tabBarNow = Date()
 
     /// The note that is open, a new one not saved yet included.
     private var selectedNote: Note? {
@@ -279,7 +276,7 @@ struct NotesView: View {
         // choosing several the selection bar takes its place; with the keyboard up the pages lose the room, and the
         // keyboard covers the bar.
         let layout = TabBarLayout(width: screenWidth)
-        // "+" (on Search too: owner, 2026-12-01), Record Meeting, or record on a note being edited;
+        // "+" (on Search too: owner, 2026-12-01; on Today too: owner, 2026-12-04), or record on a note being edited;
         // nothing while choosing several (owner, 2026-11-28).
         let action = TabBarAction.for(tabBarSituation)
         let showsBar = action.showsBar
@@ -329,14 +326,6 @@ struct NotesView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .ignoresSafeArea()
                 .transition(.opacity)
-            }
-        }
-        // Today's round button follows the clock: Record Meeting from ten minutes before an appointment to its end.
-        .task(id: "\(TodayCalendar.shared.appointments.hashValue)-\(scenePhase)") {
-            while !Task.isCancelled {
-                tabBarNow = Date()
-                guard let next = TabBarMeeting.nextChange(TodayCalendar.shared.appointments, now: tabBarNow) else { return }
-                try? await Task.sleep(for: .seconds(max(1, next.timeIntervalSinceNow + 0.5)))
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
@@ -1769,26 +1758,15 @@ struct NotesView: View {
         }
         switch TabBarAction.for(tabBarSituation) {
         case .add: openAdd()
-        case .recordMeeting(let appointment):
-            // As the appointment row's Record Meeting.
-            guard !showRecorder else { return }
-            startRecording(for: appointment)
         case .record, .stopRecording: recordSlot.perform()
         case .polishing, .hidden: break
         }
     }
 
-    /// Where one is, for the round button (`TabBarAction.for`): choosing several, the open note's dictation, the page in
-    /// front of the tab's stack (an entry's page over it counts as no place of its own).
+    /// Where one is, for the round button (`TabBarAction.for`): choosing several, the open note's dictation, else the
+    /// page ("+" everywhere, Today included: owner, 2026-12-04).
     private var tabBarSituation: TabBarSituation {
-        let shown = page
-        let meeting: CalendarAppointment? = shown == .today && TodayCalendar.shared.status == .granted
-            ? TabBarMeeting.pick(TodayCalendar.shared.appointments, now: tabBarNow) : nil
-        let place = TabBarPlace.of(
-            page: shown, entryInFront: currentPath.last?.isPage == false, showsToday: todayDay == nil,
-            meeting: meeting
-        )
-        return TabBarSituation(place: place, note: recordSlot.situation.note, isSelecting: isSelecting)
+        TabBarSituation(place: .page, note: recordSlot.situation.note, isSelecting: isSelecting)
     }
 
     private func longPressAdd() {

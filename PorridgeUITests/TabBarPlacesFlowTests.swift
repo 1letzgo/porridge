@@ -3,7 +3,7 @@ import XCTest
 /// Owner, 2026-11-28: the round button right of the tab bar does what fits the place (`TabBarAction`): "+" on every
 /// place (Smart too since 2026-12-02, when New To-do went with the To-dos tab), while choosing several it hides with the
 /// whole bar (the selection bar takes its place). "+" in a bowl adds into it: `TabBarFlowTests.testPlusAddsIntoTheInboxOrTheOpenBowl`.
-/// Today's Record Meeting needs an appointment running now and is left to the unit tests (`TabBarPlacesTests`).
+/// Today has "+" too, also during an appointment (owner, 2026-12-04; before, Record Meeting): `TabBarPlacesTests`.
 final class TabBarPlacesFlowTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false

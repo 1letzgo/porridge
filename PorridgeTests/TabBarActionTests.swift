@@ -67,125 +67,35 @@ final class TabBarActionTests: XCTestCase {
     }
 }
 
-/// The round button in the other places (owner, 2026-11-28): To-dos makes a to-do, Today records the meeting running
-/// or about to begin, the chat page starts a new chat, choosing several hides the bar; precedence and the choice of
-/// the appointment with fixed times.
+/// The round button on the places: "+" on every page, Today included (owner, 2026-12-04: "Auf today, den "+" button
+/// wieder auf + setzen und nicht record"; from 2026-11-28 it was Record Meeting while an appointment ran or was about to
+/// begin); choosing several hides the bar; precedence.
 @MainActor
 final class TabBarPlacesTests: XCTestCase {
-    private let base = Date(timeIntervalSince1970: 1_795_000_000)
-
-    private func at(_ minutes: Double) -> Date { base.addingTimeInterval(minutes * 60) }
-
-    private func appointment(_ id: String, from start: Double, to end: Double, allDay: Bool = false, declined: Bool = false) -> CalendarAppointment {
-        var appointment = CalendarAppointment(id: id, title: id, start: at(start), end: at(end), isAllDay: allDay, calendarName: "Test")
-        appointment.isDeclined = declined
-        return appointment
-    }
-
-    private func place(_ page: ListPage, entryInFront: Bool = false, showsToday: Bool = true, meeting: CalendarAppointment? = nil) -> TabBarPlace {
-        TabBarPlace.of(page: page, entryInFront: entryInFront, showsToday: showsToday, meeting: meeting)
-    }
-
-    func testPlacesKeepPlus() {
-        for page: ListPage in [.inbox, .bowls, .smart, .smartFilter(UUID()), .settings, .project(UUID()), .today, .search] {
-            XCTAssertEqual(place(page), .page, "\(page) is no place of its own")
-            XCTAssertEqual(TabBarAction.for(TabBarSituation(place: place(page))), .add)
-        }
-    }
-
-    /// Smart, where To-dos was (owner, 2026-12-02), shows the same "+" as every place: the green New To-do is gone.
-    func testSmartShowsPlus() {
-        XCTAssertEqual(place(.smart), .page)
-        let action = TabBarAction.for(TabBarSituation(place: place(.smart)))
+    /// Today, like every place, shows "+" with its long press: the round button never records a meeting.
+    func testTodayShowsPlus() {
+        let action = TabBarAction.for(TabBarSituation(place: .page))
         XCTAssertEqual(action, .add)
+        XCTAssertEqual(action.label, "Add")
         XCTAssertEqual(action.identifier, "PlaceAdd")
         XCTAssertEqual(action.symbol, "plus")
         XCTAssertTrue(action.hasLongPress)
-    }
-
-    func testTodayRecordsTheMeetingOnlyOnToday() {
-        let meeting = appointment("Standup", from: 0, to: 30)
-        XCTAssertEqual(place(.today, meeting: meeting), .meeting(meeting))
-        XCTAssertEqual(place(.today, showsToday: false, meeting: meeting), .page, "another day shows Record Meeting")
-        XCTAssertEqual(place(.inbox, meeting: meeting), .page)
-        let action = TabBarAction.for(TabBarSituation(place: .meeting(meeting)))
-        XCTAssertEqual(action, .recordMeeting(meeting))
-        XCTAssertEqual(action.label, "Record Meeting")
-        XCTAssertEqual(action.identifier, "PlaceRecordMeeting")
-        XCTAssertEqual(action.symbol, "mic.fill")
-        XCTAssertFalse(action.hasLongPress)
+        XCTAssertTrue(action.isEnabled)
         XCTAssertFalse(action.isRecording)
-    }
-
-    /// Search shows "+" again (owner, 2026-12-01: "Auf Search dann auch wieder "+" Button zeigen"; from 2026-11-28 it
-    /// went to the chat), as Settings on Search's stack and an entry over it; also with the chat on Search (owner,
-    /// 2026-12-01: one page, New Chat is a pill of its bar).
-    func testSearchShowsPlus() {
-        XCTAssertEqual(place(.search), .page)
-        XCTAssertEqual(place(.settings), .page)
-        XCTAssertEqual(place(.search, entryInFront: true), .page)
-        let action = TabBarAction.for(TabBarSituation(place: place(.search)))
-        XCTAssertEqual(action, .add)
-        XCTAssertEqual(action.identifier, "PlaceAdd")
-        XCTAssertEqual(action.symbol, "plus")
-        XCTAssertTrue(action.hasLongPress)
-    }
-
-    func testAnEntryInFrontIsNoPlace() {
-        let meeting = appointment("Standup", from: 0, to: 30)
-        XCTAssertEqual(place(.smart, entryInFront: true), .page)
-        XCTAssertEqual(place(.today, entryInFront: true, meeting: meeting), .page)
     }
 
     /// Choosing several > a running dictation (stop) > the note's page > the place.
     func testPrecedence() {
-        let meeting = appointment("Standup", from: 0, to: 30)
-        for spot: TabBarPlace in [.page, .meeting(meeting)] {
-            for phase: InlineDictation.Phase? in [nil, .idle, .recording, .polishing] {
-                let selecting = TabBarAction.for(TabBarSituation(place: spot, note: phase, isSelecting: true))
-                XCTAssertEqual(selecting, .hidden, "choosing several does not hide the button")
-                XCTAssertFalse(selecting.showsBar)
-                XCTAssertFalse(selecting.isEnabled)
-            }
-            XCTAssertEqual(TabBarAction.for(TabBarSituation(place: spot, note: .recording)), .stopRecording)
-            XCTAssertEqual(TabBarAction.for(TabBarSituation(place: spot, note: .idle)), .record)
-            XCTAssertEqual(TabBarAction.for(TabBarSituation(place: spot, note: .polishing)), .polishing)
+        for phase: InlineDictation.Phase? in [nil, .idle, .recording, .polishing] {
+            let selecting = TabBarAction.for(TabBarSituation(place: .page, note: phase, isSelecting: true))
+            XCTAssertEqual(selecting, .hidden, "choosing several does not hide the button")
+            XCTAssertFalse(selecting.showsBar)
+            XCTAssertFalse(selecting.isEnabled)
         }
-    }
-
-    func testTheMeetingRunningOrAboutToBegin() {
-        let standup = appointment("Standup", from: 0, to: 30)
-        // Ten minutes before the start to its end.
-        XCTAssertNil(TabBarMeeting.pick([standup], now: at(-10.5)))
-        XCTAssertEqual(TabBarMeeting.pick([standup], now: at(-10)), standup)
-        XCTAssertEqual(TabBarMeeting.pick([standup], now: at(-3)), standup)
-        XCTAssertEqual(TabBarMeeting.pick([standup], now: at(15)), standup)
-        XCTAssertNil(TabBarMeeting.pick([standup], now: at(30)), "an appointment that ended is recorded")
-        XCTAssertNil(TabBarMeeting.pick([], now: at(0)))
-    }
-
-    func testTheRunningOneComesBeforeTheNext() {
-        let long = appointment("Workshop", from: -60, to: 60)
-        let review = appointment("Review", from: -10, to: 20)
-        let next = appointment("Call", from: 5, to: 35)
-        XCTAssertEqual(TabBarMeeting.pick([next, long], now: at(0)), long, "the next one came before the running one")
-        XCTAssertEqual(TabBarMeeting.pick([long, review, next], now: at(0)), review, "of two running not the one begun last")
-        let later = appointment("Lunch", from: 8, to: 60)
-        XCTAssertEqual(TabBarMeeting.pick([later, next], now: at(0)), next, "of two about to begin not the first")
-    }
-
-    func testAllDayAndDeclinedDoNotCount() {
-        let allDay = appointment("Holiday", from: -600, to: 600, allDay: true)
-        let declined = appointment("Declined", from: -5, to: 25, declined: true)
-        XCTAssertNil(TabBarMeeting.pick([allDay, declined], now: at(0)))
-        XCTAssertNil(TabBarMeeting.nextChange([allDay, declined], now: at(0)))
-    }
-
-    func testTheButtonChangesAtLeadStartAndEnd() {
-        let standup = appointment("Standup", from: 0, to: 30)
-        XCTAssertEqual(TabBarMeeting.nextChange([standup], now: at(-60)), at(-10))
-        XCTAssertEqual(TabBarMeeting.nextChange([standup], now: at(-10)), at(0))
-        XCTAssertEqual(TabBarMeeting.nextChange([standup], now: at(5)), at(30))
-        XCTAssertNil(TabBarMeeting.nextChange([standup], now: at(30)))
+        XCTAssertEqual(TabBarAction.for(TabBarSituation(place: .page, note: .recording)), .stopRecording)
+        XCTAssertEqual(TabBarAction.for(TabBarSituation(place: .page, note: .idle)), .record)
+        XCTAssertEqual(TabBarAction.for(TabBarSituation(place: .page, note: .polishing)), .polishing)
+        XCTAssertEqual(TabBarAction.for(TabBarSituation(place: .page)), .add)
     }
 }
+

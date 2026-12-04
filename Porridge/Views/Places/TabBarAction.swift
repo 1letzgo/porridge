@@ -3,7 +3,7 @@ import SwiftUI
 /// Where one is on the phone, as far as the round button right of the tab bar cares (`TabBarAction.for`): the place in
 /// front, an open note that takes dictation, choosing several.
 struct TabBarSituation: Equatable {
-    /// The page in front (`TabBarPlace.of`).
+    /// The page in front (`TabBarPlace`).
     var place: TabBarPlace = .page
     /// An entry's page in front with its Note tab, which takes dictation (`NoteDetailView`: editable, no job running):
     /// its dictation's phase; nil without such a page.
@@ -19,50 +19,15 @@ struct TabBarSituation: Equatable {
     }
 }
 
-/// The page in front, as far as the round button cares (owner, 2026-11-28).
+/// The page in front, as far as the round button cares (owner, 2026-11-28). Every page has "+", Today too (owner,
+/// 2026-12-04: "Auf today, den "+" button wieder auf + setzen und nicht record"; from 2026-11-28 Today's button was
+/// Record Meeting while an appointment ran or was about to begin). Recording a meeting stays where it is offered
+/// otherwise: the appointment's row (its mic, menu and page), the Add sheet's Meeting, the meeting alerts, the
+/// shortcuts. Another place is one more case here and one more line in `TabBarAction.for`.
 enum TabBarPlace: Equatable {
-    /// Any other page: the Inbox, a bowl ("+" adds into it), Bowls, Smart, Search (owner, 2026-12-01: "Auf Search dann
-    /// auch wieder "+" Button zeigen"; before, Chat), Settings, an entry that takes no dictation, …
+    /// Any page: Today, the Inbox, a bowl ("+" adds into it), Bowls, Recipes, Search (owner, 2026-12-01: "Auf Search
+    /// dann auch wieder "+" Button zeigen"; before, Chat), Settings, an entry that takes no dictation, …
     case page
-    /// Today, showing today, with an appointment running or about to begin (`TabBarMeeting.pick`).
-    case meeting(CalendarAppointment)
-
-    /// `page` the page in front of the tab's stack; `entryInFront` an entry's page lies over it (its own offer to
-    /// record is the note's, `TabBarSituation.note`); `showsToday` Today is not paged to another day; `meeting` the
-    /// appointment for Record Meeting (`TabBarMeeting.pick`). Search with its answer, conversation or All Chats has
-    /// "+" (owner, 2026-12-01: Chat and Search one page; New Chat is a pill of its bar).
-    static func of(page: ListPage, entryInFront: Bool, showsToday: Bool, meeting: CalendarAppointment?) -> TabBarPlace {
-        guard !entryInFront else { return .page }
-        guard page == .today, showsToday, let meeting else { return .page }
-        return .meeting(meeting)
-    }
-}
-
-/// Which appointment Today's round button records (owner, 2026-11-28): one that is running, else one that begins
-/// within `lead`; of several running the one that began last, of several about to begin the first. All-day and
-/// declined appointments do not count. Neither Today's rows nor Record Meeting have a time before the start of their
-/// own (they offer Record Meeting until the end), so the lead is the owner's ten minutes. The calendar is only read.
-enum TabBarMeeting {
-    static let lead: TimeInterval = 10 * 60
-
-    static func pick(_ appointments: [CalendarAppointment], now: Date) -> CalendarAppointment? {
-        let timed = appointments.filter { !$0.isAllDay && !$0.isDeclined && $0.end > now }
-        if let running = timed.filter({ $0.start <= now }).max(by: { ($0.start, $0.id) < ($1.start, $1.id) }) {
-            return running
-        }
-        return timed
-            .filter { $0.start.addingTimeInterval(-lead) <= now }
-            .min { ($0.start, $0.id) < ($1.start, $1.id) }
-    }
-
-    /// The next moment `pick` can change: an appointment's lead begins, it starts or it ends; nil when none is left.
-    static func nextChange(_ appointments: [CalendarAppointment], now: Date) -> Date? {
-        appointments
-            .filter { !$0.isAllDay && !$0.isDeclined }
-            .flatMap { [$0.start.addingTimeInterval(-lead), $0.start, $0.end] }
-            .filter { $0 > now }
-            .min()
-    }
 }
 
 /// What the round button right of the phone's tab bar does (owner, 2026-11-28: "+" does different things in different
@@ -72,8 +37,6 @@ enum TabBarMeeting {
 enum TabBarAction: Equatable {
     /// "+": the Add sheet (into the open bowl, else the Inbox), a long press makes a note at once.
     case add
-    /// Today: Record Meeting for the appointment running or about to begin (as its row's Record Meeting).
-    case recordMeeting(CalendarAppointment)
     /// The open note's dictation (the editor bar's mic): starts it.
     case record
     /// Its dictation runs: stops it (as the floating stop button did before).
@@ -93,7 +56,6 @@ enum TabBarAction: Equatable {
         }
         switch situation.place {
         case .page: return .add
-        case .meeting(let appointment): return .recordMeeting(appointment)
         }
     }
 
@@ -101,7 +63,7 @@ enum TabBarAction: Equatable {
     var symbol: String {
         switch self {
         case .add, .hidden: "plus"
-        case .record, .polishing, .recordMeeting: "mic.fill"
+        case .record, .polishing: "mic.fill"
         case .stopRecording: "stop.fill"
         }
     }
@@ -109,7 +71,6 @@ enum TabBarAction: Equatable {
     var label: String {
         switch self {
         case .add, .hidden: String(localized: "Add")
-        case .recordMeeting: String(localized: "Record Meeting")
         case .record: String(localized: "Record", comment: "Verb: start a recording")
         case .stopRecording: String(localized: "Stop Recording")
         case .polishing: String(localized: "Polishing")
@@ -119,7 +80,6 @@ enum TabBarAction: Equatable {
     var hint: String {
         switch self {
         case .add, .hidden: String(localized: "Adds a note, to-do, meeting, link or file")
-        case .recordMeeting(let appointment): String(localized: "Records \(appointment.title)")
         case .record: String(localized: "Dictates into this note")
         case .stopRecording: String(localized: "Stops and puts the text into the note")
         case .polishing: ""
@@ -130,7 +90,6 @@ enum TabBarAction: Equatable {
     var identifier: String {
         switch self {
         case .add, .hidden: "PlaceAdd"
-        case .recordMeeting: "PlaceRecordMeeting"
         case .record, .stopRecording, .polishing: "PlaceRecord"
         }
     }
