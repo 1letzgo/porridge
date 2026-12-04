@@ -185,7 +185,10 @@ enum CommandBarItems {
             CommandItem(kind: .command, title: String(localized: "New Chat"), symbol: "bubble.left.and.bubble.right", tint: .brandNavy, keywords: SearchAsk.keywords(.init("ask, question, chat", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.newChat(nil)
             },
-            CommandItem(kind: .command, title: String(localized: "Import Photo or File"), symbol: "paperclip", tint: .brandNavy, keywords: SearchAsk.keywords(.init("import, add, pdf, scan, image, document", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
+            CommandItem(kind: .command, title: String(localized: "Import Photo"), symbol: "photo.on.rectangle", tint: .brandNavy, keywords: SearchAsk.keywords(.init("import, add, photo, photos, picture, image, library", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
+                controller?.importPhoto(nil)
+            },
+            CommandItem(kind: .command, title: String(localized: "Import File"), symbol: "doc", tint: .brandNavy, keywords: SearchAsk.keywords(.init("import, add, file, document, pdf, scan, finder", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in
                 controller?.importFile(nil)
             },
             CommandItem(kind: .command, title: String(localized: "Import Audio"), symbol: "waveform", tint: .brandNavy, keywords: SearchAsk.keywords(.init("import, recording, transcribe", comment: "Search words, separated by commas, by which people find this place or command; the English ones work in every language too"))) { [weak controller] in

@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
 
@@ -28,7 +29,6 @@ struct EntryLinkOpening: ViewModifier {
     }
 }
 
-/// Files come into the list through a picker ("Photo or File") or by dropping them on it (Mac, iPad).
 /// The hint of the day kept up with the entries, the setting and the day.
 struct DailyHintRefresh: ViewModifier {
     let notes: [Note]
@@ -46,6 +46,7 @@ struct DailyHintRefresh: ViewModifier {
     }
 }
 
+/// Files come into the list through a picker ("Import File") or by dropping them on it (Mac, iPad).
 struct FileIntake: ViewModifier {
     @Binding var isPicking: Bool
     let add: ([URL]) -> Void
@@ -63,6 +64,43 @@ struct FileIntake: ViewModifier {
                 guard !files.isEmpty else { return false }
                 add(files)
                 return true
+            }
+    }
+}
+
+/// Pictures come into the list from the photo library ("Import Photo"): the system's picker runs outside the app and
+/// needs no access to the library. Several at once, in the order picked, each kept as the library has it (HEIC stays
+/// HEIC); they are written to files (`PhotoImport`) and taken in like picked files, then the files are removed.
+struct PhotoIntake: ViewModifier {
+    @Binding var isPicking: Bool
+    let add: ([URL]) -> Void
+    /// None of the picked pictures could be loaded (an iCloud photo not downloadable now, say).
+    let failed: () -> Void
+
+    @State private var picked: [PhotosPickerItem] = []
+
+    func body(content: Content) -> some View {
+        content
+            // On a view of its own, like the file importer, so the presentations of the list stay as they are.
+            .background {
+                Color.clear.photosPicker(
+                    isPresented: $isPicking, selection: $picked, maxSelectionCount: nil, selectionBehavior: .ordered,
+                    matching: .images, preferredItemEncoding: .current
+                )
+            }
+            .onChange(of: picked) { _, items in
+                guard !items.isEmpty else { return }
+                picked = []
+                Task { @MainActor in
+                    var pictures: [Data] = []
+                    for item in items {
+                        if let data = try? await item.loadTransferable(type: Data.self) { pictures.append(data) }
+                    }
+                    let urls = PhotoImport.temporaryFiles(pictures)
+                    guard !urls.isEmpty else { return failed() }
+                    add(urls)
+                    PhotoImport.discard(urls)
+                }
             }
     }
 }

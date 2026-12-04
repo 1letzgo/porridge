@@ -394,7 +394,7 @@ extension XCUIApplication {
         all.tap()
     }
 
-    /// One of the choices of the Add sheet ("+" in the bar): Note, To-do, Meeting, Link, Photo or File, New Bowl
+    /// One of the choices of the Add sheet ("+" in the bar): Note, To-do, Meeting, Link, Import Photo, Import File, New Bowl
     /// ("Bowl" stands for New Bowl).
     func create(_ option: String) {
         // An alert that is still going away has a "Create" of its own.

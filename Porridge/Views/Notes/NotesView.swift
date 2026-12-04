@@ -109,6 +109,7 @@ struct NotesView: View {
     @State private var templateTitle = ""
     @State private var showAudioImporter = false
     @State private var showFileImporter = false
+    @State private var showPhotoPicker = false
     /// The document camera is open.
     @State private var showScanner = false
     @State private var audioImportError: String?
@@ -652,6 +653,9 @@ struct NotesView: View {
             importAudio(result)
         }
         .modifier(FileIntake(isPicking: $showFileImporter) { addFiles($0) })
+        .modifier(PhotoIntake(isPicking: $showPhotoPicker) { addFiles($0) } failed: {
+            audioImportError = String(localized: "The photos couldn't be loaded. Try again once they are downloaded from iCloud.")
+        })
         .fullScreenCover(isPresented: $showScanner) {
             DocumentScanner { url in
                 showScanner = false
@@ -1927,6 +1931,7 @@ struct NotesView: View {
         case .meeting: showCalendar = true
         case .link: showAddLink = true
         case .scan: showScanner = true
+        case .photo: showPhotoPicker = true
         case .file: showFileImporter = true
         case .audio: showAudioImporter = true
         case .template(let template):

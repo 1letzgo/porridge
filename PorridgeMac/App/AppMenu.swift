@@ -69,7 +69,8 @@ enum AppMenu {
         item(menu, String(localized: "New Bowl"), #selector(MainWindowController.newBucket(_:)), "n", [.command, .control])
         menu.addItem(.separator())
         item(menu, String(localized: "Import Audio"), #selector(MainWindowController.importAudio(_:)))
-        item(menu, String(localized: "Import Photo or File"), #selector(MainWindowController.importFile(_:)), "i", [.command, .shift])
+        item(menu, String(localized: "Import Photo"), #selector(MainWindowController.importPhoto(_:)))
+        item(menu, String(localized: "Import File"), #selector(MainWindowController.importFile(_:)), "i", [.command, .shift])
         // Continuity Camera: the system fills it with "Take Photo" and "Scan Documents" of the iPhone or iPad nearby.
         let device = NSMenuItem(title: String(localized: "Import from iPhone or iPad"), action: nil, keyEquivalent: "")
         device.identifier = NSMenuItem.importFromDeviceIdentifier

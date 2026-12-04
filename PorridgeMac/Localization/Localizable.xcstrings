@@ -38116,48 +38116,94 @@
         }
       }
     },
-    "Import Photo or File" : {
+    "Import File" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Foto oder Datei importieren"
+            "value" : "Datei importieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importar foto o archivo"
+            "value" : "Importar archivo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importer une photo ou un fichier"
+            "value" : "Importer un fichier"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importa foto o file"
+            "value" : "Importa file"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importeer foto of bestand"
+            "value" : "Importeer bestand"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importuj zdjęcie lub plik"
+            "value" : "Importuj plik"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importar Foto ou Arquivo"
+            "value" : "Importar Arquivo"
+          }
+        }
+      }
+    },
+    "Import Photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar foto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer une photo"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa foto"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importeer foto"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importuj zdjęcie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar Foto"
           }
         }
       }
@@ -58887,52 +58933,6 @@
         }
       }
     },
-    "Photo or File" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto oder Datei"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto o archivo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Photo ou fichier"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto o file"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto of bestand"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zdjęcie lub plik"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Foto ou Arquivo"
-          }
-        }
-      }
-    },
     "Pick Date" : {
       "localizations" : {
         "de" : {
@@ -77676,6 +77676,52 @@
         }
       }
     },
+    "The photos couldn't be loaded. Try again once they are downloaded from iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Fotos konnten nicht geladen werden. Versuche es erneut, sobald sie aus iCloud geladen sind."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se han podido cargar las fotos. Vuelve a intentarlo cuando se hayan descargado de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les photos n’ont pas pu être chargées. Réessayez une fois qu’elles sont téléchargées depuis iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile caricare le foto. Riprova quando saranno scaricate da iCloud."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De foto’s konden niet worden geladen. Probeer het opnieuw zodra ze uit iCloud zijn gedownload."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można było wczytać zdjęć. Spróbuj ponownie, gdy zostaną pobrane z iCloud."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível carregar as fotos. Tente novamente quando forem transferidas do iCloud."
+          }
+        }
+      }
+    },
     "The question and excerpts of your notes go to %@." : {
       "localizations" : {
         "de" : {
@@ -89012,49 +89058,96 @@
         }
       }
     },
-    "import, add, pdf, scan, image, document" : {
+    "import, add, file, document, pdf, scan, finder" : {
       "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "importieren, hinzufügen, PDF, Scan, Bild, Dokument"
+            "value" : "importieren, hinzufügen, Datei, Dokument, PDF, Scan, Finder"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "importar, añadir, pdf, escanear, imagen, documento"
+            "value" : "importar, añadir, archivo, documento, pdf, escanear, finder"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "importer, ajouter, pdf, numériser, scan, image, document"
+            "value" : "importer, ajouter, fichier, document, pdf, numériser, scan, finder"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "importa, aggiungi, pdf, scansione, immagine, documento"
+            "value" : "importa, aggiungi, file, documento, pdf, scansione, finder"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "importeer, voeg toe, pdf, scan, afbeelding, document"
+            "value" : "importeer, voeg toe, bestand, document, pdf, scan, finder"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "importuj, dodaj, pdf, skan, obraz, zdjęcie, dokument"
+            "value" : "importuj, dodaj, plik, dokument, pdf, skan, finder"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "importar, adicionar, pdf, digitalizar, imagem, documento"
+            "value" : "importar, adicionar, arquivo, documento, pdf, digitalizar, finder"
+          }
+        }
+      }
+    },
+    "import, add, photo, photos, picture, image, library" : {
+      "comment" : "Search words, separated by commas, by which people find this place or command; the English ones work in every language too",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "importieren, hinzufügen, Foto, Fotos, Bild, Bilder, Mediathek"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "importar, añadir, foto, fotos, imagen, imágenes, fototeca"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "importer, ajouter, photo, photos, image, images, photothèque"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "importa, aggiungi, foto, immagine, immagini, libreria"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "importeer, voeg toe, foto, foto’s, afbeelding, plaatje, bibliotheek"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "importuj, dodaj, zdjęcie, zdjęcia, obraz, obrazy, biblioteka"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "importar, adicionar, foto, fotos, imagem, imagens, fototeca"
           }
         }
       }

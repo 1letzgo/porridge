@@ -4,7 +4,7 @@ import SwiftUI
 /// What the Add sheet starts.
 enum AddChoice {
     case note, todo, meeting, link
-    case scan, file, audio
+    case scan, photo, file, audio
     case template(NoteTemplate)
     case bowl
     /// A new calendar appointment (`AppointmentEditSheet`), filed into the bowl of "Into:".
@@ -12,7 +12,7 @@ enum AddChoice {
 }
 
 /// "+" of every place: one sheet in place of the "+" fan and the Import menu. Four kinds (Note, To-do, Meeting,
-/// Link), Capture (Scan Document, Photo or File, Import Audio), From Template (with "Edit"), New Appointment (with a
+/// Link), Capture (Scan Document, Import Photo, Import File, Import Audio), From Template (with "Edit"), New Appointment (with a
 /// calendar to write into) and New Bowl. "Into:" is the place it was opened from (Today and Inbox: the Inbox; a bowl: that bowl) and can be
 /// changed. The choice is handed back; the place starts it once the sheet is gone.
 struct AddSheet: View {
@@ -133,7 +133,8 @@ struct AddSheet: View {
                     if DocumentScanner.isAvailable {
                         row("Scan Document", systemImage: "doc.viewfinder", tint: .brandNavy, choice: .scan)
                     }
-                    row("Photo or File", systemImage: "paperclip", tint: .brandNavy, choice: .file)
+                    row("Import Photo", systemImage: "photo.on.rectangle", tint: .brandNavy, choice: .photo)
+                    row("Import File", systemImage: "doc", tint: .brandNavy, choice: .file)
                     row("Import Audio", systemImage: "waveform", tint: .brandNavy, choice: .audio)
                 }
                 Section {

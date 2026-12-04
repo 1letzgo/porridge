@@ -345,7 +345,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         add(String(localized: "Record Meeting"), "mic.fill", #selector(recordMeeting(_:)), .brandNavy, key: "r")
         add(String(localized: "Add Link"), "link", #selector(addLink(_:)), .brandLink, key: "l")
         menu.addItem(.separator())
-        add(String(localized: "Photo or File"), "paperclip", #selector(importFile(_:)), .brandNavy, key: "i", modifiers: [.command, .shift])
+        add(String(localized: "Photo"), "photo.on.rectangle", #selector(importPhoto(_:)), .brandNavy)
+        add(String(localized: "File"), "doc", #selector(importFile(_:)), .brandNavy, key: "i", modifiers: [.command, .shift])
         add(String(localized: "Audio"), "waveform", #selector(importAudio(_:)), .brandNavy)
         // Continuity Camera: the system fills it with "Take Photo" and "Scan Documents" of the iPhone or iPad nearby.
         let device = NSMenuItem(title: String(localized: "From iPhone or iPad"), action: nil, keyEquivalent: "")
@@ -744,6 +745,22 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         return Intake.addFiles([url], project: state.projectForNew, state: state)
     }
 
+    /// "Import Photo": pictures from the photo library, into the open bowl or the inbox like picked files.
+    @objc func importPhoto(_ sender: Any?) {
+        guard let content = window?.contentViewController else { return }
+        PhotoLibraryPicker.present(from: content) { [weak self] pictures in
+            guard let self else { return }
+            let urls = PhotoImport.temporaryFiles(pictures)
+            defer { PhotoImport.discard(urls) }
+            guard !urls.isEmpty else {
+                Alerts.inform(String(localized: "Import Failed"), message: String(localized: "The photos couldn't be loaded. Try again once they are downloaded from iCloud."), in: self.window)
+                return
+            }
+            if self.state.page == .search || self.state.page == .chat || self.state.page == .bowls || self.state.page == .smart { self.state.page = .inbox }
+            Intake.addFiles(urls, project: self.state.projectForNew, state: self.state)
+        }
+    }
+
     @objc func importFile(_ sender: Any?) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image, .pdf, .data]
@@ -844,7 +861,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         switch item.action {
         case #selector(newNote(_:)), #selector(newTodo(_:)):
             return true
-        case #selector(recordMeeting(_:)), #selector(addLink(_:)), #selector(importAudio(_:)), #selector(importFile(_:)):
+        case #selector(recordMeeting(_:)), #selector(addLink(_:)), #selector(importAudio(_:)), #selector(importFile(_:)), #selector(importPhoto(_:)):
             return state.page.allowsCreating
         case #selector(newAppointment(_:)):
             return AppointmentEditing.canCreate()

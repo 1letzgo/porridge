@@ -261,7 +261,7 @@ final class NotesFlowTests: XCTestCase {
         let into = app.buttons["AddInto"]
         XCTAssertTrue(into.waitForExistence(timeout: 5), "Add sheet has no Into")
         XCTAssertTrue(into.label.contains(name), "Into is not the open bowl: \(into.label)")
-        for item in ["Note", "To-do", "Meeting", "Link", "Photo or File"] {
+        for item in ["Note", "To-do", "Meeting", "Link", "Import Photo", "Import File"] {
             XCTAssertTrue(app.buttons[item].exists, "Add sheet lacks \(item)")
         }
         // The sheet opens at half height: on a 375 pt phone the first swipe makes it large, the next scrolls to its
