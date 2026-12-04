@@ -149,8 +149,10 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             // and "New Recipe" last (before, a group "Smart Filters" after Chat).
             SidebarNode(.page(.smart), children: filters.map { SidebarNode(.page(.smartFilter($0.id))) } + [SidebarNode(.action("newSmartFilter"))]),
             SidebarNode(.page(.bowls), children: bowls.map { SidebarNode(.page(.project($0.id))) }),
-            // The chat is the fifth place (⌘5): its chats in the list column, the open one in the detail.
-            SidebarNode(.page(.chat)),
+            // Search and Chat, one place (⌘5; owner, 2026-12-04: "Auch auf dem mac wollen wir chat und search in der
+            // sidebar als gemeinsame view haben. entferne die suche aus der topbar"): the field on top of the list
+            // column, the results or All Chats under it; the conversation keeps this row chosen.
+            SidebarNode(.page(.search)),
             // Always there, also when empty.
             SidebarNode(.page(.archive)),
             SidebarNode(.page(.trash)),
@@ -163,6 +165,8 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     }
 
     private func node(for page: SidebarPage) -> SidebarNode? {
+        // The conversation is the Search place's state: its row stays chosen.
+        let page: SidebarPage = page == .chat ? .search : page
         for node in roots {
             if node.page == page { return node }
             if let child = node.children.first(where: { $0.page == page }) { return child }
@@ -303,7 +307,8 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
             // A bowl of the app's own (SF Symbols has none); single bowls keep the folder.
             configure(cell, head: page.kind.head(), badge: 0)
         case .chat:
-            configure(cell, head: page.kind.head(), badge: 0)
+            // No row of its own (it is the Search place's conversation).
+            configure(cell, head: SidebarPage.search.kind.head(), badge: 0)
         case .project(let id):
             let project = library.project(id)
             // What is in the bowl and not deleted, as the bowl's page lists it.
@@ -426,12 +431,20 @@ final class SidebarViewController: NSViewController, NSOutlineViewDataSource, NS
     }
 
     /// A click on a row. Today's row takes Today back to today and its strip to today's week, also when Today is in
-    /// front already (`WindowState.returnToToday`); the other rows are chosen through the selection.
+    /// front already (`WindowState.returnToToday`); Search's row goes back to the results from the conversation and
+    /// puts the keyboard into its field; the other rows are chosen through the selection.
     @objc private func clicked() { rowClicked(outline.clickedRow) }
 
     private func rowClicked(_ row: Int) {
-        guard (outline.item(atRow: row) as? SidebarNode)?.page == .today else { return }
-        state.returnToToday()
+        switch (outline.item(atRow: row) as? SidebarNode)?.page {
+        case .today?:
+            state.returnToToday()
+        case .search?:
+            // Search's row, also from its conversation: the results, the keyboard in the field.
+            (view.window?.windowController as? MainWindowController)?.focusSearch(nil)
+        default:
+            break
+        }
     }
 
     /// A click on a page's row as the mouse makes it, for the debug driver: the row is selected (as the outline does on

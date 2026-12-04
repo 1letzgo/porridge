@@ -702,18 +702,18 @@ enum DebugDriver {
                 log("  \(index)\(row.isHidden ? " (hidden)" : "") \(text): \(views.map { "\($0.frame.integral)" }.joined(separator: " "))")
             }
         case "search-ask":
-            // `search-ask <text>`: ⌘K, then the text typed into the toolbar's field; the results hang below it.
+            // `search-ask <text>`: ⌘K, then the text typed into the Search place's field; the results stand below it.
             controller.debugSearchAsk(argument)
-            DispatchQueue.main.async { log((CommandBarController.current?.dump ?? ["search-ask: no results"]).joined(separator: "\n")) }
+            DispatchQueue.main.async { log((controller.split.content.search.bar?.dump ?? ["search-ask: no results"]).joined(separator: "\n")) }
         case "search-ask-floating":
-            // The floating panel (the global shortcut, no toolbar).
+            // The floating panel (the global shortcut).
             CommandBarController.show(for: controller)
             log((CommandBarController.current?.dump ?? []).joined(separator: "\n"))
         case "search-ask-dump":
-            log((CommandBarController.current?.dump ?? ["search-ask-dump: closed"]).joined(separator: "\n"))
+            log(((CommandBarController.current ?? controller.split.content.search.bar)?.dump ?? ["search-ask-dump: closed"]).joined(separator: "\n"))
         case "search-ask-key":
             // `search-ask-key return|ask|all|down|up|escape`: ↩, ⌘↩, ⇧↩, the arrows and Escape in the field.
-            guard let bar = CommandBarController.current else { log("search-ask-key: closed"); return }
+            guard let bar = CommandBarController.current ?? controller.split.content.search.bar else { log("search-ask-key: closed"); return }
             switch argument {
             case "ask": bar.ask()
             case "all": bar.showAll()

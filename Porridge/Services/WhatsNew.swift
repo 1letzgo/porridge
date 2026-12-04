@@ -21,7 +21,7 @@ enum WhatsNew {
             Item(
                 symbol: "square.grid.2x2", title: String(localized: "Four Places", comment: "What’s New: the four places that lead the app (iPhone: the tabs Today, Bowls, Recipes, Search; Mac: the sidebar)"),
                 text: mac
-                    ? String(localized: "Today, Inbox, Recipes and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5).")
+                    ? String(localized: "Today, Inbox, Recipes and Bowls lead the sidebar (⌘1–4); Search and Chat share a row (⌘5).")
                     : String(localized: "Today, Bowls, Recipes and Search are the tabs, with the big “+” beside them to add anything. The Inbox is the first row of Bowls; the gear for Settings is in Today’s bar.")
             ),
             Item(
@@ -76,7 +76,9 @@ enum WhatsNew {
 
     /// The last page of the onboarding: the places and what each is for. iPhone: the tab bar from left to right
     /// (Today, Bowls with the Inbox on top, Smart, Search with "✦ Ask" in its field, then "+"; owner, 2026-11-30: no Inbox
-    /// tab; owner, 2026-12-02: Smart where To-dos was); Mac: the sidebar (Smart and Chat have their own rows) and the field.
+    /// tab; owner, 2026-12-02: Smart where To-dos was); Mac: the sidebar (Smart has its own row; Search and Chat share one, owner,
+    /// 2026-12-04: "Auch auf dem mac wollen wir chat und search in der sidebar als gemeinsame view haben. entferne die suche
+    /// aus der topbar").
     static func places(mac: Bool) -> [Item] {
         let today = Item(symbol: "calendar", title: String(localized: "Today"), text: String(localized: "Appointments and the to-dos that are due."))
         let inbox = Item(symbol: "tray.fill", title: String(localized: "Inbox"), text: String(localized: "Everything new lands here first and stays until it is filed into a bowl."))
@@ -86,8 +88,7 @@ enum WhatsNew {
                              text: String(localized: "One bowl per topic; Archive and Recently Deleted have their own rows."))
             return [
                 today, inbox, smart, bowls,
-                Item(symbol: "bubble.left.and.bubble.right.fill", title: String(localized: "Chat"), text: String(localized: "Ask about your notes; answers name their sources.")),
-                Item(symbol: "magnifyingglass", title: String(localized: "Search or Ask (⌘K)"), text: String(localized: "Find any entry, go to a bowl, or ask Porridge.")),
+                Item(symbol: "magnifyingglass", title: String(localized: "Search and Chat"), text: String(localized: "Find any entry, go to a bowl, or ask Porridge.")),
             ]
         }
         // The Inbox is the first row of Bowls (owner, 2026-11-30).

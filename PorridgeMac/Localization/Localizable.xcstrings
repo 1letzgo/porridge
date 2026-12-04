@@ -16539,6 +16539,7 @@
       }
     },
     "Ask about your notes; answers name their sources." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -82144,6 +82145,7 @@
       }
     },
     "Today, Inbox, Recipes and Bowls lead the sidebar (⌘1–4); Chat has its own row (⌘5)." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -82185,6 +82187,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoje, Entrada, Receitas e Bowls abrem a barra lateral (⌘1–4); o Chat tem uma linha própria (⌘5)."
+          }
+        }
+      }
+    },
+    "Today, Inbox, Recipes and Bowls lead the sidebar (⌘1–4); Search and Chat share a row (⌘5)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Heute“, „Eingang“, „Rezepte“ und „Bowls“ stehen oben in der Seitenleiste (⌘1–4); „Suchen“ und „Chat“ teilen sich eine Zeile (⌘5)."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy, Recibidos, Recetas y Bowls encabezan la barra lateral (⌘1–4); Buscar y Chat comparten una fila (⌘5)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui, Réception, Recettes et Bowls ouvrent la barre latérale (⌘1–4) ; Recherche et Chat partagent une ligne (⌘5)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oggi, Entrata, Ricette e Bowl sono in cima alla barra laterale (⌘1–4); Cerca e la chat condividono una riga (⌘5)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vandaag, Inkomend, Recepten en Bowls staan bovenaan in de navigatiekolom (⌘1–4); Zoek en Chat delen een rij (⌘5)."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Dziś”, „Przychodzące”, „Przepisy” i „Bowle” są na górze paska bocznego (⌘1–4). „Szukaj” i „Czat” dzielą jeden wiersz (⌘5)."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoje, Entrada, Receitas e Bowls abrem a barra lateral (⌘1–4); Buscar e o Chat ficam na mesma linha (⌘5)."
           }
         }
       }

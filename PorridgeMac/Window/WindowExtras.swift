@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 extension MainWindowController {
-    /// ⌘K: Search or Ask, the toolbar's field with its results (else the floating panel).
+    /// ⌘K: Search or Ask, the sidebar's Search place with the keyboard in its field.
     @objc func showCommandBar(_ sender: Any?) {
         focusSearch(sender)
     }

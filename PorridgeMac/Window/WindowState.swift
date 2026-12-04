@@ -2,8 +2,11 @@ import Foundation
 import Observation
 
 /// What the sidebar of a window shows; the Mac form of the list pages of iOS (`ListPage`). The places Today, Inbox,
-/// Smart, Bowls and Chat come first in the sidebar (⌘1–5), Archive and Recently Deleted last (⌘6, ⌘7). Not kept
-/// across a restart (a restored window starts on Today), so no stored page can name one that is gone.
+/// Recipes, Bowls and Search come first in the sidebar (⌘1–5), Archive and Recently Deleted last (⌘6, ⌘7). Search and
+/// Chat are one place, the sidebar's row Search (owner, 2026-12-04: "Auch auf dem mac wollen wir chat und search in der
+/// sidebar als gemeinsame view haben. entferne die suche aus der topbar"): `.search` its results, `.chat` its
+/// conversation state (All Chats). Not kept across a restart (a restored window starts on Today), so no stored page can
+/// name one that is gone.
 enum SidebarPage: Hashable, Codable {
     /// The day's appointments with what is linked to them, and the to-dos due (`TodayCalendar`, `TodayTodos`).
     case today
@@ -16,9 +19,9 @@ enum SidebarPage: Hashable, Codable {
     /// und den Platz einnehmen."): the smart filters, each a row under it in the sidebar as the bowls under Bowls, and
     /// "New Recipe". View › Smart (⌘3) and the command bar lead here.
     case smart
-    /// The chats, the fifth place (⌘5; owner, 2026-12-01: the history, asking is Search or Ask's ⌘↩): the chats in the
-    /// list column, the open one in the detail with Follow-up. Also Open Chat on Search or Ask's answer and Ask About
-    /// This Bowl.
+    /// The Search place in its conversation state (no sidebar row of its own; the row Search stays chosen): All Chats
+    /// in the list column under the place's field, the open chat in the detail, the field asking in it. Reached by Open
+    /// Chat on the answer card, a recent chat, All Chats, Ask About This Bowl and `porridge://chat`.
     case chat
     /// One bowl with everything in it.
     case project(UUID)
@@ -26,7 +29,8 @@ enum SidebarPage: Hashable, Codable {
     case smartFilter(UUID)
     case archive
     case trash
-    /// The search through everything (from the toolbar's field).
+    /// The Search place (⌘5, ⌘K, ⌘F outside a note's text): the field "Search or Ask" on top of the list column, the
+    /// answer card and the results under it (`SearchColumnViewController`), or all results (⇧↩, `searchShowsAll`).
     case search
 
     /// What kind of page it is: its title, symbol and color (`PageKind`), as on the iPhone.
@@ -48,6 +52,9 @@ enum SidebarPage: Hashable, Codable {
     /// New things go into the open bowl; in the archive and the trash nothing is created.
     var allowsCreating: Bool { self != .archive && self != .trash }
 
+    /// The Search place: its results or its conversation state; both show the place's field.
+    var isSearchPlace: Bool { self == .search || self == .chat }
+
     var projectID: UUID? {
         if case .project(let id) = self { id } else { nil }
     }
@@ -66,7 +73,11 @@ final class WindowState {
         didSet {
             guard page != oldValue else { return }
             openAppointment = nil
-            if oldValue == .search, page != .search { clearSearch() }
+            // The search text stays through the Search place (results and chats alike) and goes when it is left.
+            if oldValue.isSearchPlace, !page.isSearchPlace {
+                clearSearch()
+                searchShowsAll = false
+            }
             kindFilter = nil
             if page != .inbox { isTriaging = false }
             // Today opens on today.
@@ -92,6 +103,9 @@ final class WindowState {
     var draftStartsRecording = false
 
     var searchText = ""
+    /// The Search place shows all results (⇧↩, "Show All Results", a `porridge://search` link): the list of the
+    /// entries with the kinds, the tags and Save as Recipe instead of the results with the commands.
+    var searchShowsAll = false
     /// Tags picked for the search; a note must have all of them.
     var searchTags: [String] = []
     /// Narrows a bowl's list or the search to one kind.

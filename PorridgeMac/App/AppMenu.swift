@@ -132,7 +132,7 @@ enum AppMenu {
         item(menu, String(localized: "Highlight"), #selector(NoteEditorView.toggleHighlight(_:)), "h", [.command, .shift])
         item(menu, String(localized: "Code"), #selector(NoteEditorView.toggleCode(_:)), "c", [.command, .option])
         menu.addItem(.separator())
-        // ⌘K is Search or Ask, ⇧⌘K New Chat: links take ⌥⌘K. The title says Edit Link in a link (`validateMenuItem`).
+        // ⌘K is Search or Ask (the sidebar's Search place), ⇧⌘K New Chat: links take ⌥⌘K. The title says Edit Link in a link (`validateMenuItem`).
         item(menu, String(localized: "Insert Link"), #selector(NoteEditorView.editLink(_:)), "k", [.command, .option], symbol: "link.badge.plus")
         item(menu, String(localized: "Remove Link"), #selector(NoteEditorView.removeLink(_:)))
         menu.addItem(.separator())
@@ -169,7 +169,8 @@ enum AppMenu {
         item(menu, String(localized: "Inbox"), #selector(MainWindowController.showInbox(_:)), "2", symbol: "tray")
         item(menu, String(localized: "Recipes", comment: "Page of the recipes (saved filters); Recipes stays English, like Bowl"), #selector(MainWindowController.showSmart(_:)), "3", symbol: PageKind.smart.symbol)
         item(menu, String(localized: "Bowls"), #selector(MainWindowController.showBowls(_:)), "4", symbol: Places.bowlsSymbol)
-        item(menu, String(localized: "Chat"), #selector(MainWindowController.showChat(_:)), "5", symbol: "bubble.left.and.bubble.right")
+        // Search and Chat are one place, the sidebar's row Search (owner, 2026-12-04).
+        item(menu, String(localized: "Search", comment: "Page title"), #selector(MainWindowController.showSearch(_:)), "5", symbol: "magnifyingglass")
         item(menu, String(localized: "Archive", comment: "Noun: the place of the archived bowls"), #selector(MainWindowController.showArchive(_:)), "6", symbol: "archivebox")
         item(menu, String(localized: "Recently Deleted"), #selector(MainWindowController.showTrash(_:)), "7", symbol: "trash")
         menu.addItem(.separator())

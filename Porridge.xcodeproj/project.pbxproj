@@ -164,6 +164,7 @@
 		2F8E6D7D93BE70C4A45DCE9D /* MeetingAlertScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81E0001424169CACB4764CB4 /* MeetingAlertScheduler.swift */; };
 		30784B61C12A8B563C2D135B /* NoteFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 536E6D547A46DCF6768AE6C5 /* NoteFolder.swift */; };
 		30CA02417900CF5C9687001E /* NoteDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33144CDDD5CE1296F1220976 /* NoteDetailView.swift */; };
+		31014BB8D2649CDC50E546A6 /* SearchColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 315EB934BCE19ACC6DD56116 /* SearchColumn.swift */; };
 		318232BE8F609F573F1F2709 /* SummaryEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = DADD73C09CC78378892ED92F /* SummaryEvents.swift */; };
 		31BD4154FE7813B59868D489 /* BowlSharingExtrasTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F71C61FDF13327EF337197 /* BowlSharingExtrasTests.swift */; };
 		3210724ED035CDC3BC240680 /* TodoReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = B38FB2E98E6CBE3B81AF790F /* TodoReminders.swift */; };
@@ -979,6 +980,7 @@
 		2D2A5F502891FB983DBE9BF5 /* AudioRetention.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioRetention.swift; sourceTree = "<group>"; };
 		2D494821C350D92EA37951EB /* MailMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailMessage.swift; sourceTree = "<group>"; };
 		30A3283911FDEDADF5689EB3 /* DictationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationOverlay.swift; sourceTree = "<group>"; };
+		315EB934BCE19ACC6DD56116 /* SearchColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchColumn.swift; sourceTree = "<group>"; };
 		31877CC9FC1AA601F8B26AF2 /* TodayTimelineViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayTimelineViews.swift; sourceTree = "<group>"; };
 		31CDE32503880C8843DE642D /* SplitNoteSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitNoteSheet.swift; sourceTree = "<group>"; };
 		32414C3CEEA797EEFFA6BDA4 /* InlineDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineDictation.swift; sourceTree = "<group>"; };
@@ -2011,6 +2013,7 @@
 				E7D53B72AB9AEE372046B8FC /* MainSplitViewController.swift */,
 				77644498B86198CE6FA0EA41 /* MainWindowController.swift */,
 				03F0655D379B26F4C8568BD9 /* RailViewController.swift */,
+				315EB934BCE19ACC6DD56116 /* SearchColumn.swift */,
 				11016B83B499B5F56D547D82 /* WindowExtras.swift */,
 				0BD178D63DFCF6BABF5A3BF3 /* WindowState.swift */,
 			);
@@ -3197,6 +3200,7 @@
 				BCF0227AED07E68510C53A57 /* RichPaste.swift in Sources */,
 				42572ADF40DC2CE03400BA23 /* RollingRecognizer.swift in Sources */,
 				F4FB03DC578B474094F47FDB /* SearchAsk.swift in Sources */,
+				31014BB8D2649CDC50E546A6 /* SearchColumn.swift in Sources */,
 				F44B31FED0F2DCEC6482D359 /* SettingsForm.swift in Sources */,
 				DDDF6D76592C5D8DCC13E277 /* SettingsWindowController.swift in Sources */,
 				9925B3E4ADAD51C399740FB2 /* ShareImport.swift in Sources */,

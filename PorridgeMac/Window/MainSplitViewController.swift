@@ -382,39 +382,89 @@ final class InspectorController: NSViewController {
     }
 }
 
-/// The middle column: the notes of a page, or the list of chats.
+/// The middle column: the notes of a page; in the Search place its field on top (`SearchColumn`) with the results of
+/// Search or Ask, all results (the notes list's search page) or All Chats under it.
 final class ContentColumnViewController: NSViewController {
     private let state: WindowState
     let notes: NoteListViewController
     let chats: ChatListViewController
+    /// The Search place's field and results.
+    let search: SearchColumn
+    private let body = NSView()
+    private var bodyUnderField: NSLayoutConstraint!
+    private var bodyAtTop: NSLayoutConstraint!
     private var observing: Observing?
 
     init(state: WindowState) {
         self.state = state
         notes = NoteListViewController(state: state)
         chats = ChatListViewController(state: state)
+        search = SearchColumn(state: state)
         super.init(nibName: nil, bundle: nil)
+        search.notes = notes
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
     override func loadView() {
-        view = ImportDropView(state: state)
+        let root = ImportDropView(state: state)
+        body.translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(search.fieldBar)
+        root.addSubview(body)
         for child in [notes, chats] as [NSViewController] {
             addChild(child)
-            view.addSubview(child.view)
-            child.view.pinEdges(to: view)
+            body.addSubview(child.view)
+            child.view.pinEdges(to: body)
         }
+        body.addSubview(search.resultsHost)
+        NSLayoutConstraint.activate([
+            // Below the toolbar (the window's content runs under it).
+            search.fieldBar.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            search.fieldBar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            search.fieldBar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            body.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            body.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            body.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            search.resultsHost.topAnchor.constraint(equalTo: body.topAnchor),
+            search.resultsHost.leadingAnchor.constraint(equalTo: body.leadingAnchor),
+            search.resultsHost.trailingAnchor.constraint(equalTo: body.trailingAnchor),
+            search.resultsHost.bottomAnchor.constraint(equalTo: body.bottomAnchor),
+        ])
+        bodyUnderField = body.topAnchor.constraint(equalTo: search.fieldBar.bottomAnchor)
+        bodyAtTop = body.topAnchor.constraint(equalTo: root.topAnchor)
+        bodyAtTop.isActive = true
+        view = root
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         observing = Observing { [weak self] in
             guard let self else { return }
-            let isChat = self.state.page == .chat
-            self.notes.view.isHidden = isChat
-            self.chats.view.isHidden = !isChat
+            _ = (self.state.page, self.state.searchShowsAll)
+            self.showPage()
         }
+    }
+
+    /// What the page shows: the field on top in the Search place, and under it the results, all results or All Chats.
+    /// Also called at once where the field takes the keyboard right after the page changed (the observation follows a
+    /// moment later, and a hidden field cannot take it).
+    func showPage() {
+        _ = view
+        let page = state.page
+        let inSearch = page.isSearchPlace
+        let showsResults = page == .search && !state.searchShowsAll
+        search.fieldBar.isHidden = !inSearch
+        // Swapped in this order, so both are never active together.
+        if inSearch {
+            bodyAtTop.isActive = false
+            bodyUnderField.isActive = true
+        } else {
+            bodyUnderField.isActive = false
+            bodyAtTop.isActive = true
+        }
+        search.resultsHost.isHidden = !showsResults
+        chats.view.isHidden = page != .chat
+        notes.view.isHidden = page == .chat || showsResults
     }
 }

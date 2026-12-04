@@ -244,7 +244,7 @@ final class PlacesTests: XCTestCase {
             XCTAssertTrue(titles.contains("Today Shows What Is Open"))
         }
         XCTAssertEqual(WhatsNew.places(mac: false).count, 5, "the Inbox is no tab of its own (owner, 2026-11-30)")
-        XCTAssertEqual(WhatsNew.places(mac: true).count, 6)
+        XCTAssertEqual(WhatsNew.places(mac: true).count, 5, "Search and Chat share the sidebar's row (owner, 2026-12-04)")
         let phone = WhatsNew.items(mac: false).map(\.text).joined(separator: " ")
         // Chat is Search's conversation (owner, 2026-12-01): no button in Search's bar, "✦ Ask" in the field asks.
         XCTAssertTrue(phone.contains("Ask puts it to Porridge"), "asking in Search is named")
@@ -264,7 +264,8 @@ final class PlacesTests: XCTestCase {
         XCTAssertTrue(WhatsNew.places(mac: false)[1].text.hasPrefix("The Inbox on top"), "Bowls does not name the Inbox on top")
         XCTAssertTrue(phone.contains("Today, Bowls, Recipes and Search are the tabs"), "the tabs are not named in their order")
         XCTAssertTrue(phone.contains("The Inbox is the first row of Bowls"), "where the Inbox went is not named")
-        XCTAssertEqual(WhatsNew.places(mac: true).map(\.title), ["Today", "Inbox", "Recipes", "Bowls", "Chat", "Search or Ask (⌘K)"])
+        XCTAssertEqual(WhatsNew.places(mac: true).map(\.title), ["Today", "Inbox", "Recipes", "Bowls", "Search and Chat"])
+        XCTAssertTrue(mac.contains("Search and Chat share a row (⌘5)"), "the Mac's shared Search row is not named")
         XCTAssertFalse(WhatsNew.places(mac: false)[1].text.lowercased().contains("recipe"), "Bowls still names the recipes")
         XCTAssertTrue(phone.contains("Swipe"), "the Inbox swipes are named")
         XCTAssertTrue(phone.contains("Move · Done · More"), "the selection bar is named")

@@ -80,7 +80,16 @@ enum CommandBarItems {
                     }
                 }
             }
-            if !items.isEmpty { sections.append(CommandSection(title: String(localized: "Recent"), items: items)) }
+            var recentItems = items
+            // All Chats (the chats in the list column, the Search place's conversation state), as iOS's "Recent" › All Chats.
+            if !threads.isEmpty {
+                recentItems.append(CommandItem(kind: .chat, title: String(localized: "All Chats"), symbol: "bubble.left.and.bubble.right", tint: .brandNavy) { [weak controller] in
+                    guard let controller else { return }
+                    controller.state.chatID = nil
+                    controller.state.page = .chat
+                })
+            }
+            if !recentItems.isEmpty { sections.append(CommandSection(title: String(localized: "Recent"), items: recentItems)) }
             sections.append(CommandSection(title: String(localized: "Commands"), items: commands.filter(\.isSuggested)))
             let latest = library.notes.filter { !$0.isDeleted }.prefix(5).map { entryItem($0, query: nil, controller: controller) }
             if !latest.isEmpty { sections.append(CommandSection(title: String(localized: "Latest Entries"), items: Array(latest))) }
@@ -263,15 +272,16 @@ enum CommandBarItems {
         return CommandItem(kind: .entry, title: note.displayTitle, subtitle: "\(note.kindName) · \(bowl) · \(date)", symbol: note.kindSymbol, tint: .brandNavy) { [weak controller] in
             guard let controller, let note = Library.shared.note(id) else { return }
             if let query { SearchAsk.RecentSearches.add(query) }
-            controller.state.reveal(note)
+            controller.open(found: note)
         }
     }
 }
 
-/// Search or Ask (⌘K): the results under the toolbar's field ("anchored": the field stays the window's, its keys are
-/// handed over by `MainWindowController`), or a floating panel with its own field (the global shortcut, a window
-/// whose toolbar is hidden). Arrows move through the list, ↩ runs the selected row (at first the best one after
-/// "Ask"), ⌘↩ asks, ⇧↩ shows all results, Escape closes it, clicking elsewhere too.
+/// Search or Ask: the results in the list column of the sidebar's Search place under its field ("embedded": the field
+/// is the column's, its keys are handed over by `SearchColumnViewController`; owner, 2026-12-04: "Auch auf dem mac
+/// wollen wir chat und search in der sidebar als gemeinsame view haben. entferne die suche aus der topbar"), or a
+/// floating panel with its own field (the global shortcut). Arrows move through the list, ↩ runs the selected row,
+/// ⌘↩ asks, ⇧↩ shows all results; Escape closes the floating panel, clicking elsewhere too.
 @MainActor
 final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate {
     private(set) static var current: CommandBarController?
@@ -291,18 +301,23 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     private var observer: Observing?
     private var heightConstraint: NSLayoutConstraint?
     private weak var controller: MainWindowController?
-    /// The toolbar's field the results hang from; nil for the floating panel.
+    /// The Search place's field the results stand under; nil for the floating panel.
     private weak var anchor: NSSearchField?
+    /// Embedded: the Search place's view the card and the results fill.
+    private weak var host: NSView?
+    /// Embedded and in front: it follows the chats and the model (hidden, it waits until it shows again).
+    var isActive = true {
+        didSet { if isActive, !oldValue { refresh() } }
+    }
     private var rows: [Row] = []
     private var query = ""
 
     private static let width: CGFloat = 600
-    private static let anchoredWidth: CGFloat = 480
     private static let rowHeight: CGFloat = 40
     private static let headerHeight: CGFloat = 26
     private static let maxHeight: CGFloat = 460
 
-    var isAnchored: Bool { anchor != nil }
+    var isEmbedded: Bool { host != nil }
 
     /// The floating panel over the window, with its own field.
     static func show(for controller: MainWindowController) {
@@ -312,21 +327,17 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         bar.present()
     }
 
-    /// The results under the toolbar's field, for what it holds now.
-    static func showAnchored(for controller: MainWindowController, field: NSSearchField) {
-        if let current, current.anchor === field, current.controller === controller {
-            current.update(query: field.stringValue)
-            return
-        }
-        current?.close()
-        let bar = CommandBarController(controller: controller, anchor: field)
-        current = bar
+    /// The results in the Search place's column (`host`), under its field; kept as long as the column.
+    static func embedded(in host: NSView, field: NSSearchField, controller: MainWindowController) -> CommandBarController {
+        let bar = CommandBarController(controller: controller, anchor: field, host: host)
         bar.present()
+        return bar
     }
 
-    private init(controller: MainWindowController, anchor: NSSearchField?) {
+    private init(controller: MainWindowController, anchor: NSSearchField?, host: NSView? = nil) {
         self.controller = controller
         self.anchor = anchor
+        self.host = host
         panel = CommandBarPanel(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 300), styleMask: [.borderless, .fullSizeContentView], backing: .buffered, defer: true)
         panel.takesKeyboard = anchor == nil
         super.init()
@@ -378,21 +389,22 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         stackColumn.addArrangedSubview(scroll)
         card.widthAnchor.constraint(equalTo: stackColumn.widthAnchor).isActive = true
         scroll.widthAnchor.constraint(equalTo: stackColumn.widthAnchor).isActive = true
-        background.addSubview(stackColumn)
-        let height = scroll.heightAnchor.constraint(equalToConstant: Self.rowHeight * 6)
-        heightConstraint = height
         wireCard()
 
-        if isAnchored {
+        if let host {
+            // The column's room: the card on top, the results below it to the column's bottom.
+            host.addSubview(stackColumn)
             NSLayoutConstraint.activate([
-                stackColumn.topAnchor.constraint(equalTo: background.topAnchor, constant: 6),
-                stackColumn.leadingAnchor.constraint(equalTo: background.leadingAnchor, constant: 6),
-                stackColumn.trailingAnchor.constraint(equalTo: background.trailingAnchor, constant: -6),
-                stackColumn.bottomAnchor.constraint(equalTo: background.bottomAnchor, constant: -6),
-                height,
+                stackColumn.topAnchor.constraint(equalTo: host.topAnchor, constant: Space.xs),
+                stackColumn.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 6),
+                stackColumn.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -6),
+                stackColumn.bottomAnchor.constraint(equalTo: host.bottomAnchor),
             ])
             return
         }
+        background.addSubview(stackColumn)
+        let height = scroll.heightAnchor.constraint(equalToConstant: Self.rowHeight * 6)
+        heightConstraint = height
 
         field.placeholderString = String(localized: "Search or Ask")
         field.font = .systemFont(ofSize: 20)
@@ -460,7 +472,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         card.onOpenSource = { [weak self] id in
             guard let self, let controller = self.controller, let note = Library.shared.note(id) else { return }
             self.dismissField()
-            controller.state.reveal(note)
+            controller.open(found: note)
         }
         card.onConfirm = { id, entry in
             ChatService.shared.confirm(id.map { [$0] }, in: entry, context: Library.shared.context)
@@ -472,16 +484,21 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
             let service = ChatService.shared
             _ = (service.thinking, service.status, service.actions, Library.shared.threads.count)
             guard let self else { return }
-            DispatchQueue.main.async { [weak self] in self?.refresh() }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isActive else { return }
+                self.refresh()
+            }
         }
     }
 
-    /// The card (shown while the window has an answer), the field's words for Follow-up, the rows, the size.
-    private func refresh() {
+    /// The card (shown while the window has an answer), the field's words for Follow-up, the rows, the size. The
+    /// Search place's field gets its words from its column (`SearchColumnViewController`).
+    func refresh() {
         guard let controller else { return }
         let state = controller.state
-        let placeholder = state.answerFollowsUp ? String(localized: "Ask a follow-up") : String(localized: "Search or Ask")
-        if let anchor { anchor.placeholderString = placeholder } else { field.placeholderString = placeholder }
+        if !isEmbedded {
+            field.placeholderString = state.answerFollowsUp ? String(localized: "Ask a follow-up") : String(localized: "Search or Ask")
+        }
         if let thread = controller.answerThread(state.answerID) {
             let id = thread.id
             let descriptor = FetchDescriptor<ChatEntry>(predicate: #Predicate { $0.threadID == id }, sortBy: [SortDescriptor(\.createdAt)])
@@ -502,46 +519,36 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         position()
     }
 
-    /// Done with the field (a source or Open Chat chosen): the bar closes, the toolbar's field lets go.
+    /// Done with the field (a source or Open Chat chosen): the floating bar closes; the Search place stays.
     private func dismissField() {
+        guard !isEmbedded else { return }
         let window = controller?.window
         close()
-        if anchor != nil { window?.makeFirstResponder(nil) }
         window?.makeKeyAndOrderFront(nil)
     }
 
     private func present() {
+        guard !isEmbedded else { return refresh() }
         guard let window = controller?.window else { return }
-        if !isAnchored { window.makeKeyAndOrderFront(nil) }
+        window.makeKeyAndOrderFront(nil)
         refresh()
         window.addChildWindow(panel, ordered: .above)
-        if isAnchored {
-            panel.orderFront(nil)
-        } else {
-            panel.makeKeyAndOrderFront(nil)
-            panel.makeFirstResponder(field)
-        }
+        panel.makeKeyAndOrderFront(nil)
+        panel.makeFirstResponder(field)
     }
 
-    /// Floating: centred near the top of the window. Anchored: right under the field, its right edge with the
-    /// field's, inside the window.
+    /// Floating: centred near the top of the window. Embedded: the column lays it out.
     private func position() {
-        guard let window = controller?.window, let content = panel.contentView else { return }
+        guard !isEmbedded, let window = controller?.window, let content = panel.contentView else { return }
         content.layoutSubtreeIfNeeded()
         let height = content.fittingSize.height
         let frame = window.frame
-        if let anchor, anchor.window != nil {
-            let rect = anchor.window!.convertToScreen(anchor.convert(anchor.bounds, to: nil))
-            let width = min(Self.anchoredWidth, frame.width - 24)
-            let x = max(frame.minX + 12, min(rect.maxX - width, frame.maxX - 12 - width))
-            panel.setFrame(NSRect(x: x, y: rect.minY - 6 - height, width: width, height: height), display: true)
-        } else {
-            let width = min(Self.width, frame.width - 40)
-            panel.setFrame(NSRect(x: frame.midX - width / 2, y: frame.maxY - 110 - height, width: width, height: height), display: true)
-        }
+        let width = min(Self.width, frame.width - 40)
+        panel.setFrame(NSRect(x: frame.midX - width / 2, y: frame.maxY - 110 - height, width: width, height: height), display: true)
     }
 
     func close() {
+        guard !isEmbedded else { return }
         observer?.cancel()
         observer = nil
         panel.delegate = nil
@@ -550,21 +557,22 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
         if Self.current === self { Self.current = nil }
     }
 
-    /// The anchored field's text changed.
+    /// The Search place's field's text changed.
     func update(query new: String) {
+        guard new != query else { return }
         query = new
         reload()
-        position()
     }
 
     private func reload() {
         guard let controller else { return }
-        let text = isAnchored ? query : field.stringValue
+        let text = isEmbedded ? query : field.stringValue
         rows = CommandBarItems.sections(for: text, controller: controller).flatMap { section -> [Row] in
             (section.title.map { [Row.header($0)] } ?? []) + section.items.map { .item($0) }
         }
         table.reloadData()
         selectBest()
+        guard !isEmbedded else { return }
         let content = rows.reduce(CGFloat(0)) { $0 + height(of: $1) }
         let height = min(max(content, Self.rowHeight), Self.maxHeight)
         if heightConstraint?.constant != height { heightConstraint?.constant = height }
@@ -576,7 +584,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     private func selectBest() {
         let selectable = rows.indices.filter { if case .item = rows[$0] { true } else { false } }
         guard let first = selectable.first else { return }
-        let text = SearchAsk.question(isAnchored ? query : field.stringValue)
+        let text = SearchAsk.question(isEmbedded ? query : field.stringValue)
         var best = first
         if let text {
             let candidates: [(row: Int, fit: SearchAsk.Fit, pick: SearchAsk.Pick)] = selectable.compactMap { index in
@@ -617,15 +625,12 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     }
 
     private func run(_ item: CommandItem) {
-        let window = controller?.window
-        let anchor = anchor
-        close()
-        if let anchor {
-            // Done with the field: its text goes (the search page keeps what it shows).
-            if item.kind != .showAll, item.kind != .recentSearch { anchor.stringValue = "" }
-            window?.makeFirstResponder(nil)
+        // In the Search place the field and its results stay (an entry opens beside them).
+        if !isEmbedded {
+            let window = controller?.window
+            close()
+            window?.makeKeyAndOrderFront(nil)
         }
-        window?.makeKeyAndOrderFront(nil)
         item.run()
     }
 
@@ -638,11 +643,11 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     /// Follow-up the field held the question only: it is emptied for the next one.
     func ask() {
         guard let controller else { return }
-        let text = isAnchored ? query : field.stringValue
+        let text = isEmbedded ? query : field.stringValue
         let followsUp = controller.state.answerFollowsUp
         controller.askInBar(text)
         if followsUp {
-            if let anchor { anchor.stringValue = "" } else { field.stringValue = "" }
+            if isEmbedded { controller.state.searchText = "" } else { field.stringValue = "" }
             query = ""
         }
         refresh()
@@ -672,7 +677,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
 
     // MARK: Keys
 
-    /// The keys of a field (its own or the toolbar's): true when handled.
+    /// The keys of a field (its own or the Search place's): true when handled.
     func handle(_ selector: Selector) -> Bool {
         switch selector {
         case #selector(NSResponder.moveDown(_:)):
@@ -717,7 +722,7 @@ final class CommandBarController: NSObject, NSTextFieldDelegate, NSTableViewData
     }
 
     func windowDidResignKey(_ notification: Notification) {
-        if !isAnchored { close() }
+        if !isEmbedded { close() }
     }
 
     // MARK: Table

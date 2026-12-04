@@ -4,14 +4,12 @@ import UniformTypeIdentifiers
 
 /// A main window: sidebar, list and detail, with the toolbar. Several can be open, also as tabs; each has its
 /// own page, selection and search. After a restart it comes back at its size and place, on Today.
-final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemValidation, NSToolbarItemValidation {
+final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolbarDelegate, NSMenuItemValidation, NSToolbarItemValidation {
     let state: WindowState
     let split: MainSplitViewController
     private let library = Library.shared
     private var observers: [Observing] = []
     private var libraryToken: UUID?
-    private weak var searchField: NSSearchField?
-    private weak var searchItem: NSSearchToolbarItem?
     private var shareItem: NSToolbarItem?
     private let shareButton = NSButton()
     /// The red counter of a running recording (hidden otherwise).
@@ -93,6 +91,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         }
         NotificationCenter.default.addObserver(self, selector: #selector(recordingChanged), name: MeetingRecorder.didChange, object: nil)
         recordingChanged()
+        // The Search place's results (Search and Chat in the sidebar; the toolbar has no search field since 2026-12-04).
+        split.content.search.attach(to: self)
 
         observers.append(Observing { [weak self] in
             guard let self else { return }
@@ -109,9 +109,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     private func stateChanged() {
         window?.title = windowTitle
-        if let field = searchField, state.page != .search, !field.stringValue.isEmpty, field.currentEditor() == nil {
-            field.stringValue = ""
-        }
         updateShareItem()
         window?.invalidateRestorableState()
         window?.toolbar?.validateVisibleItems()
@@ -225,17 +222,19 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         static let share = NSToolbarItem.Identifier("share")
         static let noteMenu = NSToolbarItem.Identifier("noteMenu")
         static let ai = NSToolbarItem.Identifier("ai")
-        static let search = NSToolbarItem.Identifier("search")
         static let settings = NSToolbarItem.Identifier("settings")
         static let recording = NSToolbarItem.Identifier("recording")
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        // Import is a group of the "+" menu; the chat is reached from AI › New Chat, Ask About This Bowl and ⌘K.
+        // Import is a group of the "+" menu. No search field (owner, 2026-12-04: "Auch auf dem mac wollen wir chat und
+        // search in der sidebar als gemeinsame view haben. entferne die suche aus der topbar"): Search and Chat are the
+        // sidebar's row Search, its field on top of the list column (⌘K, ⌘F). A configuration saved with the old
+        // field ("search") loses it: this delegate makes no such item any more.
         [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, Item.new, Item.listSeparator,
-         Item.recording, .flexibleSpace, Item.ai, Item.share, Item.noteMenu, Item.search,
+         Item.recording, .flexibleSpace, Item.ai, Item.share, Item.noteMenu,
          // The inspector (Details | Record) keeps the part of the toolbar above it to itself: while it is open the
-         // items before this separator, the search included, stay over the columns to its left.
+         // items before this separator stay over the columns to its left.
          .inspectorTrackingSeparator, .flexibleSpace, .toggleInspector]
     }
 
@@ -310,21 +309,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             item.label = String(localized: "Settings")
             item.isBordered = true
             item.action = #selector(AppDelegate.showSettings(_:))
-            return item
-        case Item.search:
-            // Search or Ask (⌘K): its results hang below it (`CommandBarController`).
-            let item = NSSearchToolbarItem(itemIdentifier: identifier)
-            item.label = String(localized: "Search or Ask")
-            item.searchField.placeholderString = String(localized: "Search or Ask")
-            item.searchField.setAccessibilityLabel(String(localized: "Search or Ask"))
-            item.searchField.toolTip = String(localized: "Search or Ask (⌘K)")
-            item.searchField.delegate = self
-            item.searchField.sendsSearchStringImmediately = true
-            item.searchField.target = self
-            item.searchField.action = #selector(searchChanged(_:))
-            item.preferredWidthForSearchField = 240
-            searchField = item.searchField
-            searchItem = item
             return item
         default:
             return nil
@@ -455,52 +439,30 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
 
     // MARK: Search or Ask
 
-    /// The toolbar's field: on the search page it narrows the page as it is typed; elsewhere the results of Search or
-    /// Ask hang below it.
-    @objc private func searchChanged(_ sender: NSSearchField) {
-        let text = sender.stringValue
-        if state.page == .search {
-            state.searchText = text
-            return
-        }
-        // Only while typing: the field also sends its text when it stops being edited (a row was just run).
-        guard sender.currentEditor() != nil else { return }
-        CommandBarController.showAnchored(for: self, field: sender)
-    }
-
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard control === searchField else { return false }
-        if let bar = CommandBarController.current, bar.isAnchored {
-            if selector == #selector(NSResponder.cancelOperation(_:)) {
-                bar.close()
-                searchField?.stringValue = ""
-                window?.makeFirstResponder(nil)
-                return true
-            }
-            return bar.handle(selector)
-        }
-        return false
-    }
-
-    func controlTextDidEndEditing(_ obj: Notification) {
-        guard (obj.object as? NSSearchField) === searchField else { return }
-        if let bar = CommandBarController.current, bar.isAnchored { bar.close() }
-        // Return in the field of the search page moves to the results.
-        if (obj.userInfo?["NSTextMovement"] as? Int) == NSTextMovement.return.rawValue, state.page == .search {
-            split.content.notes.focusList()
-        }
-    }
-
-    /// ⌘K (View › Search or Ask): the toolbar's field with its results; without a toolbar field, the floating panel.
+    /// ⌘K (View › Search or Ask), View › Search (⌘5) and ⌘F outside a note's text: the sidebar's Search place with its
+    /// results (from the conversation back to them), the keyboard in its field.
     @objc func focusSearch(_ sender: Any?) {
-        guard let field = searchField, let item = searchItem, window?.toolbar?.isVisible == true,
-              window?.toolbar?.items.contains(where: { $0 === item }) == true else {
-            CommandBarController.show(for: self)
-            return
+        state.page = .search
+        split.content.showPage()
+        split.content.search.focus()
+    }
+
+    /// Edit › Find › Find (⌘F) where no text takes it (a note's text keeps its own find bar): Search, as on the iPhone
+    /// and the iPad. Find Next and the others are only the text's.
+    @objc func performFindPanelAction(_ sender: Any?) {
+        guard (sender as? NSMenuItem)?.tag == Int(NSFindPanelAction.showFindPanel.rawValue) else { return }
+        focusSearch(sender)
+    }
+
+    /// An entry chosen from the results (a row, a source of the answer): in the Search place it opens in the detail
+    /// beside the results, which stay; from the floating panel (the global shortcut) where it lives.
+    func open(found note: Note) {
+        if state.page.isSearchPlace {
+            if state.page == .chat { state.page = .search }
+            state.selection = [note.id]
+        } else {
+            state.reveal(note)
         }
-        item.beginSearchInteraction()
-        window?.makeFirstResponder(field)
-        if state.page != .search { CommandBarController.showAnchored(for: self, field: field) }
     }
 
     /// A `porridge://search?q=…` link: the search page with this text.
@@ -538,46 +500,52 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         return library.threads.first { $0.id == id } ?? (askedThread?.id == id && askedThread?.modelContext != nil ? askedThread : nil)
     }
 
-    /// Open Chat on the card: the Chat place with the whole conversation.
+    /// The field of the Search place's conversation (a chat open): the question goes to that chat; the conversation in
+    /// the detail shows it and the answer.
+    func askInOpenChat(_ text: String) {
+        guard let question = SearchAsk.question(text), ChatService.shared.thinking == nil,
+              let thread = library.threads.first(where: { $0.id == state.chatID }) else { return }
+        let (notes, projects, context) = (library.notes, library.projects, library.context)
+        Task { @MainActor in await ChatService.shared.ask(question, in: thread, notes: notes, projects: projects, context: context) }
+    }
+
+    /// Open Chat on the card: the Search place's conversation with the whole chat.
     func openAnswerChat() {
         guard let id = state.answerID else { return }
         state.chatID = id
         state.page = .chat
     }
 
-    /// Follow-up (the card's, or the Chat place's for its chat): Search or Ask's next ⌘↩ asks in that chat.
+    /// Follow-up in Search (the conversation's, for its chat): the chat stays in front and the place's field asks in it.
     func followUp(in id: UUID) {
-        state.answerID = id
-        state.answerFollowsUp = true
-        state.answerSourcesOnly = false
-        focusSearch(nil)
+        state.chatID = id
+        state.page = .chat
+        split.content.showPage()
+        split.content.search.focus()
     }
 
-    /// "Show All Results" (⇧↩): the search page in the list column, with kind and tag pills and Save as Smart Filter.
+    /// "Show All Results" (⇧↩): the Search place with every entry found, the kind and tag pills and Save as Recipe.
     func showAllResults(_ query: String) {
         SearchAsk.RecentSearches.add(query)
-        searchField?.stringValue = query
-        if state.page != .search { state.page = .search }
+        state.page = .search
         state.searchText = query
+        state.searchShowsAll = true
     }
 
     #if DEBUG
-    /// `DebugDriver`: ⌘K and typing `text` into the toolbar's field.
+    /// `DebugDriver`: ⌘K and typing `text` into the Search place's field.
     func debugSearchAsk(_ text: String) {
         focusSearch(nil)
-        guard let field = searchField else { return }
-        field.stringValue = text
-        if let editor = field.currentEditor() as? NSTextView { editor.string = text }
-        searchChanged(field)
+        state.searchShowsAll = false
+        state.searchText = text
     }
     #endif
 
     /// A recent search: back into the field, its results below.
     func fillSearch(_ line: String) {
-        guard let field = searchField else { return showAllResults(line) }
-        field.stringValue = line
+        state.searchShowsAll = false
+        state.searchText = line
         focusSearch(nil)
-        if state.page == .search { state.searchText = line } else { CommandBarController.showAnchored(for: self, field: field) }
     }
 
     // MARK: Pages
@@ -599,7 +567,10 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     }
     @objc func showInbox(_ sender: Any?) { state.page = .inbox }
     @objc func showBowls(_ sender: Any?) { state.page = .bowls }
+    /// `porridge://chat` and Go to Chat: the Search place's conversation state (All Chats, the open chat).
     @objc func showChat(_ sender: Any?) { state.page = .chat }
+    /// View › Search (⌘5): the sidebar's Search place, the keyboard in its field.
+    @objc func showSearch(_ sender: Any?) { focusSearch(sender) }
     @objc func showSmart(_ sender: Any?) { state.page = .smart }
     @objc func showArchive(_ sender: Any?) { state.page = .archive }
     @objc func showTrash(_ sender: Any?) { state.page = .trash }
@@ -644,7 +615,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
     /// the submenu applies).
     @objc func entrySubmenu(_ sender: Any?) {}
 
-    /// AI › New Chat: Search or Ask for a new question about all bowls (the card's chat is let go).
+    /// AI › New Chat: the Search place for a new question about all bowls (the card's chat is let go).
     @objc func newChat(_ sender: Any?) {
         state.answerID = nil
         state.answerFollowsUp = false
@@ -653,7 +624,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
         focusSearch(nil)
     }
 
-    /// The Chat place without a chat about the bowl (Ask About This Bowl): Search or Ask for a new question about it.
+    /// The conversation without a chat about the bowl (Ask About This Bowl): the Search place for a new question about it.
     func askNew(about bowl: String?) {
         state.answerID = nil
         state.answerFollowsUp = false
@@ -921,6 +892,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, NSToolba
             return true
         case #selector(pasteAsNote(_:)):
             return state.page.allowsCreating
+        case #selector(performFindPanelAction(_:)):
+            // Outside a note's text only Find (⌘F) does something here: it opens Search.
+            return item.tag == Int(NSFindPanelAction.showFindPanel.rawValue)
         default:
             return true
         }
