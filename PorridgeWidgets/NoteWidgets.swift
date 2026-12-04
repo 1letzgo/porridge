@@ -142,6 +142,44 @@ private struct CaptureButton: View {
     }
 }
 
+/// "Record Meeting" in the Today widget: opens Porridge and starts recording a meeting, as the Start Meeting control
+/// and the Meeting & Note widget do (`StartMeetingIntent`, then the app's own path for `QuickAction.startMeeting`).
+/// The app's record symbol on a wash of sky; the small widget shows the round button alone.
+private struct RecordMeetingButton: View {
+    let isCompact: Bool
+
+    var body: some View {
+        Button(intent: StartMeetingIntent()) {
+            if isCompact {
+                symbol
+                    .frame(width: 30, height: 30)
+                    .background(Palette.sky.opacity(0.16), in: Circle())
+            } else {
+                HStack(spacing: Space.xs) {
+                    symbol
+                    Text("Record Meeting")
+                        .font(.caption.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .foregroundStyle(Palette.skyText)
+                .padding(.horizontal, Space.m)
+                .frame(height: 30)
+                .background(Palette.sky.opacity(0.16), in: Capsule())
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Record Meeting")
+    }
+
+    private var symbol: some View {
+        Image(systemName: "mic.fill")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(Palette.skyText)
+            .widgetAccentable()
+    }
+}
+
 private struct WidgetHeader<Trailing: View>: View {
     let title: String
     let systemImage: String
@@ -179,8 +217,8 @@ struct TodosWidget: Widget {
         StaticConfiguration(kind: WidgetStore.Kind.todos, provider: NotesProvider()) { entry in
             TodosWidgetView(entry: entry)
         }
-        .configurationDisplayName("To-dos")
-        .description("Today's appointments and your to-dos due today or overdue. Tick them off right here.")
+        .configurationDisplayName("Today")
+        .description("The date, today's appointments and your to-dos due today or overdue. Tick them off or record a meeting right here.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -217,17 +255,40 @@ private struct TodosWidgetView: View {
         }
     }
 
+    /// The day on top (owner, 2026-12-04: "heute soll datum anzeigen und button für record meeting haben"): the
+    /// weekday in the readable sky with what is due beside it, day and month big under it; at the right Record Meeting.
     private func header(todos: [WidgetSnapshot.Todo], overdue: Int) -> some View {
-        WidgetHeader(
-            title: String(localized: "Today"), systemImage: "checklist", tint: Palette.task, text: Palette.taskText,
-            detail: family == .systemSmall ? nil : detail(due: todos.count, overdue: overdue)
-        ) {
-            if family == .systemSmall, !todos.isEmpty {
-                Text("\(todos.count)")
-                    .font(.subheadline.weight(.bold).monospacedDigit())
-                    .foregroundStyle(overdue > 0 ? Palette.danger : .secondary)
+        let isSmall = family == .systemSmall
+        let headline = WidgetSnapshot.todayHeadline(entry.date, compact: isSmall)
+        return HStack(alignment: .center, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: 0) {
+                firstLine(weekday: headline.weekday, todos: todos, overdue: overdue)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(headline.day)
+                    .font((isSmall ? Font.headline : .title3).weight(.bold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: Space.xs)
+            // The button keeps its name whole; the date's lines shrink first.
+            RecordMeetingButton(isCompact: isSmall)
+                .layoutPriority(1)
         }
+    }
+
+    /// "Friday · 3 to do · 1 overdue" (the small widget: "Friday · 3", red with something overdue).
+    private func firstLine(weekday: String, todos: [WidgetSnapshot.Todo], overdue: Int) -> Text {
+        let day = Text(weekday).foregroundStyle(Palette.skyText)
+        if family == .systemSmall {
+            guard !todos.isEmpty else { return day }
+            let count = Text("\(todos.count)").foregroundStyle(overdue > 0 ? Palette.danger : .secondary)
+            return Text("\(day) · \(count)")
+        }
+        return Text("\(day) · \(detail(due: todos.count, overdue: overdue).foregroundStyle(.secondary))")
     }
 
     /// Appointments on top (the one on now first, then those to come), the to-dos under them; what does not fit is

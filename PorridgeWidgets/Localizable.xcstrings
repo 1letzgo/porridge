@@ -2231,6 +2231,52 @@
         }
       }
     },
+    "Record Meeting" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meeting aufnehmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grabar reunión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrer une réunion"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra meeting"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neem meeting op"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nagraj spotkanie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gravar Reunião"
+          }
+        }
+      }
+    },
     "Recording" : {
       "localizations" : {
         "de" : {
@@ -2646,6 +2692,52 @@
         }
       }
     },
+    "The date, today's appointments and your to-dos due today or overdue. Tick them off or record a meeting right here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Datum, die heutigen Termine und deine To-dos, die heute fällig oder überfällig sind. Hake sie ab oder nimm direkt hier ein Meeting auf."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La fecha, las citas de hoy y tus to-dos que vencen hoy o están vencidos. Márcalos o graba una reunión aquí mismo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La date, les rendez-vous du jour et vos to-dos à échéance aujourd’hui ou en retard. Cochez-les ou enregistrez une réunion directement ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La data, gli appuntamenti di oggi e i tuoi to-do in scadenza oggi o scaduti. Spuntali o registra un meeting direttamente qui."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De datum, de afspraken van vandaag en je to-do's met deadline vandaag of die te laat zijn. Vink ze af of neem hier meteen een meeting op."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data, dzisiejsze wydarzenia oraz Twoje to-do z terminem dziś i zaległe. Odhaczaj je lub nagraj spotkanie od razu tutaj."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A data, os compromissos de hoje e seus to-dos com vencimento hoje ou atrasados. Marque-os ou grave uma reunião aqui mesmo."
+          }
+        }
+      }
+    },
     "To-do" : {
       "localizations" : {
         "de" : {
@@ -2785,6 +2877,7 @@
       }
     },
     "Today's appointments and your to-dos due today or overdue. Tick them off right here." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

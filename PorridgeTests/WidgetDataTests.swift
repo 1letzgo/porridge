@@ -207,6 +207,24 @@ final class WidgetDataTests: XCTestCase {
         XCTAssertEqual(snapshot.timelineDates(now: now, calendar: berlin, limit: 3).count, 3)
     }
 
+    func testTheTodayWidgetShowsTheDateAndTurnsOverAtMidnight() {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let friday = berlin.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 23, minute: 50))!
+        let english = WidgetSnapshot.todayHeadline(friday, calendar: berlin, locale: Locale(identifier: "en_GB"))
+        XCTAssertEqual(english.weekday, "Friday")
+        XCTAssertEqual(english.day, "4 December")
+        XCTAssertEqual(WidgetSnapshot.todayHeadline(friday, compact: true, calendar: berlin, locale: Locale(identifier: "en_GB")).day, "4 Dec")
+        let german = WidgetSnapshot.todayHeadline(friday, calendar: berlin, locale: Locale(identifier: "de_DE"))
+        XCTAssertEqual(german.weekday, "Freitag")
+        XCTAssertEqual(german.day, "4. Dezember")
+        // The next entry is the next midnight, so the date is never a day behind.
+        let midnight = berlin.date(from: DateComponents(year: 2026, month: 12, day: 5))!
+        let dates = WidgetSnapshot().timelineDates(now: friday, calendar: berlin)
+        XCTAssertEqual(dates.dropFirst().first, midnight)
+        XCTAssertEqual(WidgetSnapshot.todayHeadline(midnight, calendar: berlin, locale: Locale(identifier: "en_GB")).weekday, "Saturday")
+    }
+
     func testAppointmentsAndTodosShareTheRowsOfEachSize() {
         // Small and medium: three rows. Small gives appointments one while there are to-dos, medium two.
         XCTAssertEqual(WidgetSnapshot.todayRows(appointments: 4, todos: 5, budget: 3, appointmentCap: 1), .init(appointments: 1, todos: 2))

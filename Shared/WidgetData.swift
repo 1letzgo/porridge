@@ -155,6 +155,19 @@ struct WidgetSnapshot: Codable, Equatable {
         return formatter.string(from: due)
     }
 
+    /// The Today widget's date, in two lines: the weekday ("Friday") and day and month ("4 December"; `compact`, the
+    /// small widget: "4 Dec"), in the device's language and order ("4. Dezember", "December 4").
+    static func todayHeadline(_ date: Date, compact: Bool = false, calendar: Calendar = .current, locale: Locale = .current) -> (weekday: String, day: String) {
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate("EEEE")
+        let weekday = formatter.string(from: date)
+        formatter.setLocalizedDateFormatFromTemplate(compact ? "dMMM" : "dMMMM")
+        return (weekday, formatter.string(from: date))
+    }
+
     // MARK: Appointments
 
     /// The appointments the Today widget shows at `now`: those running (by start), then those still to come today
