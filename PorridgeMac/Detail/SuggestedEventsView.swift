@@ -8,6 +8,8 @@ final class SuggestedEventsView: NSView {
     private var note: Note?
     private var events: [EventSuggestion] = []
     private var showsAll = false
+    /// The window the questions are asked in when not this view's own (the Inbox's popover closes when Calendar opens).
+    weak var alertWindow: NSWindow?
     /// Rows shown before "Show All": a date plan can have dozens.
     private static let collapsedCount = 3
 
@@ -113,7 +115,7 @@ final class SuggestedEventsView: NSView {
 
     @MainActor
     private func askAdded(_ chosen: [EventSuggestion]) {
-        guard let window else { return }
+        guard let window = alertWindow ?? window else { return }
         // A warning like every alert of the app (`Alerts`); its own buttons, so not `Alerts.confirm`.
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -129,7 +131,7 @@ final class SuggestedEventsView: NSView {
 
     @MainActor
     private func dismissAll() {
-        guard let window, events.count > Self.collapsedCount else { return mark(events, SummaryEvents.dismissed) }
+        guard let window = alertWindow ?? window, events.count > Self.collapsedCount else { return mark(events, SummaryEvents.dismissed) }
         let all = events
         Alerts.confirm(
             String(localized: "Dismiss \(all.count) Appointments?"), message: String(localized: "They are not suggested again. Your calendar is not changed."),

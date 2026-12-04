@@ -393,6 +393,26 @@ enum SummaryEvents {
         [event.title, whenText(event, now: now), event.location].compactMap { $0 }.joined(separator: ", ")
     }
 
+    /// The Inbox's line for an entry's waiting appointments (owner, 2026-12-04: "Die Vorschläge daraus, müssen in der
+    /// inbox als Vorschläge angezeigt werden, ohne die Datei manuell zu öffnen"): the first one's title and time
+    /// ("Training · Sun 3 Jan, 10:00 – 13:00"), and how many more there are ("2 more"); nil without any.
+    static func inboxLine(_ events: [EventSuggestion], now: Date = Date()) -> (text: String, more: String?)? {
+        guard let first = events.first else { return nil }
+        let text = "\(first.title) · \(whenText(first, now: now))"
+        let more = events.count > 1 ? String(localized: "\(events.count - 1) more", comment: "After the first suggested appointment in an Inbox row: how many more are suggested") : nil
+        return (text, more)
+    }
+
+    /// What VoiceOver reads for the Inbox's line: "Suggested appointment: Training, Sun 3 Jan, 10:00 – 13:00, Rastede",
+    /// "3 suggested appointments, first: …".
+    static func inboxSpoken(_ events: [EventSuggestion], now: Date = Date()) -> String {
+        guard let first = events.first else { return "" }
+        let spoken = spoken(first, now: now)
+        return events.count == 1
+            ? String(localized: "Suggested appointment: \(spoken)")
+            : String(localized: "\(events.count) suggested appointments, first: \(spoken)")
+    }
+
     // MARK: Keys and states
 
     /// "@event:2026-12-09T14:00 dentist" (all day: "@event:2026-12-09 …"): the start and the title's key.

@@ -61,10 +61,13 @@ private struct NoteListRowBody: View {
         // In a bowl shared with me to view only: the pin (my own) and sharing the text, nothing that changes it.
         let readOnly = !note.isDeleted && BowlSharing.shared.isReadOnly(note)
         let files = inInbox && canFile
+        // The appointments its summary suggests, in the Inbox (not while choosing several): shown without opening it.
+        let events = files && editMode?.wrappedValue.isEditing != true ? note.pendingEventSuggestions : []
         ListRowLink(value: note.id) {
             NoteRow(
                 note: note, stage: processing.stages[note.id], buckets: buckets, showsInboxAge: inInbox,
-                suggestion: files ? suggestion : nil, onFile: fileIntoSuggestion, form: form
+                suggestion: files ? suggestion : nil, onFile: fileIntoSuggestion,
+                events: events, onEvents: showEvents, form: form
             )
         }
         .swipeActions(edge: .leading) {
@@ -112,6 +115,9 @@ private struct NoteListRowBody: View {
                     Button(EntryAction.fileIntoSuggestion(bowl: suggestion.name).title(), action: fileIntoSuggestion)
                 }
                 Button("Bowl") { requestSheet?(.chooseBowl(note)) }
+                if !events.isEmpty {
+                    Button("Suggested Appointments", action: showEvents)
+                }
                 Button(EntryAction.delete.title(), action: onRemove)
             }
             // What dragging onto a day does (woday stage 5), without dragging: the due days.
@@ -144,6 +150,11 @@ private struct NoteListRowBody: View {
                     Button(action: fileIntoSuggestion) { Label(file.title(), systemImage: file.symbol) }
                     Button { withAnimation(.snappy) { EntryAction.dropSuggestion(note, in: context) } } label: {
                         Label(EntryAction.dropSuggestion.title(), systemImage: EntryAction.dropSuggestion.symbol)
+                    }
+                }
+                if !events.isEmpty {
+                    Button(action: showEvents) {
+                        Label(events.count == 1 ? "Suggested Appointment" : "Suggested Appointments", systemImage: "calendar.badge.plus")
                     }
                 }
                 ProjectMenu(assigned: note.projectIDs, projects: bowls ?? []) { Undoable.toggle($0, on: note, in: context) }
@@ -183,6 +194,11 @@ private struct NoteListRowBody: View {
     private func fileIntoSuggestion() {
         guard let suggestion else { return }
         withAnimation(.snappy) { EntryAction.file([note], into: suggestion, in: context) }
+    }
+
+    /// The appointments its summary suggests, in a sheet over the Inbox (`SuggestedEventsSheet`).
+    private func showEvents() {
+        requestSheet?(.suggestedEvents(note))
     }
 
     /// An open to-do that may change: it can be dragged onto a day.

@@ -146,6 +146,82 @@ struct SuggestedEventsCard: View {
     }
 }
 
+/// The waiting appointments of an Inbox entry as one navy line under its row (owner, 2026-12-04: "Die Vorschläge
+/// daraus, müssen in der inbox als Vorschläge angezeigt werden, ohne die Datei manuell zu öffnen"): `calendar.badge.plus`,
+/// the first one's title and time, "2 more". A tap opens them (`SuggestedEventsSheet`), where each is added through
+/// the system's sheet or dismissed as on the summary tab.
+struct EventSuggestionLine: View {
+    let events: [EventSuggestion]
+    var action: () -> Void
+
+    var body: some View {
+        if let line = SummaryEvents.inboxLine(events) {
+            Button(action: action) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                    Image(systemName: "calendar.badge.plus").imageScale(.small)
+                    Text(line.text).lineLimit(1)
+                    if let more = line.more {
+                        Text(more).lineLimit(1).fixedSize().foregroundStyle(.secondary)
+                    }
+                }
+                .font(.rowMeta.weight(.semibold))
+                .foregroundStyle(Color.brandNavy.readable)
+                .padding(.vertical, Space.xs)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, -Space.xs)
+            .accessibilityLabel(SummaryEvents.inboxSpoken(events))
+            .accessibilityHint("Shows the suggested appointments")
+            .accessibilityIdentifier("InboxAppointmentSuggestion")
+        }
+    }
+}
+
+/// The appointments an Inbox entry's summary suggests, from its row (`EventSuggestionLine`), its long press or
+/// VoiceOver: the summary tab's card (`SuggestedEventsCard`) with the entry's name above it, without opening the entry.
+/// It closes by itself once nothing waits any more.
+struct SuggestedEventsSheet: View {
+    let note: Note
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let events = note.pendingEventSuggestions
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.m) {
+                    Label(note.displayTitle, systemImage: note.kindSymbol)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                    if !events.isEmpty {
+                        SuggestedEventsCard(note: note, events: events)
+                    }
+                }
+                .padding(.horizontal, Space.pageMargin)
+                .padding(.vertical, Space.m)
+            }
+            .navigationTitle(events.count == 1 ? "Suggested Appointment" : "Suggested Appointments")
+            .inlineNavigationTitle()
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .accessibilityIdentifier("SuggestedAppointmentsDone")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .onChange(of: events.isEmpty) { _, isEmpty in
+            guard isEmpty else { return }
+            // After the system's sheet or the Add All sheet has gone.
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(500))
+                if note.pendingEventSuggestions.isEmpty { dismiss() }
+            }
+        }
+    }
+}
+
 /// The system's "New Event" sheet, filled in with the suggestion. The store is a fresh one without any access: since
 /// iOS 17 the sheet runs outside the app and saves on its own, so no permission is asked for.
 struct EventEditSheet: UIViewControllerRepresentable {

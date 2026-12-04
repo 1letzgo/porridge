@@ -20,6 +20,11 @@ enum AutoSummary {
 
     /// Less text than this is not worth a summary (a photo with a word on it, a page that could not be read).
     static let minimumCharacters = 280
+    /// A shorter file, image or shared text is still summarized when it names a date (an invitation of two lines):
+    /// its appointments are offered in the Inbox without opening it (owner, 2026-12-04). Not less than this.
+    static let minimumCharactersWithDate = 40
+    /// Lines looked at for a date in such short material.
+    private static let dateLinesLooked = 60
     /// How long another device leaves an entry to the device it came in on.
     static let catchUpDelay: TimeInterval = 2 * 3600
     /// Another device only catches up on entries of the last 30 days, not on everything ever saved.
@@ -58,9 +63,20 @@ enum AutoSummary {
         guard enabled, note.shareCopyToken == nil, !note.isDeleted, note.summary == nil, note.summarizedAt == nil,
               let kind = kind(of: note),
               note.status == .ready, note.pendingAudioFileName == nil,
-              material(of: note, kind: kind).count >= minimumCharacters else { return false }
+              hasEnoughMaterial(material(of: note, kind: kind), kind: kind, entryDate: note.createdAt) else { return false }
         if isOrigin { return true }
         return now.timeIntervalSince(note.updatedAt) >= catchUpDelay && now.timeIntervalSince(note.createdAt) <= catchUpWindow
+    }
+
+    /// Enough to summarize: `minimumCharacters`, or for a file, an image or shared text (not a link, not audio) at
+    /// least `minimumCharactersWithDate` with a date in it (`SummaryEvents.when`), so a short invitation gets its
+    /// appointment suggested too.
+    static func hasEnoughMaterial(_ text: String, kind: Kind, entryDate: Date, calendar: Calendar = .current) -> Bool {
+        if text.count >= minimumCharacters { return true }
+        guard [.file, .image, .sharedText].contains(kind), text.count >= minimumCharactersWithDate else { return false }
+        return text.split(whereSeparator: \.isNewline).prefix(dateLinesLooked).contains { line in
+            SummaryEvents.when(String(line), entryDate: entryDate, calendar: calendar) != nil
+        }
     }
 
     // MARK: - Where an entry came in

@@ -13,6 +13,8 @@ enum EntryRowRequest {
     /// The quick due days (Today, Tomorrow, …), from the swipe's "Due" (when it was tapped: the day is set once the
     /// swipe has closed) or VoiceOver's "Move to Day" (`.distantPast`).
     case chooseDue(Note, swipedAt: Date)
+    /// The appointments an Inbox entry's summary suggests (`SuggestedEventsSheet`), without opening the entry.
+    case suggestedEvents(Note)
 }
 
 /// The sheets of `EntryRowRequest`, one at a time.
@@ -21,6 +23,7 @@ private enum EntryRowSheet: Identifiable {
     case pickReminder(Note)
     case chooseBowl(Note)
     case chooseAppointment(Note)
+    case suggestedEvents(Note)
 
     var id: String {
         switch self {
@@ -28,6 +31,7 @@ private enum EntryRowSheet: Identifiable {
         case .pickReminder(let note): "reminder-\(note.id)"
         case .chooseBowl(let note): "bowl-\(note.id)"
         case .chooseAppointment(let note): "appointment-\(note.id)"
+        case .suggestedEvents(let note): "events-\(note.id)"
         }
     }
 }
@@ -83,6 +87,7 @@ private struct EntryRowSheets: ViewModifier {
                 case .pickReminder(let note): ReminderSheet(note: note)
                 case .chooseBowl(let note): BowlPickerSheet(notes: [note])
                 case .chooseAppointment(let note): AppointmentPicker(note: note)
+                case .suggestedEvents(let note): SuggestedEventsSheet(note: note)
                 }
             }
     }
@@ -93,6 +98,7 @@ private struct EntryRowSheets: ViewModifier {
         case .pickReminder(let note): sheet = .pickReminder(note)
         case .chooseBowl(let note): sheet = .chooseBowl(note)
         case .chooseAppointment(let note): sheet = .chooseAppointment(note)
+        case .suggestedEvents(let note): sheet = .suggestedEvents(note)
         case .chooseDue(let note, let swipedAt): choosingDue = (note, swipedAt)
         }
     }

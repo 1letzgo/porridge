@@ -11,6 +11,9 @@ struct NoteRow: View {
     /// The suggested bowl of an Inbox entry: "✦ Bowl" at the end of the footer, a tap files it (`onFile`).
     var suggestion: NoteFolder?
     var onFile: () -> Void = {}
+    /// The appointments an Inbox entry's summary suggests: one navy line under the footer, a tap shows them (`onEvents`).
+    var events: [EventSuggestion] = []
+    var onEvents: () -> Void = {}
     /// The row's form: an entry's usual two lines, or one line under the appointment it is linked to.
     var form: Form = .standard
 
@@ -108,6 +111,11 @@ struct NoteRow: View {
                 // Under a picture the line runs on to its trailing edge (the picture, the gap before it and the
                 // spacing around the spacer), so the status ends where it does in rows without one.
                 .padding(.trailing, thumbnail == nil ? 0 : -76)
+                // Its summary's appointments, without opening it (owner, 2026-12-04).
+                if !events.isEmpty {
+                    EventSuggestionLine(events: events, action: onEvents)
+                        .padding(.trailing, thumbnail == nil ? 0 : -76)
+                }
                 // Someone else added or changed it in a shared bowl, and it was not opened here since.
                 if let activity = model.activity {
                     SharedActivityLabel(text: activity)

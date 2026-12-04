@@ -78,6 +78,13 @@ struct TriageView: View {
                         card(current.note)
                             .id(current.note.id)
                             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                        // The appointments its summary suggests, added or dismissed right here (owner, 2026-12-04).
+                        let events = BowlSharing.shared.isReadOnly(current.note) ? [] : current.note.pendingEventSuggestions
+                        if !events.isEmpty {
+                            SuggestedEventsCard(note: current.note, events: events)
+                                .id("events-\(current.note.id)")
+                                .padding(.horizontal, Space.pageMargin)
+                        }
                         buttons(for: current.note)
                         let next = triage.upcoming(in: notes)
                         if !next.isEmpty {

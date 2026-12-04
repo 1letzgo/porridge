@@ -23,6 +23,9 @@ final class NoteCellView: NSTableCellView {
     private let thumbnail = NSImageView()
     /// "✦ Bowl": the suggested bowl of an Inbox entry, a click files it (with the one undo toast and ⌘Z).
     private let suggestion = NSButton()
+    /// The appointments an Inbox entry's summary suggests, one navy line under the footer ("Training · Sun 3 Jan,
+    /// 10:00 – 13:00  2 more"); a click shows them in a popover (`InboxEventsPopover`), without opening the entry.
+    private let eventsButton = NSButton()
     /// Under an appointment (`isUnderAppointment`): the kind's symbol without a tile, in the flucht of the appointment's
     /// title, and at the end of the line the time made, the due day or the state (`EntryRowModel.linkedDetail`).
     private let symbolView = NSImageView()
@@ -81,7 +84,18 @@ final class NoteCellView: NSTableCellView {
         let footer = NSStackView.horizontal([footerLabel, NSView(), badge, suggestion], spacing: 6)
         self.footer = footer
         footer.setHuggingPriority(.defaultLow, for: .horizontal)
-        let text = NSStackView.vertical([titleLabel, documentLabel, previewLabel, footer], spacing: 3)
+        eventsButton.isBordered = false
+        eventsButton.target = self
+        eventsButton.action = #selector(showEvents)
+        eventsButton.imagePosition = .imageLeading
+        eventsButton.setButtonType(.momentaryChange)
+        eventsButton.lineBreakMode = .byTruncatingTail
+        eventsButton.alignment = .left
+        eventsButton.isHidden = true
+        eventsButton.toolTip = String(localized: "Show Suggested Appointments")
+        eventsButton.setAccessibilityIdentifier("InboxAppointmentSuggestion")
+        eventsButton.setContentCompressionResistancePriority(.init(ListRowParts.textResistance), for: .horizontal)
+        let text = NSStackView.vertical([titleLabel, documentLabel, previewLabel, footer, eventsButton], spacing: 3)
         textStack = text
         // The text takes the width of the row; the box and the picture keep theirs at the end.
         text.setHuggingPriority(.init(1), for: .horizontal)
@@ -121,6 +135,7 @@ final class NoteCellView: NSTableCellView {
             row.topAnchor.constraint(equalTo: topAnchor, constant: 9),
             row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -9),
             titleLabel.widthAnchor.constraint(lessThanOrEqualTo: text.widthAnchor),
+            eventsButton.widthAnchor.constraint(lessThanOrEqualTo: text.widthAnchor),
             previewLabel.widthAnchor.constraint(equalTo: text.widthAnchor),
             documentLabel.widthAnchor.constraint(lessThanOrEqualTo: text.widthAnchor),
             thumbnail.widthAnchor.constraint(equalToConstant: 44),
@@ -320,6 +335,23 @@ final class NoteCellView: NSTableCellView {
             suggestion.setAccessibilityLabel(String(localized: "File into \(suggested.name)"))
         }
 
+        // The appointments its summary suggests (the Inbox only; not in a bowl shared with me to view only).
+        let events = showsSuggestions && !isUnderAppointment && EntryAction.canFile(note) ? note.pendingEventSuggestions : []
+        eventsButton.isHidden = events.isEmpty
+        if let line = SummaryEvents.inboxLine(events) {
+            let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
+            let color = NSColor.brandNavy.readable
+            eventsButton.image = .symbol("calendar.badge.plus", size: font.pointSize, weight: .semibold).tinted(color)
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineBreakMode = .byTruncatingTail
+            let title = NSMutableAttributedString(string: line.text, attributes: [.font: font, .foregroundColor: color, .paragraphStyle: paragraph])
+            if let more = line.more {
+                title.append(NSAttributedString(string: "  " + more, attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor, .paragraphStyle: paragraph]))
+            }
+            eventsButton.attributedTitle = title
+            eventsButton.setAccessibilityLabel(SummaryEvents.inboxSpoken(events))
+        }
+
         let said = isUnderAppointment ? (isTodo ? "" : model.badge?.text ?? detail) : footerLabel.stringValue
         setAccessibilityLabel([isTodo ? (done ? String(localized: "Done To-do") : String(localized: "To-do", comment: "Kind of entry")) : NoteKindStyle.name(for: note), note.todoPriority?.accessibilityLabel ?? "", note.displayTitle, preview, TodoBridge.dueAccessibility(of: note), said].filter { !$0.isEmpty }.joined(separator: ", "))
     }
@@ -369,6 +401,11 @@ final class NoteCellView: NSTableCellView {
     @objc private func fileSuggested() {
         guard let id = noteID, let note = Library.shared.note(id), let key = suggestionKey else { return }
         Undoable.move([note], toBowl: key, named: Library.shared.project(key: key)?.name, in: Library.shared.context)
+    }
+
+    @objc private func showEvents() {
+        guard let id = noteID, let note = Library.shared.note(id) else { return }
+        InboxEventsPopover.shared.show(note, from: eventsButton)
     }
 
     @objc private func toggleDone() {

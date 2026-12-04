@@ -68,6 +68,22 @@ enum NoteOperations {
             menu.add(file.title(quoting: .quoted), symbol: file.symbol) { EntryAction.file([note], into: bowl, in: context) }
             menu.add(EntryAction.dropSuggestion.title(), symbol: EntryAction.dropSuggestion.symbol) { EntryAction.dropSuggestion(note, in: context) }
         }
+        // The appointments an Inbox entry's summary suggests (the navy line in its row): dismissed from here too, from
+        // four on after asking, as on the summary tab.
+        if notes.count == 1, let note = notes.first, EntryAction.canFile(note) {
+            let events = note.pendingEventSuggestions
+            if !events.isEmpty {
+                menu.add(String(localized: "Dismiss Suggested Appointments"), symbol: "xmark") {
+                    guard events.count > 3, let window else { return SummaryEvents.mark(events, SummaryEvents.dismissed, on: note, in: context) }
+                    Alerts.confirm(
+                        String(localized: "Dismiss \(events.count) Appointments?"), message: String(localized: "They are not suggested again. Your calendar is not changed."),
+                        action: String(localized: "Dismiss All"), in: window
+                    ) {
+                        SummaryEvents.mark(events, SummaryEvents.dismissed, on: note, in: context)
+                    }
+                }
+            }
+        }
         // Into one bowl (in place of the one they are in) or back to the inbox, all selected at once.
         let buckets = NSMenuItem(title: notes.count == 1 ? String(localized: "Bowl") : String(localized: "Bowl of \(notes.count)"), action: nil, keyEquivalent: "")
         buckets.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
