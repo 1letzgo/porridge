@@ -128,18 +128,54 @@ final class DayStripMonthTests: XCTestCase {
         XCTAssertEqual(DayStrip.clampedMonthPage(99), DayStrip.monthPages.last)
     }
 
+    private func closing(_ month: Date, shown: Date, today: Date, opening: DayStrip.MonthOpening? = nil,
+                         _ calendar: Calendar) -> String {
+        Todos.dueKey(DayStrip.activeWeek(monthInSight: month, shown: shown, today: today, opening: opening, calendar: calendar),
+                     calendar: calendar)
+    }
+
     func testTheWeekItClosesOnto() {
         let calendar = berlin()
         let december = date(2026, 12, 1)
-        // Still on the month it opened on: back to the week it opened from.
-        XCTAssertEqual(Todos.dueKey(DayStrip.weekToClose(monthInSight: december, openedMonth: december, openedWeek: date(2026, 12, 16),
-                                                         shown: date(2026, 12, 2), calendar: calendar), calendar: calendar), "2026-12-16")
-        // Paged to another month that holds the day shown (a day tapped there): its week.
-        XCTAssertEqual(Todos.dueKey(DayStrip.weekToClose(monthInSight: date(2027, 1, 1), openedMonth: december, openedWeek: date(2026, 12, 16),
-                                                         shown: date(2027, 1, 20), calendar: calendar), calendar: calendar), "2027-01-20")
-        // Paged to a month without it: the month's first week.
-        XCTAssertEqual(Todos.dueKey(DayStrip.weekToClose(monthInSight: date(2027, 3, 1), openedMonth: december, openedWeek: date(2026, 12, 16),
-                                                         shown: date(2026, 12, 2), calendar: calendar), calendar: calendar), "2027-03-01")
+        let opening = DayStrip.MonthOpening(month: december, week: date(2026, 12, 16), shown: date(2026, 12, 2))
+        // Still on the month it opened on and no other day picked: back to the week it opened from.
+        XCTAssertEqual(closing(december, shown: date(2026, 12, 2), today: date(2026, 12, 5), opening: opening, calendar), "2026-12-16")
+        // A day picked in that month: its week (owner, 2026-12-05: "Wenn dann wieder eingeklappt wird, sollte zur dann
+        // aktiven Woche gewechselt werden").
+        XCTAssertEqual(closing(december, shown: date(2026, 12, 23, 9), today: date(2026, 12, 5), opening: opening, calendar), "2026-12-23")
+        // Paged to another month and a day picked there: its week.
+        XCTAssertEqual(closing(date(2027, 1, 1), shown: date(2027, 1, 20), today: date(2026, 12, 5), opening: opening, calendar), "2027-01-20")
+        // Paged to the month of today without picking: today's week.
+        XCTAssertEqual(closing(date(2027, 1, 1), shown: date(2026, 12, 2), today: date(2027, 1, 14, 18), opening: opening, calendar), "2027-01-14")
+        // Paged to a month without the day shown or today: its first week.
+        XCTAssertEqual(closing(date(2027, 3, 1), shown: date(2026, 12, 2), today: date(2026, 12, 5), opening: opening, calendar), "2027-03-01")
+        // A day of the month before, dimmed in the grid, is not a day of the month in sight.
+        XCTAssertEqual(closing(december, shown: date(2026, 11, 30), today: date(2026, 11, 2), calendar), "2026-12-01")
+        // Today pressed (no opening): today's week.
+        XCTAssertEqual(closing(december, shown: date(2026, 12, 5), today: date(2026, 12, 5), calendar), "2026-12-05")
+    }
+
+    func testTheActiveWeekFollowsTheFirstWeekday() {
+        // Sunday 6 December 2026 picked: with Monday first in the first row (from 30 November), with Sunday first in the
+        // second (from 6 December); the strip closes onto that row.
+        for (firstWeekday, weekStart, row) in [(2, "2026-11-30", 0), (1, "2026-12-06", 1)] {
+            let calendar = berlin(firstWeekday: firstWeekday)
+            let day = DayStrip.activeWeek(monthInSight: date(2026, 12, 1), shown: date(2026, 12, 6), today: date(2026, 1, 1),
+                                          calendar: calendar)
+            XCTAssertEqual(keys(Array(DayStrip.week(containing: day, calendar: calendar).prefix(1)), calendar), [weekStart])
+            XCTAssertEqual(DayStrip.row(ofWeekOf: day, inMonthOf: date(2026, 12, 1), calendar: calendar), row)
+        }
+    }
+
+    func testTheFirstWeekOfAMonthMayStartInTheMonthBefore() {
+        // April 2027 begins on a Thursday: its first week starts on Monday 29 March, the strip closes onto row 0.
+        let calendar = berlin()
+        let april = date(2027, 4, 1)
+        let day = DayStrip.activeWeek(monthInSight: april, shown: date(2026, 12, 2), today: date(2026, 12, 5), calendar: calendar)
+        XCTAssertEqual(Todos.dueKey(day, calendar: calendar), "2027-04-01")
+        XCTAssertEqual(keys(DayStrip.week(containing: day, calendar: calendar), calendar),
+                       ["2027-03-29", "2027-03-30", "2027-03-31", "2027-04-01", "2027-04-02", "2027-04-03", "2027-04-04"])
+        XCTAssertEqual(DayStrip.row(ofWeekOf: day, inMonthOf: april, calendar: calendar), 0)
     }
 
     // MARK: Letting go

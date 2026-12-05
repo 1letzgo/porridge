@@ -77,14 +77,26 @@ extension DayStrip {
         return monthStart(of: middle, calendar: calendar)
     }
 
-    /// The day whose week the strip shows when the month is pushed up again: on the month it opened on, the week it
-    /// opened from; on another month the week of the day shown when that day is in it, else the month's first week.
-    static func weekToClose(monthInSight: Date, openedMonth: Date?, openedWeek: Date?, shown: Date,
-                            calendar: Calendar = .current) -> Date {
-        if let openedMonth, let openedWeek, calendar.isDate(openedMonth, equalTo: monthInSight, toGranularity: .month) {
-            return calendar.startOfDay(for: openedWeek)
+    /// Where the month was opened from: its month, the day of the week it opened from, the day shown then.
+    struct MonthOpening: Equatable {
+        var month: Date
+        var week: Date
+        var shown: Date
+    }
+
+    /// The day whose week is active when the month is pushed up again, the week the strip closes onto (owner,
+    /// 2026-12-05: "Wenn dann wieder eingeklappt wird, sollte zur dann aktiven Woche gewechselt werden"): opened and
+    /// closed on the same month with no other day picked, the week it opened from; else the week of the day shown when
+    /// that day is of the month in sight; else today's week when today is of it; else the month's first week (that of
+    /// its 1st). The day shown is never changed by it.
+    static func activeWeek(monthInSight: Date, shown: Date, today: Date, opening: MonthOpening? = nil,
+                           calendar: Calendar = .current) -> Date {
+        if let opening, calendar.isDate(opening.month, equalTo: monthInSight, toGranularity: .month),
+           calendar.isDate(opening.shown, inSameDayAs: shown) {
+            return calendar.startOfDay(for: opening.week)
         }
         if isDay(shown, inMonthOf: monthInSight, calendar: calendar) { return calendar.startOfDay(for: shown) }
+        if isDay(today, inMonthOf: monthInSight, calendar: calendar) { return calendar.startOfDay(for: today) }
         return monthStart(of: monthInSight, calendar: calendar)
     }
 

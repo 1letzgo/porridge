@@ -78,10 +78,9 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     /// The month of month page 0 (its first day).
     private var monthAnchor = DayStrip.monthStart(of: Date())
     private var monthRestPage = 0
-    /// The month the view opened on and the day whose week it opened from: pushed up on that month, the strip goes
-    /// back to that week (`DayStrip.weekToClose`).
-    private var openedMonth: Date?
-    private var openedWeek: Date?
+    /// Where the month opened from: pushed up on that month with no other day picked, the strip goes back to that week;
+    /// otherwise onto the week then active (`DayStrip.activeWeek`).
+    private var opening: DayStrip.MonthOpening?
     /// The month's row that the week's row becomes while it opens or closes.
     private var unfoldRow = 0
     /// The rows of the month in sight, between two months' while it is paged (the open strip's height follows them,
@@ -615,20 +614,19 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         let shown = model?.shown ?? Date()
         let month = DayStrip.monthToOpen(days: dates, shown: shown)
         let week = dates.contains(where: { Calendar.current.isDate($0, inSameDayAs: shown) }) ? shown : dates[dates.count / 2]
-        openedMonth = month
-        openedWeek = week
+        opening = DayStrip.MonthOpening(month: month, week: week, shown: shown)
         unfoldRow = DayStrip.row(ofWeekOf: week, inMonthOf: month) ?? 0
         monthClip.isHidden = false
         rebaseMonth(on: month)
         configureVisibleMonthCells()
     }
 
-    /// Before closing from the month: the week it closes onto (`DayStrip.weekToClose`) into the strip, its row the one
-    /// the week grows back from.
+    /// Before closing from the month: the week then active (`DayStrip.activeWeek`) into the strip, its row the one the
+    /// month shrinks onto.
     private func prepareClosing() {
         let month = monthInSight
-        let day = DayStrip.weekToClose(monthInSight: month, openedMonth: openedMonth, openedWeek: openedWeek,
-                                       shown: model?.shown ?? Date())
+        let day = DayStrip.activeWeek(monthInSight: month, shown: model?.shown ?? Date(), today: model?.now ?? Date(),
+                                      opening: opening)
         unfoldRow = DayStrip.row(ofWeekOf: day, inMonthOf: month) ?? 0
         putWeek(on: day)
     }
@@ -637,8 +635,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     private func closeForToday(_ shown: Date) {
         stopSpring()
         if !DayStrip.isDay(shown, inMonthOf: monthInSight) { rebaseMonth(on: shown) }
-        openedMonth = nil
-        openedWeek = nil
+        opening = nil
         prepareClosing()
         settle(open: false, velocity: 0)
     }
@@ -733,10 +730,7 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
         monthClip.accessibilityElementsHidden = !open
         collectionView.accessibilityElementsHidden = open
         grabber.accessibilityLabel = open ? String(localized: "Show Week") : String(localized: "Show Month")
-        if !open {
-            openedMonth = nil
-            openedWeek = nil
-        }
+        if !open { opening = nil }
         if changed { UIAccessibility.post(notification: .layoutChanged, argument: grabber) }
         DayStripMotion.shared.ended()
         if open { warmUpMonths() }
