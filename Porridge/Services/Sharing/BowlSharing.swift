@@ -621,15 +621,17 @@ final class BowlSharing {
 
     /// Deletes copies taken from a shared zone (never an original: anything without a token is left alone), their
     /// files where no entry left points at them (here and in iCloud Drive) and their appointment links, as
-    /// `NoteStore.deleteWithFiles` does: a save that fails leaves every file. `save` stands in for the context's own in
-    /// tests. False when the deletion was not stored.
+    /// `NoteStore.deleteWithFiles` does: a save that fails leaves every file, entries left that cannot be read leave
+    /// everything. `references` and `save` stand in for the store in tests. False when the deletion was not stored.
     @discardableResult
     static func deleteCopies(
-        _ notes: [Note], in context: ModelContext, save: (ModelContext) throws -> Void = { try $0.save() }
+        _ notes: [Note], in context: ModelContext,
+        references: (ModelContext) throws -> NoteStore.FileReferences = { try NoteStore.fileReferences(in: $0) },
+        save: (ModelContext) throws -> Void = { try $0.save() }
     ) -> Bool {
         let doomed = notes.filter { $0.shareCopyToken != nil }
         guard !doomed.isEmpty else { return true }
-        return NoteStore.deleteWithFiles(doomed, in: context, save: save)
+        return NoteStore.deleteWithFiles(doomed, in: context, references: references, save: save)
     }
 
     /// A copy of a bowl shared with me that I took out of the bowl (here, or on another of my devices) while the zone

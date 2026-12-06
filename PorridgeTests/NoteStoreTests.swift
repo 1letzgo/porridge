@@ -197,4 +197,38 @@ final class NoteStoreTests: XCTestCase {
         XCTAssertTrue(AudioStore.exists(originalFile))
         XCTAssertEqual(try context.fetch(FetchDescriptor<Note>()).map(\.id), [original.id])
     }
+
+    // MARK: Nothing deleted without the entries left
+
+    private struct NotRead: Error {}
+
+    /// The entries left could not be read: every file would look unused, so nothing is deleted, entries nor files.
+    func testNothingIsDeletedWhenTheEntriesLeftCannotBeRead() throws {
+        let note = note()
+        let file = try recording()
+        note.audioFileName = file
+        try context.save()
+        var told = false
+        XCTAssertFalse(NoteStore.deleteWithFiles([note], in: context, willDelete: { _ in told = true }, references: { _ in throw NotRead() }))
+        XCTAssertTrue(AudioStore.exists(file))
+        XCTAssertFalse(told, "the shared bowl is not told of a deletion that did not happen")
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Note>()), 1)
+    }
+
+    func testCopiesOfASharedBowlStayWhenTheEntriesLeftCannotBeRead() throws {
+        let copy = note(), fork = note()
+        copy.shareCopyToken = "token"
+        // A copy taken out of the bowl points at the same file.
+        let file = try recording()
+        copy.audioFileName = file
+        fork.audioFileName = file
+        try context.save()
+        XCTAssertFalse(BowlSharing.deleteCopies([copy], in: context, references: { _ in throw NotRead() }))
+        XCTAssertTrue(AudioStore.exists(file))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Note>()), 2)
+        // Read: the copy goes, the file the fork still uses stays.
+        XCTAssertTrue(BowlSharing.deleteCopies([copy], in: context))
+        XCTAssertTrue(AudioStore.exists(file))
+        XCTAssertEqual(try context.fetch(FetchDescriptor<Note>()).map(\.id), [fork.id])
+    }
 }

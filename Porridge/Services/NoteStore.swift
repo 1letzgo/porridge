@@ -145,29 +145,54 @@ enum NoteStore {
 
     /// Deletes entries for good and saves, with their files and appointment links (`deleteWithFiles`).
     static func deletePermanently(_ notes: [Note], in context: ModelContext) {
-        guard !notes.isEmpty else { return }
-        // In a shared bowl the deletion is for everyone: the zone learns it as such (`BowlSharing`).
-        if Thread.isMainThread {
-            MainActor.assumeIsolated { for note in notes { BowlSharing.shared.willDeletePermanently(note) } }
-        }
-        deleteWithFiles(notes, in: context)
+        deleteWithFiles(notes, in: context, willDelete: { notes in
+            // In a shared bowl the deletion is for everyone: the zone learns it as such (`BowlSharing`).
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { for note in notes { BowlSharing.shared.willDeletePermanently(note) } }
+            }
+        })
+    }
+
+    /// What the files of entries deleted for good are held against: every entry, and the recordings of the former
+    /// meeting records.
+    struct FileReferences {
+        var notes: [Note]
+        var meetingFiles: Set<String>
+    }
+
+    static func fileReferences(in context: ModelContext) throws -> FileReferences {
+        FileReferences(
+            notes: try context.fetch(FetchDescriptor<Note>()),
+            meetingFiles: Set(try context.fetch(FetchDescriptor<Meeting>()).compactMap(\.audioFileName))
+        )
     }
 
     /// Deletes entries for good and saves (`deletePermanently`; the copies of a bowl shared with me,
     /// `BowlSharing.deleteCopies`). Their files go only where no entry left points at them (a copy taken out of a
     /// shared bowl keeps the same file names, `SharedBowlEnding.unreferencedFiles`), and only once the deletion is
-    /// stored: a save that fails leaves every file. Their appointment links go with them. `save` stands in for the
-    /// context's own in tests. False when the deletion was not stored.
+    /// stored: a save that fails leaves every file. Their appointment links go with them. When the entries left
+    /// cannot be read, nothing is deleted at all: without them every file would look unused. `willDelete` runs once
+    /// they are read, right before the deletion; `references` and `save` stand in for the store in tests. False when
+    /// the deletion was not stored.
     @discardableResult
     static func deleteWithFiles(
-        _ notes: [Note], in context: ModelContext, save: (ModelContext) throws -> Void = { try $0.save() }
+        _ notes: [Note], in context: ModelContext, willDelete: ([Note]) -> Void = { _ in },
+        references: (ModelContext) throws -> FileReferences = { try fileReferences(in: $0) },
+        save: (ModelContext) throws -> Void = { try $0.save() }
     ) -> Bool {
         guard !notes.isEmpty else { return true }
+        let found: FileReferences
+        do {
+            found = try references(context)
+        } catch {
+            print("[store] entries left could not be read, nothing deleted: \(error.localizedDescription)")
+            return false
+        }
         let gone = Set(notes.map(ObjectIdentifier.init))
-        let remaining = ((try? context.fetch(FetchDescriptor<Note>())) ?? []).filter { !gone.contains(ObjectIdentifier($0)) }
-        let meetingFiles = Set(((try? context.fetch(FetchDescriptor<Meeting>())) ?? []).compactMap(\.audioFileName))
-        let files = SharedBowlEnding.unreferencedFiles(of: notes, remaining: remaining, otherReferences: meetingFiles)
+        let remaining = found.notes.filter { !gone.contains(ObjectIdentifier($0)) }
+        let files = SharedBowlEnding.unreferencedFiles(of: notes, remaining: remaining, otherReferences: found.meetingFiles)
         let ids = Set(notes.map(\.id.uuidString)).subtracting(remaining.map(\.id.uuidString))
+        willDelete(notes)
         notes.forEach { deleteForGood($0, in: context) }
         do {
             try save(context)
