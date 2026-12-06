@@ -58,6 +58,77 @@ enum NoteStore {
         return note
     }
 
+    // MARK: A part recorded later
+
+    /// Where a part recorded later went (`storeRecordedPart`), and what processes it.
+    struct StoredPart {
+        let note: Note
+        /// The meeting it continues was gone: the part became a meeting of its own.
+        let isNewMeeting: Bool
+
+        /// A part waits in its meeting (`Note.pendingAudioFileName`); a meeting of its own gets a whole transcript.
+        var job: ProcessingService.Job { isNewMeeting ? .transcript(note.id) : .note(note.id) }
+    }
+
+    /// The meeting `id` as the store has it now, when a part recorded later can still be added to it: not deleted (for
+    /// good, here or by the sync, nor to Recently Deleted) and not waiting for another part already.
+    @MainActor
+    static func meetingToContinue(_ id: UUID?, in context: ModelContext) -> Note? {
+        guard let id else { return nil }
+        var descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        guard let meeting = try? context.fetch(descriptor).first, meeting.modelContext != nil, !meeting.isDeleted,
+              meeting.pendingAudioFileName == nil else { return nil }
+        return meeting
+    }
+
+    /// A part recorded later for the meeting `id` (Continue Recording, iPhone, iPad and Mac alike). The meeting is
+    /// looked up again by its id when the recording stops, never the entry held when it started: deleted in the
+    /// meantime (here or by the sync), the part becomes a meeting of its own (`makeMeeting`, inserted) instead of being
+    /// lost or written into a deleted entry. The caller saves and enqueues `job`.
+    @MainActor
+    static func storeRecordedPart(
+        _ result: RecordingResult, continuing id: UUID, title: String, speakerNames: [String], live: LiveTranscript,
+        written: [RecordingNote], in context: ModelContext
+    ) -> StoredPart {
+        if let meeting = meetingToContinue(id, in: context) {
+            meeting.addRecordedPart(result.fileName, written: written)
+            return StoredPart(note: meeting, isNewMeeting: false)
+        }
+        let note = makeMeeting(result, title: title, speakerNames: speakerNames, live: live, written: written)
+        context.insert(note)
+        return StoredPart(note: note, isNewMeeting: true)
+    }
+
+    /// A recorded meeting as a new entry, not inserted yet: its recording and input, what was written during it, the
+    /// two speakers of a split stereo recording, and the live transcript until the final one is ready. `title` nil:
+    /// the meeting's default title.
+    @MainActor
+    static func makeMeeting(
+        _ result: RecordingResult, title: String?, speakerNames: [String], live: LiveTranscript, written: [RecordingNote]
+    ) -> Note {
+        let note = Note()
+        note.source = .meeting
+        note.title = title.flatMap { $0.isEmpty ? nil : $0 } ?? Note.defaultMeetingTitle(for: note.createdAt)
+        note.titleIsCustom = title?.isEmpty == false
+        note.statusRaw = ProcessingStatus.recorded.rawValue
+        note.audioFileName = result.fileName
+        note.duration = result.duration
+        note.channelCount = result.channelCount
+        note.inputName = result.inputName
+        note.text = RecordingNote.markdown(written)
+        if result.isSplitStereo {
+            let name = { (index: Int) in speakerNames.indices.contains(index) ? speakerNames[index] : SpeakerName.numbered(index + 1) }
+            note.speakerMode = .channels
+            note.speakers = [
+                Speaker(id: SpeakerAssigner.leftChannelID, name: name(0), colorIndex: 0),
+                Speaker(id: SpeakerAssigner.rightChannelID, name: name(1), colorIndex: 1),
+            ]
+        }
+        live.store(in: note, duration: result.duration)
+        return note
+    }
+
     static func restore(_ note: Note, in context: ModelContext) {
         note.deletedAt = nil
         note.updatedAt = Date()

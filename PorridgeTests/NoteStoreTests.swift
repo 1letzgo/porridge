@@ -90,4 +90,73 @@ final class NoteStoreTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: outside.path))
         XCTAssertTrue(AudioStore.isPlainName(AudioStore.newFileName()))
     }
+
+    // MARK: Continue Recording
+
+    private func part(stereo: Bool = false) -> RecordingResult {
+        RecordingResult(fileName: "\(UUID().uuidString).m4a", duration: 30, channelCount: stereo ? 2 : 1, inputName: "Mic", isSplitStereo: stereo)
+    }
+
+    private func meeting() throws -> Note {
+        let meeting = note()
+        meeting.source = .meeting
+        meeting.title = "Weekly"
+        meeting.audioFileName = "first.m4a"
+        meeting.duration = 60
+        try context.save()
+        return meeting
+    }
+
+    func testAPartJoinsItsMeetingWhenItIsStillThere() throws {
+        let meeting = try meeting()
+        let part = part()
+        let stored = NoteStore.storeRecordedPart(
+            part, continuing: meeting.id, title: "Weekly", speakerNames: [], live: LiveTranscript(),
+            written: [RecordingNote(at: 2, text: "Later")], in: context)
+        XCTAssertFalse(stored.isNewMeeting)
+        XCTAssertTrue(stored.note === meeting)
+        XCTAssertEqual(meeting.pendingAudioFileName, part.fileName)
+        XCTAssertEqual(stored.job, .note(meeting.id))
+        XCTAssertTrue(meeting.text.contains("Later"))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Note>()), 1)
+    }
+
+    /// The meeting was deleted for good (here or by the sync) while the part was recorded: the part is not written
+    /// into the deleted entry (which stops the app) but becomes a meeting of its own.
+    func testAPartOfAMeetingDeletedForGoodBecomesAMeetingOfItsOwn() throws {
+        let meeting = try meeting()
+        let id = meeting.id
+        NoteStore.deleteForGood(meeting, in: context)
+        try context.save()
+        let part = part(stereo: true)
+        let stored = NoteStore.storeRecordedPart(
+            part, continuing: id, title: "Weekly", speakerNames: ["Dana", "Others"], live: LiveTranscript(),
+            written: [RecordingNote(at: 1, text: "Note")], in: context)
+        try context.save()
+        XCTAssertTrue(stored.isNewMeeting)
+        XCTAssertNotEqual(stored.note.id, id)
+        XCTAssertEqual(stored.job, .transcript(stored.note.id))
+        XCTAssertEqual(stored.note.audioFileName, part.fileName)
+        XCTAssertEqual(stored.note.source, .meeting)
+        XCTAssertEqual(stored.note.title, "Weekly")
+        XCTAssertEqual(stored.note.status, .recorded)
+        XCTAssertEqual(stored.note.speakers.map(\.name), ["Dana", "Others"])
+        XCTAssertTrue(stored.note.text.contains("Note"))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Note>()), 1)
+    }
+
+    func testAPartOfATrashedMeetingOrOneWaitingForAPartIsAMeetingOfItsOwn() throws {
+        let trashed = try meeting()
+        NoteStore.trash(trashed, in: context)
+        let first = NoteStore.storeRecordedPart(part(), continuing: trashed.id, title: "", speakerNames: [], live: LiveTranscript(), written: [], in: context)
+        XCTAssertTrue(first.isNewMeeting)
+        XCTAssertNil(trashed.pendingAudioFileName)
+        XCTAssertTrue(first.note.title.hasPrefix(Note.meetingTitlePrefix), "no title: the meeting's default one")
+
+        let waiting = try meeting()
+        waiting.pendingAudioFileName = "waiting.m4a"
+        let second = NoteStore.storeRecordedPart(part(), continuing: waiting.id, title: "Weekly", speakerNames: [], live: LiveTranscript(), written: [], in: context)
+        XCTAssertTrue(second.isNewMeeting)
+        XCTAssertEqual(waiting.pendingAudioFileName, "waiting.m4a", "the part waiting is not replaced")
+    }
 }

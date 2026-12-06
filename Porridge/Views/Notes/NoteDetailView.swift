@@ -314,11 +314,13 @@ struct NoteDetailView: View {
             MeetingExportSheet(note: note)
         }
         .fullScreenCoverOrSheet(isPresented: $showContinueRecording) {
-            RecordingView(title: note.title, continues: note.id) { result, _, _, written in
-                note.addRecordedPart(result.fileName, written: written)
-                try? context.save()
-                processing.enqueue(.note(note.id))
-                tab = .transcript
+            RecordingView(title: note.title, continues: note.id) { [id = note.id, title = note.title] result, names, live, written in
+                // Looked up again: the meeting may have been deleted while recording (`NoteStore.storeRecordedPart`).
+                let stored = NoteStore.storeRecordedPart(
+                    result, continuing: id, title: title, speakerNames: names, live: live, written: written, in: context)
+                context.saveOrLog()
+                processing.enqueue(stored.job)
+                if !stored.isNewMeeting { tab = .transcript }
             }
         }
         .alert("Continue Recording?", isPresented: $confirmContinueRecording) {

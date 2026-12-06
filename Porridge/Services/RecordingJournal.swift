@@ -199,7 +199,7 @@ final class RecordingJournal: @unchecked Sendable {
                 print("[journal] not recovered, kept for the next launch: \(encoded)")
                 continue
             }
-            if let recovered, let meeting = meetingToContinue(info.continues, context: context) {
+            if let recovered, let meeting = NoteStore.meetingToContinue(info.continues, in: context) {
                 meeting.addRecordedPart(recovered.fileName, written: info.notes.map { RecordingNote(at: $0.at, text: $0.text) })
                 try? context.save()
                 processing.enqueue(.note(meeting.id))
@@ -248,16 +248,6 @@ final class RecordingJournal: @unchecked Sendable {
             ]
         }
         return note
-    }
-
-    /// Gone or already waiting for another part: the recording becomes a meeting of its own.
-    @MainActor
-    private static func meetingToContinue(_ id: UUID?, context: ModelContext) -> Note? {
-        guard let id else { return nil }
-        var descriptor = FetchDescriptor<Note>(predicate: #Predicate { $0.id == id })
-        descriptor.fetchLimit = 1
-        guard let meeting = try? context.fetch(descriptor).first, !meeting.isDeleted, meeting.pendingAudioFileName == nil else { return nil }
-        return meeting
     }
 
     /// The plain sound as an m4a in `AudioStore`; nil for less than a second.

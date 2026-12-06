@@ -93,13 +93,18 @@ enum Capture {
         let title = note.title
         MeetingRecorder.start(title: title, continues: id) { finished in
             let library = Library.shared
-            guard let note = library.note(id), note.modelContext != nil, !note.isDeleted else {
-                addMeeting(finished, title: title, project: nil, state: MainWindowController.frontIfAny?.state)
-                return
+            let stored = NoteStore.storeRecordedPart(
+                finished.result, continuing: id, title: title, speakerNames: finished.speakerNames, live: finished.live,
+                written: finished.written, in: library.context)
+            library.context.saveOrLog()
+            if stored.isNewMeeting {
+                library.setNeedsReload()
+                if let state = MainWindowController.frontIfAny?.state {
+                    if state.page == .chat || state.page == .search || !state.page.allowsCreating { state.page = .inbox }
+                    state.open(stored.note.id)
+                }
             }
-            note.addRecordedPart(finished.result.fileName, written: finished.written)
-            library.save()
-            library.processing.enqueue(.note(id))
+            library.processing.enqueue(stored.job)
         }
     }
 }
