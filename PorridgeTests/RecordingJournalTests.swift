@@ -1,4 +1,5 @@
 import AVFoundation
+import SwiftData
 import XCTest
 @testable import Porridge
 
@@ -138,5 +139,94 @@ final class RecordingJournalTests: XCTestCase {
         let output = folder.appendingPathComponent("short.m4a")
         XCTAssertNil(try RecordingJournal.encode(sound, channels: 2, to: output))
         XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
+    }
+
+    // MARK: After a crash
+
+    private struct NotSaved: Error {}
+
+    /// A copy left by a recording that did not end: `seconds` of mono sound and its description (`json`).
+    private func leftover(seconds: Double = 2, json: Data?) throws -> URL {
+        let id = UUID().uuidString
+        let samples = (0..<Int(seconds * RecordingJournal.sampleRate)).map {
+            Int16(8_000 * sin(Double($0) * 2 * .pi * 440 / RecordingJournal.sampleRate))
+        }
+        try samples.withUnsafeBytes { Data($0) }.write(to: folder.appendingPathComponent("\(id).pcm"))
+        let infoURL = folder.appendingPathComponent("\(id).json")
+        try (json ?? Data()).write(to: infoURL)
+        return infoURL
+    }
+
+    private func sound(of infoURL: URL) -> URL { infoURL.deletingPathExtension().appendingPathExtension("pcm") }
+
+    private func recordings() -> Set<String> {
+        Set((try? FileManager.default.contentsOfDirectory(atPath: AudioStore.directory.path)) ?? [])
+    }
+
+    @MainActor
+    func testACopyIsKeptWhenItsMeetingIsNotSaved() async throws {
+        let context = try TestStore.context()
+        let info = RecordingJournal.Info(title: "Call", startedAt: Date(), continues: nil)
+        let infoURL = try leftover(json: JSONEncoder().encode(info))
+        let before = recordings()
+        let job = await RecordingJournal.recover(infoURL, context: context, save: { _ in throw NotSaved() })
+        XCTAssertNil(job)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: infoURL.path), "the next launch tries again")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sound(of: infoURL).path))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Note>()), 0, "what was made is taken back")
+        XCTAssertEqual(recordings(), before, "no half-made recording is left behind")
+    }
+
+    @MainActor
+    func testAPartIsKeptAndItsMeetingUnchangedWhenNotSaved() async throws {
+        let context = try TestStore.context()
+        let meeting = Note()
+        meeting.source = .meeting
+        meeting.text = "Before"
+        meeting.audioFileName = "first.m4a"
+        context.insert(meeting)
+        try context.save()
+        let updated = meeting.updatedAt
+        let info = RecordingJournal.Info(title: "Call", startedAt: Date(), continues: meeting.id, notes: [.init(at: 1, text: "During")])
+        let infoURL = try leftover(json: JSONEncoder().encode(info))
+        let job = await RecordingJournal.recover(infoURL, context: context, save: { _ in throw NotSaved() })
+        XCTAssertNil(job)
+        XCTAssertNil(meeting.pendingAudioFileName)
+        XCTAssertEqual(meeting.text, "Before")
+        XCTAssertEqual(meeting.updatedAt, updated)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sound(of: infoURL).path))
+    }
+
+    /// The description cannot be read (damaged): the sound is still recovered, as a mono meeting from when its file
+    /// was made, and only then the copy goes.
+    @MainActor
+    func testACopyWithAnUnreadableDescriptionIsStillRecovered() async throws {
+        let context = try TestStore.context()
+        let infoURL = try leftover(json: Data("{\"title\":".utf8))
+        let made = Date(timeIntervalSince1970: 1_700_000_000)
+        try FileManager.default.setAttributes([.creationDate: made, .modificationDate: made], ofItemAtPath: sound(of: infoURL).path)
+        let job = await RecordingJournal.recover(infoURL, context: context)
+        let note = try XCTUnwrap(try context.fetch(FetchDescriptor<Note>()).first)
+        defer { AudioStore.delete(note.audioFileName) }
+        XCTAssertEqual(job, .transcript(note.id))
+        XCTAssertEqual(note.inputName, "Recovered")
+        XCTAssertEqual(note.channelCount, 1)
+        XCTAssertEqual(note.source, .meeting)
+        XCTAssertEqual(note.createdAt.timeIntervalSince1970, made.timeIntervalSince1970, accuracy: 1)
+        XCTAssertEqual(note.duration, 2, accuracy: 0.1)
+        XCTAssertTrue(AudioStore.exists(try XCTUnwrap(note.audioFileName)))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: infoURL.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sound(of: infoURL).path))
+    }
+
+    @MainActor
+    func testAnUnreadableDescriptionWithoutSoundIsTidiedUp() async throws {
+        let context = try TestStore.context()
+        let infoURL = try leftover(json: Data("garbage".utf8))
+        try FileManager.default.removeItem(at: sound(of: infoURL))
+        let job = await RecordingJournal.recover(infoURL, context: context)
+        XCTAssertNil(job)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: infoURL.path))
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<Note>()), 0)
     }
 }

@@ -186,35 +186,82 @@ final class RecordingJournal: @unchecked Sendable {
         let active = activeID?.uuidString
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         for infoURL in files where infoURL.pathExtension == "json" && infoURL.deletingPathExtension().lastPathComponent != active {
-            let sound = infoURL.deletingPathExtension().appendingPathExtension("pcm")
-            guard let data = try? Data(contentsOf: infoURL), let info = try? JSONDecoder().decode(Info.self, from: data) else {
-                try? FileManager.default.removeItem(at: infoURL)
-                try? FileManager.default.removeItem(at: sound)
-                continue
-            }
-            let channels = info.soundChannels
-            let encoded = await Task.detached(priority: .userInitiated) { Result { try encode(sound, channels: channels) } }.value
-            guard case .success(let recovered) = encoded else {
-                // No room or no encoder right now: the copy stays and the next launch tries again.
-                print("[journal] not recovered, kept for the next launch: \(encoded)")
-                continue
-            }
-            if let recovered, let meeting = NoteStore.meetingToContinue(info.continues, in: context) {
-                meeting.addRecordedPart(recovered.fileName, written: info.notes.map { RecordingNote(at: $0.at, text: $0.text) })
-                try? context.save()
-                processing.enqueue(.note(meeting.id))
+            if let job = await recover(infoURL, context: context) { processing.enqueue(job) }
+        }
+    }
+
+    /// One copy of a recording that did not end (`infoURL`, its sound beside it) made a meeting, or a part of the
+    /// meeting it continues; what processes it, nil when nothing was made. The copy goes only once the meeting is
+    /// stored: a save that fails takes back what was made and keeps the copy for the next launch. A description that
+    /// cannot be read does not cost the sound: it is recovered as a mono meeting from when its file was made
+    /// (`unreadableInfo`). `save` stands in for the context's own in tests.
+    @MainActor
+    static func recover(
+        _ infoURL: URL, context: ModelContext, save: (ModelContext) throws -> Void = { try $0.save() }
+    ) async -> ProcessingService.Job? {
+        let sound = infoURL.deletingPathExtension().appendingPathExtension("pcm")
+        let info: Info
+        if let data = try? Data(contentsOf: infoURL), let read = try? JSONDecoder().decode(Info.self, from: data) {
+            info = read
+        } else if let unread = unreadableInfo(sound: sound) {
+            print("[journal] description unreadable, the sound is recovered as a mono meeting")
+            info = unread
+        } else {
+            // No sound either: nothing to recover.
+            try? FileManager.default.removeItem(at: infoURL)
+            return nil
+        }
+        let channels = info.soundChannels
+        let encoded = await Task.detached(priority: .userInitiated) { Result { try encode(sound, channels: channels) } }.value
+        guard case .success(let recovered) = encoded else {
+            // No room or no encoder right now: the copy stays and the next launch tries again.
+            print("[journal] not recovered, kept for the next launch: \(encoded)")
+            return nil
+        }
+        var job: ProcessingService.Job?
+        if let recovered {
+            let written = info.notes.map { RecordingNote(at: $0.at, text: $0.text) }
+            if let meeting = NoteStore.meetingToContinue(info.continues, in: context) {
+                let before = (meeting.pendingAudioFileName, meeting.statusRaw, meeting.text, meeting.updatedAt)
+                meeting.addRecordedPart(recovered.fileName, written: written)
+                do {
+                    try save(context)
+                } catch {
+                    (meeting.pendingAudioFileName, meeting.statusRaw, meeting.text, meeting.updatedAt) = before
+                    AudioStore.deleteLocal(recovered.fileName)
+                    print("[journal] recovered part not saved, the copy is kept for the next launch: \(error.localizedDescription)")
+                    return nil
+                }
+                job = .note(meeting.id)
                 print("[journal] recovered \(Int(recovered.duration)) s of a meeting")
-            } else if let recovered {
+            } else {
                 let note = makeNote(info, fileName: recovered.fileName, duration: recovered.duration)
                 context.insert(note)
-                try? context.save()
-                processing.enqueue(.transcript(note.id))
+                do {
+                    try save(context)
+                } catch {
+                    context.delete(note)
+                    AudioStore.deleteLocal(recovered.fileName)
+                    print("[journal] recovered meeting not saved, the copy is kept for the next launch: \(error.localizedDescription)")
+                    return nil
+                }
+                job = .transcript(note.id)
                 print("[journal] recovered \(Int(recovered.duration)) s")
             }
-            AudioStore.delete(info.unfinishedFile)
-            try? FileManager.default.removeItem(at: sound)
-            try? FileManager.default.removeItem(at: infoURL)
         }
+        // Stored, or too short to be a meeting: only tidied up.
+        AudioStore.delete(info.unfinishedFile)
+        try? FileManager.default.removeItem(at: sound)
+        try? FileManager.default.removeItem(at: infoURL)
+        return job
+    }
+
+    /// What a copy whose description cannot be read is recovered as: mono, without a title, started when its sound's
+    /// file was made. Nil when there is no sound.
+    static func unreadableInfo(sound: URL) -> Info? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: sound.path) else { return nil }
+        let made = (attributes[.creationDate] as? Date) ?? (attributes[.modificationDate] as? Date) ?? Date()
+        return Info(title: nil, startedAt: made, continues: nil)
     }
 
     /// The meeting a copy becomes, as a normal Stop makes it: a split stereo recording (the Mac's sound among them)
