@@ -607,7 +607,7 @@ final class BowlSharing {
             case .keepInTrash, .none: break
             }
         }
-        deleteCopies(doomed, in: context)
+        Self.deleteCopies(doomed, in: context)
         if !keepFolder {
             let bowlID = info.bowlID
             for folder in (try? context.fetch(FetchDescriptor<NoteFolder>(predicate: #Predicate { $0.id == bowlID }))) ?? []
@@ -620,20 +620,16 @@ final class BowlSharing {
     }
 
     /// Deletes copies taken from a shared zone (never an original: anything without a token is left alone), their
-    /// files where no entry left points at them (here and in iCloud Drive, as `NoteStore.deletePermanently`), and
-    /// their appointment links.
-    private func deleteCopies(_ notes: [Note], in context: ModelContext) {
+    /// files where no entry left points at them (here and in iCloud Drive) and their appointment links, as
+    /// `NoteStore.deleteWithFiles` does: a save that fails leaves every file. `save` stands in for the context's own in
+    /// tests. False when the deletion was not stored.
+    @discardableResult
+    static func deleteCopies(
+        _ notes: [Note], in context: ModelContext, save: (ModelContext) throws -> Void = { try $0.save() }
+    ) -> Bool {
         let doomed = notes.filter { $0.shareCopyToken != nil }
-        guard !doomed.isEmpty else { return }
-        let gone = Set(doomed.map(ObjectIdentifier.init))
-        let remaining = ((try? context.fetch(FetchDescriptor<Note>())) ?? []).filter { !gone.contains(ObjectIdentifier($0)) }
-        let meetingFiles = Set(((try? context.fetch(FetchDescriptor<Meeting>())) ?? []).compactMap(\.audioFileName))
-        let files = SharedBowlEnding.unreferencedFiles(of: doomed, remaining: remaining, otherReferences: meetingFiles)
-        let ids = Set(doomed.map(\.id.uuidString)).subtracting(remaining.map(\.id.uuidString))
-        doomed.forEach { NoteStore.deleteForGood($0, in: context) }
-        try? context.save()
-        files.forEach(AudioStore.delete)
-        AppointmentLinks.shared.notesWereDeleted(ids)
+        guard !doomed.isEmpty else { return true }
+        return NoteStore.deleteWithFiles(doomed, in: context, save: save)
     }
 
     /// A copy of a bowl shared with me that I took out of the bowl (here, or on another of my devices) while the zone
@@ -881,7 +877,7 @@ final class BowlSharing {
                 }
             }
             if !doomed.isEmpty {
-                deleteCopies(doomed, in: context)
+                Self.deleteCopies(doomed, in: context)
                 changed = true
             }
             notes.removeAll { removed.contains(ObjectIdentifier($0)) }

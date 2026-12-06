@@ -159,4 +159,42 @@ final class NoteStoreTests: XCTestCase {
         XCTAssertTrue(second.isNewMeeting)
         XCTAssertEqual(waiting.pendingAudioFileName, "waiting.m4a", "the part waiting is not replaced")
     }
+
+    // MARK: Files only after a stored deletion
+
+    private struct NotSaved: Error {}
+
+    func testDeletingForGoodKeepsTheFilesWhenTheDeletionIsNotSaved() throws {
+        let note = note()
+        let meeting = try recording()
+        note.audioFileName = meeting
+        try context.save()
+        XCTAssertFalse(NoteStore.deleteWithFiles([note], in: context, save: { _ in throw NotSaved() }))
+        XCTAssertTrue(AudioStore.exists(meeting), "a deletion that was not stored leaves every file")
+    }
+
+    /// A bowl shared with me ended: its copies go, their files only once that is stored (they were deleted here and
+    /// in iCloud even when the save failed).
+    func testCopiesOfASharedBowlKeepTheirFilesWhenTheDeletionIsNotSaved() throws {
+        let copy = note()
+        copy.shareCopyToken = "token"
+        let file = try recording()
+        copy.audioFileName = file
+        try context.save()
+        XCTAssertFalse(BowlSharing.deleteCopies([copy], in: context, save: { _ in throw NotSaved() }))
+        XCTAssertTrue(AudioStore.exists(file))
+    }
+
+    func testCopiesOfASharedBowlGoWithTheirFilesButNeverAnOriginal() throws {
+        let copy = note(), original = note()
+        copy.shareCopyToken = "token"
+        let copyFile = try recording(), originalFile = try recording()
+        copy.audioFileName = copyFile
+        original.audioFileName = originalFile
+        try context.save()
+        XCTAssertTrue(BowlSharing.deleteCopies([copy, original], in: context))
+        XCTAssertFalse(AudioStore.exists(copyFile))
+        XCTAssertTrue(AudioStore.exists(originalFile))
+        XCTAssertEqual(try context.fetch(FetchDescriptor<Note>()).map(\.id), [original.id])
+    }
 }

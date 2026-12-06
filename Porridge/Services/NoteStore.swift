@@ -143,15 +143,26 @@ enum NoteStore {
         deletePermanently([note], in: context)
     }
 
-    /// Deletes entries for good and saves. Their files go only where no entry left points at them (a copy taken out
-    /// of a shared bowl keeps the same file names, `SharedBowlEnding.unreferencedFiles`), and only once the deletion
-    /// is stored: a save that fails leaves every file. Their appointment links go with them.
+    /// Deletes entries for good and saves, with their files and appointment links (`deleteWithFiles`).
     static func deletePermanently(_ notes: [Note], in context: ModelContext) {
         guard !notes.isEmpty else { return }
         // In a shared bowl the deletion is for everyone: the zone learns it as such (`BowlSharing`).
         if Thread.isMainThread {
             MainActor.assumeIsolated { for note in notes { BowlSharing.shared.willDeletePermanently(note) } }
         }
+        deleteWithFiles(notes, in: context)
+    }
+
+    /// Deletes entries for good and saves (`deletePermanently`; the copies of a bowl shared with me,
+    /// `BowlSharing.deleteCopies`). Their files go only where no entry left points at them (a copy taken out of a
+    /// shared bowl keeps the same file names, `SharedBowlEnding.unreferencedFiles`), and only once the deletion is
+    /// stored: a save that fails leaves every file. Their appointment links go with them. `save` stands in for the
+    /// context's own in tests. False when the deletion was not stored.
+    @discardableResult
+    static func deleteWithFiles(
+        _ notes: [Note], in context: ModelContext, save: (ModelContext) throws -> Void = { try $0.save() }
+    ) -> Bool {
+        guard !notes.isEmpty else { return true }
         let gone = Set(notes.map(ObjectIdentifier.init))
         let remaining = ((try? context.fetch(FetchDescriptor<Note>())) ?? []).filter { !gone.contains(ObjectIdentifier($0)) }
         let meetingFiles = Set(((try? context.fetch(FetchDescriptor<Meeting>())) ?? []).compactMap(\.audioFileName))
@@ -159,15 +170,16 @@ enum NoteStore {
         let ids = Set(notes.map(\.id.uuidString)).subtracting(remaining.map(\.id.uuidString))
         notes.forEach { deleteForGood($0, in: context) }
         do {
-            try context.save()
+            try save(context)
         } catch {
             print("[store] deletion not saved, files kept: \(error.localizedDescription)")
-            return
+            return false
         }
         files.forEach(AudioStore.delete)
         if Thread.isMainThread {
             MainActor.assumeIsolated { AppointmentLinks.shared.notesWereDeleted(ids) }
         }
+        return true
     }
 
     /// Deletes an entry for good (not to Recently Deleted; the caller saves), every value read first
