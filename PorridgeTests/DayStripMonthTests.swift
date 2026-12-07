@@ -212,7 +212,7 @@ final class DayStripMonthTests: XCTestCase {
         XCTAssertEqual(DayStripUIView.monthHeight, DayStripUIView.monthHeight(rows: 6))
         let row = DayStripDayView.markRect(in: CGRect(x: 0, y: 0, width: 50, height: DayStripUIView.monthRowHeight), style: .month)
         XCTAssertEqual(DayStripDayView.numberCenter(height: DayStripUIView.monthRowHeight, style: .month), row.midY, accuracy: 1)
-        let ringAndDots = row.maxY + DayStripDayView.ringOutset + 3 + 5
+        let ringAndDots = row.maxY + DayStripDayView.ringOutset + DayStripDayView.dotGap(.month) + 5
         XCTAssertLessThanOrEqual(ringAndDots, DayStripUIView.monthRowHeight, "the dots fit in the row")
         XCTAssertEqual(DayStripUIView.monthNumberCenter(row: 2) - DayStripUIView.monthNumberCenter(row: 1), DayStripUIView.monthRowHeight)
     }

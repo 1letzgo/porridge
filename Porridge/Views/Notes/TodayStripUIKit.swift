@@ -170,12 +170,13 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     /// The month's head: its name and year, then the weekdays.
     static let monthTitleHeight: CGFloat = 34
     static let monthWeekdaysHeight: CGFloat = 18
-    /// A week of the month: the number's mark, its ring and the dots.
-    static let monthRowHeight: CGFloat = 50
+    /// A week of the month: the number's mark, its ring and the dots, with 4 pt above and below them, so a day's ring
+    /// keeps clear of the dots of the week above (50 before: the ring of the day shown touched them).
+    static let monthRowHeight: CGFloat = 58
 
-    /// Room under the month's last week on the pale blue surface (direction 3), so its dots stand inside it with air
+    /// Room under the month's last week (besides the 4 pt of its row) on the pale blue surface (direction 3), so its dots have air
     /// below, as above the month's name.
-    static let monthBottom: CGFloat = 12
+    static let monthBottom: CGFloat = 8
 
     /// The month view as high as its head, its weeks (4 to 6, between two counts while paged) and `monthBottom` below.
     static func monthHeight(rows: CGFloat) -> CGFloat {
@@ -1222,6 +1223,10 @@ final class DayStripDayView: UIControl {
     /// Today's ring of what is done (and the drop's outline) this far outside the mark.
     static let ringOutset: CGFloat = 3.5
 
+    /// From the ring's line (`ringOutset` outside the mark) to the dots: 3 pt in the week; 5 pt in the month, where the
+    /// dots stood half in the ring of the day shown, so they keep clear of its 2.5 pt line.
+    static func dotGap(_ style: Style) -> CGFloat { style == .month ? 5 : 3 }
+
     /// A day of the week strip (weekday over number) or of the month view (the number alone, the weekdays stand
     /// once above the month).
     enum Style {
@@ -1358,7 +1363,7 @@ final class DayStripDayView: UIControl {
             ? markPadding + numberFont.lineHeight + markPadding
             : markPadding + weekdayFont.lineHeight + 2 + numberFont.lineHeight + markPadding
         let width = min(markWidth, max(bounds.width - 12, 30))
-        let used = ringOutset + height + ringOutset + 3 + 5
+        let used = ringOutset + height + ringOutset + dotGap(style) + 5
         let top = max(0, (bounds.height - used) / 2) + ringOutset
         return CGRect(x: (bounds.width - width) / 2, y: top, width: width, height: height).integral
     }
@@ -1413,7 +1418,7 @@ final class DayStripDayView: UIControl {
         let shownDots = dots.filter { !$0.isHidden }
         let rowWidth = CGFloat(shownDots.count) * 5 + CGFloat(max(shownDots.count - 1, 0)) * 3
         var x = (bounds.width - rowWidth) / 2
-        let y = mark.maxY + Self.ringOutset + 3
+        let y = mark.maxY + Self.ringOutset + Self.dotGap(style)
         for dot in shownDots {
             dot.path = UIBezierPath(ovalIn: CGRect(x: x, y: y, width: 5, height: 5)).cgPath
             x += 8
