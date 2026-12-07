@@ -18,7 +18,9 @@ Since 2026-12-07 Today, Inbox, a bowl's page and an entry follow the approved dr
 - Bowl chips on a bowl's page: off a violet 15% wash with navy words, on a full violet fill with white words.
 - Entry: the tabs (Summary, Note, Transcript) are segments on the strip surface (corner 12 outside, 9 inside), the chosen one a sky 15% wash with sky words, the others grey; on the Mac at most 320 pt wide (`StripSegmentedControl`). The player of a recording has no card: a 32 pt navy 12% play button, skips, times and a sky slider.
 
-Not taken from the draft, because the app has no such function: a red recording state of an appointment's mic (a running recording is not tied to its row), arrows for the previous and next day in Today's head (the calendar and Today do that), and the two-column Today on the Mac (appointments as a timeline on the left, to-dos, Done Today and Captured Today on the right): the Mac list is one table column next to the entry, and two columns would need a new layout of the list.
+- Mac Today in two columns: from a list column of 620 pt (`NoteListViewController.columnsWidth`; the list column may now be up to 760 pt wide) the week bar, the hint and today's card stand over the whole width, below them the appointments' timeline on the left (1.15 parts) and To-dos, Done Today and Captured Today on the right (0.85 parts), each column a table of its own that scrolls on its own; the card is as tall as its rows, at most half the column. Narrower, or on a day with only one of the two sides, Today is one column as before. Selection, context menus, dragging out, ticking and the day keys work in every table; ↑ ↓ move within a column, Tab and ⇧Tab go to the next one.
+
+Not taken from the draft, because the app has no such function: a red recording state of an appointment's mic (a running recording is not tied to its row) and arrows for the previous and next day in Today's head (the calendar and Today do that).
 
 ## Color
 

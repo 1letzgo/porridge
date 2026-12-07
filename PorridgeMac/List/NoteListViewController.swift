@@ -13,6 +13,20 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     /// On top of the Inbox: entries that belong together, suggested as a new bowl.
     private let bundleBanner = InboxBundleBanner()
     private var dataSource: NoteListDataSource!
+    /// Direction 3, Today in a wide list column: today's card over the whole width above, the appointments' timeline
+    /// on the left (the list's own table), To-dos, Done Today and Captured Today on the right.
+    private let cardPane = ListPane()
+    private let sidePane = ListPane()
+    /// Today shows in two columns now (`columnsWidth`).
+    private var isSplit = false
+    /// Whether the column was wide enough for two columns at its last layout.
+    private var laidOutWide: Bool?
+    private var cardHeight: NSLayoutConstraint!
+    private var narrowLayout: [NSLayoutConstraint] = []
+    private var splitLayout: [NSLayoutConstraint] = []
+    /// From this width of the list column Today stands in two columns (the draft: a grid of 1.15 : 0.85 with a gap of
+    /// 22 in at most 680 pt; below, one column as before). At 620 pt the to-dos keep about 260 pt.
+    static let columnsWidth: CGFloat = 620
     private var sectionsByID: [String: ListSection] = [:]
     /// The entries moved in a little under the appointment they are linked to (`NoteListContent.Built.indented`).
     private var indented: Set<UUID> = []
@@ -63,6 +77,58 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     }
 
     override func loadView() {
+        for (table, scroll) in [(table, scroll), (sidePane.table, sidePane.scroll), (cardPane.table, cardPane.scroll)] {
+            setUp(table, in: scroll)
+        }
+        table.setAccessibilityLabel(String(localized: "Notes"))
+
+        let root = NSView()
+        root.addSubview(header)
+        root.addSubview(bundleBanner)
+        root.addSubview(cardPane.scroll)
+        root.addSubview(scroll)
+        root.addSubview(sidePane.scroll)
+        root.addSubview(empty)
+        cardPane.scroll.isHidden = true
+        sidePane.scroll.isHidden = true
+        cardHeight = cardPane.scroll.heightAnchor.constraint(equalToConstant: 0)
+        narrowLayout = [scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor)]
+        splitLayout = [scroll.trailingAnchor.constraint(equalTo: sidePane.scroll.leadingAnchor)]
+        header.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
+            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            bundleBanner.topAnchor.constraint(equalTo: header.bottomAnchor),
+            bundleBanner.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            bundleBanner.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            cardPane.scroll.topAnchor.constraint(equalTo: bundleBanner.bottomAnchor),
+            cardPane.scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            cardPane.scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            cardHeight,
+            scroll.topAnchor.constraint(equalTo: cardPane.scroll.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            // The right column: 0.85 of 2 parts, as in the draft.
+            sidePane.scroll.topAnchor.constraint(equalTo: cardPane.scroll.bottomAnchor),
+            sidePane.scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            sidePane.scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+            sidePane.scroll.widthAnchor.constraint(equalTo: root.widthAnchor, multiplier: 0.425),
+            // The room of the empty message: from the head's title row (not below the segment, the filters or the
+            // hint) to the bottom, the same on every page; it stays below those bars (`keepBelow`) and lets clicks
+            // through to them.
+            empty.topAnchor.constraint(equalTo: header.titleRowBottomAnchor),
+            empty.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            empty.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            empty.bottomAnchor.constraint(equalTo: root.bottomAnchor),
+        ])
+        NSLayoutConstraint.activate(narrowLayout)
+        empty.keepBelow(bundleBanner.bottomAnchor)
+        view = root
+    }
+
+    /// A table of the list (the list's own, and Today's card and to-dos column in two columns) with its scroll view.
+    private func setUp(_ table: NoteTableView, in scroll: NSScrollView) {
         let column = NSTableColumn(identifier: .init("main"))
         table.addTableColumn(column)
         table.headerView = nil
@@ -89,46 +155,16 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         let menu = NSMenu()
         menu.delegate = self
         table.menu = menu
-        table.setAccessibilityLabel(String(localized: "Notes"))
 
         scroll.documentView = table
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
-
-        let root = NSView()
-        root.addSubview(header)
-        root.addSubview(bundleBanner)
-        root.addSubview(scroll)
-        root.addSubview(empty)
-        header.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
-            header.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            header.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            bundleBanner.topAnchor.constraint(equalTo: header.bottomAnchor),
-            bundleBanner.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            bundleBanner.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            scroll.topAnchor.constraint(equalTo: bundleBanner.bottomAnchor),
-            scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-            // The room of the empty message: from the head's title row (not below the segment, the filters or the
-            // hint) to the bottom, the same on every page; it stays below those bars (`keepBelow`) and lets clicks
-            // through to them.
-            empty.topAnchor.constraint(equalTo: header.titleRowBottomAnchor),
-            empty.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-            empty.trailingAnchor.constraint(equalTo: root.trailingAnchor),
-            empty.bottomAnchor.constraint(equalTo: root.bottomAnchor),
-        ])
-        empty.keepBelow(bundleBanner.bottomAnchor)
-        view = root
     }
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        dataSource = NoteListDataSource(tableView: table) { [weak self] table, _, row, item in
+    private func makeDataSource(for table: NoteTableView) -> NoteListDataSource {
+        let dataSource = NoteListDataSource(tableView: table) { [weak self] table, _, row, item in
             self?.cell(for: item, in: table) ?? NSView()
         }
         dataSource.sectionHeaderViewProvider = { [weak self] table, row, section in
@@ -140,6 +176,14 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         dataSource.rowViewProvider = { table, row, item in
             item.base is ListSection ? GroupRowView() : NSTableRowView()
         }
+        return dataSource
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        dataSource = makeDataSource(for: table)
+        sidePane.dataSource = makeDataSource(for: sidePane.table)
+        cardPane.dataSource = makeDataSource(for: cardPane.table)
         dataSource.onValidateDrop = { [weak self] info, row, operation in
             self?.validateDayDrop(info, row: row, operation: operation) ?? []
         }
@@ -168,7 +212,13 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         }
         table.onKey = { [weak self] event in
             guard let self else { return false }
-            return self.handleTriageKey(event) || self.handleTodayKey(event)
+            return self.handleTriageKey(event) || self.handleTodayKey(event, in: self.table)
+        }
+        for pane in [sidePane, cardPane] {
+            pane.table.onKey = { [weak self, weak pane] event in
+                guard let self, let pane else { return false }
+                return self.handleTodayKey(event, in: pane.table)
+            }
         }
         header.onEmptyTrash = { [weak self] in
             guard let self, let window = self.view.window else { return }
@@ -225,7 +275,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             guard returns != self.seenReturns else { return }
             self.seenReturns = returns
             self.header.showShownWeek()
-            if self.table.numberOfRows > 0 { self.table.scrollRowToVisible(0) }
+            for table in self.allTables where table.numberOfRows > 0 { table.scrollRowToVisible(0) }
         })
         observers.append(Observing { [weak self] in
             guard let self else { return }
@@ -266,12 +316,17 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         let pageChanged = shownPage != state.page
         shownMinute = Self.minute(TodayClock.now)
         shownPage = state.page
-        var snapshot = NSDiffableDataSourceSnapshot<ListSection, ListItem>()
+        // Two columns: Today in a wide list column with appointments and to-dos both there (`columnsWidth`).
+        let split = wantsColumns(built)
+        let modeChanged = split != isSplit
+        isSplit = split
+        var snapshots = Array(repeating: NSDiffableDataSourceSnapshot<ListSection, ListItem>(), count: 3)
         sectionsByID = [:]
         for (section, items) in built.sections {
             // A section of the same id keeps its place; its title may have changed.
-            snapshot.appendSections([section])
-            snapshot.appendItems(items, toSection: section)
+            let pane = split ? Self.pane(ofSection: section.id) : 0
+            snapshots[pane].appendSections([section])
+            snapshots[pane].appendItems(items, toSection: section)
             sectionsByID[section.id] = section
         }
         // An entry that went under an appointment or out from under it keeps its cell: it is drawn again.
@@ -286,29 +341,35 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         agendaSlots = built.agenda
         dayTargets = built.dayTargets
         todayCard = built.card
-        let redrawn = Set(dataSource.snapshot().itemIdentifiers).intersection(snapshot.itemIdentifiers).filter { item in
-            switch item {
-            case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item] || oldAgenda[item] != agendaSlots[item]
-            // Its line says how many entries are linked to it, which may have changed.
-            case .appointment, .todayCardHead, .todayCardActions: true
-            // The fixed rows (Open To-dos "5 open · 1 overdue", a smart filter's count) say what is in them: the same item
-            // keeps its cell, so it is drawn again.
-            case .link: true
-            default: false
+        let sources: [NoteListDataSource] = [dataSource, sidePane.dataSource, cardPane.dataSource]
+        for (index, source) in sources.enumerated() {
+            let snapshot = snapshots[index]
+            let redrawn = Set(source.snapshot().itemIdentifiers).intersection(snapshot.itemIdentifiers).filter { item in
+                switch item {
+                case .note(let id): movedIn.contains(id) || oldSlots[item] != slots[item] || oldAgenda[item] != agendaSlots[item]
+                // Its line says how many entries are linked to it, which may have changed.
+                case .appointment, .todayCardHead, .todayCardActions: true
+                // The fixed rows (Open To-dos "5 open · 1 overdue", a smart filter's count) say what is in them: the same
+                // item keeps its cell, so it is drawn again.
+                case .link: true
+                default: false
+                }
             }
-        }
-        // While rows move the table keeps its selection by row number and reports that after the animation:
-        // it is not the user's choice, so the open note stays the one of the state.
-        isApplying += 1
-        // The rows drawn again are drawn once the snapshot is in, at the rows they then have, not as reloads within it:
-        // a row that moved to another section and was reloaded in the same update got the cell of the row at its old
-        // place (Today, after the morning card became the evening one: "Call Mom" without its time where "Pick up
-        // passport photos" stood at 17:00, a second now line, the card's buttons gone), until the page changed.
-        dataSource.apply(snapshot, animatingDifferences: !pageChanged && view.window != nil) { [weak self] in
-            guard let self else { return }
-            self.isApplying -= 1
-            if !pageChanged { self.redraw(redrawn) }
-            self.syncSelection()
+            // While rows move the table keeps its selection by row number and reports that after the animation:
+            // it is not the user's choice, so the open note stays the one of the state.
+            isApplying += 1
+            // The rows drawn again are drawn once the snapshot is in, at the rows they then have, not as reloads within
+            // it: a row that moved to another section and was reloaded in the same update got the cell of the row at
+            // its old place (Today, after the morning card became the evening one: "Call Mom" without its time where
+            // "Pick up passport photos" stood at 17:00, a second now line, the card's buttons gone), until the page
+            // changed.
+            source.apply(snapshot, animatingDifferences: !pageChanged && !modeChanged && view.window != nil) { [weak self] in
+                guard let self else { return }
+                self.isApplying -= 1
+                if !pageChanged { self.redraw(redrawn, in: self.allTables[index]) }
+                self.syncSelection()
+                if index == 2 { self.fitCardPane() }
+            }
         }
         header.show(page: state.page, library: library, state: state, kindCounts: built.kindCounts, appointmentCount: built.appointmentCount,
                     hidesOverdueHint: built.hidesOverdueHint)
@@ -317,13 +378,89 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
         let isEmpty = built.sections.isEmpty
         empty.isHidden = !isEmpty || state.page == .chat
         scroll.isHidden = isEmpty
+        sidePane.scroll.isHidden = isEmpty || !split
+        cardPane.scroll.isHidden = isEmpty || !split
+        if modeChanged {
+            NSLayoutConstraint.deactivate(split ? narrowLayout : splitLayout)
+            NSLayoutConstraint.activate(split ? splitLayout : narrowLayout)
+            if !split { cardHeight.constant = 0 }
+        }
         if isEmpty { empty.show(title: built.emptyTitle, message: built.emptyMessage, symbol: built.emptySymbol) }
         syncSelection()
-        if pageChanged { table.scrollRowToVisible(0) }
+        if pageChanged || modeChanged {
+            for table in allTables where table.numberOfRows > 0 { table.scrollRowToVisible(0) }
+        }
+    }
+
+    /// Today in two columns: a wide list column, with the timeline and the to-dos both there.
+    private func wantsColumns(_ built: NoteListContent.Built) -> Bool {
+        guard state.page == .today, view.bounds.width >= Self.columnsWidth else { return false }
+        let ids = built.sections.map { Self.pane(ofSection: $0.0.id) }
+        return ids.contains(0) && ids.contains(1)
+    }
+
+    /// Where a section of Today stands in two columns: 0 the left (the timeline), 1 the right (to-dos, Done Today,
+    /// Captured Today), 2 above both (today's card, the line about the calendars).
+    private static func pane(ofSection id: String) -> Int {
+        if id == "today-calendar" || id.hasPrefix("today-card-") { return 2 }
+        return id == "today-timeline" ? 0 : 1
+    }
+
+    /// The list's tables: its own, and in two columns the to-dos column and the card above.
+    private var allTables: [NoteTableView] { [table, sidePane.table, cardPane.table] }
+
+    private func source(for table: NSTableView) -> NoteListDataSource {
+        if table === sidePane.table { return sidePane.dataSource }
+        if table === cardPane.table { return cardPane.dataSource }
+        return dataSource
+    }
+
+    /// The table a command or the context menu is about: the one clicked, else the one with the keyboard.
+    private var activeTable: NoteTableView {
+        allTables.first { $0.clickedRow >= 0 } ?? allTables.first { view.window?.firstResponder === $0 } ?? table
+    }
+
+    /// The card above the columns as tall as its rows, at most half the column (then it scrolls).
+    private func fitCardPane() {
+        guard isSplit else { return }
+        let card = cardPane.table
+        guard card.numberOfRows > 0 else {
+            if cardHeight.constant != 0 { cardHeight.constant = 0 }
+            return
+        }
+        let most = max(view.bounds.height * 0.5, 160)
+        // Measured at the most room first: rows out of sight are not measured.
+        if cardHeight.constant < most {
+            cardHeight.constant = most
+            view.layoutSubtreeIfNeeded()
+        }
+        card.noteHeightOfRows(withIndexesChanged: IndexSet(integersIn: 0..<card.numberOfRows))
+        card.layoutSubtreeIfNeeded()
+        let needed = card.rect(ofRow: card.numberOfRows - 1).maxY + Space.s
+        let height = min(needed, most).rounded()
+        if abs(cardHeight.constant - height) > 0.5 { cardHeight.constant = height }
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        guard state.page == .today else { return }
+        let wide = view.bounds.width >= Self.columnsWidth
+        if wide != laidOutWide {
+            let first = laidOutWide == nil
+            laidOutWide = wide
+            // Not within this layout pass.
+            if !first || wide { DispatchQueue.main.async { [weak self] in self?.reload() } }
+        }
+        let cardWidth = cardPane.table.bounds.width
+        if isSplit, cardWidth != cardPane.laidOutWidth {
+            cardPane.laidOutWidth = cardWidth
+            DispatchQueue.main.async { [weak self] in self?.fitCardPane() }
+        }
     }
 
     /// Draws these rows again where they are now (their cells made anew), and measures them again.
-    private func redraw(_ items: Set<ListItem>) {
+    private func redraw(_ items: Set<ListItem>, in table: NSTableView) {
+        let dataSource = source(for: table)
         let rows = IndexSet(items.compactMap { item -> Int? in
             guard let row = dataSource.row(forItemIdentifier: item), row >= 0, row < table.numberOfRows else { return nil }
             return row
@@ -561,20 +698,25 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     private func syncSelection() {
         isSyncingSelection = true
         defer { isSyncingSelection = false }
-        var rows = IndexSet()
         // Chosen in the Inbox rail: the rail's row is lit, not this list's (the table clicked last wins).
         let chosenInRail = state.railSelection != nil && state.railSelection == state.selection
-        for id in state.selection where !chosenInRail {
-            if let row = dataSource.row(forItemIdentifier: .note(id)), row >= 0 { rows.insert(row) }
-        }
-        if table.selectedRowIndexes != rows {
-            table.selectRowIndexes(rows, byExtendingSelection: false)
-            if let first = rows.first { table.scrollRowToVisible(first) }
+        // Each table lights the chosen entries it holds (in two columns an entry is in one of them).
+        for table in allTables {
+            let dataSource = source(for: table)
+            var rows = IndexSet()
+            for id in state.selection where !chosenInRail {
+                if let row = dataSource.row(forItemIdentifier: .note(id)), row >= 0 { rows.insert(row) }
+            }
+            if table.selectedRowIndexes != rows {
+                table.selectRowIndexes(rows, byExtendingSelection: false)
+                if let first = rows.first { table.scrollRowToVisible(first) }
+            }
         }
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) {
-        guard !isSyncingSelection, isApplying == 0 else { return }
+        guard !isSyncingSelection, isApplying == 0, let table = notification.object as? NSTableView else { return }
+        let dataSource = source(for: table)
         var ids: [UUID] = []
         for row in table.selectedRowIndexes {
             switch dataSource.itemIdentifier(forRow: row) {
@@ -593,7 +735,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     }
 
     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
-        switch dataSource.itemIdentifier(forRow: row) {
+        switch source(for: tableView).itemIdentifier(forRow: row) {
         case .note?, .project?: true
         // An appointment opens in the detail column on a click (`rowClicked`), its menu is at the end of its row; a
         // fixed row acts on a click.
@@ -602,7 +744,10 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     }
 
     /// The notes the context menu or a command is about: the clicked row (with the selection when it is in it).
-    var targetedNotes: [Note] {
+    var targetedNotes: [Note] { targetedNotes(in: activeTable) }
+
+    private func targetedNotes(in table: NSTableView) -> [Note] {
+        let dataSource = source(for: table)
         let clicked = table.clickedRow
         var rows = table.selectedRowIndexes
         if clicked >= 0, !rows.contains(clicked) { rows = [clicked] }
@@ -620,6 +765,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
+        let table = allTables.first { $0.menu === menu } ?? self.table
+        let dataSource = source(for: table)
         let clicked = table.clickedRow
         if clicked >= 0, case .project(let id)? = dataSource.itemIdentifier(forRow: clicked), let project = library.project(id) {
             BucketActions.addItems(for: project, to: menu, state: state, window: view.window)
@@ -656,7 +803,7 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
             }
             return
         }
-        let notes = targetedNotes
+        let notes = targetedNotes(in: table)
         guard !notes.isEmpty else { return }
         NoteOperations.addItems(for: notes, to: menu, state: state, window: view.window)
     }
@@ -712,9 +859,18 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
 
     /// ← and → page Today a day back and on, ⌥← and ⌥→ a week, T goes back to today, ⌥⌘↩ is the main button of today's
     /// card (while the list has the keyboard).
-    private func handleTodayKey(_ event: NSEvent) -> Bool {
+    private func handleTodayKey(_ event: NSEvent, in current: NoteTableView) -> Bool {
         guard state.page == .today else { return false }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .numericPad, .function])
+        // Two columns: Tab and ⇧Tab go to the next table (card, timeline, to-dos), ↑ ↓ move within one.
+        if isSplit, event.keyCode == 48, flags.subtracting(.shift).isEmpty {
+            let tables = allTables.filter { $0.numberOfRows > 0 && !($0.enclosingScrollView?.isHidden ?? true) }
+                .sorted { a, b in a === cardPane.table ? true : b === cardPane.table ? false : a === self.table }
+            guard let index = tables.firstIndex(where: { $0 === current }), tables.count > 1 else { return false }
+            let next = tables[(index + (flags.contains(.shift) ? tables.count - 1 : 1)) % tables.count]
+            view.window?.makeFirstResponder(next)
+            return true
+        }
         if flags == [.option, .command], event.keyCode == 36 || event.keyCode == 76 {
             moveTodayCard()
             return true
@@ -796,6 +952,8 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
 
     /// A click on a fixed row (Open To-dos, a smart filter, Archive, Recently Deleted, New Bowl).
     @objc private func rowClicked(_ sender: Any?) {
+        let table = sender as? NSTableView ?? self.table
+        let dataSource = source(for: table)
         let row = table.clickedRow
         guard row >= 0 else { return }
         switch dataSource.itemIdentifier(forRow: row) {
@@ -830,9 +988,20 @@ final class NoteListViewController: NSViewController, NSTableViewDelegate, NSMen
     }
 
     @objc private func openInNewWindow(_ sender: Any?) {
+        let table = sender as? NSTableView ?? self.table
+        let dataSource = source(for: table)
         guard table.clickedRow >= 0, case .note(let id)? = dataSource.itemIdentifier(forRow: table.clickedRow) else { return }
         NoteWindowController.open(id)
     }
+}
+
+/// A table of Today in two columns beside the list's own (direction 3): the card above, the to-dos column.
+final class ListPane {
+    let table = NoteTableView()
+    let scroll = NSScrollView()
+    var dataSource: NoteListDataSource!
+    /// The width the card was measured at.
+    var laidOutWidth: CGFloat = 0
 }
 
 /// The rows of the list, which also drag out as notes and take files, links and text dropped on the list.

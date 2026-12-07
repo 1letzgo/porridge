@@ -50,7 +50,8 @@ final class MainSplitViewController: NSSplitViewController {
         sidebarItem.canCollapse = true
         let listItem = NSSplitViewItem(contentListWithViewController: content)
         listItem.minimumThickness = 260
-        listItem.maximumThickness = 520
+        // Wide enough for Today in two columns (direction 3, from `NoteListViewController.columnsWidth`, 620 pt).
+        listItem.maximumThickness = 760
         listItem.preferredThicknessFraction = 0.3
         let detailItem = NSSplitViewItem(viewController: detail)
         detailItem.minimumThickness = 340
