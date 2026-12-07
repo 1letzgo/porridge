@@ -2,6 +2,24 @@
 
 The look follows Things 3: quiet white pages, big bold titles, thin lines, and color that says what something is. This file replaces the direction chosen in `design-demos/direction-approved.md` where the app has moved on. iOS and Mac follow the same rules; colors and sizes live in `Porridge/Design/Theme.swift`.
 
+## Direction 3 (Today, Inbox, Bowl, entry)
+
+Since 2026-12-07 Today, Inbox, a bowl's page and an entry follow the approved draft "Direction 3" (round 3). Where this section and older lines below differ, this section wins.
+
+- Surfaces (asset colors, iOS `Color.surface…`, Mac `NSColor.surface…`): `SurfaceStrip` `#F5F9FC` with edge `SurfaceStripEdge` `#E7F0F6` (dark `#161F28` / `#263442`) under the week bar and the tabs of an entry; `SurfaceCard` `#F8FAFC` with edge `SurfaceCardEdge` `#E5E8EC` (dark `#1C1F24` / `#2C3138`) for today's morning card; `SurfaceNow` `#E6F6FC` (dark `#0E2A36`) for the appointment running now.
+- Bars: the title of a place (Today, Inbox, a bowl) is navy at 28 pt with no colored square; only the title of a kind of entry keeps its 28 pt square as a 15% wash with the symbol in the readable color. Bar buttons are navy, as washes of navy 12% with a corner of 8; back is a plain navy chevron.
+- Week bar: the days sit on the pale blue strip surface with a corner of 12 and a hairline edge. The selected day stays navy on sky, today without selection a sky outline, dots under the mark.
+- The appointment running now: a sky-tinted block (`SurfaceNow`, sky 28% edge, corner 12), its time in sky text, a green pill "Now · until …" (navy words on green) above the title. Titles of appointments are navy semibold, grey once over.
+- Mic: the record button of an appointment is a 28 pt tile, a navy 12% wash with a corner of 8 and the navy mic symbol, no words.
+- Card buttons (today's card, suggested to-dos): side by side with equal widths, a wash of their color at 15% (sky for the main one, green for "Add", navy 12% for the menu and Dismiss), navy semibold words, corner 8, at least 36 pt high; no arrows or chevrons in the words. Cards have a corner of 12; suggested to-dos sit on green 7% with a green 28% edge.
+- Rows: no separators between rows; titles of entries navy semibold (done: medium, grey). A bowl is named as a violet dot of 6 pt with its name in violet (`BowlTag`).
+- Section heads: Done Today grey, Captured Today sky; not uppercase.
+- Hint bars (the daily hint, the Inbox bundle hint): a wash with a corner of 8, no edge; red 13% with red text when something is late, sky 12% otherwise, violet 15% for the Inbox bundle.
+- Bowl chips on a bowl's page: off a violet 15% wash with navy words, on a full violet fill with white words.
+- Entry: the tabs (Summary, Note, Transcript) are segments on the strip surface (corner 12 outside, 9 inside), the chosen one a sky 15% wash with sky words, the others grey; on the Mac at most 320 pt wide (`StripSegmentedControl`). The player of a recording has no card: a 32 pt navy 12% play button, skips, times and a sky slider.
+
+Not taken from the draft, because the app has no such function: a red recording state of an appointment's mic (a running recording is not tied to its row), arrows for the previous and next day in Today's head (the calendar and Today do that), and the two-column Today on the Mac (appointments as a timeline on the left, to-dos, Done Today and Captured Today on the right): the Mac list is one table column next to the entry, and two columns would need a new layout of the list.
+
 ## Color
 
 | Color | Value | Used for |
