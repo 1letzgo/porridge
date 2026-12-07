@@ -173,9 +173,13 @@ final class DayStripUIView: UIView, UICollectionViewDataSource, UICollectionView
     /// A week of the month: the number's mark, its ring and the dots.
     static let monthRowHeight: CGFloat = 50
 
-    /// The month view as high as its head, its weeks (4 to 6, between two counts while paged) and 4 pt below them.
+    /// Room under the month's last week on the pale blue surface (direction 3), so its dots stand inside it with air
+    /// below, as above the month's name.
+    static let monthBottom: CGFloat = 12
+
+    /// The month view as high as its head, its weeks (4 to 6, between two counts while paged) and `monthBottom` below.
     static func monthHeight(rows: CGFloat) -> CGFloat {
-        monthTitleHeight + monthWeekdaysHeight + rows * monthRowHeight + 4
+        monthTitleHeight + monthWeekdaysHeight + rows * monthRowHeight + monthBottom
     }
 
     /// The month view of the most weeks (the month pages are this high; the strip shows as much of it as the month has).
