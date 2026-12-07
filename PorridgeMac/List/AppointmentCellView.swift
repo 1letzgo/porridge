@@ -6,7 +6,9 @@ final class AppointmentCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("appointment")
     private let icon = KindIconView()
     /// At most two lines, broken between words; the second ends in "…" (a wrapping label that cuts its last line).
-    private let name = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium), lines: 2)
+    private let name = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .semibold), color: .brandNavy, lines: 2)
+    /// Direction 3: "Now · until 13:30" in a green pill over the running appointment's title.
+    private let nowPill = NowPillLabel()
     /// The line under the title: the time (never cut), " · " and the bowl (cut at its end, keeping a few letters),
     /// " · " and the linked entries; what does not fit goes as on the iPhone (`AppointmentLine`).
     private let timeText = NSTextField.label(font: AppointmentCellView.lineFont, color: .secondaryLabelColor)
@@ -27,6 +29,8 @@ final class AppointmentCellView: NSTableCellView {
     private var appointment: CalendarAppointment?
     /// Builds the menu of the appointment (`AppointmentActions.menu`).
     var menuProvider: ((CalendarAppointment) -> NSMenu)?
+    /// From the text to the ⋯ button: more while the mic stands between them.
+    private var recordRoom: NSLayoutConstraint!
     /// Records a meeting for the appointment (the Record button).
     var onRecord: ((CalendarAppointment) -> Void)?
 
@@ -62,9 +66,10 @@ final class AppointmentCellView: NSTableCellView {
         name.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         // Record goes under the line (beside the title it took the narrow list's whole width).
-        let text = NSStackView.vertical([name, summary, record], spacing: 3)
+        let text = NSStackView.vertical([nowPill, name, summary], spacing: 3)
         self.text = text
-        text.setCustomSpacing(6, after: summary)
+        text.setCustomSpacing(5, after: nowPill)
+        nowPill.isHidden = true
         // The text takes the width of the row; the button keeps its own at the end.
         text.setHuggingPriority(.init(1), for: .horizontal)
         text.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -73,12 +78,16 @@ final class AppointmentCellView: NSTableCellView {
         // "All Day" (`time.allDayShort`) has two lines where the word is longer than English ("Ganz-" "tags").
         timeLabel.maximumNumberOfLines = 2
         timeLabel.lineBreakMode = .byClipping
-        record.title = String(localized: "Record", comment: "Verb: start a recording")
-        record.image = .symbol("mic", size: 11, weight: .semibold)
-        record.imagePosition = .imageLeading
-        record.bezelStyle = .push
-        record.controlSize = .small
-        record.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .medium)
+        // Direction 3: the mic on a square of navy wash (28 pt, corner 8) before the ⋯ button.
+        record.title = ""
+        record.image = .symbol("mic", size: 13, weight: .semibold, label: String(localized: "Record Meeting"))
+        record.imagePosition = .imageOnly
+        record.isBordered = false
+        record.contentTintColor = .brandNavy
+        record.wantsLayer = true
+        record.layer?.cornerRadius = 8
+        record.layer?.cornerCurve = .continuous
+        record.translatesAutoresizingMaskIntoConstraints = false
         record.target = self
         record.action = #selector(recordMeeting)
         record.toolTip = String(localized: "Record Meeting")
@@ -93,15 +102,23 @@ final class AppointmentCellView: NSTableCellView {
         // Room for the bar after the time.
         row.setCustomSpacing(TimelineBarView.columnGap, after: timeLabel)
         wantsLayer = true
-        layer?.cornerRadius = 8
+        layer?.cornerRadius = 12
+        layer?.cornerCurve = .continuous
         row.distribution = .fill
         addSubview(row)
         actions.translatesAutoresizingMaskIntoConstraints = false
         addSubview(actions)
+        addSubview(record)
         barView.place(in: self)
+        // Room for the mic before the ⋯ button while it shows (`show`).
+        recordRoom = row.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -Space.m)
         NSLayoutConstraint.activate([
             row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
-            row.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -Space.m),
+            recordRoom,
+            record.widthAnchor.constraint(equalToConstant: 28),
+            record.heightAnchor.constraint(equalToConstant: 28),
+            record.trailingAnchor.constraint(equalTo: actions.leadingAnchor, constant: -6),
+            record.centerYAnchor.constraint(equalTo: actions.centerYAnchor),
             actions.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
             // As wide as an entry's to-do box, so the boxes of the entries under it stand in its middle.
             actions.widthAnchor.constraint(equalToConstant: NoteCellView.boxSide),
@@ -168,24 +185,32 @@ final class AppointmentCellView: NSTableCellView {
         self.appointment = appointment
         let over = slot?.isOver ?? (appointment.end < TodayClock.now)
         name.stringValue = appointment.title
-        name.textColor = over ? .secondaryLabelColor : .labelColor
+        name.textColor = over ? .secondaryLabelColor : .brandNavy
         timeLabel.isHidden = slot == nil
         timeLabel.stringValue = slot?.time ?? ""
         timeLabel.font = Self.timeFont(for: timeLabel.stringValue)
         record.isHidden = slot?.isRecordable != true
+        recordRoom.constant = record.isHidden ? -Space.m : -Space.m - 34
         barView.bar = slot?.bar
-        // Running: a navy wash over the whole cell, its time included, the time in navy, and "Now · until 13:30" in
-        // place of the hours (owner, 2026-11-30: "uhrzeit bitte auch in die markierung des aktuellen termins mit reinnehmen").
+        // Running (direction 3): the block of now over the whole cell, its time included (pale sky, an edge of sky at
+        // 28 %), the time in sky, and "Now · until 13:30" in a green pill over the title.
         let running = slot?.isRunning == true
-        timeLabel.textColor = running ? NSColor.brandNavy.readable : over ? .tertiaryLabelColor : .secondaryLabelColor
-        layer?.backgroundColor = running ? NSColor.brandNavy.withAlphaComponent(0.1).cgColor : nil
-        let time = running ? AppointmentTime.runningUntil(appointment.end) : AppointmentActions.time(appointment, showsDay: showsDay)
+        isRunning = running
+        timeLabel.textColor = running ? NSColor.brandSkyText : over ? .tertiaryLabelColor : .secondaryLabelColor
+        nowPill.isHidden = !running
+        if running { nowPill.text = AppointmentTime.runningUntil(appointment.end) }
+        needsDisplay = true
+        let time = AppointmentActions.time(appointment, showsDay: showsDay)
         var parts = [time + (appointment.isRecurring ? " ↻" : "")]
         timeText.stringValue = parts[0]
         bowlText.stringValue = ""
         if showsBowl, let bowl = AppointmentLinks.shared.bowl(for: appointment), let project = Library.shared.project(key: bowl) {
             parts.append(project.name)
-            bowlText.stringValue = " · " + project.name
+            // Direction 3: the bowl as a violet dot and its name.
+            let line = NSMutableAttributedString(string: " · ", attributes: [.font: Self.lineFont, .foregroundColor: NSColor.secondaryLabelColor])
+            line.append(NSAttributedString(string: "● ", attributes: [.font: NSFont.systemFont(ofSize: 7), .foregroundColor: NSColor.brandProject, .baselineOffset: 1.5]))
+            line.append(NSAttributedString(string: project.name, attributes: [.font: NSFont.systemFont(ofSize: Self.lineFont.pointSize, weight: .medium), .foregroundColor: NSColor.brandProject.readable]))
+            bowlText.attributedStringValue = line
         }
         let linked = linked ?? TodayTodos.shown(AppointmentLinks.shared.notes(for: appointment, among: notes)).count
         linksText.stringValue = ""
@@ -199,6 +224,18 @@ final class AppointmentCellView: NSTableCellView {
         needsLayout = true
         // VoiceOver hears the whole line, whatever the width leaves out.
         setAccessibilityLabel("\(appointment.title), \(parts.joined(separator: " · "))")
+    }
+
+    /// The block of now is drawn while the appointment runs.
+    private var isRunning = false
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.backgroundColor = isRunning ? NSColor.surfaceNow.resolved(for: self) : nil
+        layer?.borderWidth = isRunning ? 1 : 0
+        layer?.borderColor = NSColor.brandSky.withAlphaComponent(0.28).resolved(for: self)
+        record.layer?.backgroundColor = NSColor.brandNavy.withAlphaComponent(0.12).resolved(for: self)
     }
 
     @objc private func recordMeeting() {

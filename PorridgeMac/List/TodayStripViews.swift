@@ -38,11 +38,16 @@ final class DayStripView: NSView {
         row.spacing = 0
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
+        // Direction 3: the week on a pale blue surface (corner 12, an edge), its days 8 pt inside it.
+        wantsLayer = true
+        layer?.cornerRadius = 12
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = 1
         NSLayoutConstraint.activate([
-            row.leadingAnchor.constraint(equalTo: leadingAnchor),
-            row.trailingAnchor.constraint(equalTo: trailingAnchor),
-            row.topAnchor.constraint(equalTo: topAnchor),
-            row.bottomAnchor.constraint(equalTo: bottomAnchor),
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.inset.width),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -Self.inset.width),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: Self.inset.height),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -Self.inset.height),
         ])
         registerForDraggedTypes([.porridgeNote])
         setAccessibilityElement(true)
@@ -57,6 +62,16 @@ final class DayStripView: NSView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    /// The days' room inside the surface.
+    static let inset = NSSize(width: 8, height: 4)
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.surfaceStrip.resolved(for: self)
+        layer?.borderColor = NSColor.surfaceStripEdge.resolved(for: self)
+    }
 
     /// Shows the week of `shown` (or the week swiped to, while the same day is shown).
     func show(shown: Date, now: Date) {
@@ -86,7 +101,7 @@ final class DayStripView: NSView {
 
     override func layout() {
         super.layout()
-        let narrow = bounds.width > 0 && bounds.width < Self.narrowWidth
+        let narrow = bounds.width > 0 && bounds.width - 2 * Self.inset.width < Self.narrowWidth
         if narrow != isNarrow {
             isNarrow = narrow
             reload()

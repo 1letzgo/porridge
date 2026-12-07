@@ -14,7 +14,8 @@ final class NoteCellView: NSTableCellView {
     private let barView = TimelineBarView()
     private let timeLabel = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .semibold), color: .secondaryLabelColor)
     private let todoBox = TodoCheckboxButton()
-    private let titleLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium))
+    /// Direction 3: the title semibold in navy (done: medium, grey, struck through).
+    private let titleLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .semibold))
     private let previewLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize), color: .secondaryLabelColor, lines: 2)
     /// What a document is: "Invoice · Telekom · 119,00 € · 2 Mar 2026".
     private let documentLabel = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize, weight: .medium), color: .brandNavy)
@@ -251,11 +252,11 @@ final class NoteCellView: NSTableCellView {
         let done = isTodo && TodoBridge.isDone(note)
         let titleStyle = NSMutableParagraphStyle()
         titleStyle.lineBreakMode = .byTruncatingTail
-        let titleFont = titleLabel.font ?? NSFont.systemFont(ofSize: NSFont.systemFontSize + 1, weight: .medium)
+        let titleFont = NSFont.systemFont(ofSize: NSFont.systemFontSize + 1, weight: done ? .medium : .semibold)
         let title = NSMutableAttributedString(string: note.displayTitle, attributes: [
             .paragraphStyle: titleStyle,
             .font: titleFont,
-            .foregroundColor: done ? NSColor.secondaryLabelColor : NSColor.labelColor,
+            .foregroundColor: done ? NSColor.secondaryLabelColor : NSColor.brandNavy,
             .strikethroughStyle: done ? NSUnderlineStyle.single.rawValue : 0,
         ])
         // A priority: "!!!", "!!" or "!" before the title in navy (red is late, orange links), grey once done.
@@ -376,6 +377,12 @@ final class NoteCellView: NSTableCellView {
             if result.length > 0 { result.append(NSAttributedString(string: " · ", attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor])) }
             let color = NSColor.tone(part.tone)
             let partFont = part.isBold ? NSFont.systemFont(ofSize: font.pointSize, weight: .semibold) : font
+            // Direction 3: a bowl as a violet dot and its name, medium.
+            if part.role == .bowls, part.symbol == nil || part.symbol?.hasPrefix("folder") == true {
+                result.append(NSAttributedString(string: "● ", attributes: [.font: NSFont.systemFont(ofSize: 7), .foregroundColor: NSColor.brandProject, .baselineOffset: 1.5]))
+                result.append(NSAttributedString(string: part.text, attributes: [.font: NSFont.systemFont(ofSize: font.pointSize, weight: .medium), .foregroundColor: color]))
+                continue
+            }
             if let symbol = part.symbol {
                 let attachment = NSTextAttachment()
                 let image = NSImage.symbol(symbol, size: font.pointSize, weight: part.isBold ? .semibold : .regular).tinted(color)

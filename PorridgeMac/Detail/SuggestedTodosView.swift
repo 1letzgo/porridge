@@ -13,14 +13,15 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
     private var known = Set<String>()
 
     private let rows = NSStackView()
-    private let addButton = NSButton()
+    /// Direction 3: the card's buttons as washes (green to add, navy to dismiss) with a corner of 8.
+    private let addButton = PillButton(title: "", tint: .brandTask, target: nil, action: nil)
     private let addMenu = NSPopUpButton(frame: .zero, pullsDown: true)
 
     init() {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         wantsLayer = true
-        layer?.cornerRadius = 14
+        layer?.cornerRadius = 12
         layer?.cornerCurve = .continuous
         layer?.borderWidth = 1
 
@@ -35,8 +36,8 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
         rows.spacing = 10
         rows.translatesAutoresizingMaskIntoConstraints = false
 
-        addButton.bezelStyle = .push
-        addButton.controlSize = .large
+        addButton.cornerRadius = 8
+        addButton.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
         addButton.keyEquivalent = "\r"
         addButton.target = self
         addButton.action = #selector(addTapped(_:))
@@ -50,13 +51,16 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
         addMenu.toolTip = String(localized: "More Ways to Add")
         addMenu.menu?.add(String(localized: "Add as One To-do with Subtasks"), symbol: "checklist") { [weak self] in self?.take(asOne: true) }
         addMenu.setAccessibilityLabel(String(localized: "More Ways to Add"))
-        let dismiss = ActionButton(title: String(localized: "Dismiss")) { [weak self] in self?.dismissAll() }
-        dismiss.controlSize = .large
-        let buttons = NSStackView.horizontal([addButton, addMenu, NSView(), dismiss], spacing: 6)
+        let dismiss = PillButton(title: String(localized: "Dismiss"), tint: .brandNavy, target: self, action: #selector(dismissTapped))
+        dismiss.cornerRadius = 8
+        dismiss.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        let buttons = NSStackView.horizontal([addButton, dismiss, addMenu], spacing: 6)
+        buttons.distribution = .fill
+        addButton.widthAnchor.constraint(equalTo: dismiss.widthAnchor).isActive = true
 
         let stack = NSStackView.vertical([head, rows, buttons], spacing: Space.m)
         addSubview(stack)
-        stack.pinEdges(to: self, insets: NSEdgeInsets(top: Space.macCardPadding, left: Space.macCardPadding, bottom: Space.macCardPadding, right: Space.macCardPadding))
+        stack.pinEdges(to: self, insets: NSEdgeInsets(top: Space.m, left: Space.m, bottom: Space.m, right: Space.m))
         NSLayoutConstraint.activate([
             rows.widthAnchor.constraint(equalTo: stack.widthAnchor),
             buttons.widthAnchor.constraint(equalTo: stack.widthAnchor),
@@ -72,8 +76,8 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
     override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
-        layer?.backgroundColor = NSColor.brandTask.withAlphaComponent(0.08).resolved(for: self)
-        layer?.borderColor = NSColor.brandTask.withAlphaComponent(0.35).resolved(for: self)
+        layer?.backgroundColor = NSColor.brandTask.withAlphaComponent(0.07).resolved(for: self)
+        layer?.borderColor = NSColor.brandTask.withAlphaComponent(0.28).resolved(for: self)
     }
 
     /// Shows the suggestions waiting on the note; a row being edited keeps its text.
@@ -219,6 +223,8 @@ final class SuggestedTodosView: NSView, NSTextFieldDelegate {
     #endif
 
     @MainActor
+    @objc private func dismissTapped() { dismissAll() }
+
     private func dismissAll() {
         guard let note else { return }
         TodoSuggestions.dismiss(suggestions, from: note, in: Library.shared.context)

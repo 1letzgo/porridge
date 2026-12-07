@@ -338,7 +338,8 @@ enum NoteListContent {
         if !plan.done.isEmpty {
             sections.append((ListSection(
                 id: "today-done", title: isToday ? String(localized: "Done Today") : String(localized: "Done on This Day"),
-                tint: .task, count: plan.done.count
+                // Direction 3: what is done steps back, in grey.
+                tint: .quiet, count: plan.done.count
             ), plan.done.map { $0.isRound ? .link(.logbookRound($0.note.id, $0.date)) : .note($0.note.id) }))
         }
         // What came in on the day, the newest first: five, then Show All.
@@ -347,7 +348,8 @@ enum NoteListContent {
             if plan.capturedTotal > plan.captured.count { items.append(.link(.showAllCaptured(plan.capturedTotal))) }
             sections.append((ListSection(
                 id: "today-captured", title: isToday ? String(localized: "Captured Today") : String(localized: "Captured on This Day"),
-                tint: .navy, count: plan.capturedTotal
+                // Direction 3: what came in, in the sky of notes.
+                tint: .sky, count: plan.capturedTotal
             ), items))
         }
         // Nothing on the day: the empty message; without the calendars the line about them stays instead.

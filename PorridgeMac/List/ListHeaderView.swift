@@ -30,7 +30,8 @@ final class ListHeaderView: NSView {
 
     private let icon = NSImageView()
     private let iconBox = NSView()
-    private let title = NSTextField.label(font: MacType.font(.title2, weight: .bold))
+    /// Direction 3: the place's name 22 pt bold in navy, without a square before it.
+    private let title = NSTextField.label(font: MacType.font(.title1, weight: .bold), color: .brandNavy)
     /// Today's date under its title.
     private let dateLine = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize + 1), color: .secondaryLabelColor)
     private let filters = NSStackView()
@@ -100,6 +101,7 @@ final class ListHeaderView: NSView {
         dayStepper.setContentCompressionResistancePriority(.required, for: .horizontal)
         dayStepper.setAccessibilityIdentifier("TodayDayStepper")
         dayStepper.setAccessibilityLabel(String(localized: "Day"))
+        iconBox.isHidden = true
         titleRow = NSStackView.horizontal([iconBox, title, NSView(), trailing], spacing: Space.s)
         triageKeys.stringValue = String(localized: "J / K  Next, Previous   ·   F  File   ·   D  Done   ·   ⌫  Delete   ·   Esc  End")
         triageKeys.lineBreakMode = .byTruncatingTail
@@ -567,8 +569,11 @@ private final class DailyHintRow: NSView {
 
     override var wantsUpdateLayer: Bool { true }
 
+    /// Direction 3: late to-dos in red on a red wash (13 %), other hints sky.
+    private var isLate: Bool { hint?.kind == .overdue }
+
     override func updateLayer() {
-        layer?.backgroundColor = NSColor.brandSky.withAlphaComponent(0.14).resolved(for: self)
+        layer?.backgroundColor = (isLate ? NSColor.systemRed.withAlphaComponent(0.13) : NSColor.brandSky.withAlphaComponent(0.14)).resolved(for: self)
     }
 
     func show(_ hint: DailyHint?) {
@@ -576,7 +581,12 @@ private final class DailyHintRow: NSView {
         isHidden = hint == nil
         guard let hint else { return }
         icon.image = .symbol(hint.systemImage, size: 12, weight: .semibold)
-        text.title = hint.message
+        icon.contentTintColor = isLate ? .brandDangerText : .brandSkyText
+        text.contentTintColor = isLate ? .brandDangerText : nil
+        text.attributedTitle = NSAttributedString(string: hint.message, attributes: [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize + 1, weight: .medium),
+            .foregroundColor: isLate ? NSColor.brandDangerText : NSColor.labelColor,
+        ])
         text.setAccessibilityLabel(hint.message)
         needsDisplay = true
     }

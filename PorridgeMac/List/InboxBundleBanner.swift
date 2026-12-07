@@ -25,6 +25,9 @@ final class InboxBundleBanner: NSView {
         close.translatesAutoresizingMaskIntoConstraints = false
         // A narrow list (260 pt): the sentence over the card's whole width, Review on a line of its own below it.
         panel.stackedBelowWidth = 300
+        // Direction 3: the hint of the day's bar in the bowls' violet.
+        panel.washAlpha = 0.15
+        panel.cornerRadius = 8
         addSubview(panel)
         addSubview(close)
         NSLayoutConstraint.activate([

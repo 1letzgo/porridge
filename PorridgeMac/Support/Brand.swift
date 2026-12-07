@@ -29,6 +29,16 @@ extension NSColor {
     /// Symbols and text on a full fill of navy, which turns light in dark mode.
     static let brandOnNavy = NSColor(named: "BrandOnNavy") ?? .white
 
+    // The surfaces of direction 3 (`DESIGN.md › Surfaces`).
+    /// The pale blue ground of the week bar, the day switch and the segments of an entry.
+    static let surfaceStrip = NSColor(named: "SurfaceStrip") ?? .controlBackgroundColor
+    static let surfaceStripEdge = NSColor(named: "SurfaceStripEdge") ?? .separatorColor
+    /// The ground of a card in the page (Today's card, suggested to-dos): near white with a hairline.
+    static let surfaceCard = NSColor(named: "SurfaceCard") ?? .controlBackgroundColor
+    static let surfaceCardEdge = NSColor(named: "SurfaceCardEdge") ?? .separatorColor
+    /// The running appointment's block (with an edge of sky at 28 %).
+    static let surfaceNow = NSColor(named: "SurfaceNow") ?? .controlBackgroundColor
+
     /// The color of an entry's kind (`Note.kindColor`): its icon in the list, Triage, its page.
     static func kind(_ kind: EntryKindColor) -> NSColor {
         switch kind {

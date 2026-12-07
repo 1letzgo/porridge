@@ -87,6 +87,8 @@ class PillButton: NSButton {
     var labelColor: NSColor? { didSet { needsDisplay = true } }
     /// A line around it instead of a wash (the document chip, set apart from bowls and tags).
     var isOutlined = false { didSet { needsDisplay = true } }
+    /// Direction 3: the corner of a card's button (8) instead of a capsule.
+    var cornerRadius: CGFloat? { didSet { needsDisplay = true } }
 
     convenience init(title: String, symbol: String? = nil, tint: NSColor = .brandSky, target: AnyObject?, action: Selector?) {
         self.init(frame: .zero)
@@ -111,7 +113,8 @@ class PillButton: NSButton {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+        let radius = cornerRadius ?? bounds.height / 2
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
         let alpha: CGFloat = isEnabled ? 1 : 0.4
         if isOutlined {
             if isHighlighted {
@@ -122,7 +125,8 @@ class PillButton: NSButton {
             path.lineWidth = 1
             path.stroke()
         } else {
-            (isFilled ? tint : tint.withAlphaComponent(isHighlighted ? 0.32 : 0.18)).withAlphaComponent(isFilled ? alpha : (isHighlighted ? 0.32 : 0.18) * alpha).setFill()
+            // Direction 3: a 15 % wash (navy words), or the full tint when chosen.
+            (isFilled ? tint : tint.withAlphaComponent(isHighlighted ? 0.3 : 0.15)).withAlphaComponent(isFilled ? alpha : (isHighlighted ? 0.3 : 0.15) * alpha).setFill()
             path.fill()
         }
         let color = (isFilled ? tint.onFill : labelColor ?? NSColor.brandNavy).withAlphaComponent(alpha)
@@ -450,5 +454,135 @@ extension NSView {
             topAnchor.constraint(equalTo: other.topAnchor, constant: insets.top),
             bottom,
         ])
+    }
+}
+
+/// "Now · until 13:30" (direction 3): navy words on a green capsule, over the running appointment's title.
+final class NowPillLabel: NSView {
+    private let label = NSTextField.label(font: .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .bold), color: .brandOnFill)
+
+    var text: String {
+        get { label.stringValue }
+        set { label.stringValue = newValue }
+    }
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            label.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
+        ])
+        setContentHuggingPriority(.required, for: .horizontal)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.brandTask.resolved(for: self)
+    }
+
+    override func layout() {
+        super.layout()
+        layer?.cornerRadius = bounds.height / 2
+    }
+}
+
+/// Options side by side on the pale blue surface of the week bar (direction 3: the tabs of an entry, Summary, Note,
+/// Transcript): the chosen one a sky wash with sky words, the others grey; a corner of 12 outside, 9 inside.
+final class StripSegmentedControl: NSControl {
+    private let row = NSStackView()
+    private var buttons: [NSButton] = []
+    private var labels: [String] = []
+
+    /// The option chosen; -1: none.
+    var selectedSegment = -1 { didSet { render() } }
+
+    var segmentCount: Int {
+        get { labels.count }
+        set {
+            labels = Array(labels.prefix(newValue)) + Array(repeating: "", count: max(0, newValue - labels.count))
+            rebuild()
+        }
+    }
+
+    func setLabel(_ label: String, forSegment index: Int) {
+        guard labels.indices.contains(index) else { return }
+        labels[index] = label
+        rebuild()
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.cornerRadius = 12
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = 1
+        row.orientation = .horizontal
+        row.distribution = .fillEqually
+        row.spacing = 4
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        NSLayoutConstraint.activate([
+            row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 3),
+            row.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -3),
+            row.topAnchor.constraint(equalTo: topAnchor, constant: 3),
+            row.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -3),
+        ])
+        setAccessibilityRole(.radioGroup)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.surfaceStrip.resolved(for: self)
+        layer?.borderColor = NSColor.surfaceStripEdge.resolved(for: self)
+        render()
+    }
+
+    private func rebuild() {
+        while buttons.count > labels.count { buttons.removeLast().removeFromSuperview() }
+        while buttons.count < labels.count {
+            let button = NSButton(title: "", target: self, action: #selector(clicked(_:)))
+            button.isBordered = false
+            button.wantsLayer = true
+            button.layer?.cornerRadius = 9
+            button.layer?.cornerCurve = .continuous
+            button.setButtonType(.momentaryChange)
+            button.setAccessibilityRole(.radioButton)
+            buttons.append(button)
+            row.addArrangedSubview(button)
+            button.heightAnchor.constraint(equalToConstant: 24).isActive = true
+        }
+        render()
+    }
+
+    private func render() {
+        for (index, button) in buttons.enumerated() {
+            let chosen = index == selectedSegment
+            button.tag = index
+            button.attributedTitle = NSAttributedString(string: labels[index], attributes: [
+                .font: NSFont.systemFont(ofSize: NSFont.systemFontSize - 1, weight: .semibold),
+                .foregroundColor: chosen ? NSColor.brandSkyText : NSColor.secondaryLabelColor,
+            ])
+            button.layer?.backgroundColor = chosen ? NSColor.brandSky.withAlphaComponent(0.15).resolved(for: self) : nil
+            button.setAccessibilityValue(chosen ? 1 : 0)
+            button.setAccessibilityLabel(labels[index])
+        }
+    }
+
+    @objc private func clicked(_ sender: NSButton) {
+        selectedSegment = sender.tag
+        sendAction(action, to: target)
     }
 }

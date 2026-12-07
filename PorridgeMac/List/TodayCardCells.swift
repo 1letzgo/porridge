@@ -7,7 +7,7 @@ final class TodayCardHeadCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("today-card-head")
     private let icon = NSImageView()
     /// Two lines in a narrow list column rather than "From Yester…".
-    private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold), lines: 2)
+    private let title = NSTextField.label(font: .systemFont(ofSize: NSFont.systemFontSize + 1, weight: .bold), color: .brandNavy, lines: 2)
     private let count = NSTextField.label(font: .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .semibold), color: .secondaryLabelColor)
     private lazy var hide = ActionButton(title: String(localized: "Hide")) { [weak self] in self?.onHide?() }
     var onHide: (() -> Void)?
@@ -61,8 +61,9 @@ final class TodayCardHeadCellView: NSTableCellView {
 /// with its name for VoiceOver and as its tooltip, so it is never cut off.
 final class TodayCardActionsCellView: NSTableCellView {
     static let identifier = NSUserInterfaceItemIdentifier("today-card-actions")
-    private let main = PillButton(title: "", symbol: "arrow.right", tint: .brandSky, target: nil, action: nil)
-    private let other = PillButton(title: "", symbol: nil, tint: .secondaryLabelColor, target: nil, action: nil)
+    /// Direction 3: washes of sky and navy with a corner of 8, navy words.
+    private let main = PillButton(title: "", symbol: nil, tint: .brandSky, target: nil, action: nil)
+    private let other = PillButton(title: "", symbol: nil, tint: .brandNavy, target: nil, action: nil)
     var onMain: (() -> Void)?
     /// The menu of other days, shown under the button.
     var otherMenu: (() -> NSMenu)?
@@ -73,6 +74,8 @@ final class TodayCardActionsCellView: NSTableCellView {
     init() {
         super.init(frame: .zero)
         identifier = Self.identifier
+        main.cornerRadius = 8
+        other.cornerRadius = 8
         main.target = self
         main.action = #selector(mainClicked)
         main.setAccessibilityIdentifier("TodayCardMain")
@@ -111,7 +114,7 @@ final class TodayCardActionsCellView: NSTableCellView {
         if let clip = enclosingScrollView?.contentView {
             room = min(room, clip.bounds.maxX - convert(bounds, to: clip).minX - 10)
         }
-        let words = NSAttributedString(string: otherTitle + " ▾", attributes: [.font: other.font ?? MacType.font(.callout)]).size().width + 20
+        let words = NSAttributedString(string: otherTitle, attributes: [.font: other.font ?? MacType.font(.callout)]).size().width + 20
         return 10 + main.intrinsicContentSize.width + 8 + words + 10 <= room
     }
 
@@ -122,7 +125,7 @@ final class TodayCardActionsCellView: NSTableCellView {
             other.image = .symbol("calendar", size: 12, weight: .semibold, label: otherTitle)
             other.imagePosition = .imageOnly
         } else {
-            other.title = otherTitle + " ▾"
+            other.title = otherTitle
             other.image = nil
             other.imagePosition = .noImage
         }

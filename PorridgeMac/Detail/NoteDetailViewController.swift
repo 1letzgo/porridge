@@ -47,7 +47,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
     private var openedActivity: String?
     private let attachments = AttachmentStripView()
     private let statusPanel = PanelView()
-    private let tabs = NSSegmentedControl()
+    /// Direction 3: the tabs on the pale blue surface, at most 320 pt wide.
+    private let tabs = StripSegmentedControl()
     private var tabOrder: [NoteTab] = []
 
     // Content
@@ -160,8 +161,8 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
         }
         attachments.onRemove = { [weak self] in self?.removeAttachment($0) }
 
-        tabs.segmentStyle = .automatic
-        tabs.trackingMode = .selectOne
+        tabs.translatesAutoresizingMaskIntoConstraints = false
+        tabs.widthAnchor.constraint(lessThanOrEqualToConstant: 320).isActive = true
         tabs.target = self
         tabs.action = #selector(tabChosen)
         tabs.setAccessibilityLabel(String(localized: "Show", comment: "Verb: what the tabs do, they show the summary, the note or the transcript"))
@@ -654,7 +655,6 @@ final class NoteDetailViewController: NSViewController, NSTextFieldDelegate {
             tabs.segmentCount = list.count
             for (index, entry) in list.enumerated() {
                 tabs.setLabel(entry.1, forSegment: index)
-                tabs.setWidth(0, forSegment: index)
             }
         }
         tabs.isHidden = list.count < 2
@@ -1423,6 +1423,9 @@ final class PanelView: NSView {
     /// width (the Inbox's bundle card at the list's narrowest, 260 pt: four lines beside "Review", now two). 0: never.
     var stackedBelowWidth: CGFloat = 0
     private var isStacked = false
+    /// The wash of the tint (direction 3: the Inbox's bundle hint 15 % with a corner of 8).
+    var washAlpha: CGFloat = 0.12
+    var cornerRadius: CGFloat = 12 { didSet { layer?.cornerRadius = cornerRadius } }
 
     init() {
         super.init(frame: .zero)
@@ -1453,7 +1456,7 @@ final class PanelView: NSView {
     override var wantsUpdateLayer: Bool { true }
 
     override func updateLayer() {
-        layer?.backgroundColor = tint.withAlphaComponent(0.12).resolved(for: self)
+        layer?.backgroundColor = tint.withAlphaComponent(washAlpha).resolved(for: self)
     }
 
     /// The text wraps at the width the panel leaves it (a narrow list column), instead of being cut off.
@@ -1496,7 +1499,7 @@ final class PanelView: NSView {
         // A stopped spinner takes no room (the Inbox's one-line bundle card needs it).
         spinner.isHidden = !spinning
         label.stringValue = text
-        label.textColor = tint == .systemRed ? .brandDangerText : .labelColor
+        label.textColor = tint == .systemRed ? .brandDangerText : tint == .brandProject ? .brandProjectText : .labelColor
         self.detail.stringValue = detail ?? ""
         self.detail.isHidden = detail == nil
         button.isHidden = action == nil
