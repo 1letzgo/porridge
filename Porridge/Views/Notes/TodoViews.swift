@@ -623,36 +623,32 @@ struct SuggestedTodosCard: View {
                 ForEach(suggestions) { s in row(s) }
             }
 
-            HStack(spacing: Space.m) {
+            // Direction 3: two buttons of the card side by side, the green one takes the picked, the navy one lets
+            // them all go.
+            HStack(spacing: Space.s) {
                 Menu {
                     Button { take(asOne: true) } label: {
                         Label("Add as One To-do with Subtasks", systemImage: "checklist")
                     }
                 } label: {
                     Text("Add \(picked.count) To-dos")
-                        .font(.body.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, Space.s)
-                        .foregroundStyle(Color.brandNavy)
-                        .background(Color.brandTask.opacity(picked.isEmpty ? 0.1 : 0.25), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 } primaryAction: {
                     take(asOne: false)
                 }
+                .menuStyle(.button)
+                .buttonStyle(CardTintButtonStyle(tint: .brandTask))
                 .disabled(picked.isEmpty)
                 .accessibilityIdentifier("AddSuggestedTodos")
 
                 Button("Dismiss") {
                     withAnimation(.snappy) { TodoSuggestions.dismiss(suggestions, from: note, in: context) }
                 }
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .buttonStyle(.plain)
-                .padding(.horizontal, Space.s)
+                .buttonStyle(CardTintButtonStyle(tint: .brandNavy))
             }
         }
-        .padding(Space.cardPadding)
-        .background(Color.brandTask.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.brandTask.opacity(0.35), lineWidth: 1))
+        .padding(Space.m)
+        .background(Color.brandTask.opacity(0.07), in: RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous).strokeBorder(Color.brandTask.opacity(0.28), lineWidth: 1))
         .onAppear(perform: preselect)
         .onChange(of: suggestions.map(\.key)) { preselect() }
     }
@@ -664,7 +660,7 @@ struct SuggestedTodosCard: View {
                 if isOn { picked.remove(s.key) } else { picked.insert(s.key) }
             } label: {
                 Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
+                    .font(.body)
                     .foregroundStyle(isOn ? Color.brandTaskText : .secondary)
                     .contentShape(Rectangle().inset(by: -10))
             }
@@ -723,27 +719,38 @@ struct MadeTodosList: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openNote) private var openNote
 
+    /// Direction 3: a section head as in the lists ("To-dos 2" in green over a hairline), then each to-do with its
+    /// small box first, its title semibold in navy over its due day, a chevron at the end.
     var body: some View {
+        let shown = Todos.byDue(todos.stillStored)
         VStack(alignment: .leading, spacing: Space.s) {
-            HStack(spacing: Space.s) {
-                Image(systemName: "checklist")
-                Text("To-dos")
+            VStack(alignment: .leading, spacing: Space.headingSpacing) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.headingSpacing) {
+                    Text("To-dos")
+                        .accessibilityAddTraits(.isHeader)
+                    Text("\(shown.count)").foregroundStyle(.secondary)
+                }
+                .font(.sectionHeading)
+                .foregroundStyle(Color.brandTaskText)
+                Rectangle().fill(Look.hairline).frame(height: 0.5)
             }
-            .font(.subheadline.weight(.bold))
-            .foregroundStyle(Color.brandTaskText)
-            ForEach(Todos.byDue(todos.stillStored)) { todo in
+            .padding(.bottom, Space.xs)
+            ForEach(shown) { todo in
                 HStack(spacing: Space.m) {
                     TodoCheckbox(isDone: todo.isDone, size: 22) {
                         withAnimation(.snappy) { Todos.setDone(!todo.isDone, todo, in: context) }
                     }
                     Button { openNote(todo.id) } label: {
                         HStack(spacing: Space.s) {
-                            Text(todo.displayTitle)
-                                .strikethrough(todo.isDone, color: .secondary)
-                                .foregroundStyle(todo.isDone ? .secondary : .primary)
-                                .lineLimit(2)
+                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                Text(todo.displayTitle)
+                                    .font(.body.weight(todo.isDone ? .medium : .semibold))
+                                    .strikethrough(todo.isDone, color: .secondary)
+                                    .foregroundStyle(todo.isDone ? Color.secondary : Color.brandNavy.readable)
+                                    .lineLimit(2)
+                                TodoDueLabel(note: todo).font(.caption)
+                            }
                             Spacer(minLength: Space.xs)
-                            TodoDueLabel(note: todo).font(.caption)
                             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.tertiary)
                         }
                         .contentShape(Rectangle())

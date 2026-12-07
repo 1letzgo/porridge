@@ -235,12 +235,13 @@ struct ProjectPage: View {
                     linkedEntries: linked
                 )
                 // No line between the appointment and what belongs to it: the group's line comes after its last entry.
-                .listRowSeparator(linked.isEmpty && row.id != lastID ? .automatic : .hidden, edges: .bottom)
+                // Direction 3: no lines between rows.
+                .listRowSeparator(.hidden, edges: .bottom)
                 // What belongs to it, one line each with its symbol where the appointment's title starts (as in Today).
                 ForEach(Array(linked.enumerated()), id: \.element.id) { index, note in
                     let isLast = index + 1 == linked.count
                     NoteListRow(note: note, form: .underAppointment(hasNext: !isLast)) { onRemove(note) }
-                        .listRowSeparator(isLast && row.id != lastID ? .automatic : .hidden, edges: .bottom)
+                        .listRowSeparator(.hidden, edges: .bottom)
                 }
             }
         }
@@ -359,11 +360,12 @@ struct ProjectPage: View {
                     Text("\(count)").foregroundStyle(isOn ? .white.opacity(0.8) : .secondary)
                 }
             }
+            // Direction 3: navy words on a 15 % violet wash; the chosen one white on the full violet.
             .font(.control)
-            .foregroundStyle(isOn ? .white : .primary)
+            .foregroundStyle(isOn ? Color.white : Color.brandNavy.readable)
             .padding(.horizontal, Space.chipHorizontal)
             .padding(.vertical, Space.chipVertical)
-            .background(isOn ? Color.brandProject : Color.brandProject.opacity(0.1), in: Capsule())
+            .background(isOn ? Color.brandProject : Color.brandProject.opacity(0.15), in: Capsule())
             .chipTapTarget()
         }
         .buttonStyle(.plain)

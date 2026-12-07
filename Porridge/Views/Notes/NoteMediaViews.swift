@@ -112,22 +112,31 @@ struct PlayerBar: View {
     let player: AudioPlayback
     var onDelete: (() -> Void)?
 
+    /// Direction 3: on the page itself, no card: play on a navy wash (corner 8), the time played, the slider in sky and
+    /// the length, the skips beside play.
     var body: some View {
-        HStack(spacing: Space.m) {
+        HStack(spacing: Space.s) {
             Button { player.toggle() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3.weight(.semibold))
-                    .chunkyCircle(size: 48)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 32, height: 32)
+                    .background(Color.brandNavy.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .frame(width: Space.minTarget, height: Space.minTarget)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
             Button { player.skip(-15) } label: { Image(systemName: "gobackward.15") }
             Button { player.skip(15) } label: { Image(systemName: "goforward.15") }
+            Text(player.currentTime.clockString)
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.secondary)
             Slider(
                 value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }),
                 in: 0...max(player.duration, 1)
             )
-            .tint(Color.brandNavy)
-            Text(player.currentTime.clockString)
+            .tint(Color.brandSky)
+            Text(player.duration.clockString)
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.secondary)
             if let onDelete {
@@ -137,8 +146,7 @@ struct PlayerBar: View {
                 .accessibilityLabel("Delete Recording")
             }
         }
-        .font(.title3.weight(.semibold))
-        .foregroundStyle(Color.brandNavy)
-        .chunkyCard(padding: 12)
+        .font(.body.weight(.semibold))
+        .foregroundStyle(Color.brandNavy.readable)
     }
 }

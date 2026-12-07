@@ -64,7 +64,7 @@ extension View {
     }
 
     /// A row of Today's timeline: the time (nil: none, an entry under its appointment) in a column of 50 pt before it,
-    /// paler once over; a running appointment gets a navy wash behind the row and its time, the time in navy. No guide line (owner, 2026-11-30: "Wir wollen auf den
+    /// paler once over; a running appointment stands in the block of now (pale sky, an edge of sky) with its time in sky. No guide line (owner, 2026-11-30: "Wir wollen auf den
     /// Uhrzeit Strich auf Today komplett verzichten!") and no dots (owner, 2026-11-30: "Verzichte ganz auf die
     /// Punkte"). The row itself is set in unchanged (its swipes, menu and taps stay). With the largest text sizes there
     /// is no column: the time is a line of its own above the row (`TimelineTimeRow`). `bar`: the bar between the time
@@ -116,9 +116,9 @@ private struct TimelineSlot: ViewModifier {
             .listRowSeparator(.hidden)
     }
 
-    /// Navy on the running appointment's wash (readable in light and dark), paler once over, else grey.
+    /// Sky on the block of now (readable in light and dark), paler once over, else grey.
     private var timeColor: Color {
-        if isRunning { return Color.brandNavy.readable }
+        if isRunning { return Color.brandSkyText }
         return isDimmed ? Color.secondary.opacity(0.6) : Color.secondary
     }
 
@@ -126,10 +126,13 @@ private struct TimelineSlot: ViewModifier {
     @ViewBuilder
     private var runningWash: some View {
         if isRunning {
-            RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
-                .fill(Color.brandNavy.opacity(0.08))
+            // Direction 3: the block of now, pale sky with an edge of sky (28 %).
+            let shape = RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
+            shape
+                .fill(Color.surfaceNow)
+                .overlay(shape.strokeBorder(Color.brandSky.opacity(0.28), lineWidth: 1))
                 .padding(.horizontal, -10)
-                .padding(.vertical, -6)
+                .padding(.vertical, -8)
         }
     }
 }

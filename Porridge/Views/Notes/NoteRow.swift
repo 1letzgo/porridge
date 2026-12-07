@@ -65,9 +65,10 @@ struct NoteRow: View {
             let thumbnail = note.attachmentsData == nil || typeSize.isAccessibilitySize ? nil : note.attachments.first(where: { $0.kind != .file })
             VStack(alignment: .leading, spacing: Space.xs) {
               VStack(alignment: .leading, spacing: Space.xs) {
+                // Direction 3: the title semibold in navy; done, medium and grey, struck through.
                 titleText
-                    .font(.rowTitle)
-                    .foregroundStyle(note.isDone ? .secondary : .primary)
+                    .font(.rowTitle.weight(note.isDone ? .medium : .semibold))
+                    .foregroundStyle(note.isDone ? Color.secondary : Color.brandNavy.readable)
                     .strikethrough(note.isDone, color: .secondary)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
                     .accessibilityLabel(note.todoPriority.map { "\($0.accessibilityLabel), \(note.displayTitle)" } ?? note.displayTitle)
@@ -296,8 +297,8 @@ private struct LinkedEntryRow: View {
 
     private func title(lines: Int = 1) -> some View {
         titleText
-            .font(.body)
-            .foregroundStyle(note.isDone ? .secondary : .primary)
+            .font(.body.weight(note.isDone ? .medium : .semibold))
+            .foregroundStyle(note.isDone ? Color.secondary : Color.brandNavy.readable)
             .strikethrough(note.isDone, color: .secondary)
             .lineLimit(lines)
             .accessibilityLabel(note.todoPriority.map { "\($0.accessibilityLabel), \(note.displayTitle)" } ?? note.displayTitle)
@@ -374,11 +375,18 @@ private struct FooterPart: View {
             if let progress = part.progress { TodoProgressLabel(progress: progress) }
         case .bowls:
             // Where a list mixes bowls the row names its own; on a narrow row the names give way first.
-            Label(part.text, systemImage: part.symbol ?? "folder")
-                .labelStyle(.tight)
-                .foregroundStyle(Color(part.tone))
-                .truncationMode(.tail)
-                .layoutPriority(compact ? -1 : 0)
+            Group {
+                if part.symbol == nil || part.symbol?.hasPrefix("folder") == true {
+                    // Direction 3: the bowl as a violet dot and its name.
+                    BowlTag(name: part.text)
+                } else {
+                    Label(part.text, systemImage: part.symbol ?? "folder")
+                        .labelStyle(.tight)
+                        .foregroundStyle(Color(part.tone))
+                }
+            }
+            .truncationMode(.tail)
+            .layoutPriority(compact ? -1 : 0)
         case .duration:
             Text(part.text)
                 .keepsWidth(!wraps)

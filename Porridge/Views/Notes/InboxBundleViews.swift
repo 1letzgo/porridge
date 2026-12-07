@@ -89,8 +89,8 @@ struct InboxBundleCard: View {
         .padding(.leading, Space.m)
         .padding(.trailing, Space.xs)
         .frame(minHeight: 40)
-        .background(Color.brandProject.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.brandProject.opacity(0.25), lineWidth: 1))
+        // Direction 3: the hint of the day's bar in the bowls' violet (a 15 % wash, a corner of 8, no edge).
+        .background(Color.brandProject.opacity(0.15), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
     private var sparkle: some View {

@@ -334,7 +334,8 @@ struct TodayPage: View {
                 } header: {
                     ListHeader(
                         title: isToday ? String(localized: "Done Today") : String(localized: "Done on This Day"),
-                        count: plan.done.count, tint: .brandTask
+                        // Direction 3: what is done steps back, in grey.
+                        count: plan.done.count, tint: .secondary
                     )
                 }
             }
@@ -353,7 +354,8 @@ struct TodayPage: View {
                 } header: {
                     ListHeader(
                         title: isToday ? String(localized: "Captured Today") : String(localized: "Captured on This Day"),
-                        count: plan.capturedTotal, tint: .brandNavy
+                        // Direction 3: what came in, in the sky of notes.
+                        count: plan.capturedTotal, tint: .brandSky
                     )
                 }
             }

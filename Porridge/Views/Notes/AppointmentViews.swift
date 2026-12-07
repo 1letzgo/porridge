@@ -18,7 +18,7 @@ struct AppointmentRow: View {
     var showsDay = false
     /// Over (grey title); nil: by the clock now.
     var isOver: Bool?
-    /// Running until then (Today's timeline): the line says "Now · until 13:30" instead of the time.
+    /// Running until then (Today's timeline): a green pill "Now · until 13:30" over the title (direction 3).
     var runningUntil: Date?
     /// Today's appointment running or next (`TodayPlan.recordKey`, the Mac's Record button): a mic in the row, left of
     /// the ⋯ button, records a meeting for it (owner, 2026-11-30). Not with the largest text sizes: the menu has it.
@@ -51,9 +51,13 @@ struct AppointmentRow: View {
             ThingsRowIcon(systemImage: "calendar", tint: .brandNavy)
                 .padding(.top, Space.xxs)
             VStack(alignment: .leading, spacing: Space.xs) {
+                // Direction 3: the running appointment says "Now · until 13:30" in a green pill over its title.
+                if let runningUntil {
+                    NowPill(text: AppointmentTime.runningUntil(runningUntil))
+                }
                 Text(appointment.title)
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(isOver ? .secondary : .primary)
+                    .foregroundStyle(isOver ? Color.secondary : Color.brandNavy.readable)
                     .lineLimit(2)
                 // The largest text sizes: the time stays whole on its line ("18:00–22:00", never broken at "–"), the
                 // bowl and the links go under it instead of being squeezed beside it.
@@ -97,15 +101,10 @@ struct AppointmentRow: View {
         .overlay(alignment: .trailing) {
             HStack(spacing: 0) {
                 if recordButton {
-                    // Its own 44 pt left of the ⋯ column, so the to-dos' boxes and the ⋯ buttons stay one column; a
-                    // navy mic on the sky of the tab bar's round button, clear on the running appointment's wash in
-                    // light and dark.
+                    // Its own 44 pt left of the ⋯ column, so the to-dos' boxes and the ⋯ buttons stay one column.
                     Button(action: onRecord) {
-                        Image(systemName: "mic.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.brandSky.onFill)
-                            .frame(width: 30, height: 30)
-                            .background(TabBarAddButton.fill, in: Circle())
+                        // Direction 3: a navy mic on a square of navy wash.
+                        MicTile()
                             .frame(width: Self.menuSize, height: Self.menuSize)
                             .contentShape(Rectangle())
                     }
@@ -155,9 +154,8 @@ struct AppointmentRow: View {
     private func bowlLabel(_ form: AppointmentLine.Bowl) -> some View {
         if let bowlName, form != .none {
             let shortened = form == .shortened
-            let label = Label(bowlName, systemImage: "folder.fill")
-                .labelStyle(.tight)
-                .foregroundStyle(Color.brandProject)
+            // Direction 3: the bowl as a violet dot and its name.
+            let label = BowlTag(name: bowlName)
                 .lineLimit(1)
             if shortened {
                 label.frame(minWidth: minBowlWidth, idealWidth: minBowlWidth, maxWidth: .infinity, alignment: .leading)
@@ -178,7 +176,7 @@ struct AppointmentRow: View {
     }
 
     private var time: String {
-        if let runningUntil { return AppointmentTime.runningUntil(runningUntil) }
+        // The running one says "Now · until" in its pill; its line keeps the time.
         return AppointmentPage.time(appointment, showsDay: showsDay)
     }
 

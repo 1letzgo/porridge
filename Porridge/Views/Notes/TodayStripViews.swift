@@ -53,6 +53,17 @@ struct DayStripView: View, Equatable {
             // A to-do dragged onto a day gets it as its due day (woday stage 5). iPhone: the strip above the list takes
             // it; iPad: the list's catcher lies over it and asks the strip where its days are.
             .onDrop(of: [.porridgeNoteIDs], delegate: DayStripDropDelegate(handle: handle, context: context))
+            // Direction 3: the week (and the month it opens into) on a pale blue surface, 4 pt inside the page's
+            // margin; the grabber stays below it on the page.
+            .padding(.horizontal, Space.pageMargin)
+            .background(alignment: .top) {
+                RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
+                    .fill(Color.surfaceStrip)
+                    .overlay(RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous).strokeBorder(Color.surfaceStripEdge, lineWidth: 1))
+                    .frame(height: max(height - DayStripUIView.grabberHeight, 0))
+                    .padding(.horizontal, Space.pageMargin - Space.xs)
+                    .accessibilityHidden(true)
+            }
     }
 }
 

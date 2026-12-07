@@ -29,6 +29,16 @@ extension Color {
     /// Symbols and text on a full fill of navy or the accent color, which turn light in dark mode.
     static let brandOnNavy = Color("BrandOnNavy")
 
+    // The surfaces of direction 3 (`DESIGN.md › Surfaces`).
+    /// The pale blue ground of the week bar and of the segments of an entry.
+    static let surfaceStrip = Color("SurfaceStrip")
+    static let surfaceStripEdge = Color("SurfaceStripEdge")
+    /// The ground of a card in the page (Today's card, suggested to-dos): near white with a hairline.
+    static let surfaceCard = Color("SurfaceCard")
+    static let surfaceCardEdge = Color("SurfaceCardEdge")
+    /// The running appointment's block (with an edge of sky at 28 %).
+    static let surfaceNow = Color("SurfaceNow")
+
     /// The color of an entry's kind (`Note.kindColor`): its icon, its page's bar, Triage's card.
     init(_ kind: EntryKindColor) {
         switch kind {
@@ -210,7 +220,7 @@ extension View {
             .listRowInsets(EdgeInsets(top: Space.rowVertical, leading: Space.pageMargin, bottom: Space.rowVertical, trailing: Space.pageMargin))
             .listRowBackground(
                 ZStack {
-                    if let wash { Rectangle().fill(wash).padding(.horizontal, Space.s) }
+                    if let wash { CardBand(fill: wash).padding(.horizontal, Space.s) }
                     if highlighted {
                         OpenRowMark()
                             .padding(.horizontal, Space.s)
@@ -219,6 +229,8 @@ extension View {
                 }
             )
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + ThingsRowIcon.inset }
+            // Direction 3: no lines between the rows of an entry list.
+            .listRowSeparator(.hidden)
     }
 
     /// Plain list on the white page.
@@ -318,9 +330,10 @@ struct ThingsRowIcon: View {
 }
 
 extension View {
-    /// The header of the next section brings its own line: the last row of a section draws none.
+    /// Direction 3: the rows of an entry list stand apart by their room alone, without lines between them; only a
+    /// section's heading keeps its hairline. (`isLast` stays for the call sites: the last row drew none before.)
     func lastInSection(_ isLast: Bool) -> some View {
-        listRowSeparator(isLast ? .hidden : .automatic, edges: .bottom)
+        listRowSeparator(.hidden, edges: .bottom)
     }
 }
 
@@ -568,12 +581,15 @@ struct ChromeBar<Actions: View>: View {
     var titleIsKind = false
     @ViewBuilder var actions: Actions
 
-    @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 30
-    @ScaledMetric(relativeTo: .body) private var squareSize: CGFloat = 34
+    /// Direction 3: the place's title 28 pt bold in navy; a kind's word (an entry's bar) 17 pt beside its tile.
+    @ScaledMetric(relativeTo: .largeTitle) private var placeTitleSize: CGFloat = 28
+    @ScaledMetric(relativeTo: .headline) private var kindTitleSize: CGFloat = 17
+    @ScaledMetric(relativeTo: .body) private var squareSize: CGFloat = 28
+    private var titleSize: CGFloat { titleIsKind ? kindTitleSize : placeTitleSize }
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// The pills take the screen's color too; the sky screens keep the accent color for contrast.
-    private var buttonTint: Color? { tint == .brandSky ? nil : tint.readable }
+    /// The pills take the screen's color too; the sky and navy screens keep navy (direction 3).
+    private var buttonTint: Color? { tint == .brandSky || tint == .brandNavy ? nil : tint.readable }
 
     var body: some View {
         // The pills never wrap or shrink. What gives way where the row is narrow (iPhone SE, larger text): first the
@@ -632,36 +648,45 @@ struct ChromeBar<Actions: View>: View {
         let size = min(titleSize, 52)
         let font = UIFont.systemFont(ofSize: size, weight: .bold)
         let textWidth = (title as NSString).size(withAttributes: [.font: font, .kern: -0.5]).width
-        return min(squareSize, 44) + Space.barSpacing + (textWidth * minimumTitleScale).rounded(.up) + 1
+        let square = titleIsKind ? min(squareSize, 44) + Space.s : 0
+        return square + (textWidth * minimumTitleScale).rounded(.up) + 1
     }
 
     @ViewBuilder
     private var backButton: some View {
         if let onBack {
+            // Direction 3: a plain chevron in navy, its target 44 pt.
             Button(action: onBack) {
                 Label("Back", systemImage: "chevron.left")
                     .labelStyle(.iconOnly)
-                    .font(.body.weight(.semibold))
+                    .font(.title3.weight(.semibold))
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .foregroundStyle(buttonTint ?? .accentColor)
+                    .foregroundStyle(buttonTint ?? Color.brandNavy.readable)
+                    .frame(width: 32, height: 36)
+                    .contentShape(Rectangle())
+                    .minimumTapTarget(width: 32, height: 36)
             }
-            .buttonStyle(ChromePillButtonStyle(tint: buttonTint))
+            .buttonStyle(.plain)
         }
     }
 
     private func titleView(lineLimit: Int, wordless: Bool = false) -> some View {
-        HStack(spacing: Space.barSpacing) {
-            SymbolImage(systemImage, textStyle: .body)
-                .font(.body.weight(.bold))
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundStyle(tint.onFill)
-                .frame(width: min(squareSize, 44), height: min(squareSize, 44))
-                .background(tint, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        // Direction 3: a place shows its title alone; an entry's bar shows its kind's tile (a wash of the kind's color,
+        // corner 7) and the kind's word.
+        HStack(spacing: Space.s) {
+            if titleIsKind {
+                SymbolImage(systemImage, textStyle: .subheadline)
+                    .font(.subheadline.weight(.semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundStyle(tint.readable)
+                    .frame(width: min(squareSize, 44), height: min(squareSize, 44))
+                    .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            }
             if !wordless {
                 Text(title)
                     .font(.system(size: min(titleSize, 52), weight: .bold))
-                    .tracking(-0.5)
-                    .foregroundStyle(.primary)
+                    .tracking(titleIsKind ? -0.3 : -0.6)
+                    .foregroundStyle(Color.brandNavy.readable)
                     .lineLimit(lineLimit)
                     .minimumScaleFactor(minimumTitleScale)
             }
@@ -684,8 +709,8 @@ struct ChromeBar<Actions: View>: View {
         .labelStyle(.iconOnly)
         .font(.body.weight(.medium))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .foregroundStyle(buttonTint ?? .accentColor)
-        .tint(buttonTint ?? .accentColor)
+        .foregroundStyle(buttonTint ?? Color.brandNavy.readable)
+        .tint(buttonTint ?? Color.brandNavy.readable)
         .buttonStyle(ChromePillButtonStyle(tint: buttonTint))
         .menuStyle(.button)
     }
@@ -758,13 +783,16 @@ private struct ChromePill: View {
 
     var body: some View {
         configuration.label
-            .foregroundStyle(fill.map { AnyShapeStyle($0.onFill) } ?? AnyShapeStyle(tint ?? .accentColor))
+            // Direction 3: navy on a navy wash of 12 % with a corner of 8 (the bowls' violet on a bowl's page), or the
+            // full fill of something switched on.
+            .foregroundStyle(fill.map { AnyShapeStyle($0.onFill) } ?? AnyShapeStyle(tint ?? Color.brandNavy.readable))
+            .padding(.horizontal, Space.s)
             .frame(minWidth: typeSize.isAccessibilitySize ? 56 : Space.minTarget, minHeight: typeSize.isAccessibilitySize ? 46 : 36)
             .background(
-                fill.map { $0.opacity(configuration.isPressed ? 0.8 : 1) } ?? (tint ?? .brandSky).opacity(configuration.isPressed ? 0.26 : 0.14),
-                in: Capsule()
+                fill.map { $0.opacity(configuration.isPressed ? 0.8 : 1) } ?? (tint ?? .brandNavy).opacity(configuration.isPressed ? 0.22 : 0.12),
+                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
             )
-            .contentShape(Capsule())
+            .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             // Drawn 36 pt high, pressed on 44 (`Space.minTarget`).
             .minimumTapTarget(width: Space.minTarget, height: typeSize.isAccessibilitySize ? 46 : 36)
             .opacity(isEnabled ? 1 : 0.4)
@@ -810,23 +838,35 @@ struct TabSwitcher<Value: Hashable>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            Group {
-                if needsOwnWidths {
-                    ProportionalSegments(
-                        titles: options.map(\.title),
-                        selected: options.firstIndex { $0.value == selection } ?? UISegmentedControl.noSegment
-                    ) { index in
-                        withAnimation(.snappy) { selection = options[index].value }
+            // Direction 3: the options on the pale blue surface of the week bar (corner 12, 3 pt inside); the chosen
+            // one a sky wash with sky words, the others grey. As wide as their titles where one is too long for an
+            // equal share.
+            HStack(spacing: Space.xs) {
+                ForEach(options, id: \.value) { option in
+                    let chosen = option.value == selection
+                    Button {
+                        withAnimation(.snappy) { selection = option.value }
+                    } label: {
+                        Text(option.title)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(chosen ? Color.brandSkyText : Color.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, Space.s)
+                            .padding(.vertical, 6)
+                            .frame(maxWidth: needsOwnWidths ? nil : .infinity)
+                            .background(chosen ? Color.brandSky.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            .contentShape(Rectangle())
                     }
-                } else {
-                    Picker("View", selection: $selection.animation(.snappy)) {
-                        ForEach(options, id: \.value) { option in
-                            Text(option.title).tag(option.value)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    .buttonStyle(.plain)
+                    .minimumTapTarget(width: Space.minTarget, height: 30)
+                    .accessibilityAddTraits(chosen ? [.isSelected] : [])
                 }
+            }
+            .padding(3)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
+                shape.fill(Color.surfaceStrip).overlay(shape.strokeBorder(Color.surfaceStripEdge, lineWidth: 1))
             }
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -834,42 +874,6 @@ struct TabSwitcher<Value: Hashable>: View {
     }
 }
 
-/// The system's segmented control with segments as wide as their titles, which SwiftUI's picker does not offer.
-private struct ProportionalSegments: UIViewRepresentable {
-    let titles: [String]
-    let selected: Int
-    let onSelect: (Int) -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeUIView(context: Context) -> UISegmentedControl {
-        let control = UISegmentedControl()
-        control.apportionsSegmentWidthsByContent = true
-        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
-        control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        control.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        return control
-    }
-
-    func updateUIView(_ control: UISegmentedControl, context: Context) {
-        context.coordinator.onSelect = onSelect
-        if (0..<control.numberOfSegments).map({ control.titleForSegment(at: $0) ?? "" }) != titles {
-            control.removeAllSegments()
-            for (index, title) in titles.enumerated() { control.insertSegment(withTitle: title, at: index, animated: false) }
-        }
-        if control.selectedSegmentIndex != selected { control.selectedSegmentIndex = selected }
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
-        let own = uiView.intrinsicContentSize
-        return CGSize(width: proposal.width.map { $0.isFinite ? $0 : own.width } ?? own.width, height: own.height)
-    }
-
-    final class Coordinator: NSObject {
-        var onSelect: (Int) -> Void = { _ in }
-        @objc func changed(_ control: UISegmentedControl) { onSelect(control.selectedSegmentIndex) }
-    }
-}
 
 /// Round floating action button (the "Magic Plus" of Things): sky fill, white glyph, soft colored shadow.
 struct FloatingActionButton: View {
@@ -1157,6 +1161,114 @@ private struct TitleAction: ViewModifier {
             content.accessibilityAction(.default) { action() }
         } else {
             content
+        }
+    }
+}
+
+// MARK: - Direction 3
+
+/// "Now · until 13:30" over the running appointment's title (direction 3): navy words on a green capsule.
+struct NowPill: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(Color.brandTask.onFill)
+            .lineLimit(1)
+            .padding(.horizontal, Space.s)
+            .padding(.vertical, Space.xxs)
+            .background(Color.brandTask, in: Capsule())
+    }
+}
+
+/// The mic of an appointment's row (direction 3): a navy symbol on a square of navy wash, 28 pt with a corner of 8.
+struct MicTile: View {
+    static let size: CGFloat = 28
+
+    var body: some View {
+        Image(systemName: "mic")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.brandNavy.readable)
+            .frame(width: Self.size, height: Self.size)
+            .background(Color.brandNavy.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
+/// A button of a card (direction 3: Today's card, suggested to-dos): navy words on a wash of the tint (sky 15 %, navy
+/// 12 %, green 15 %), a corner of 8; side by side they share the width.
+struct CardTintButtonStyle: ButtonStyle {
+    var tint: Color = .brandSky
+    var fillsWidth = true
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let wash = tint == .brandNavy ? 0.12 : 0.15
+        configuration.label
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.brandNavy.readable)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, Space.m)
+            .padding(.vertical, Space.s)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 36)
+            .background(tint.opacity(configuration.isPressed ? wash + 0.1 : wash), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.5)
+            .contentShape(Rectangle())
+    }
+}
+
+extension View {
+    /// A card in the page (direction 3): near white with a hairline, a corner of 12, no shadow.
+    func pageCard(padding: CGFloat = Space.m) -> some View {
+        self
+            .padding(padding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
+                shape.fill(Color.surfaceCard).overlay(shape.strokeBorder(Color.surfaceCardEdge, lineWidth: 1))
+            }
+    }
+}
+
+/// A piece of a card made of list rows (Today's card): its ground and its hairline (direction 3), rounded only where
+/// the card begins (`top`) or ends (`bottom`); the open sides run on into the next piece.
+struct CardBand: View {
+    enum Edge { case top, middle, bottom }
+    let fill: Color
+    var edge: Edge = .middle
+    var outline: Color = .surfaceCardEdge
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Look.buttonRadius, style: .continuous)
+        let reach = Look.buttonRadius * 2
+        Color.clear
+            .overlay {
+                ZStack {
+                    shape.fill(fill)
+                    shape.strokeBorder(outline, lineWidth: 1)
+                }
+                .padding(.top, edge == .top ? 0 : -reach)
+                .padding(.bottom, edge == .bottom ? 0 : -reach)
+            }
+            .clipped()
+    }
+}
+
+/// A bowl's name in a row's footer (direction 3): a violet dot of 6 pt and the name in violet, medium.
+struct BowlTag: View {
+    let name: String
+    @ScaledMetric(relativeTo: .caption) private var dot: CGFloat = 6
+
+    var body: some View {
+        HStack(spacing: Space.xs) {
+            Circle()
+                .fill(Color.brandProject)
+                .frame(width: dot, height: dot)
+                .accessibilityHidden(true)
+            Text(name)
+                .fontWeight(.medium)
+                .foregroundStyle(Color.brandProject.readable)
         }
     }
 }

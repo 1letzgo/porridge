@@ -67,10 +67,14 @@ struct UndoToastView: View {
     }
 }
 
-/// The hint of the day above the Inbox's list: one quiet line, opened with a tap, closed with the cross.
+/// The hint of the day above the Inbox's list: one quiet line, opened with a tap, closed with the cross. Direction 3:
+/// a tinted bar with a corner of 8, red with red words for late to-dos, else sky.
 struct DailyHintBanner: View {
     let hint: DailyHint
     var onOpen: () -> Void
+
+    private var isLate: Bool { hint.kind == .overdue }
+    private var ink: Color { isLate ? .brandDangerText : .brandSkyText }
 
     var body: some View {
         HStack(spacing: Space.m) {
@@ -78,14 +82,14 @@ struct DailyHintBanner: View {
                 DailyHints.shared.open()
                 onOpen()
             } label: {
-                HStack(spacing: Space.m) {
+                HStack(spacing: Space.s) {
                     Image(systemName: hint.systemImage)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.brandSkyText)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(ink)
                         .accessibilityHidden(true)
                     Text(hint.message)
-                        .font(.subheadline)
-                        .foregroundStyle(.primary)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(isLate ? ink : .primary)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -104,10 +108,10 @@ struct DailyHintBanner: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Close Hint")
         }
-        .padding(.leading, Space.l)
-        .padding(.trailing, Space.s)
-        .padding(.vertical, Space.s)
-        .background(Color.brandSky.opacity(0.12), in: RoundedRectangle(cornerRadius: Look.cardRadius, style: .continuous))
+        .padding(.leading, Space.m)
+        .padding(.trailing, Space.xs)
+        .padding(.vertical, Space.xxs)
+        .background((isLate ? Color.red : Color.brandSky).opacity(isLate ? 0.13 : 0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .padding(.horizontal, Space.pageMargin)
         .padding(.bottom, Space.s)
     }

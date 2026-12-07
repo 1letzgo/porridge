@@ -61,7 +61,7 @@ struct TodayCardHead: View {
     private var title: some View {
         Text(card.title)
             .font(.cardTitle)
-            .foregroundStyle(.primary)
+            .foregroundStyle(Color.brandNavy.readable)
     }
 
     private var count: some View {
@@ -97,8 +97,9 @@ struct TodayCardActions: View {
                 VStack(alignment: .leading, spacing: Space.s) { buttons }
             } else {
                 ViewThatFits(in: .horizontal) {
-                    // Each on one line, or they do not fit.
-                    HStack(spacing: Space.s) { buttons }.fixedSize()
+                    // Direction 3: side by side, sharing the width, each on one line, or one under the other.
+                    HStack(spacing: Space.s) { buttons }
+                        .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: Space.s) { buttons }
                 }
             }
@@ -110,20 +111,13 @@ struct TodayCardActions: View {
         .selectionDisabled()
     }
 
+    /// Direction 3: the card's buttons as washes of sky (the main one) and navy (the menu of other days), a corner of 8,
+    /// navy words.
     @ViewBuilder private var buttons: some View {
         Button(action: onMain) {
-            // No Label: in a list its style has no width of its own to measure.
-            HStack(spacing: Space.xl) {
-                Image(systemName: "arrow.right").accessibilityHidden(true)
-                Text(card.mainTitle)
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color.brandNavy.readable)
-            .padding(.horizontal, Space.m)
-            .frame(minHeight: 34)
-            .background(Color.brandSky.opacity(0.24), in: Capsule())
+            Text(card.mainTitle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardTintButtonStyle(tint: .brandSky))
         .accessibilityIdentifier("TodayCardMain")
         Menu {
             ForEach(card.otherChoices, id: \.self) { choice in
@@ -131,16 +125,10 @@ struct TodayCardActions: View {
             }
             Button(action: onPickDate) { Label("Pick Date", systemImage: "calendar") }
         } label: {
-            HStack(spacing: Space.xs) {
-                Text(card.otherTitle)
-                Image(systemName: "chevron.down").imageScale(.small)
-            }
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color.brandNavy.readable)
-            .padding(.horizontal, Space.m)
-            .frame(minHeight: 34)
-            .background(Color.secondary.opacity(0.12), in: Capsule())
+            Text(card.otherTitle)
         }
+        .menuStyle(.button)
+        .buttonStyle(CardTintButtonStyle(tint: .brandNavy))
         .accessibilityIdentifier("TodayCardOther")
     }
 }
@@ -154,8 +142,8 @@ struct TodayCardMoreRow: View {
     var body: some View {
         Button(action: onTap) {
             Text("And \(count) More")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.brandNavy.readable)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.secondary)
                 // 44 pt with its insets, as before Today's list let rows be lower (`TimelineGapRow`).
                 .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
                 .contentShape(Rectangle())
@@ -169,8 +157,8 @@ struct TodayCardMoreRow: View {
     }
 }
 
-/// The ground of a card's head, extra rows and buttons: a quiet grey (in the evening with a navy touch), rounded at
-/// the card's top and bottom. The to-dos between keep the list's own rows.
+/// The ground of a card's head, extra rows and buttons: direction 3's card surface (near white; in the evening a navy
+/// touch), rounded (12) at the card's top and bottom. The to-dos between keep the list's own rows.
 struct TodayCardWash: View {
     enum Edge { case top, middle, bottom }
     let kind: TodayPlan.CardKind
@@ -178,17 +166,11 @@ struct TodayCardWash: View {
 
     /// The color of a card of that kind.
     static func color(_ kind: TodayPlan.CardKind) -> Color {
-        kind == .evening ? Color.brandNavy.opacity(0.1) : Color.secondary.opacity(0.08)
+        kind == .evening ? Color.brandNavy.opacity(0.08) : Color.surfaceCard
     }
 
     var body: some View {
-        let radius = Look.cardRadius
-        UnevenRoundedRectangle(
-            topLeadingRadius: edge == .top ? radius : 0, bottomLeadingRadius: edge == .bottom ? radius : 0,
-            bottomTrailingRadius: edge == .bottom ? radius : 0, topTrailingRadius: edge == .top ? radius : 0,
-            style: .continuous
-        )
-        .fill(Self.color(kind))
+        CardBand(fill: Self.color(kind), edge: edge == .top ? .top : edge == .bottom ? .bottom : .middle)
         .padding(.horizontal, Space.s)
         .padding(.top, edge == .top ? Space.xs : 0)
         .padding(.bottom, edge == .bottom ? Space.xs : 0)
